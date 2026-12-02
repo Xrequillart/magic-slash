@@ -160,7 +160,10 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
         <TerminalView terminal={terminal} isVisible={isVisible} isFocused={isFocused && !showChat} />
       </div>
       {(isVisible || keptChat) && showChat && (
-        <div className={`absolute inset-0 z-[5] ${isVisible ? '' : 'invisible'}`}>
+        // A kept chat out of sight skips style and layout altogether: `invisible` alone still
+        // lays out its whole history, and a few long ones (tens of thousands of nodes) cost
+        // every restyle of the window most of a second. Scroll positions survive the skip.
+        <div className={`absolute inset-0 z-[5] ${isVisible ? '' : 'invisible [content-visibility:hidden]'}`}>
           <ChatView
             entries={entries}
             queue={queue}
