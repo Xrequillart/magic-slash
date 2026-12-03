@@ -22,6 +22,22 @@ function xtermTheme(tokens: ThemeTokens) {
   }
 }
 
+/**
+ * Resume a renderer xterm paused because its terminal sat outside the viewport.
+ *
+ * xterm pauses on its own IntersectionObserver, whose callback lands after a frame
+ * has painted: without this, the first frame of a terminal being shown again is the
+ * screen it had when it was hidden. `_handleIntersectionChange` is private to xterm
+ * (5.5 here), hence the optional chain: should it go, the observer still resumes the
+ * renderer, a frame later.
+ */
+function resumeRenderer(xterm: Terminal | null) {
+  const core = (xterm as unknown as {
+    _core?: { _renderService?: { _handleIntersectionChange?: (entry: Partial<IntersectionObserverEntry>) => void } }
+  } | null)?._core
+  core?._renderService?._handleIntersectionChange?.({ isIntersecting: true, intersectionRatio: 1 })
+}
+
 interface TerminalViewProps {
   terminal: TerminalInfo
   isVisible: boolean
@@ -354,15 +370,13 @@ export function TerminalView({ terminal, isVisible, isFocused, onFocusRequest }:
     if (!wasHiddenRef.current) return
     wasHiddenRef.current = false
 
-    // Kept from the version this replaces, and kept SYNCHRONOUS. The buffer is
-    // up to date either way — the data listener writes to a hidden terminal like
-    // any other — but whether xterm's renderer keeps painting while the element
-    // is `visibility: hidden` is not ours to decide: its pause is driven by an
-    // IntersectionObserver, which watches geometry and not visibility, and a
-    // renderer that never unpauses would show a stale screen on every switch.
-    // One repaint of the visible rows is cheap insurance against that, and doing
-    // it here rather than a frame later is what keeps the FIRST painted frame of
-    // the switch the correct one.
+    // Kept SYNCHRONOUS, so the FIRST painted frame of the switch is the correct one.
+    // The buffer is up to date either way (the data listener writes to a hidden
+    // terminal like any other), but its renderer is paused: a hidden terminal sits
+    // outside the viewport (see the wrapper below), which is what xterm's
+    // IntersectionObserver pauses on. That observer would only resume it after the
+    // first frame has painted, so resume it here, then repaint the visible rows.
+    resumeRenderer(xtermRef.current)
     xtermRef.current?.refresh(0, xtermRef.current.rows - 1)
     // Only for someone who was already at the bottom: an agent left mid-scroll
     // comes back where it was left, which the unconditional jump this replaces
@@ -379,9 +393,12 @@ export function TerminalView({ terminal, isVisible, isFocused, onFocusRequest }:
 
   return (
     <div
+      // Hidden: invisible, and moved out of the viewport, which is what pauses xterm's
+      // renderer (a terminal under `visibility: hidden` alone kept repainting every
+      // line of output). A transform leaves the box, and so the grid, untouched.
       className={`
         absolute inset-0
-        ${isVisible ? '' : 'invisible pointer-events-none'}
+        ${isVisible ? '' : 'invisible pointer-events-none -translate-x-[300vw]'}
       `}
       onMouseDown={onFocusRequest}
       onDragEnter={handleDragEnter}

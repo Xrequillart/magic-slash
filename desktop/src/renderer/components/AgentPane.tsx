@@ -155,9 +155,10 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
     <>
       {/* Hidden, not unmounted, under the chat: `visibility` keeps its box, so the TUI
           the chat types into never sees a resize, and the chat can wear the same
-          translucent ground without the terminal's text showing through it. */}
+          translucent ground without the terminal's text showing through it. Under the
+          chat, the terminal counts as hidden: it stops painting (see TerminalView). */}
       <div className={`absolute inset-0 ${showChat ? 'invisible' : ''}`}>
-        <TerminalView terminal={terminal} isVisible={isVisible} isFocused={isFocused && !showChat} />
+        <TerminalView terminal={terminal} isVisible={isVisible && !showChat} isFocused={isFocused && !showChat} />
       </div>
       {(isVisible || keptChat) && showChat && (
         // A kept chat out of sight skips style and layout altogether: `invisible` alone still
