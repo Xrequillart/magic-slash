@@ -91,8 +91,11 @@ const AGENT_CSS = `
 @media (prefers-reduced-motion: reduce) {
   .ds-agent-ask { animation: none; }
 }
+/* A few drifts as the agent falls asleep, then rest, dimmed. Asleep is the idle app's
+   steady state, and one endless animation is enough to keep the window rendering
+   sixty frames a second for nobody. */
 .ds-agent-zz > span {
-  animation: ds-agent-zz-drift 2.8s ease-in-out infinite;
+  animation: ds-agent-zz-drift 2.8s ease-in-out 3 both;
 }
 .ds-agent-zz > span:last-child { animation-delay: 0.6s; }
 @keyframes ds-agent-zz-drift {
