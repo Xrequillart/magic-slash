@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.128.2] - 2026-12-03
+
+### Changed
+
+- **Desktop**: Stop the asleep agent's zz drift after a few loops
+- **Desktop**: Pause rendering of terminals hidden under the chat or another pane
+
 ## [0.128.1] - 2026-12-02
 
 ### Changed
@@ -4313,6 +4320,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.128.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.2
 [0.128.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.1
 [0.128.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.0
 [0.127.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.127.0

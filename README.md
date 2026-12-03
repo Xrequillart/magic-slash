@@ -401,7 +401,7 @@ edit by hand:
 
 ```json
 {
-  "version": "0.128.1",
+  "version": "0.128.2",
   "repositories": {
     "api": {
       "path": "/Users/dev/projects/my-api",
