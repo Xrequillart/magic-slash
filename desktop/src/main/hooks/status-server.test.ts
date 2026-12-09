@@ -19,6 +19,7 @@ const PORT_FILE = path.join(TEST_CONFIG_DIR, 'port')
 
 import {
   parseStatusLinePayload,
+  resetLearnedContextWindows,
   startStatusServer,
   stopStatusServer,
   getServerPort,
@@ -88,6 +89,39 @@ describe('parseStatusLinePayload', () => {
     const usage = parseStatusLinePayload(payload)
     expect(usage.contextPercent).toBe(50)
     expect(usage.contextTokens).toBe(500_000)
+  })
+
+  describe('effective context window', () => {
+    beforeEach(() => resetLearnedContextWindows())
+
+    // Real Opus 5.5 payload: nominal 1M window, percentage computed against 400k.
+    const opus55 = (tokens: number, pct: number) => JSON.stringify({
+      model: { id: 'claude-opus-5-5', display_name: 'Opus 5.5' },
+      context_window: { total_input_tokens: tokens, context_window_size: 1_000_000, used_percentage: pct },
+    })
+
+    it('recovers the enforced window when the percentage disagrees with the nominal size', () => {
+      const usage = parseStatusLinePayload(opus55(73_905, 18))
+      expect(usage.contextWindowSize).toBe(400_000)
+      expect(usage.contextTokens).toBe(73_905)
+    })
+
+    it('reuses the learned window for the same model while the percentage is too low to derive it', () => {
+      parseStatusLinePayload(opus55(73_905, 18))
+      expect(parseStatusLinePayload(opus55(20_000, 5)).contextWindowSize).toBe(400_000)
+    })
+
+    it('keeps the nominal size when nothing has been learned yet and usage is low', () => {
+      expect(parseStatusLinePayload(opus55(20_000, 5)).contextWindowSize).toBe(1_000_000)
+    })
+
+    it('keeps the reported size when it agrees with the percentage', () => {
+      const payload = JSON.stringify({
+        model: { id: 'claude-sonnet-5-5' },
+        context_window: { total_input_tokens: 300_000, context_window_size: 1_000_000, used_percentage: 30 },
+      })
+      expect(parseStatusLinePayload(payload).contextWindowSize).toBe(1_000_000)
+    })
   })
 
   it('extracts plan rate limits (5h / 7d) when present', () => {

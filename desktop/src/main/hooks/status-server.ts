@@ -449,6 +449,44 @@ function readRequestBody(req: http.IncomingMessage): Promise<string> {
   })
 }
 
+// Effective window learned per model, so a session still under the threshold below shows
+// the right total from its first render once any session of that model has crossed it.
+const learnedWindowByModel = new Map<string, number>()
+
+/** Test hook: forget the windows learned so far. */
+export function resetLearnedContextWindows(): void {
+  learnedWindowByModel.clear()
+}
+
+// Below this percentage the rounded used_percentage is too coarse to recover a window from.
+const MIN_PERCENT_TO_DERIVE = 10
+const WINDOW_STEP = 100_000
+
+/**
+ * The window Claude Code actually enforces. context_window_size is the model's nominal
+ * window, but used_percentage is computed against the effective one: Opus 5.5 reports
+ * 1,000,000 while compacting against 400,000 (73,905 tokens came in as 18%, not 7%). The
+ * gauge was right and the "x / total" label wrong, so the total is recovered from the
+ * tokens and the percentage, snapped to a 100k step since the percentage is rounded.
+ */
+export function effectiveContextWindow(
+  reported: number | undefined,
+  tokens: number | undefined,
+  percent: number | undefined,
+  modelId: string | undefined,
+): number | undefined {
+  if (reported === undefined) return undefined
+  if (tokens !== undefined && tokens > 0 && percent !== undefined && percent >= MIN_PERCENT_TO_DERIVE) {
+    const snapped = Math.max(WINDOW_STEP, Math.round((tokens * 100) / percent / WINDOW_STEP) * WINDOW_STEP)
+    // Only override a clear disagreement: a consistent payload keeps its own exact size.
+    const derived = Math.abs(snapped - reported) / reported > 0.15 ? Math.min(snapped, reported) : reported
+    if (modelId) learnedWindowByModel.set(modelId, derived)
+    return derived
+  }
+  const learned = modelId ? learnedWindowByModel.get(modelId) : undefined
+  return learned !== undefined && learned <= reported ? learned : reported
+}
+
 // Parse the Claude Code statusLine JSON payload into a TerminalUsage object.
 // Field names come from the statusLine stdin schema (context_window.*, cost.*, model.*).
 // Exported for unit testing.
@@ -461,8 +499,15 @@ export function parseStatusLinePayload(body: string): TerminalUsage {
   const sevenDay = rateLimits?.seven_day ?? {}
   const numOrUndef = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined)
 
-  const contextWindowSize = typeof ctx.context_window_size === 'number' ? ctx.context_window_size : undefined
+  const reportedWindowSize = typeof ctx.context_window_size === 'number' ? ctx.context_window_size : undefined
   const contextPercent = typeof ctx.used_percentage === 'number' ? ctx.used_percentage : undefined
+  const modelId = typeof data?.model?.id === 'string' ? data.model.id : undefined
+  const contextWindowSize = effectiveContextWindow(
+    reportedWindowSize,
+    typeof ctx.total_input_tokens === 'number' ? ctx.total_input_tokens : undefined,
+    contextPercent,
+    modelId,
+  )
   // Prefer the exact token count from the statusline. Deriving from used_percentage loses
   // precision (a rounded percentage on a 1M-token window jumps in 10k-token steps), so we only
   // fall back to the percentage estimate when the exact count is unavailable.
@@ -479,7 +524,7 @@ export function parseStatusLinePayload(body: string): TerminalUsage {
     contextTokens,
     contextWindowSize,
     model: typeof data?.model?.display_name === 'string' ? data.model.display_name : undefined,
-    modelId: typeof data?.model?.id === 'string' ? data.model.id : undefined,
+    modelId,
     durationMs: typeof cost.total_duration_ms === 'number' ? cost.total_duration_ms : undefined,
     linesAdded: typeof cost.total_lines_added === 'number' ? cost.total_lines_added : undefined,
     linesRemoved: typeof cost.total_lines_removed === 'number' ? cost.total_lines_removed : undefined,
