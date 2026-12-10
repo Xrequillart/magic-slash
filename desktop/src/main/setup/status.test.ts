@@ -32,7 +32,7 @@ function healthy(overrides: Partial<Omit<SetupStatus, 'needsSetup'>> = {}): Omit
     prerequisites: [prerequisite()],
     homebrew: true,
     mcpServers: [
-      { id: 'atlassian', state: 'configured', url: 'https://mcp.atlassian.com/v1/mcp' },
+      { id: 'atlassian', state: 'configured', url: 'https://mcp.atlassian.com/v2/mcp' },
       { id: 'github', state: 'configured', url: 'https://api.githubcopilot.com/mcp/' },
     ],
     integrations: { github: true, atlassian: true },

@@ -132,6 +132,29 @@ describe('ensureMcpServers', () => {
     expect(provisioned).toEqual(['github'])
   })
 
+  it('moves the Atlassian v1 entry of earlier versions to v2', async () => {
+    // Atlassian removes its /v1/mcp endpoint on 2027-03-01.
+    writeClaudeJson({ mcpServers: { atlassian: { type: 'http', url: 'https://mcp.atlassian.com/v1/mcp' } } })
+    const { provisioned } = await ensureMcpServers({ github: false, atlassian: true })
+    expect(provisioned).toEqual(['atlassian'])
+    const commands = vi.mocked(runInLoginShell).mock.calls.map(([cmd]) => cmd)
+    expect(commands).toContain('claude mcp remove atlassian --scope user')
+    expect(commands).toContain('claude mcp add atlassian --scope user --transport http https://mcp.atlassian.com/v2/mcp')
+  })
+
+  it('leaves an Atlassian entry at a URL of the user alone', async () => {
+    writeClaudeJson({ mcpServers: { atlassian: { type: 'http', url: 'https://atlassian.example.com/mcp' } } })
+    const { provisioned } = await ensureMcpServers({ github: false, atlassian: true })
+    expect(provisioned).toEqual([])
+    expect(runInLoginShell).not.toHaveBeenCalled()
+  })
+
+  it('leaves an Atlassian v1 entry with headers of the user alone', async () => {
+    writeClaudeJson({ mcpServers: { atlassian: { type: 'http', url: 'https://mcp.atlassian.com/v1/mcp', headers: { Authorization: 'Basic x' } } } })
+    const { provisioned } = await ensureMcpServers({ github: false, atlassian: true })
+    expect(provisioned).toEqual([])
+  })
+
   it('leaves a GitHub entry with headers of the user alone', async () => {
     writeClaudeJson({ mcpServers: { github: { type: 'http', url: GITHUB_URL, headers: { Authorization: 'Bearer x' } } } })
     const { provisioned } = await ensureMcpServers({ github: true, atlassian: false })

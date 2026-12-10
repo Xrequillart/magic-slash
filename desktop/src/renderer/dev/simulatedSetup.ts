@@ -65,7 +65,7 @@ const BROKEN: SetupStatus = {
   homebrew: false,
   mcpServers: [
     { id: 'github', state: 'missing', url: null },
-    { id: 'atlassian', state: 'configured', url: 'https://mcp.atlassian.com/v1/sse' },
+    { id: 'atlassian', state: 'configured', url: 'https://mcp.atlassian.com/v2/mcp' },
   ],
   integrations: { github: true, atlassian: true },
   integrationsChosen: true,

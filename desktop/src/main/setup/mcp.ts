@@ -58,6 +58,8 @@ interface McpDefinition {
   integration: 'atlassian' | 'github'
   /** A command printing the request headers as JSON, for a server that signs in without OAuth. */
   headersHelper?: string
+  /** URLs earlier versions registered under this name, replaced at launch: see `isSupersededEntry`. */
+  supersededUrls?: string[]
 }
 
 /** The bearer `gh` holds, as the `{"Authorization": …}` object Claude Code expects of a headersHelper. */
@@ -71,7 +73,9 @@ interface OptionalMcpDefinition {
 }
 
 export const MCP_DEFINITIONS: McpDefinition[] = [
-  { id: 'atlassian', url: 'https://mcp.atlassian.com/v1/mcp', integration: 'atlassian' },
+  // v1 is what every version up to 0.128 registered. Atlassian deprecated it and removes it
+  // on 2027-03-01, so a v1 entry of ours is moved to v2 at launch (one new OAuth sign-in).
+  { id: 'atlassian', url: 'https://mcp.atlassian.com/v2/mcp', integration: 'atlassian', supersededUrls: ['https://mcp.atlassian.com/v1/mcp'] },
   // GitHub's hosted MCP server. The api.githubcopilot.com host is where GitHub serves
   // it; using it does not require a Copilot subscription, only a GitHub account.
   { id: 'github', url: 'https://api.githubcopilot.com/mcp/', integration: 'github', headersHelper: GH_TOKEN_HEADERS_HELPER },
@@ -132,14 +136,19 @@ export function mcpServerStatus(id: McpServerId): McpServerStatus {
 }
 
 /**
- * The entry earlier versions wrote for GitHub: the right URL, left to an OAuth sign-in that
- * GitHub refuses. It never worked, and it is ours, so it is replaced at launch rather than
- * left as `legacy` for the user to decide on. An entry with headers of the user's is theirs.
+ * An entry this app wrote in an earlier version and that is ours to replace at launch,
+ * rather than left as `legacy` for the user to decide on:
+ * - GitHub at the right URL, left to an OAuth sign-in that GitHub refuses. It never worked.
+ * - A server at a URL earlier versions provisioned (`supersededUrls`): Atlassian's v1,
+ *   which stops answering on 2027-03-01.
+ * An entry with headers, a headersHelper or a command of the user's is theirs either way.
  */
 function isSupersededEntry(id: McpServerId): boolean {
-  const definition = definitionOf(id)
+  const definition = MCP_DEFINITIONS.find((d) => d.id === id)
   const entry = readClaudeJson().mcpServers?.[id]
-  return !!definition?.headersHelper && !!entry && entry.url === definition.url && !entry.headersHelper && !entry.headers
+  if (!definition || !entry || entry.headers || entry.command) return false
+  if (definition.headersHelper) return entry.url === definition.url && !entry.headersHelper
+  return !entry.headersHelper && !!entry.url && !!definition.supersededUrls?.includes(entry.url)
 }
 
 /** The servers an integration needs. The optional ones are `optionalMcpServerStates`'. */
