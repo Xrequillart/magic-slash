@@ -11,7 +11,9 @@ import type { UpdateStatus } from '../../preload'
  * shut.
  *
  * `status` is the updater's own word, pushed on `updater:status`; `version` is the one
- * running. In development a status pinned from the debug menu wins over the real one, the
+ * running. `pending` is the release downloaded and waiting, kept apart from `status`: a
+ * later check replaces `downloaded` with `checking`, then `error` if it fails, yet the
+ * download is still on disk and still installs. In development a status pinned from the debug menu wins over the real one, the
  * same way it does in `UpdateModal`, and `simulated` says so: the restart then does nothing.
  */
 
@@ -20,14 +22,17 @@ export interface AppUpdateState {
   version: string | null
   /** The updater's last status, or null until it answered. */
   status: UpdateStatus | null
+  /** The release downloaded and not yet installed, whatever the checks said since. */
+  pending: string | null
   /** A dev simulation is pinned: `status` is fake, and installing it must not be tried. */
   simulated: boolean
 }
 
-export const useAppUpdate = create<AppUpdateState>()(() => ({ version: null, status: null, simulated: false }))
+export const useAppUpdate = create<AppUpdateState>()(() => ({ version: null, status: null, pending: null, simulated: false }))
 
-/** The real status, kept under a pinned simulation so unpinning goes back to it. */
+/** The real status and pending release, kept under a pinned simulation so unpinning goes back to them. */
 let realStatus: UpdateStatus | null = null
+let realPending: string | null = null
 
 /**
  * Show a simulated status in place of the real one, or the real one again with null.
@@ -35,8 +40,8 @@ let realStatus: UpdateStatus | null = null
  */
 export function showSimulatedUpdate(status: UpdateStatus | null): void {
   if (!import.meta.env.DEV) return
-  if (status) useAppUpdate.setState({ status, simulated: true })
-  else if (useAppUpdate.getState().simulated) useAppUpdate.setState({ status: realStatus, simulated: false })
+  if (status) useAppUpdate.setState({ status, pending: status.type === 'downloaded' ? status.version : null, simulated: true })
+  else if (useAppUpdate.getState().simulated) useAppUpdate.setState({ status: realStatus, pending: realPending, simulated: false })
 }
 
 /**
@@ -50,7 +55,11 @@ export async function installAppUpdate(): Promise<void> {
 
 function applyStatus(status: UpdateStatus): void {
   realStatus = status
+  // Only a newer download replaces the pending release: nothing the updater says after
+  // takes it off the disk.
+  if (status.type === 'downloaded') realPending = status.version
   if (useAppUpdate.getState().simulated) return
+  if (useAppUpdate.getState().pending !== realPending) useAppUpdate.setState({ pending: realPending })
   // A transfer's progress ticks many times a second and no reader of this store shows it:
   // keep the first `downloading`, so the title bar and the panel do not re-render per tick.
   if (status.type === 'downloading' && useAppUpdate.getState().status?.type === 'downloading') return

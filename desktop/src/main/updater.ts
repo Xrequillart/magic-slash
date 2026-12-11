@@ -75,6 +75,10 @@ let currentPhase: 'check' | 'download' | 'install' = 'check'
 let manualCheck = false
 let mainWindow: BrowserWindow | null = null
 let currentStatus: UpdateStatus = { type: 'not-available' }
+// The release downloaded and not yet installed. Kept apart from `currentStatus`: a check
+// run after "Later" replaces `downloaded` with `checking`, then `error` if it fails, while
+// the download still waits on disk and the status panel still offers to install it.
+let downloadedVersion: string | null = null
 let statusListeners: Array<(status: UpdateStatus) => void> = []
 function sendStatus(status: UpdateStatus) {
   currentStatus = status
@@ -136,6 +140,7 @@ export function setupAutoUpdater() {
       : Array.isArray(info.releaseNotes)
         ? info.releaseNotes.map(n => typeof n === 'string' ? n : n.note).join('\n')
         : undefined
+    downloadedVersion = info.version
     sendStatus({ type: 'downloaded', version: info.version, releaseNotes: notes || undefined })
     if (notes) {
       savePendingWhatsNew(info.version, notes, info.releaseDate)
@@ -272,7 +277,7 @@ export async function installUpdate(): Promise<void> {
   // Once only: the splash's countdown and the status panel's Restart can both ask, and a
   // second call would tear down what the first one is already quitting through.
   if (isUpdating) return
-  if (currentStatus.type !== 'downloaded') return
+  if (!downloadedVersion) return
 
   isUpdating = true
   try {

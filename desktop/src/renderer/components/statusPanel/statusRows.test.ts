@@ -304,6 +304,23 @@ describe('the app’s own update (#380)', () => {
     }
   })
 
+  it('keeps the restart for a pending release when a later check is under way or failed', () => {
+    const statuses: UpdateStatus[] = [
+      { type: 'checking', manual: true },
+      { type: 'error', message: 'net::ERR_CONNECTION_RESET', phase: 'check' },
+    ]
+    for (const status of statuses) {
+      const input: StatusPanelInput = { ...healthyInput(), app: { version: '0.140.0', status, pending: '0.141.0' } }
+      expect(row(input, 'app'), status.type).toMatchObject({
+        tone: 'orange',
+        state: 'statusPanel.state.updateReady',
+        detail: { key: 'statusPanel.detail.updateReady', vars: { version: '0.141.0' } },
+        action: { kind: 'installUpdate' },
+      })
+      expect(statusPanelModel(input).issues).toBe(1)
+    }
+  })
+
   it('has no row while the running version is unknown', () => {
     expect(statusPanelModel(withApp({ type: 'downloaded', version: '0.141.0' }, null)).groups.map((g) => g.id)).not.toContain('app')
   })

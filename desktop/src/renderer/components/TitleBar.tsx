@@ -108,15 +108,16 @@ export function TitleBar() {
   const healthGh = useSetupHealth((s) => s.gh)
   const appVersion = useAppUpdate((s) => s.version)
   const appStatus = useAppUpdate((s) => s.status)
+  const appPending = useAppUpdate((s) => s.pending)
   const statusIssues = useMemo(
     () => statusPanelModel({
       setup: healthSetup,
       setupFailed: healthSetupFailed,
       mcp: healthMcp,
       gh: healthGh,
-      app: { version: appVersion, status: appStatus },
+      app: { version: appVersion, status: appStatus, pending: appPending },
     }).issues,
-    [healthSetup, healthSetupFailed, healthMcp, healthGh, appVersion, appStatus],
+    [healthSetup, healthSetupFailed, healthMcp, healthGh, appVersion, appStatus, appPending],
   )
 
   // THE ACCOUNT — the label at the far right, the element its dropdown hangs from, and

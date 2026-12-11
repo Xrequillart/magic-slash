@@ -111,10 +111,11 @@ export interface StatusPanelInput {
   /** `checkGhCli()`, or null before it answered. */
   gh: GhCliStatus | null
   /**
-   * The app itself: the version running, and the updater's last status (#380). No group
+   * The app itself: the version running, the updater's last status, and the release
+   * downloaded and waiting, which a later check's status does not erase (#380). No group
    * while the version is unknown.
    */
-  app?: { version: string | null; status: UpdateStatus | null }
+  app?: { version: string | null; status: UpdateStatus | null; pending?: string | null }
 }
 
 /**
@@ -327,14 +328,15 @@ function skillsRow(setup: SetupStatus): StatusRow {
  * only when the updater said so; anything else (a check or a transfer under way, a check
  * that failed, no answer yet) is neutral, the running version and nothing claimed.
  */
-function appRow(version: string, status: UpdateStatus | null): StatusRow {
+function appRow(version: string, status: UpdateStatus | null, pending: string | null): StatusRow {
   const base = { id: 'app', label: 'Magic Slash Desktop' }
-  if (status?.type === 'downloaded') {
+  const ready = pending ?? (status?.type === 'downloaded' ? status.version : null)
+  if (ready) {
     return {
       ...base,
       state: 'statusPanel.state.updateReady',
       tone: 'orange',
-      detail: { key: 'statusPanel.detail.updateReady', vars: { version: status.version } },
+      detail: { key: 'statusPanel.detail.updateReady', vars: { version: ready } },
       action: { kind: 'installUpdate' },
     }
   }
@@ -356,7 +358,7 @@ export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
   if (servers.length > 0) groups.push({ id: 'mcp', label: 'statusPanel.group.mcp', rows: servers.map(mcpRow) })
   if (setup) groups.push({ id: 'skills', label: 'statusPanel.group.skills', rows: [skillsRow(setup)] })
   if (input.app?.version) {
-    groups.push({ id: 'app', label: 'statusPanel.group.app', rows: [appRow(input.app.version, input.app.status)] })
+    groups.push({ id: 'app', label: 'statusPanel.group.app', rows: [appRow(input.app.version, input.app.status, input.app.pending ?? null)] })
   }
 
   const issues = groups.reduce((n, group) => n + group.rows.filter((row) => row.tone === 'red' || row.tone === 'orange').length, 0)

@@ -60,6 +60,7 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
   /** The app's own update: the last row, with its restart once a release is downloaded. */
   const appVersion = useAppUpdate((s) => s.version)
   const appStatus = useAppUpdate((s) => s.status)
+  const appPending = useAppUpdate((s) => s.pending)
   /** The setup is being read for this opening or this Check. */
   const [reading, setReading] = useState(false)
   /** The id of the row whose repair runs (`tool:<id>`, `mcp:<id>`, `skills`, `update`), if any. */
@@ -248,8 +249,8 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
 
   // Kept across the installer's chunks, which re-render the sheet for the log alone.
   const model = useMemo(
-    () => statusPanelModel({ setup, setupFailed, mcp, gh, app: { version: appVersion, status: appStatus } }),
-    [setup, setupFailed, mcp, gh, appVersion, appStatus],
+    () => statusPanelModel({ setup, setupFailed, mcp, gh, app: { version: appVersion, status: appStatus, pending: appPending } }),
+    [setup, setupFailed, mcp, gh, appVersion, appStatus, appPending],
   )
   const groups: StatusPanelGroup[] = model.groups.map((group) => ({
     id: group.id,
