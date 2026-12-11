@@ -106,38 +106,57 @@ export function RepairList({ rows, className = '' }: RepairListProps) {
           </div>
           {action && (
             <div className="shrink-0">
-              {action.kind === 'fix' ? (
-                <Button
-                  size="xs"
-                  tone="accent"
-                  icon={action.icon}
-                  busy={action.busy}
-                  disabled={action.disabled}
-                  onClick={action.onClick}
-                >
-                  {action.label}
-                </Button>
-              ) : action.kind === 'copy' ? (
-                // The command in monospace because it is a command, and the word "Copied"
-                // in its place for a moment because a clipboard write has no other tell.
-                <Button
-                  size="xs"
-                  tone="neutral"
-                  icon={Copy}
-                  onClick={() => action.onCopy(action.command)}
-                  className={action.copied ? '' : 'font-mono'}
-                >
-                  {action.copied ? action.copiedLabel : action.command}
-                </Button>
-              ) : (
-                <Button size="xs" tone="neutral" icon={ExternalLink} onClick={action.onOpen}>
-                  {action.label}
-                </Button>
-              )}
+              <RepairActionControl action={action} />
             </div>
           )}
         </li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * THE ONE CONTROL A REPAIR IS — a button that fixes it, the command to copy, or the page
+ * to open — on its own, without the list around it.
+ *
+ * Exported because a fault is not always a line of a list: the status panel puts each
+ * thing it checks on a row of its own (`StatusPanelRow`) and the repair at the end of it.
+ * Drawing that button again there would be the fourth spelling this file exists to end,
+ * so the row takes the same `RepairAction` and this draws it.
+ */
+export function RepairActionControl({ action }: { action: RepairAction }) {
+  if (action.kind === 'fix') {
+    return (
+      <Button
+        size="xs"
+        tone="accent"
+        icon={action.icon}
+        busy={action.busy}
+        disabled={action.disabled}
+        onClick={action.onClick}
+      >
+        {action.label}
+      </Button>
+    )
+  }
+  if (action.kind === 'copy') {
+    // The command in monospace because it is a command, and the word "Copied" in its
+    // place for a moment because a clipboard write has no other tell.
+    return (
+      <Button
+        size="xs"
+        tone="neutral"
+        icon={Copy}
+        onClick={() => action.onCopy(action.command)}
+        className={action.copied ? '' : 'font-mono'}
+      >
+        {action.copied ? action.copiedLabel : action.command}
+      </Button>
+    )
+  }
+  return (
+    <Button size="xs" tone="neutral" icon={ExternalLink} onClick={action.onOpen}>
+      {action.label}
+    </Button>
   )
 }
