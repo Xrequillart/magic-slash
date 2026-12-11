@@ -178,6 +178,8 @@ export const showcaseFr: Record<keyof typeof showcaseEn, string> = {
   'site.desktop.toggleAgents': 'Afficher ou masquer les agents',
   'site.desktop.toggleInfo': 'Afficher ou masquer le panneau de l’agent',
   'site.desktop.account': 'Compte',
+  'site.desktop.status': 'État de Magic Slash',
+  'site.desktop.statusBadge': 'points à régler',
   /** Les quatre atouts sous la fenêtre. « Worktree » reste tel quel, comme dans le
       sous-titre au-dessus et dans toute l’application. */
   'site.desktop.highlightParallel': 'Douze agents en parallèle',

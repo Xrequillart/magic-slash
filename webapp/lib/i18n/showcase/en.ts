@@ -479,6 +479,12 @@ export const showcaseEn = {
    */
   'site.desktop.account': 'Account',
   /**
+   * The status button before the account, `statusPanel.title` and `statusPanel.badge` in
+   * the app's own catalogues: its tooltip, and the word for what its badge counts.
+   */
+  'site.desktop.status': 'Magic Slash status',
+  'site.desktop.statusBadge': 'issues to fix',
+  /**
    * THE FOUR HIGHLIGHTS under the window, and every one of them is a fact this site
    * already states somewhere else — see the note on `HIGHLIGHTS` in `DesktopHero.tsx`
    * for where each comes from. Four words or so each, because they are set on two lines
