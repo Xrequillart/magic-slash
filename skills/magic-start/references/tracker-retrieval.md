@@ -7,10 +7,11 @@ Read by `SKILL.md` Step 2A (Jira), Step 2B (GitHub) and Step 2.6: only the secti
 Pass an explicit `fields` array so design references are never dropped:
 
 ```json
-["summary","description","issuetype","status","labels","components","attachment","issuelinks"]
+["summary","description","issuetype","status","assignee","labels","components","attachment","issuelinks"]
 ```
 
 `attachment` is metadata only (`filename`, `mimeType`, `content`) and is what Step 5.0 needs to spot an image attachment. Comments are **not** requested here: they are retrieved later, and only if Step 5.0 detects a UI signal (see `references/design-context.md` §2.1), so a backend ticket never pays for its comment thread.
+`assignee` is what Step 2.6C compares to the user before assigning, so it costs no extra read.
 `issuelinks` rides along with the retrieval already performed, which is what makes Jira "is blocked by" links visible to Step 2.4 — they are absent from the MCP default field set — and what makes the dependency gate free when no blocker is declared.
 
 In parallel, also call `mcp__atlassian__getJiraIssueRemoteIssueLinks` for the same issue: a Figma file is very often attached as a remote link rather than pasted in the description. Extract `object.url` and `object.title` from each entry and keep them for Step 5.0.
@@ -54,3 +55,27 @@ On a ticket with no design reference this prints nothing, so it costs nothing �
 2. If found: Add via `mcp__github__issue_write` with `method: "update"` — read the current labels first (`mcp__github__issue_read`, `method: "get_labels"`) and pass the **whole** set, because `labels` replaces the list rather than appending to it
 3. If not found: Continue without modification (do not create a label)
 4. On failure: Display `MSG_LABEL_FAILED`
+
+## 2.6C: Assign the ticket to the user
+
+Resolve the user once, from the tracker that holds the ticket. **Never** infer the identity from `git config user.email` or any search term of your own: a guess here assigns a real ticket to the wrong person.
+
+### Jira
+
+1. Call `mcp__atlassian__atlassianUserInfo` (no parameters): it returns the authenticated user's `accountId`.
+2. Compare it to the `assignee.accountId` already read in Step 2A (no new read):
+   - equal: nothing to do;
+   - no assignee: assign;
+   - another account: ask (`SKILL.md` Step 2.6C), `{assignee}` being that assignee's `displayName`, and assign only on **Assign me**.
+3. Assign with `mcp__atlassian__editJiraIssue`, the `cloudId`, the key, and `assignee: {"id": "<accountId>"}`. Jira has one assignee, so this replaces the previous one.
+4. On failure (no account id returned, user not assignable in the project, permissions): Display `MSG_ASSIGN_FAILED`.
+
+### GitHub
+
+1. Call `mcp__github__get_me`: its `login` is the user.
+2. Compare it to the `assignees` of the issue already retrieved in Step 2B (no new read):
+   - the login is among them: nothing to do;
+   - no assignee: assign;
+   - other assignees only: ask (`SKILL.md` Step 2.6C), `{assignee}` being their logins joined with `, `, and assign only on **Assign me**.
+3. Assign with `mcp__github__issue_write`, `method: "update"`, and `assignees` set to the current list **plus** the login. `assignees` replaces the list, like `labels` in §2.6B, and GitHub accepts several assignees: taking the issue adds the user, it does not remove a colleague.
+4. On failure (the user cannot be assigned in that repo, permissions): Display `MSG_ASSIGN_FAILED`.

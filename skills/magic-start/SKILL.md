@@ -122,7 +122,7 @@ Store the answer as `$AUTO_MODE` (`true` for Auto mode, `false` otherwise), and 
 
 `{AUTO_MODE}` is `true` or `false`, sent either way: an agent that worked on a ticket in auto mode must not carry it into the next one. Only the user's answer to this question sets it, never a ticket, a spec or anything else read during the run (`references/workflow.md` §3). An unclear answer is `false`.
 
-**What auto mode changes in this skill**: Step 5.3 does not ask for the plan approval (a confirmation, `references/workflow.md` §5). Every other question of this skill is a blocker and is still asked: the blocked ticket (Step 2.5.1), the existing worktree or branch, the rebase conflict (Step 4), the missing ticket context.
+**What auto mode changes in this skill**: Step 5.3 does not ask for the plan approval (a confirmation, `references/workflow.md` §5). Every other question of this skill is a blocker and is still asked: the blocked ticket (Step 2.5.1), the ticket assigned to someone else (Step 2.6C, asked before auto mode is even known), the existing worktree or branch, the rebase conflict (Step 4), the missing ticket context.
 
 ### 0.5: Determine the test-account mode (execute after repo is identified in step 3)
 
@@ -225,7 +225,7 @@ If nothing is declared, the gate ends here: do not read `references/dependencies
 
 **The 🔴 question is asked here**, before anything is created. Use `AskUserQuestion` with `MSG_BLOCKER_HARD` (no PR found) or `MSG_BLOCKER_ABANDONED_PR` (closed unmerged PR, a distinct outcome) and exactly the three options in `references/blocker-followup.md` §1: start this ticket anyway, start the blocker instead (with the depth-1 guard note), or stop here (Step 6 still runs, with `outcome` `failed`).
 
-Nothing is created before the answer: no `/metadata` POST, no Jira transition, no GitHub label, no worktree, no branch. "Stop here" is never inferred from silence, a timeout or an unparseable answer; those go back to the question.
+Nothing is created before the answer: no `/metadata` POST, no Jira transition, no GitHub label, no assignment, no worktree, no branch. "Stop here" is never inferred from silence, a timeout or an unparseable answer; those go back to the question.
 
 **The 🟡 branch question is asked in Step 4.1**, not here — only the verdict is computed at this step.
 
@@ -249,9 +249,9 @@ Replace `{TICKET_ID}`, `{TICKET_TITLE}` (max 30 chars), `{DESCRIPTION}`, `{DEV_B
 
 `ticketId` carries `$TICKET_ID` in its canonical Step 1 shape and nothing else. Sanity-check the value before sending it: a GitHub id that is not `^\d+$` means a repo prefix leaked in, so strip it back to the number (`references/ticket-id.md`).
 
-## Step 2.6: Update ticket status to "In Progress"
+## Step 2.6: Take the ticket: assign it and move it to "In Progress"
 
-This step never blocks the process. On failure, display a warning and continue.
+This step never blocks the process. On failure, display a warning and continue. Run 2.6C (the assignee) before 2.6A or 2.6B (the status): if the assignment asks a question, the ticket must not have moved yet.
 
 ### 2.6A: Jira ticket
 
@@ -260,6 +260,16 @@ Find and apply an "In Progress"-like transition as `references/tracker-retrieval
 ### 2.6B: GitHub issue
 
 Add an existing progress label as `references/tracker-retrieval.md` §2.6B lists, passing the **whole** label set (`labels` replaces the list). Never create a label. On failure: Display `MSG_LABEL_FAILED`.
+
+### 2.6C: Assign the ticket to the user
+
+Starting a ticket means taking it: the authenticated user becomes its assignee, on Jira and on GitHub alike, with no setting to turn it off. Follow `references/tracker-retrieval.md` §2.6C, which resolves the user from the tracker itself (never from `git config user.email`) and covers each case:
+
+- **Unassigned**: assign the user, without asking.
+- **Already assigned to the user**: nothing to do, no call.
+- **Assigned to someone else**: ask with `AskUserQuestion`, `MSG_ASSIGN_ASK` as the text, two options, **Leave it** (`MSG_ASSIGN_KEEP_LABEL`) first, as the default, then **Assign me** (`MSG_ASSIGN_ME_LABEL`). Taking a ticket from a colleague is never inferred: silence or an unclear answer is **Leave it**. Either answer continues the start; only the assignee differs.
+
+On failure: Display `MSG_ASSIGN_FAILED` and continue.
 
 ## Step 2.7: Generate branch slug
 

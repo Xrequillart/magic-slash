@@ -151,6 +151,62 @@ Quelle branche dois-je utiliser comme base ? (ex : main, develop, staging)
 ⚠️ Impossible d'ajouter le label "in-progress" (label introuvable ou permissions insuffisantes)
 ```
 
+## MSG_ASSIGN_ASK
+
+### en
+
+```text
+{ticket_id} is assigned to {assignee}. Assign it to you?
+```
+
+### fr
+
+```text
+{ticket_id} est assigné à {assignee}. Vous l'assigner ?
+```
+
+## MSG_ASSIGN_KEEP_LABEL
+
+### en
+
+```text
+Leave it
+```
+
+### fr
+
+```text
+Laisser tel quel
+```
+
+## MSG_ASSIGN_ME_LABEL
+
+### en
+
+```text
+Assign me
+```
+
+### fr
+
+```text
+M'assigner
+```
+
+## MSG_ASSIGN_FAILED
+
+### en
+
+```text
+⚠️ Unable to assign the ticket to you (user not assignable or insufficient permissions)
+```
+
+### fr
+
+```text
+⚠️ Impossible de vous assigner le ticket (utilisateur non assignable ou permissions insuffisantes)
+```
+
 ## MSG_NO_ISSUE_FOUND
 
 ### en
