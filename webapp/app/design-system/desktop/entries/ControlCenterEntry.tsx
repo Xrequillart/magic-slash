@@ -12,7 +12,7 @@ const PROPS: PropRow[] = [
   { name: 'open', type: 'boolean', required: true, description: 'Down or up. The caller flips it; the component decides when the DOM can go, because the exit has to play first.' },
   { name: 'onClose', type: '() => void', required: true, description: 'Escape, a click anywhere off the column of controls, or anything the caller wires to it.' },
   { name: 'top', type: 'number', fallback: '0', description: 'Where the sheet begins, in pixels from the window’s top. The app passes TITLE_BAR_HEIGHT: the sheet starts UNDER the bar, so the button that opened it is still there to close it and the window is still draggable.' },
-  { name: 'label', type: 'string', required: true, description: 'Names the menu for a screen reader — “Quick settings”.' },
+  { name: 'label', type: 'string', required: true, description: 'Names the menu for a screen reader, in the words the button that pulls it down is titled with.' },
   { name: 'children', type: 'ReactNode', required: true, description: 'The controls, grouped. ControlCenterGroup is the shape they come in; what is on the sheet is the app’s to decide, the way Modal is handed its card.' },
   { name: 'width', type: 'number', fallback: '440', description: 'How wide the column of controls may be. It hugs the right edge under the button that opened it, and this is what stops it stretching across a wide window.' },
   { name: 'portalTo', type: 'HTMLElement | null', fallback: 'document.body', description: 'Where to portal. The app’s theme variables are on :root; a drawing of the app puts them on one element and points this at it — which is what this very page does.' },
@@ -55,7 +55,7 @@ export function ControlCenterEntry({ theme, onOpen }: { theme: DesktopTheme; onO
 
       <EntrySection
         title="A curtain, not a window"
-        note="Open it. The sheet slides down from the top of THIS page — it is a fixed layer, and the stage below is only where its theme comes from — and leaves the same way, faster. Escape or a click off the controls closes it. What is on it is a drawing of the desktop’s own set: the setup verdict, the theme grid, the stepper, tiles and flags, each on the shared raised plate."
+        note="Open it. The sheet slides down from the top of THIS page — it is a fixed layer, and the stage below is only where its theme comes from — and leaves the same way, faster. Escape or a click off the controls closes it. What is on it is a sample of what a sheet can hold: the setup verdict, the theme grid, the stepper, tiles and flags, each on the shared raised plate."
       >
         <Stage theme={theme}>
           <div ref={setPortal} />
@@ -66,7 +66,7 @@ export function ControlCenterEntry({ theme, onOpen }: { theme: DesktopTheme; onO
           >
             Pull the sheet down
           </button>
-          <ControlCenter open={open} onClose={() => setOpen(false)} label="Quick settings" portalTo={portal}>
+          <ControlCenter open={open} onClose={() => setOpen(false)} label="Controls" portalTo={portal}>
             <ControlCenterGroup label="Machine setup">
               <SetupStatusCard state="ready" label="Machine ready" openTitle="Open the machine setup" onOpen={() => undefined} refreshTitle="Check again" onRefresh={() => undefined} />
             </ControlCenterGroup>
@@ -104,8 +104,8 @@ export function ControlCenterEntry({ theme, onOpen }: { theme: DesktopTheme; onO
         <PropsTable rows={PROPS} />
         <Snippet>{`import { ControlCenter, ControlCenterGroup, TITLE_BAR_HEIGHT } from '@ds/desktop'
 
-<ControlCenter open={open} onClose={close} top={TITLE_BAR_HEIGHT} label={t('controlCenter.title')}>
-  <ControlCenterGroup label={t('controlCenter.features')}>
+<ControlCenter open={open} onClose={close} top={TITLE_BAR_HEIGHT} label={title}>
+  <ControlCenterGroup label={groupLabel}>
     <ToggleButton … />
   </ControlCenterGroup>
 </ControlCenter>`}</Snippet>

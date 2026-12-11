@@ -22,9 +22,9 @@ import type { IconComponent } from './types'
  * the target. Or focus the grip, which is a button for that reason, and press the up or
  * down arrow: a drag-only control is one a keyboard cannot use.
  *
- * THE LIST IS DATA AND SO IS THE ANSWER, on `QuickSettingsEditor`'s model: the pages
- * arrive as ids with a mark and a name, a reorder goes back as the whole new order of ids
- * and a visibility change as one id and its new state. Which page an id opens is the
+ * THE LIST IS DATA AND SO IS THE ANSWER: the pages arrive as ids with a mark and a name,
+ * a reorder goes back as the whole new order of ids and a visibility change as one id and
+ * its new state. Which page an id opens is the
  * app's, not this component's.
  */
 

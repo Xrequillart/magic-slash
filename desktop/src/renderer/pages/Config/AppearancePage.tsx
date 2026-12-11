@@ -58,8 +58,8 @@ export function AppearancePage() {
 
   // The registry's eight, as the colours a miniature is painted with — resolved here,
   // because `ThemePreviewGrid` knows no theme and the registry cannot move into the
-  // design system (the main process reads it too). Same mapping as the quick-settings
-  // sheet's swatches, plus the three fields a window has and a colour patch has not.
+  // design system (the main process reads it too). Same mapping as `ThemeGrid`'s
+  // swatches, plus the three fields a window has and a colour patch has not.
   const themes: ThemePreviewOption[] = THEME_IDS.map((id) => {
     const { tokens } = THEMES[id]
     return {

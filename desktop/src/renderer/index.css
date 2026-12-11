@@ -104,12 +104,12 @@ body {
   overflow: hidden;
 }
 
-/* THE QUICK-SETTINGS BLUR. The sheet under the title bar (`ControlCenter`, in the design
+/* THE CONTROL CENTER BLUR. A sheet under the title bar (`ControlCenter`, in the design
    system) cannot blur its own backdrop: measured, a `backdrop-filter` in the transparent
    vibrancy window the app had then rendered a blur so slight that text stays legible under it at any radius.
    So the sheet puts `data-control-center` on <html> while it is down and the app blurs its
    own body — everything below the title bar, the bar itself left sharp because the button
-   that closes the sheet is on it.
+   that closes the sheet is on it. No sheet is mounted today (#377); the rule stays.
 
    Only `open` is matched. The attribute turns to `closing` the moment the sheet starts its
    exit, so the blur runs out over the same 200ms the sheet takes to slide up, and the two

@@ -524,7 +524,7 @@ export function Shell() {
               for the whole workbench — every preview on every entry reads it — so repeating
               it per page made it look like a property of the component being documented.
 
-              THE DESIGN SYSTEM'S OWN PICKER, `ThemeGrid`: the quick-settings sheet draws it
+              THE DESIGN SYSTEM'S OWN PICKER, `ThemeGrid`: ControlCenter's sheet draws it
               in a column exactly this wide, and a theme is chosen by looking. It sits on the
               chosen theme's window, so the foot of the rail is itself a preview of it. */}
           <div className="mt-4 flex flex-col gap-2 border-t border-hairline pt-4">

@@ -583,7 +583,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   apptitlebar: 'The bar across the top, and it knows nothing either',
   togglebutton: 'A feature, on or off, in one circle',
   stepper: 'A value walked up and down',
-  controlcenter: 'The quick settings, sliding down from under the bar',
+  controlcenter: 'A sheet, sliding down from under the bar',
   setupstatuscard: 'The machine’s verdict in one row',
   themegrid: 'Eight themes to look at, four to a line',
   themepreviewgrid: 'Every theme as a little window, with its name',

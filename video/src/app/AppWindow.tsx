@@ -58,7 +58,6 @@ export function AppWindow({
           left={{ open: true, title: 'Agents', onToggle: noop }}
           titles={[{ id: 'active', label: title }]}
           right={panel ? { open: true, title: 'Info', onToggle: noop } : undefined}
-          settings={{ open: false, title: 'Quick settings', onToggle: noop }}
           account={{ label: 'Xavier', title: 'Account', avatar: { src: null, alt: '' }, onClick: noop }}
         />
       </div>

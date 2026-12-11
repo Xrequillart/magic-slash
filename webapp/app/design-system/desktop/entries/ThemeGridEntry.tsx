@@ -19,8 +19,8 @@ export function ThemeGridEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?
   return (
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="ThemeGrid" uses={usesOf('themegrid')} onOpen={onOpen}>
-        Eight themes to look at, four to a line, the one in force ringed — the quick-settings
-        sheet’s theme picker. A theme is a look, and a look is chosen by looking, which is why
+        Eight themes to look at, four to a line, the one in force ringed — the theme picker
+        for ControlCenter’s sheet. A theme is a look, and a look is chosen by looking, which is why
         this is not a picker with eight words in it.
       </EntryHeader>
 

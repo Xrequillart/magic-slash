@@ -63,7 +63,7 @@ const PROPS: PropRow[] = [
     type: 'boolean',
     fallback: 'false',
     description:
-      'The opaque plate instead of the tone’s own — RAISED_PLATE, Card’s raised ground and the one every tile on the quick-settings sheet stands on. For the one place a label is drawn over frost, where bg-ink/5 is a plate at whatever the blur happens to be. color still wins. A prop and not a className, for color’s reason: two background classes on one element are settled by Tailwind’s emit order.',
+      'The opaque plate instead of the tone’s own — RAISED_PLATE, Card’s raised ground and the one every tile on ControlCenter’s sheet stands on. For the one place a label is drawn over frost, where bg-ink/5 is a plate at whatever the blur happens to be. color still wins. A prop and not a className, for color’s reason: two background classes on one element are settled by Tailwind’s emit order.',
   },
   {
     name: 'size',

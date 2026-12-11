@@ -7,10 +7,9 @@ import { useT, type MessageKey } from '../../i18n'
 /**
  * EVERY CHORD THE APP ANSWERS TO, on one page — and the page reads, it does not write.
  *
- * It was the settings modal's seventh tab and it is `SettingsModal`'s fifth, which is
- * the same move Application, Notifications, Appearance and Language already made: the
- * quick settings and the dialog behind them hold what the APP does, and the account
- * dropdown holds who it is signed in as. A keyboard shortcut is the first kind.
+ * It was the settings modal's seventh tab and it is one of `SettingsModal`'s pages now,
+ * beside Application, Notifications, Appearance and Language: what the APP does, as
+ * opposed to who it is signed in as. A keyboard shortcut is the first kind.
  *
  * NOTHING HERE IS EDITABLE and that is not an oversight. Every chord below is compiled
  * into its own `useEffect` across the app, so there is nothing to offer a user but the
@@ -52,11 +51,10 @@ export const CHORDS: readonly (readonly [MessageKey, MessageKey, string | readon
   ['tasks.title', 'settings.shortcuts.help.tasks', 'J'],
   ['plans.title', 'settings.shortcuts.help.plans', 'T'],
   ['settings.tab.repositories', 'settings.shortcuts.help.repositories', 'P'],
-  // Not a window: ⌘, pulls the quick settings sheet down, where the platform's own
-  // "preferences" chord belongs.
-  ['controlCenter.title', 'settings.shortcuts.help.controlCenter', ','],
-  // The settings window itself, on the account: ⌘, and ⌘P were taken.
-  ['settings.shortcuts.settings', 'settings.shortcuts.help.settings', ['⇧', '⌘', 'A']],
+  // The settings window, on the platform's own "preferences" chord.
+  ['settings.shortcuts.settings', 'settings.shortcuts.help.openSettings', ','],
+  // The same window, opened on the account.
+  ['settings.tab.account', 'settings.shortcuts.help.settings', ['⇧', '⌘', 'A']],
 ]
 
 export function ShortcutsPage() {

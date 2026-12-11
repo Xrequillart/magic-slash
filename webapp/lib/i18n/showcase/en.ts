@@ -472,7 +472,6 @@ export const showcaseEn = {
    */
   'site.desktop.toggleAgents': 'Show or hide the agents',
   'site.desktop.toggleInfo': 'Show or hide the agent panel',
-  'site.desktop.quickSettings': 'Quick settings',
   /**
    * The account at the far right of the bar, `titlebar.account` in the app's own
    * catalogues. The NAME beside it is a literal — an invented person, like every other

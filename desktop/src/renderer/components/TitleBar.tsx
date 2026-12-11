@@ -4,7 +4,6 @@ import { useStore, selectInfoSidebarOpen } from '../store'
 import { canCloseAgent } from './agent-info-sidebar/utils'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useT } from '../i18n'
-import { ControlCenterMenu } from './ControlCenterMenu'
 import { AccountMenu, useAccountTitleBarControl } from './AccountMenu'
 import { LoginScreen } from './LoginScreen'
 import { BellOff, MessageSquare, SquareTerminal } from '@ds/desktop/icons'
@@ -28,8 +27,9 @@ import { DEFAULT_ZOOM } from '../../types'
  * The showcase site's `AppWindowMockup` had copied those SVGs path for path. It renders
  * the component now, so the drawing and the app cannot disagree again.
  *
- * THE VIEW SWITCH IS GONE from the bar too: the split view is a tile on the quick
- * settings sheet, which turns it on outright rather than only allowing it.
+ * THE VIEW SWITCH IS GONE from the bar too: the split view is turned on by ⌘/ and by the
+ * switch on Settings → Split view, both of which turn it on outright rather than only
+ * allowing it.
  *
  * THE CODER/PLANNER SWITCH IS GONE from the bar — the product's call, it earned nothing
  * there. What a new agent is now answers in Settings → Application, and `canChangeAgentType`,
@@ -83,19 +83,14 @@ export function TitleBar() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [closeableTerminal, openCloseAgentModal])
 
-  // THE QUICK SETTINGS, in the STORE and no longer here: ⌘, opens the sheet from a
-  // window-level listener in `Sidebar`, and the settings dialog closes it on the way
-  // out. The button in the bar is one of three things that move this value.
-  const quickSettingsOpen = useStore((s) => s.quickSettingsOpen)
-  const setQuickSettingsOpen = useStore((s) => s.setQuickSettingsOpen)
+  // THE SETTINGS WINDOW is the store's: ⌘, opens it from a window-level listener in
+  // `Sidebar`, ⇧⌘A below and the "Notifications off" notice open it from here.
   const setSettingsTab = useStore((s) => s.setSettingsTab)
-  // Settings → Quick settings can take the sheet away; the bar then has no button for it.
-  const quickSettingsEnabled = useStore((s) => s.config?.quickSettingsEnabled !== false)
 
   // THE ACCOUNT — the label at the far right, the element its dropdown hangs from, and
-  // the login overlay the signed-out label needs. Mutual exclusion with the sheet is the
-  // store's, not this file's: both controls set the other to false, so a surface that
-  // opens either one from somewhere else cannot forget to.
+  // the login overlay the signed-out label needs. Closing the dropdown when the settings
+  // window opens is the store's, not this file's, so a surface that opens the window
+  // from somewhere else cannot forget to.
   const { account, anchor: accountAnchor, login } = useAccountTitleBarControl()
 
   // THE INTERFACE SCALE, shown only while it is not 100%: a window nobody resized has
@@ -104,10 +99,9 @@ export function TitleBar() {
   const { zoom, set: setZoom } = useZoom()
 
   // ⌘E FLIPS THE INSPECTED AGENT between its chat and its terminal, the view switch's own
-  // click. ⇧⌘A opens the settings window on the account, and puts it away again: ⌘, is
-  // the quick settings sheet's and ⌘P the repositories', so the window takes the letter
-  // of the page it opens on. Ctrl aimed at a terminal is the shell's (Ctrl+E is
-  // end-of-line in readline), the same guard as ⌘W above.
+  // click. ⇧⌘A opens the settings window on the account, and puts it away again. Ctrl
+  // aimed at a terminal is the shell's (Ctrl+E is end-of-line in readline), the same
+  // guard as ⌘W above.
   const settingsTab = useStore((s) => s.settingsTab)
   const viewTerminal = inspectedTerminal
   useEffect(() => {
@@ -161,9 +155,8 @@ export function TitleBar() {
         title: t('titlebar.toggleAgentsList'),
         onToggle: () => toggleLeftSidebar(),
       }}
-      // THE VIEW SWITCH IS GONE FROM THE BAR — the split view is a tile on the quick
-      // settings now, and it turns the split ON rather than merely allowing it. ⌘/ still
-      // toggles it from `App.tsx`.
+      // THE VIEW SWITCH IS GONE FROM THE BAR: ⌘/ toggles the split from `App.tsx`, and
+      // Settings → Split view has the switch.
       titles={titles}
       // Closing the agent is offered here, next to the sidebar toggle, because the
       // info sidebar no longer has a header to carry it — and the action belongs
@@ -189,34 +182,23 @@ export function TitleBar() {
         title: t('titlebar.info'),
         onToggle: () => toggleInfoSidebar(),
       } : undefined}
-      // Last in the bar, where the platform keeps its Control Center. The sheet it
-      // pulls down is `ControlCenterMenu`, portalled to the body so the bar's own
-      // stacking never clips it — and starting UNDER the bar, so this button is still
-      // there to close it.
-      // Standing while notifications are off, and pressing it opens the sheet where the
-      // switch is — the same sheet the sliders beside it open.
+      // Standing while notifications are off, and pressing it opens Settings on the page
+      // that holds the switch.
       notice={notificationsOff ? {
         label: t('controlCenter.notificationsOff'),
         title: t('controlCenter.notificationsOff'),
         icon: BellOff,
-        // With the sheet switched off, straight to the page that holds the switch.
-        onClick: () => (quickSettingsEnabled ? setQuickSettingsOpen(true) : setSettingsTab('notifications')),
-      } : undefined}
-      settings={quickSettingsEnabled ? {
-        open: quickSettingsOpen,
-        title: t('titlebar.quickSettings'),
-        onToggle: () => setQuickSettingsOpen(!quickSettingsOpen),
+        onClick: () => setSettingsTab('notifications'),
       } : undefined}
       zoom={zoomPercent !== 100 ? {
         label: `${zoomPercent}%`,
         title: t('settings.appearance.zoomReset'),
         onClick: () => setZoom(DEFAULT_ZOOM),
       } : undefined}
-      // Past the sliders, where the platform keeps its own account: the person, and the
+      // Last in the bar, where the platform keeps its own account: the person, and the
       // sheet of everything they are signed in to.
       account={account}
     />
-    <ControlCenterMenu open={quickSettingsOpen} onClose={() => setQuickSettingsOpen(false)} />
     <AccountMenu anchor={accountAnchor} />
     {/* Signed out with the cloud on, the label is a way in — see `useAccountTitleBarControl`.
         Rendered here because the hook hands back state, not overlays. */}

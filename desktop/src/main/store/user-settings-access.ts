@@ -54,8 +54,6 @@ export const SETTINGS_ACCESS: Record<keyof UserSettingsRow, SettingAccess> = {
   quick_launch_repo: 'sensitive',
   quick_launch_background: 'sensitive',
   quick_launch_launch_mode: 'sensitive',
-  quick_settings_enabled: 'editable',
-  quick_settings_items: 'editable',
   sidebar_order: 'editable',
   sidebar_hidden: 'editable',
   sidebar_compact: 'editable',

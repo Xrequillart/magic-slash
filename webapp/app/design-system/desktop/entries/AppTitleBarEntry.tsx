@@ -12,7 +12,7 @@ import { usesOf } from './ids'
 const noop = () => undefined
 
 const TOGGLE_TITLES = { left: 'Show or hide the agents', right: 'Show or hide the agent panel' }
-const SETTINGS_TITLE = 'Quick settings'
+const SETTINGS_TITLE = 'Status'
 
 /**
  * The bar, boxed.
@@ -55,25 +55,25 @@ const PROPS: PropRow[] = [
     name: 'settings',
     type: 'TitleBarToggle & { icon?: IconComponent }',
     description:
-      'The quick-settings toggle, last in the bar — where the platform keeps its own Control Center. `open` is the MENU’s state: the mark lights in ink while the sheet is down. The sheet itself is the caller’s ControlCenter; this is only the button that pulls it down. Settings2 unless the caller says otherwise, because a cog is what opens the settings PAGE.',
+      'A sheet toggle, last in the bar — where the platform keeps its own Control Center. `open` is the MENU’s state: the mark lights in ink while the sheet is down. The sheet itself is the caller’s ControlCenter, whatever it holds (the upcoming status panel, say); this is only the button that pulls it down. Settings2 unless the caller says otherwise, because a cog is what opens the settings PAGE.',
   },
   {
     name: 'notice',
     type: 'TitleBarAction',
     description:
-      'A standing notice before the quick-settings toggle — “Notifications off”. TitleBarAction’s shape because it is one: a mark and a word on a plate, and a click that does something about it. It says something about the whole app for as long as it is true, and the bar is the one strip on screen for as long as the app is.',
+      'A standing notice before the sheet toggle — “Notifications off”. TitleBarAction’s shape because it is one: a mark and a word on a plate, and a click that does something about it. It says something about the whole app for as long as it is true, and the bar is the one strip on screen for as long as the app is.',
   },
   {
     name: 'zoom',
     type: "Omit<TitleBarAction, 'icon'>",
     description:
-      'The interface scale, between the quick-settings toggle and the account — “125%”. A word with no mark: the number is the whole message. The caller passes it only while the scale is not 100%, and the app spends the click on putting it back.',
+      'The interface scale, between the sheet toggle and the account — “125%”. A word with no mark: the number is the whole message. The caller passes it only while the scale is not 100%, and the app spends the click on putting it back.',
   },
   {
     name: 'account',
     type: 'TitleBarAccount',
     description:
-      'Who is signed in, past the quick-settings toggle — where macOS keeps its own account, at the end of the menu bar. A Label and not a ButtonIcon: a photograph with no name is a riddle at 24px, and the one question this control answers is whose app this is. `avatar` wins over `icon` inside Label, so an account passes the face (`src: null` included, which draws the bare person glyph) and no account passes a mark and the word that invites signing in. No pressed state, unlike settings beside it: the sheet it opens covers half the window and is its own feedback.',
+      'Who is signed in, past the sheet toggle — where macOS keeps its own account, at the end of the menu bar. A Label and not a ButtonIcon: a photograph with no name is a riddle at 24px, and the one question this control answers is whose app this is. `avatar` wins over `icon` inside Label, so an account passes the face (`src: null` included, which draws the bare person glyph) and no account passes a mark and the word that invites signing in. No pressed state, unlike settings beside it: the sheet it opens covers half the window and is its own feedback.',
   },
   {
     name: 'trafficLightGutter',
@@ -222,7 +222,7 @@ export function AppTitleBarEntry({
 
       <EntrySection
         title="The far right belongs to the app, not to the agent"
-        note="Three slots after the info toggle, and none of them is about the agent in the middle. The sliders open the quick-settings sheet and light in ink while it is down, the same way the panel toggles do — the sheet is a panel like any other. The notice before them stands only while something about the whole app is true, and pressing it goes to where that can be changed. The account comes last, past the sliders, and names the person rather than a setting. Press the sliders."
+        note="Three slots after the info toggle, and none of them is about the agent in the middle. The sliders open the caller’s ControlCenter sheet and light in ink while it is down, the same way the panel toggles do — the sheet is a panel like any other. The notice before them stands only while something about the whole app is true, and pressing it goes to where that can be changed. The account comes last, past the sliders, and names the person rather than a setting. Press the sliders."
       >
         <Stage theme={theme} className="flex flex-col gap-6">
           <Specimen label="settings — shut, then lit while the sheet is down">

@@ -318,9 +318,7 @@ export type {
   SidebarProps,
   SidebarSelectAction,
 } from './Sidebar'
-export { QuickSettingsEditor } from './QuickSettingsEditor'
 export { placeQuickSetting } from './quickSettingsOrder'
-export type { QuickSettingsEditorItem, QuickSettingsEditorProps } from './QuickSettingsEditor'
 export { SidebarPagesEditor } from './SidebarPagesEditor'
 export type { SidebarPagesEditorItem, SidebarPagesEditorProps } from './SidebarPagesEditor'
 export { Select } from './Select'

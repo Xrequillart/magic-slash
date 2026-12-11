@@ -111,8 +111,7 @@ const noop = () => undefined
  *   1. THE TITLEBAR — and this one is not a reproduction any more either. It IS the
  *      app's `AppTitleBar`, imported from `@ds/desktop`, handed the state the rest of
  *      this window shows: both panels out, one agent, its title in the middle, the
- *      Archive pill that closes it, the quick-settings toggle and the account at the far
- *      right. The 64px gutter, the toggles and every padding come from the component.
+ *      Archive pill that closes it, and the account at the far right. The 64px gutter, the toggles and every padding come from the component.
  *
  *      IT HAD ALREADY DRIFTED, which is the argument for the swap in one line. The two
  *      sidebar toggles were custom vectors copied out of `TitleBar.tsx` path for path —
@@ -194,7 +193,7 @@ const noop = () => undefined
  * NO SPLIT-VIEW TOGGLE in the titlebar: it is conditional in the app and is not showing
  * for a single coding agent on a window this wide, so `AppTitleBar` is handed no switch
  * at all. (There was a coder/planner switch beside it once; the product removed it.)
- * NO "NOTIFICATIONS OFF" NOTICE beside the quick settings either: the bar carries that
+ * NO "NOTIFICATIONS OFF" NOTICE before the account either: the bar carries that
  * plate only while they ARE off, and this window is drawn with the app working normally.
  * NO PANE CHIP on the agents header — it stays mounted at `opacity-0` outside split
  * mode, so it is invisible in the state drawn here.
@@ -478,9 +477,6 @@ export function AppWindowMockup() {
             onClick: noop,
           }}
           right={{ open: true, title: t('site.desktop.toggleInfo'), onToggle: noop }}
-          // The quick-settings toggle, drawn SHUT: the sheet it pulls down is a second
-          // surface and this window is the drawing of the first.
-          settings={{ open: false, title: t('site.desktop.quickSettings'), onToggle: noop }}
           // THE ACCOUNT, last in the bar, where the platform keeps its own — and where
           // the app moved it the day the sidebar's fourth row stopped being a face. Same
           // person as the usage card below, `src: null` so the bare glyph is drawn: what
@@ -521,8 +517,8 @@ export function AppWindowMockup() {
               // person up into the title bar — where this drawing now shows them, at the
               // far right of the bar above. What opens behind this row is a list of
               // repositories (`useRepositoriesMenuEntry`), so it wears that page's mark
-              // and that page's word rather than a face, and it carries ⌘P: ⌘, went to
-              // the quick settings sheet.
+              // and that page's word rather than a face, and it carries ⌘P: ⌘, belongs
+              // to the settings window.
               { id: 'repositories', icon: RepositoryMark, label: t('site.agentsCard.repositories'), shortcut: '⌘P', onClick: noop },
             ]}
             lists={[

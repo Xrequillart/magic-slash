@@ -501,11 +501,11 @@ export function App() {
       {/* Title Bar */}
       <TitleBar />
 
-      {/* Main Layout. `app-body` is what the quick-settings sheet blurs while it is down —
-          see `index.css` and the note on `ControlCenter`: a `backdrop-filter` in this
+      {/* Main Layout. `app-body` is what a `ControlCenter` sheet blurs while it is down —
+          see `index.css` and the note on the component: a `backdrop-filter` in this
           transparent window renders almost no blur, so the sheet asks the app to blur this
           region instead. The title bar stays outside it, sharp, because the button that
-          closes the sheet is on it. */}
+          closes the sheet is on it. No sheet is mounted today (#377); the class stays. */}
       <div className="app-body flex flex-1 overflow-hidden">
         {/* Sidebar */}
         <Sidebar />
@@ -602,8 +602,8 @@ export function App() {
       <ScriptTerminalModal />
 
       {/* THE TITLE BAR'S TWO DIALOGS, at the app's root and not under the bar that leads
-          to them: each is opened from three or four places — the quick settings sheet,
-          the account dropdown, the app menu, the Tasks page — and a dialog rendered
+          to them: each is opened from three or four places — ⌘, and the title bar's
+          notice, the account dropdown, the app menu, the Tasks page — and a dialog rendered
           inside one of its openers would go when that opener did. Both read their own
           open state from the store, so mounting them costs a null render. */}
       <SettingsModal />

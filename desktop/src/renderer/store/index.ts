@@ -245,20 +245,19 @@ interface AppState {
 
   // UI
   /**
-   * THE TITLE BAR'S TWO CONTROLS AND THE ONE DIALOG THEY LEAD TO.
+   * THE TITLE BAR'S ACCOUNT DROPDOWN AND THE DIALOG IT LEADS TO.
    *
-   * IN THE STORE AND NOT IN `TitleBar`, which is where the sheet started, because none
-   * of the four is opened only by the control beside it any more. ⌘, opens the sheet
-   * from a window-level listener; the app menu's Account item and the Tasks page's
-   * missing-credential banner both open the settings window on the page they mean; the
-   * sheet itself opens it and closes on the way. Four surfaces that share no ancestor short of
-   * the app root.
+   * IN THE STORE AND NOT IN `TitleBar`, which is where they started, because neither is
+   * opened only by the control beside it any more. ⌘, opens the settings window from a
+   * window-level listener; the app menu's Account item, the title bar's "Notifications
+   * off" notice and the Tasks page's missing-credential banner all open it on the page
+   * they mean; the dropdown opens it and closes on the way. Surfaces that share no
+   * ancestor short of the app root.
    *
    * A NULL TAB IS A SHUT DIALOG. It is one value rather than an
    * `open` boolean beside a tab, because the two can only ever disagree: an open dialog
    * showing no page, or a page nobody can see.
    */
-  quickSettingsOpen: boolean
   accountMenuOpen: boolean
   /**
    * The agents whose Claude Code is being swapped for a resumed session, by terminal id.
@@ -463,10 +462,7 @@ interface AppState {
   toggleSplitActive: () => void
   moveTerminalToPane: (id: string, pane: 'left' | 'right') => void
 
-  setQuickSettingsOpen: (open: boolean) => void
   setResumingSession: (id: string, resuming: boolean) => void
-  /** ⌘, — the same key puts the sheet away again. */
-  toggleQuickSettings: () => void
   setAccountMenuOpen: (open: boolean) => void
   /** Open the settings window on `tab`, or shut it with null. */
   setSettingsTab: (tab: SettingsTab | null) => void
@@ -644,7 +640,6 @@ export const useStore = create<AppState>()(
         splitActive: false,
         rightPaneTerminalIds: [],
 
-        quickSettingsOpen: false,
         accountMenuOpen: false,
         resumingSessions: {},
         settingsTab: null,
@@ -845,35 +840,18 @@ export const useStore = create<AppState>()(
           })
         },
 
-        // The two are EXCLUSIVE and it is settled here rather than in the title bar:
-        // they hang from the same corner of the same bar, and the sheet blurs the whole
-        // window behind it — a dropdown over that is a menu floating on fog.
-        // Switched off in Settings → Quick settings, the sheet does not open: every door
-        // to it (⌘, above all) opens the settings window on that page instead, so the
-        // chord still leads somewhere and says where the sheet went.
-        setQuickSettingsOpen: (quickSettingsOpen) => {
-          if (quickSettingsOpen && get().config?.quickSettingsEnabled === false) {
-            get().setSettingsTab('quick-settings')
-            return
-          }
-          set(quickSettingsOpen ? { quickSettingsOpen, accountMenuOpen: false } : { quickSettingsOpen })
-        },
         setResumingSession: (id, resuming) => set((s) => {
           const next = { ...s.resumingSessions }
           if (resuming) next[id] = true
           else delete next[id]
           return { resumingSessions: next }
         }),
-        // Through the setter above and not a bare flip, so the chord cannot open the
-        // sheet over an account dropdown the setter would have closed.
-        toggleQuickSettings: () => get().setQuickSettingsOpen(!get().quickSettingsOpen),
-        setAccountMenuOpen: (accountMenuOpen) =>
-          set(accountMenuOpen ? { accountMenuOpen, quickSettingsOpen: false } : { accountMenuOpen }),
+        setAccountMenuOpen: (accountMenuOpen) => set({ accountMenuOpen }),
         // Opening either dialog puts away whatever opened it: you asked for the page, so
         // the menu gets out of the way rather than sitting under a dialog it cannot be
         // reached past.
         setSettingsTab: (settingsTab) =>
-          set(settingsTab ? { settingsTab, quickSettingsOpen: false, accountMenuOpen: false } : { settingsTab }),
+          set(settingsTab ? { settingsTab, accountMenuOpen: false } : { settingsTab }),
 
         setTasksInitialTarget: (tasksInitialTarget) => set({ tasksInitialTarget }),
         setPlansInitialPlanId: (plansInitialPlanId) => set({ plansInitialPlanId }),
@@ -914,8 +892,7 @@ export const useStore = create<AppState>()(
          * THE CHORDS TOGGLE, which is what a chord is for: the hand that pressed ⌘J to
          * look at the board is already on the keys when it is done looking, and reaching
          * for Escape or the corner of the window to put it away is a trip the same two
-         * fingers could have made. ⌘, has worked this way since the quick settings sheet
-         * arrived; this is the other four catching up.
+         * fingers could have made. ⌘, toggles the settings window the same way.
          *
          * ONLY THE SAME PAGE CLOSES. ⌘J with Skills open is not "put Skills away" — the
          * four are tabs of one overlay, so it switches to the board, exactly as the tab

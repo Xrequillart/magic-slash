@@ -26,7 +26,7 @@ const PROPS: PropRow[] = [
     type: "'rounded' | 'pill'",
     fallback: "'rounded'",
     description:
-      'The corners. rounded is the card, rounded-xl like every panel in the app. pill is for a card one row tall among round things, the quick-settings sheet’s setup verdict: a 12px corner there was the one square-shouldered thing in the column.',
+      'The corners. rounded is the card, rounded-xl like every panel in the app. pill is for a card one row tall among round things, the setup verdict on ControlCenter’s sheet: a 12px corner there was the one square-shouldered thing in the column.',
   },
   {
     name: 'className',

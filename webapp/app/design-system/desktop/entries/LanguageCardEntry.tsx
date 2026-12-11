@@ -95,8 +95,8 @@ export function LanguageCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOp
 />`}</Snippet>
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
           <code>LANGUAGES</code> is the app’s own catalogue —{' '}
-          <code>renderer/languages.ts</code> — read by this card, the quick-settings
-          tiles and the repository rows. It was three copies of two words, each with the
+          <code>renderer/languages.ts</code> — read by this card and the
+          repository rows. It was three copies of two words, each with the
           same paragraph above it explaining why they are not translated.
         </p>
       </EntrySection>

@@ -273,8 +273,8 @@ export interface AppTitleBarProps {
    * A STANDING NOTICE, before the quick-settings toggle — "Notifications off".
    *
    * `TitleBarAction`'s shape because it is one: a mark and a word on a plate, and a click
-   * that does something about it — the app opens the quick settings, where the switch
-   * is. It is here and not in a corner of a page because it says something about the
+   * that does something about it — the app opens its settings on the page where the
+   * switch is. It is here and not in a corner of a page because it says something about the
    * whole app for as long as it is true, and the bar is the one strip on screen for as
    * long as the app is.
    */

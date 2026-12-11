@@ -11,9 +11,9 @@ import { LANGUAGES } from '../languages'
  * every other picker in the app reads it too.
  *
  * THE LIST IS NOT HERE EITHER. It was — and so was a second copy of it in the
- * quick-settings sheet, with the same paragraph above it explaining why the names are not
- * translated. Both read `renderer/languages.ts` now; what is left in this file is a width
- * and a fallback.
+ * quick-settings sheet the app had then, with the same paragraph above it explaining why
+ * the names are not translated. The list is `renderer/languages.ts` now; what is left in
+ * this file is a width and a fallback.
  */
 
 /** w-52, the width every settings row's control stands at. */

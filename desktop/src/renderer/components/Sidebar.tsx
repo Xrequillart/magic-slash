@@ -42,7 +42,7 @@ import { isSidebarPageShown, sidebarPageOrder, type SidebarPageId } from '../../
  * Repositories is absent on purpose: ⌘P is 'p', a plain letter that would sit in this
  * map indistinguishable from the punctuation around it, and it is the one chord whose
  * page has a hash route of its own. It is spelled out in the handler instead. ⌘, is not
- * in the map either, and is not even a modal — it pulls the quick settings sheet down.
+ * in the map either, and is not one of these modals: it opens the settings window.
  */
 const PAGE_SHORTCUTS: Record<string, ModalId> = {
   ';': 'skills',
@@ -57,7 +57,7 @@ function attentionCount(terminals: TerminalWithRepos[]): number {
 }
 
 export function Sidebar() {
-  const { terminals, activeTerminalId, config, leftSidebarVisible, isSplitMode, splitTerminalId, focusedPane, setSplitTerminalId, setFocusedPane, moveTerminalToPane, rightPaneTerminalIds, openModal, closeModal, toggleModal, toggleQuickSettings, setSettingsTab } = useStore()
+  const { terminals, activeTerminalId, config, leftSidebarVisible, isSplitMode, splitTerminalId, focusedPane, setSplitTerminalId, setFocusedPane, moveTerminalToPane, rightPaneTerminalIds, openModal, closeModal, toggleModal, setSettingsTab } = useStore()
   const { setActiveTerminal } = useTerminals()
   const t = useT()
 
@@ -162,8 +162,8 @@ export function Sidebar() {
 
   // One listener for every page shortcut, not one per page: ⌘; / ⌘J / ⌘T all do the
   // same thing to a different modal, and a fourth copy of the same nine lines is a
-  // table asking to be written. ⌘, stays out of the map — the quick settings sheet is
-  // not a modal.
+  // table asking to be written. ⌘, stays out of the map: the settings window is not one
+  // of the modals it names.
   //
   // EVERY ONE OF THEM TOGGLES. See `toggleModal` for what that does and does not mean;
   // the short of it is that the chord that opened a page is the chord that puts it away,
@@ -183,18 +183,12 @@ export function Sidebar() {
       // and same reasoning, as TitleBar.tsx's ⌘W handler.
       // (`.xterm` is the class the library puts on the element it is opened into.)
       if (!e.metaKey && e.target instanceof Element && e.target.closest('.xterm')) return
-      // ⌘, IS THE QUICK SETTINGS NOW, not the settings window. It is the platform's own
-      // binding for "preferences", and preferences is what that sheet holds — the theme,
-      // the scale, the language, what the app may do. The window it used to open is the
-      // repository list, which took ⌘P: P for project, and the list of them is the one
-      // thing that window shows.
-      //
-      // It toggles, as all four of the modal chords below now do — the sheet has no
-      // close button and does not answer Escape, so the keys that pulled it down were
-      // always the only reasonable way back up.
+      // ⌘, IS THE SETTINGS WINDOW, on Application: the platform's own "preferences" chord.
+      // It toggles, as the modal chords below do. Read off the store at press time so the
+      // listener is not rebuilt each time the window opens.
       if (e.key === ',') {
         e.preventDefault()
-        toggleQuickSettings()
+        setSettingsTab(useStore.getState().settingsTab ? null : 'application')
         return
       }
       // Not in PAGE_SHORTCUTS for the reason given there: ⌘P is spelled out because
@@ -216,7 +210,7 @@ export function Sidebar() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleModal, toggleQuickSettings])
+  }, [toggleModal, setSettingsTab])
 
   /**
    * A terminal, as a row the column can draw — and the repository heading it opens.

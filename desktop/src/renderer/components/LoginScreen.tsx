@@ -165,8 +165,8 @@ export function LoginScreen({ isOpen, onClose, onSignedIn }: LoginScreenProps) {
   return (
     /* THE WHOLE WINDOW. `z-[56]` is the modal rung — see the note in the design system's
        `Modal`, which holds the ladder: app < sheet < modal < select. This was at 50,
-       which is UNDER the quick-settings sheet, and the sheet is one of the places that
-       opens it.
+       which was UNDER the quick-settings sheet the app had then, one of the places
+       that opened it.
 
        `pt-10` and not a plain centre: the title bar is 40px of draggable chrome the card
        must not sit under, since the window is dragged by it and a card overlapping it

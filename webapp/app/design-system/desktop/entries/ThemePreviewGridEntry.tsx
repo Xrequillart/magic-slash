@@ -19,7 +19,7 @@ const PROPS: PropRow[] = [
     name: 'colors',
     type: 'ThemePreviewColors',
     description:
-      'ThemeSwatchColors plus the three a window has and a colour patch has not: the title bar’s band, the quieter line of text, and the three window lights. It extends the swatch’s type rather than restating it, so a caller that already builds swatches for the quick-settings sheet adds three fields instead of writing a second mapping — and the two pickers of one registry cannot disagree about which token is “the panel”.',
+      'ThemeSwatchColors plus the three a window has and a colour patch has not: the title bar’s band, the quieter line of text, and the three window lights. It extends the swatch’s type rather than restating it, so a caller that already builds swatches for ControlCenter’s sheet adds three fields instead of writing a second mapping — and the two pickers of one registry cannot disagree about which token is “the panel”.',
   },
   {
     name: 'value · onSelect',
@@ -42,7 +42,7 @@ export function ThemePreviewGridEntry({ theme, onOpen }: { theme: DesktopTheme; 
 
       <EntrySection
         title="It is not ThemeGrid, and the difference is the room"
-        note="ThemeGrid is the quick-settings sheet’s picker: swatches of 40 by 32, four colours each, in a sheet 256px wide. Its own file says why — “the Appearance page’s miniature draws a whole window, and shrunk to this size it was a smear of six-pixel rectangles”. This is the other half of that sentence. On a settings page there is room for the miniature, and a theme picked by looking should be shown at the size where looking works."
+        note="ThemeGrid is the picker for ControlCenter’s sheet: swatches of 40 by 32, four colours each, in a sheet 256px wide. Its own file says why — “the Appearance page’s miniature draws a whole window, and shrunk to this size it was a smear of six-pixel rectangles”. This is the other half of that sentence. On a settings page there is room for the miniature, and a theme picked by looking should be shown at the size where looking works."
       >
         <Stage theme={theme}>
           <Specimen label="pick one — the tile is the control">

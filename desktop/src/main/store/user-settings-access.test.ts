@@ -21,9 +21,11 @@ const NOT_SETTINGS = new Set(['user_id', 'created_at', 'updated_at'])
 /**
  * Columns still in the table that no build reads any more, so neither the mapper nor the
  * phone ever sees them. code_theme was replaced by code_syntax (20260928110000) and left
- * in place for older builds. Dropping one in a migration is the way off this list.
+ * in place for older builds. quick_settings_enabled and quick_settings_items went with
+ * the quick settings sheet (#377): older builds still write them, nothing reads them.
+ * Dropping one in a migration is the way off this list.
  */
-const RETIRED = new Set(['code_theme'])
+const RETIRED = new Set(['code_theme', 'quick_settings_enabled', 'quick_settings_items'])
 
 const HINT =
   'Classify the column in SETTINGS_ACCESS (desktop/src/main/store/user-settings-access.ts), ' +

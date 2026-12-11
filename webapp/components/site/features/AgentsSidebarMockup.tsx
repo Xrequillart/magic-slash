@@ -161,8 +161,8 @@ export function AgentsSidebarMockup({ legend = true }: { legend?: boolean } = {}
     // THE REPOSITORIES, and this row was the ACCOUNT until the app moved the person into
     // the title bar (`SidebarAccount.tsx`, `useRepositoriesMenuEntry`). What opens behind
     // it is a list of repositories, so it wears that page's mark and that page's word
-    // rather than somebody's photograph — and ⌘P rather than ⌘,, which the quick
-    // settings sheet took with it.
+    // rather than somebody's photograph — and ⌘P rather than ⌘,, which opens the
+    // settings window.
     { id: "repositories", icon: FolderGit2, label: t("site.agentsCard.repositories"), shortcut: "⌘P", onClick: noop },
   ];
 

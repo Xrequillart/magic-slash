@@ -177,7 +177,6 @@ export const showcaseFr: Record<keyof typeof showcaseEn, string> = {
   'site.desktop.archiveAgent': 'Archiver l’agent',
   'site.desktop.toggleAgents': 'Afficher ou masquer les agents',
   'site.desktop.toggleInfo': 'Afficher ou masquer le panneau de l’agent',
-  'site.desktop.quickSettings': 'Réglages rapides',
   'site.desktop.account': 'Compte',
   /** Les quatre atouts sous la fenêtre. « Worktree » reste tel quel, comme dans le
       sous-titre au-dessus et dans toute l’application. */

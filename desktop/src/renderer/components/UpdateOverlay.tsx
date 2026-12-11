@@ -39,9 +39,9 @@ export function UpdateOverlay() {
    * Makes the app believe this machine is in trouble — a required tool missing, another
    * too old, an MCP server unconfigured, a skill not installed.
    *
-   * It is the only way to see the quick-settings verdict in red: on the machine of
-   * whoever is drawing it, the setup is always ready. Both surfaces that ask about the
-   * setup read the same fake, so the verdict and the repair card it opens agree.
+   * It is the only way to see the setup card's verdict in red: on the machine of
+   * whoever is drawing it, the setup is always ready. Every surface that asks about the
+   * setup reads the same fake, so no two of them can disagree.
    */
   function toggleBrokenSetup() {
     const next = !brokenSetupPinned

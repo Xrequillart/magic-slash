@@ -29,8 +29,8 @@ export function SetupStatusCardEntry({ theme, onOpen }: { theme: DesktopTheme; o
   return (
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="SetupStatusCard" uses={usesOf('setupstatuscard')} onOpen={onOpen}>
-        The machine’s verdict in one row — three points of pill and one of button — on the
-        quick-settings sheet. The settings page’s whole setup card, reduced to its first line
+        The machine’s verdict in one row — three points of pill and one of button — on
+        ControlCenter’s sheet. The settings page’s whole setup card, reduced to its first line
         and the way back to it.
       </EntryHeader>
 
@@ -54,7 +54,7 @@ export function SetupStatusCardEntry({ theme, onOpen }: { theme: DesktopTheme; o
 <SetupStatusCard
   state={state}
   label={t(SETUP_LABEL[state], { count })}
-  openTitle={t('controlCenter.setup.open')}
+  openTitle={t('settings.application.setup.title')}
   onOpen={() => openSettingsModal('application')}
   refreshTitle={t('settings.application.setup.recheck')}
   onRefresh={checkSetup}
