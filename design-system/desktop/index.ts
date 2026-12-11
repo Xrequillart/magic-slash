@@ -17,6 +17,7 @@ export type {
   AppTitleBarProps,
   TitleBarAccount,
   TitleBarAction,
+  TitleBarBadge,
   TitleBarIconAction,
   TitleBarMenu,
   TitleBarSwitch,
