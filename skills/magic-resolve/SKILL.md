@@ -157,6 +157,21 @@ Read `references/resolve-config.md` and run its bash block. It resolves `$REPO_K
 
 > **Multi-repo**: Re-run this step for each worktree before its resolve cycle (Step 0.6), since each repo may have its own resolve config.
 
+### 0.8: Read auto mode
+
+Read auto mode as `references/workflow.md` §5 says and keep it as `$AUTO_MODE`. When it is not `true`, this step changes nothing: every question below is asked as always.
+
+When it is `true` (the user chose auto mode in `/magic:start`), these questions are not asked, each decision said in one line:
+
+- **A draft PR** (Step 2): a confirmation. Go on.
+- **A branch behind its base** (`MSG_BRANCH_STALE`, Step 2.5): a choice with a safe default. Continue without rebasing, which rewrites nothing.
+- **The comment summary** (Step 4): a confirmation. Go on with every comment.
+- **Stale comments** (`MSG_STALE_COMMENTS`, Step 4.1): a choice with a safe default. Skip the stale ones (re-applying a fix already made can revert intentional work), and list them in the Step 9 summary so the user sees what was left.
+- **The changes preview** (`MSG_CHANGES_PREVIEW`, Step 5.5): a confirmation. The diff summary is still displayed, then commit with the effective commit mode.
+- **New commit or amend**, when `$RESOLVE_COMMIT_MODE` is `"ask"` (Step 5.5): a choice with a safe default. Make a **new** commit, which never rewrites history. A configured `"new"` or `"amend"` is the user's own setting and is kept as is.
+
+Every other question is a blocker and is still asked: which PR to resolve when none is found, rebase conflicts, a post-fix validation or push error that needs the user (Steps 5.9 and 7).
+
 ## Step 1: Detect the ticket and worktree
 
 If an argument is provided (e.g., `/magic:resolve PROJ-123`), use it as the ticket ID.
@@ -495,7 +510,7 @@ printf '{"type":"end","skill":"magic-resolve","agentId":"%s","outcome":"success"
 ## References
 
 - `references/messages.md` — All bilingual message templates (EN/FR). Read relevant sections as needed (not the whole file at once).
-- `references/workflow.md` — The workflow protocol, shared byte for byte by every cycle skill: how the end of the skill asks the app (`/workflow/next`) what follows, and shows or chains into it. Read §2 in Step 9.
+- `references/workflow.md` — The workflow protocol, shared byte for byte by every cycle skill: how the end of the skill asks the app (`/workflow/next`) what follows, and shows or chains into it. Read §5 in Step 0.8 (auto mode), §2 in Step 9.
 - `references/node-setup.md` — Node.js version manager detection. Read before any Node.js-dependent command (Step 0.1).
 - `references/resolve-config.md`: every resolve parameter and what each value does, plus the bash block that pins them and the variable table. Read in Step 0.7, on every run.
 - `references/multi-repo.md`: the commands for Steps 0.3 to 0.5 and the multi-repo partial failure handling. Read in Step 0.3, only when Step 0.2 found a ticket ID, and again when a worktree fails during its cycle.

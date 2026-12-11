@@ -65,6 +65,48 @@ The configured base branch is **{branch}**. Use it, or specify another? (press E
 La branche de base configurée est **{branch}**. L'utiliser, ou en spécifier une autre ? (appuie sur Entrée pour confirmer)
 ```
 
+## MSG_AUTO_MODE_ASK
+
+### en
+
+```text
+Work on this ticket in auto mode? I won't ask you to approve the plan, the PR preview, the review or the commit mode: I take the usual answer and tell you what I did. I still stop on anything that blocks (a conflict, a failed check) and before anything other people see (a Slack message).
+```
+
+### fr
+
+```text
+Travailler sur ce ticket en mode auto ? Je ne te demanderai plus de valider le plan, l'aperçu de la PR, la review ou le mode de commit : je prends la réponse habituelle et je te dis ce que j'ai fait. Je m'arrête quand même sur ce qui bloque (un conflit, un check en échec) et avant ce que d'autres verront (un message Slack).
+```
+
+## MSG_AUTO_MODE_ON_LABEL
+
+### en
+
+```text
+Auto mode
+```
+
+### fr
+
+```text
+Mode auto
+```
+
+## MSG_AUTO_MODE_OFF_LABEL
+
+### en
+
+```text
+Ask me at each step
+```
+
+### fr
+
+```text
+Me demander à chaque étape
+```
+
 ## MSG_BRANCH_ASK
 
 ### en
@@ -784,6 +826,20 @@ Choix (1/2/3) :
 • Tu peux aussi suggérer des modifications au plan ou à la stratégie
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+## MSG_PLAN_AUTO_MODE
+
+### en
+
+```text
+✅ Auto mode: plan approved, starting the implementation.
+```
+
+### fr
+
+```text
+✅ Mode auto : plan validé, je lance l'implémentation.
 ```
 
 ## MSG_PLAN_AUTO_APPROVED

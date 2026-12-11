@@ -620,6 +620,20 @@ describe('read-back endpoints', () => {
       expect(received).toEqual([{ id: 'term-1', metadata: { title: 'Hello' } }])
     })
 
+    it('stores autoMode as a boolean, for true and false alike', async () => {
+      await httpGet('/metadata?id=term-1&autoMode=true')
+      await httpGet('/metadata?id=term-1&autoMode=false')
+      expect(received).toEqual([
+        { id: 'term-1', metadata: { autoMode: true } },
+        { id: 'term-1', metadata: { autoMode: false } },
+      ])
+    })
+
+    it('drops an autoMode that is neither true nor false, keeping the rest', async () => {
+      await httpGet('/metadata?id=term-1&autoMode=yes&title=Hello')
+      expect(received).toEqual([{ id: 'term-1', metadata: { title: 'Hello' } }])
+    })
+
     describe('the spec path callback', () => {
       let announced: Array<{ id: string; specPath: string }> = []
 

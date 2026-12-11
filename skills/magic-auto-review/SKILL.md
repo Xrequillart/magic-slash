@@ -60,6 +60,12 @@ Read `references/review-config.md` and follow §1 (live config; on failure displ
 `MSG_APP_NOT_RUNNING` and stop), §2 (resolve the parameters for this repository) and §3 (user
 profile).
 
+### Auto mode
+
+Read auto mode as `references/workflow.md` §5 says and keep it as `$AUTO_MODE`. When it is not `true`, this step changes nothing: every question below is asked as always.
+
+When it is `true` (the user chose auto mode in `/magic:start`), Step 6 does not ask `MSG_REVIEW_ASK`: it is a confirmation, and the user's answer for this ticket is **Post all**. Say so in one line, like `MSG_REVIEW_POSTING`, and go to Step 7 with every comment. The draft is still displayed first. These comments go out under the user's name, which is why only their own answer to `/magic:start` can turn this on.
+
 ## Step 1: Find the pull request, and check it is yours
 
 1. **The ticket.** The argument when it is a ticket ID, else the worktree folder name
@@ -127,7 +133,8 @@ comment, numbered, most important first.
   again, ask again), **Post nothing** (skip Step 7, go to Step 8).
 
 In `"ask"` mode this question is never skipped, even for a clean review and even when this skill
-was chained from `/magic:pr` on its own: the comments go out under the user's name.
+was chained from `/magic:pr` on its own: the comments go out under the user's name. Auto mode is the
+one exception (Step 0), because the user answered it for the whole ticket.
 
 ## Step 7: Post
 
@@ -192,4 +199,4 @@ Shared byte for byte with `/magic:review` (a test holds them identical), except 
 - `references/messages.md`: every message, EN/FR. Read the section you need, not the whole file.
 - `references/workflow.md`: the workflow protocol, shared byte for byte by every cycle skill: how
   the end of the skill asks the app (`/workflow/next`) what follows, and shows or chains into it.
-  Read §2 in Step 8.
+  Read §5 in Step 0 (auto mode), §2 in Step 8.
