@@ -8,6 +8,7 @@ import type {
   McpServerState,
   PrerequisiteStatus,
   SetupStatus,
+  TerminalUsage,
 } from '../../../types'
 import type { UpdateStatus } from '../../../preload'
 import {
@@ -330,6 +331,69 @@ describe('the app’s own update (#380)', () => {
     expect(model.verdict).toBe('failed')
     expect(model.groups.map((g) => g.id)).toEqual(['app'])
     expect(model.issues).toBe(1)
+  })
+})
+
+describe('the Claude plan quota (#381)', () => {
+  const withQuota = (usage?: TerminalUsage): StatusPanelInput =>
+    ({ ...healthyInput(), app: { version: '0.140.0', status: { type: 'not-available' } }, quota: { usage } })
+
+  it('comes after the skills and before the app, and only when a quota input is given', () => {
+    expect(statusPanelModel(withQuota()).groups.map((g) => g.id))
+      .toEqual(['prerequisites', 'gh', 'mcp', 'skills', 'quota', 'app'])
+    // The title bar's badge passes none: no group, nothing to count.
+    expect(statusPanelModel(healthyInput()).groups.map((g) => g.id)).not.toContain('quota')
+  })
+
+  it('says the quota is unknown before any agent has reported one', () => {
+    for (const usage of [undefined, { costUsd: 0.4, updatedAt: 1 }]) {
+      expect(row(withQuota(usage), 'quota')).toEqual({
+        id: 'quota',
+        label: 'Claude',
+        state: 'statusPanel.state.quotaUnknown',
+        tone: 'neutral',
+        detail: { key: 'statusPanel.detail.quotaUnknown' },
+      })
+    }
+  })
+
+  it('carries both limits, the 5h first, with their raw reset times', () => {
+    const input = withQuota({ fiveHourPercent: 12, fiveHourResetsAt: 1_700_000_000, sevenDayPercent: 40, sevenDayResetsAt: 1_700_500_000 })
+    expect(row(input, 'quota')).toMatchObject({
+      tone: 'green',
+      state: 'statusPanel.state.quotaOk',
+      limits: [
+        { id: 'session', percent: 12, resetsAt: 1_700_000_000 },
+        { id: 'weekly', percent: 40, resetsAt: 1_700_500_000 },
+      ],
+    })
+  })
+
+  it('turns orange at the warning threshold and red at the danger one, on the worse limit', () => {
+    expect(row(withQuota({ fiveHourPercent: 64.9, sevenDayPercent: 10 }), 'quota')).toMatchObject({ tone: 'green' })
+    expect(row(withQuota({ fiveHourPercent: 10, sevenDayPercent: 65 }), 'quota'))
+      .toMatchObject({ tone: 'orange', state: 'statusPanel.state.quotaHigh' })
+    expect(row(withQuota({ fiveHourPercent: 85, sevenDayPercent: 70 }), 'quota'))
+      .toMatchObject({ tone: 'red', state: 'statusPanel.state.quotaCritical' })
+    // Clamped as the bar is: a server reporting 103 is still the top of the scale.
+    expect(row(withQuota({ fiveHourPercent: 103 }), 'quota')).toMatchObject({ tone: 'red' })
+  })
+
+  it('shows only the limit that was reported, and takes its tone from it', () => {
+    const quota = row(withQuota({ sevenDayPercent: 70, sevenDayResetsAt: 1_700_500_000 }), 'quota')
+    expect(quota?.limits).toEqual([{ id: 'weekly', percent: 70, resetsAt: 1_700_500_000 }])
+    expect(quota?.tone).toBe('orange')
+  })
+
+  it('never counts toward the badge or the verdict, however full', () => {
+    const model = statusPanelModel(withQuota({ fiveHourPercent: 95, sevenDayPercent: 90 }))
+    expect(model.groups.find((g) => g.id === 'quota')?.rows[0].tone).toBe('red')
+    expect(model).toMatchObject({ verdict: 'healthy', issues: 0, message: { key: 'statusPanel.verdict.healthy' } })
+  })
+
+  it('leaves the other rows’ count as it was', () => {
+    const input: StatusPanelInput = { ...withQuota({ fiveHourPercent: 95 }), app: { version: '0.140.0', status: { type: 'downloaded', version: '0.141.0' } } }
+    expect(statusPanelModel(input)).toMatchObject({ verdict: 'degraded', issues: 1 })
   })
 })
 

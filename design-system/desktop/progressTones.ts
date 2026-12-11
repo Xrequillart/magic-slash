@@ -33,6 +33,16 @@ export interface ProgressThresholds {
 }
 
 /**
+ * Where a plan's rate limit turns: `RateLimitBar`'s, and its header says why so late.
+ *
+ * DEFINED HERE, re-exported by `RateLimitBar`, for this module's reason: the app's
+ * status panel model (`statusRows.ts`, #381) colours its quota row with these numbers and
+ * is tested in node, where `RateLimitBar.tsx` cannot be reached. A second copy of 65 and
+ * 85 in that model is how the row and the bar under it would come to disagree.
+ */
+export const LIMIT_THRESHOLDS: ProgressThresholds = { warning: 65, danger: 85 }
+
+/**
  * The fill, when thresholds have nothing to say — either because there are none or
  * because the value sits below the first one.
  *

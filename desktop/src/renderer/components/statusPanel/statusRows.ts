@@ -1,3 +1,4 @@
+import { LIMIT_THRESHOLDS, progressTone } from '@ds/desktop/progressTones'
 import type { MessageKey } from '../../../i18n'
 import type { UpdateStatus } from '../../../preload'
 import type {
@@ -8,6 +9,7 @@ import type {
   PrerequisiteId,
   PrerequisiteStatus,
   SetupStatus,
+  TerminalUsage,
 } from '../../../types'
 import { mcpServerView } from '../../pages/Config/mcpServerView'
 
@@ -35,6 +37,15 @@ import { mcpServerView } from '../../pages/Config/mcpServerView'
  * A `claude mcp list` that could not run leaves an empty report, and every server would
  * quietly fall back to the registry's word. The verdict says `failed` instead, so a green
  * row under it is read as "registered", which is all it is.
+ *
+ * ── THE QUOTA IS SHOWN, NEVER COUNTED (#381) ─────────────────────────────────────
+ *
+ * The Claude plan's 5h and 7d limits sit in the panel because "can the skills run right
+ * now?" is the question it answers, and an exhausted quota is a no. But nothing on this
+ * machine can repair it, and the badge is the count of things to repair: a quota at 90%
+ * turns its own row red and leaves the verdict and the badge alone. It is also the one
+ * reading the title bar does not have (it holds no terminals), so counting it would make
+ * the badge and the open panel disagree.
  */
 
 /** The tones a row wears: the `Status` pill's, four of them. */
@@ -76,9 +87,23 @@ export interface StatusRow {
   /** The line under the name: a version, or what is wrong. */
   detail?: StatusText
   action?: StatusRowAction
+  /**
+   * The plan's rate limits, on the quota row only: which limit, how much of it is gone,
+   * and when it turns over (unix SECONDS, raw). Raw because "resets in 2h14" needs a
+   * translator and a clock, both the container's; this file stays free of either.
+   */
+  limits?: StatusRowLimit[]
 }
 
-export type StatusGroupId = 'prerequisites' | 'gh' | 'mcp' | 'skills' | 'app'
+/** One plan rate limit: the 5h session or the 7d week. */
+export interface StatusRowLimit {
+  id: 'session' | 'weekly'
+  /** 0 to 100, as the statusLine reported it. The bar clamps. */
+  percent: number
+  resetsAt?: number
+}
+
+export type StatusGroupId = 'prerequisites' | 'gh' | 'mcp' | 'skills' | 'quota' | 'app'
 
 export interface StatusGroup {
   id: StatusGroupId
@@ -94,7 +119,8 @@ export interface StatusPanelModel {
   message: StatusText
   /**
    * Rows in red or orange: the count of things to fix, and the title bar's badge. A check
-   * that could not run adds nothing to it: its rows are neutral, or the registry's.
+   * that could not run adds nothing to it: its rows are neutral, or the registry's. Nor
+   * does the quota, whatever its tone (#381).
    */
   issues: number
   groups: StatusGroup[]
@@ -116,6 +142,12 @@ export interface StatusPanelInput {
    * while the version is unknown.
    */
   app?: { version: string | null; status: UpdateStatus | null; pending?: string | null }
+  /**
+   * The Claude plan quota (#381): the last usage an agent reported that carried a limit
+   * (`latestUsage`), undefined before any did. Absent from the input, no group at all:
+   * the title bar's badge passes none, having no terminals, and counts the same.
+   */
+  quota?: { usage?: TerminalUsage }
 }
 
 /**
@@ -345,6 +377,47 @@ function appRow(version: string, status: UpdateStatus | null, pending: string | 
   return { ...base, state: 'statusPanel.state.installed', tone: 'neutral', detail }
 }
 
+/**
+ * THE CLAUDE PLAN QUOTA (#381). The numbers the sidebar usage card draws, from the same
+ * pick (`latestUsage`): a bar per limit the statusLine carried, the 5h first.
+ *
+ * Its tone is the WORSE of the two, on `RateLimitBar`'s own thresholds, so the pill and
+ * the bars under it cannot disagree: green below 65, orange from 65, red from 85. Before
+ * any agent has reported a limit (or on an API account, which has none) the app does not
+ * know, and says so in a neutral row rather than drawing two empty bars as if at 0%.
+ */
+function quotaRow(usage: TerminalUsage | undefined): StatusRow {
+  const base = { id: 'quota', label: 'Claude' }
+  const limits: StatusRowLimit[] = []
+  if (typeof usage?.fiveHourPercent === 'number') {
+    limits.push({ id: 'session', percent: usage.fiveHourPercent, resetsAt: usage.fiveHourResetsAt })
+  }
+  if (typeof usage?.sevenDayPercent === 'number') {
+    limits.push({ id: 'weekly', percent: usage.sevenDayPercent, resetsAt: usage.sevenDayResetsAt })
+  }
+  if (limits.length === 0) {
+    return { ...base, state: 'statusPanel.state.quotaUnknown', tone: 'neutral', detail: { key: 'statusPanel.detail.quotaUnknown' } }
+  }
+  // No clamp needed: a server reporting 103 is past the danger threshold all the same.
+  const worst = Math.max(...limits.map((limit) => limit.percent))
+  switch (progressTone(worst, LIMIT_THRESHOLDS)) {
+    case 'danger':
+      return { ...base, state: 'statusPanel.state.quotaCritical', tone: 'red', limits }
+    case 'warning':
+      return { ...base, state: 'statusPanel.state.quotaHigh', tone: 'orange', limits }
+    default:
+      return { ...base, state: 'statusPanel.state.quotaOk', tone: 'green', limits }
+  }
+}
+
+/**
+ * The groups that count toward the badge and the verdict: all but the quota. See the
+ * header: nothing here repairs a quota, and the title bar, which counts, cannot see one.
+ * Filtered by GROUP rather than by a flag on the row, so no other row can opt out of the
+ * count by accident.
+ */
+const UNCOUNTED_GROUPS: ReadonlySet<StatusGroupId> = new Set(['quota'])
+
 export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
   const groups: StatusGroup[] = []
   const { setup, gh } = input
@@ -357,11 +430,15 @@ export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
   const servers = mcpServers(input)
   if (servers.length > 0) groups.push({ id: 'mcp', label: 'statusPanel.group.mcp', rows: servers.map(mcpRow) })
   if (setup) groups.push({ id: 'skills', label: 'statusPanel.group.skills', rows: [skillsRow(setup)] })
+  // Before the app: what the skills need comes first, the app's own update last.
+  if (input.quota) groups.push({ id: 'quota', label: 'statusPanel.group.quota', rows: [quotaRow(input.quota.usage)] })
   if (input.app?.version) {
     groups.push({ id: 'app', label: 'statusPanel.group.app', rows: [appRow(input.app.version, input.app.status, input.app.pending ?? null)] })
   }
 
-  const issues = groups.reduce((n, group) => n + group.rows.filter((row) => row.tone === 'red' || row.tone === 'orange').length, 0)
+  const issues = groups
+    .filter((group) => !UNCOUNTED_GROUPS.has(group.id))
+    .reduce((n, group) => n + group.rows.filter((row) => row.tone === 'red' || row.tone === 'orange').length, 0)
   const report = input.mcp?.report ?? null
 
   let verdict: StatusVerdict

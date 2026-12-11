@@ -33,6 +33,12 @@ const PROPS: PropRow[] = [
       'The one thing to do about it, drawn by RepairList’s own control: fix, copy or open. Absent on a row with nothing to fix. A row has no business deciding how loud a repair button is.',
   },
   {
+    name: 'limits',
+    type: '{ label: string; percent: number; resets?: string }[]',
+    description:
+      'Gauges under the line, one RateLimitBar each, at its own thresholds: the Claude plan quota’s 5h and 7d. They run the full width of the row, below the name and the action. Every word translated, the countdown built by the caller.',
+  },
+  {
     name: 'className',
     type: 'string',
     fallback: "''",
@@ -104,6 +110,43 @@ export function StatusPanelRowEntry({ theme, onOpen }: { theme: DesktopTheme; on
                 status={{ label: 'Configured differently', tone: 'orange' }}
                 detail="Registered at another address. Migrate it to the one the skills expect."
                 action={{ kind: 'fix', label: 'Migrate', onClick: () => undefined }}
+              />
+            </Specimen>
+          </div>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="A row that is a gauge"
+        note="The Claude plan quota is a row like the others, with its limits drawn under it by RateLimitBar, the sidebar usage card’s own bars. The pill takes the worse of the two at the same thresholds: green below 65, orange from 65, red from 85. Before any agent has reported, the row says it does not know rather than drawing two empty bars."
+      >
+        <Stage theme={theme}>
+          <div className="flex w-[400px] max-w-full flex-col gap-3">
+            <Specimen label="fine: both limits, with their countdowns">
+              <StatusPanelRow
+                label="Claude"
+                status={{ label: 'OK', tone: 'green' }}
+                limits={[
+                  { label: 'Session (5h)', percent: 23, resets: 'resets in 2h14' },
+                  { label: 'Weekly (7d)', percent: 41, resets: 'resets in 3d' },
+                ]}
+              />
+            </Specimen>
+            <Specimen label="past the warning threshold, on the weekly limit">
+              <StatusPanelRow
+                label="Claude"
+                status={{ label: 'Running low', tone: 'orange' }}
+                limits={[
+                  { label: 'Session (5h)', percent: 12, resets: 'resets in 4h02' },
+                  { label: 'Weekly (7d)', percent: 72, resets: 'resets in 2d' },
+                ]}
+              />
+            </Specimen>
+            <Specimen label="unknown: no agent has run yet">
+              <StatusPanelRow
+                label="Claude"
+                status={{ label: 'Unknown', tone: 'neutral' }}
+                detail="No plan quota has been reported yet."
               />
             </Specimen>
           </div>

@@ -42,6 +42,19 @@ const HEALTHY: StatusPanelGroup[] = [
     ],
   },
   { id: 'skills', label: 'Skills', rows: [ok('skills', 'Magic Slash', '10 skills installed.')] },
+  {
+    id: 'quota',
+    label: 'Claude plan',
+    rows: [{
+      id: 'quota',
+      label: 'Claude',
+      status: { label: 'OK', tone: 'green' },
+      limits: [
+        { label: 'Session (5h)', percent: 23, resets: 'resets in 2h14' },
+        { label: 'Weekly (7d)', percent: 41, resets: 'resets in 3d' },
+      ],
+    }],
+  },
 ]
 
 export function StatusPanelEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id: string) => void }) {
@@ -100,6 +113,21 @@ export function StatusPanelEntry({ theme, onOpen }: { theme: DesktopTheme; onOpe
       ],
     },
     { id: 'skills', label: 'Skills', rows: [ok('skills', 'Magic Slash', '10 skills installed.')] },
+    // Red, and still not among the 5: nothing on this machine repairs a quota, so the
+    // badge and the verdict leave it out.
+    {
+      id: 'quota',
+      label: 'Claude plan',
+      rows: [{
+        id: 'quota',
+        label: 'Claude',
+        status: { label: 'Almost out', tone: 'red' },
+        limits: [
+          { label: 'Session (5h)', percent: 91, resets: 'resets in 47m' },
+          { label: 'Weekly (7d)', percent: 68, resets: 'resets in 2d' },
+        ],
+      }],
+    },
   ]
 
   const state = checking || scenario === 'checking' ? 'checking' : scenario === 'degraded' ? 'degraded' : 'healthy'

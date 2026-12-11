@@ -1,4 +1,5 @@
 import { ProgressBar, PROGRESS_TEXT, progressTone } from './ProgressBar'
+import { LIMIT_THRESHOLDS } from './progressTones'
 import { Text } from './Text'
 
 /**
@@ -28,8 +29,11 @@ import { Text } from './Text'
  * none of them asked for. The app formats it and passes the words.
  */
 
-/** Where a plan's rate limit turns. See the header for why it is late, and why it is here. */
-export const LIMIT_THRESHOLDS = { warning: 65, danger: 85 }
+/**
+ * Where a plan's rate limit turns. See the header for why it is late. It travels with
+ * this component, and is written down in `progressTones.ts`, which a node test can reach.
+ */
+export { LIMIT_THRESHOLDS }
 
 export interface RateLimitBarProps {
   /** Which limit this is — "Session", "Weekly". Translated. */

@@ -11,6 +11,7 @@ import {
 } from '@ds/desktop'
 import { Coins, Gauge, PanelLeft, User } from '@ds/desktop/icons'
 import { formatReset } from '../../components/agent-info-sidebar/LimitGauge'
+import { latestUsage } from '../../components/usage/latestUsage'
 import { useStore } from '../../store'
 import { useConfig } from '../../hooks/useConfig'
 import { useToggleRow } from './ToggleRow'
@@ -100,19 +101,9 @@ export function ClaudeCodePage() {
 
   // Latest known Claude account usage (plan rate limits). These are account-global, so
   // they're identical across agents — pick the most recently reported one that actually
-  // carries plan limits (Claude.ai Pro/Max only).
-  const accountUsage = useMemo(() => {
-    let latest: NonNullable<typeof terminals[number]['metadata']>['usage'] | undefined
-    for (const terminal of terminals) {
-      const usage = terminal.metadata?.usage
-      if (!usage) continue
-      if (typeof usage.fiveHourPercent !== 'number' && typeof usage.sevenDayPercent !== 'number') continue
-      if (!latest || (usage.updatedAt ?? 0) > (latest.updatedAt ?? 0)) {
-        latest = usage
-      }
-    }
-    return latest
-  }, [terminals])
+  // carries plan limits (Claude.ai Pro/Max only). The same pick as the sidebar card and
+  // the status panel, from the one function (#381).
+  const accountUsage = useMemo(() => latestUsage(terminals), [terminals])
 
   // accountUsage can exist while carrying neither percentage, so gate the bars on the
   // values actually rendered rather than on the object itself.

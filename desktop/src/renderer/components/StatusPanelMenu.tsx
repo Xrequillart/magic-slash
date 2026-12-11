@@ -7,6 +7,8 @@ import { useStore } from '../store'
 import { installAppUpdate, useAppUpdate } from '../store/appUpdate'
 import { applyHealth, refreshSetup, useSetupHealth } from '../store/setupHealth'
 import { showToast } from './Toast'
+import { formatReset } from './agent-info-sidebar/LimitGauge'
+import { latestUsage } from './usage/latestUsage'
 import { statusPanelModel, type StatusRowAction, type StatusText } from './statusPanel/statusRows'
 
 /**
@@ -44,6 +46,14 @@ import { statusPanelModel, type StatusRowAction, type StatusText } from './statu
  *
  * The open state is the store's (`statusPanelOpen`), read here rather than passed down, so
  * the title bar's re-renders, which are many, do not run this one.
+ *
+ * ── THE QUOTA (#381) ─────────────────────────────────────────────────────────────
+ *
+ * The Claude plan limits come from where the sidebar usage card reads them, the last
+ * statusLine an agent reported (`latestUsage`), and their countdowns are formatted the
+ * way the Claude Code tab formats them. The selector returns the stored object itself, so
+ * an agent's every other metadata change does not re-render the sheet; the 30s clock
+ * that keeps "resets in 2h14" honest ticks only while the sheet is down.
  */
 
 export const StatusPanelMenu = memo(function StatusPanelMenu() {
@@ -61,6 +71,16 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
   const appVersion = useAppUpdate((s) => s.version)
   const appStatus = useAppUpdate((s) => s.status)
   const appPending = useAppUpdate((s) => s.pending)
+  /** The Claude plan quota, as the sidebar usage card reads it. Undefined before any agent ran. */
+  const usage = useStore((s) => latestUsage(s.terminals))
+  // "resets in 2h14" goes stale: restamped every 30s, and only while anyone can read it.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!open) return
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [open])
   /** The setup is being read for this opening or this Check. */
   const [reading, setReading] = useState(false)
   /** The id of the row whose repair runs (`tool:<id>`, `mcp:<id>`, `skills`, `update`), if any. */
@@ -249,8 +269,15 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
 
   // Kept across the installer's chunks, which re-render the sheet for the log alone.
   const model = useMemo(
-    () => statusPanelModel({ setup, setupFailed, mcp, gh, app: { version: appVersion, status: appStatus, pending: appPending } }),
-    [setup, setupFailed, mcp, gh, appVersion, appStatus, appPending],
+    () => statusPanelModel({
+      setup,
+      setupFailed,
+      mcp,
+      gh,
+      app: { version: appVersion, status: appStatus, pending: appPending },
+      quota: { usage },
+    }),
+    [setup, setupFailed, mcp, gh, appVersion, appStatus, appPending, usage],
   )
   const groups: StatusPanelGroup[] = model.groups.map((group) => ({
     id: group.id,
@@ -261,6 +288,13 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
       status: { label: t(row.state), tone: row.tone },
       detail: row.detail ? say(row.detail) : undefined,
       action: row.action ? toRepair(row.action) : undefined,
+      // The model hands over raw seconds; the words and the clock are this file's, and
+      // the sentence is the Claude Code tab's, so the two read the same countdown.
+      limits: row.limits?.map((limit) => ({
+        label: t(limit.id === 'session' ? 'usage.session' : 'usage.weekly'),
+        percent: limit.percent,
+        resets: typeof limit.resetsAt === 'number' ? t('usage.resetsIn', { time: formatReset(limit.resetsAt, now, t) }) : undefined,
+      })),
     })),
   }))
 
