@@ -172,7 +172,7 @@ export const en = {
   // Read by `components/statusPanel/statusRows.ts`, drawn by `StatusPanel`. NO EM DASH
   // in any of them (statusRows.test.ts holds it): a period, a colon or a comma instead.
   'statusPanel.title': 'Magic Slash status',
-  'statusPanel.badge': 'issues to fix',
+  'statusPanel.badge': 'things need your attention',
   'statusPanel.check': 'Check',
   'statusPanel.checking': 'Checking the tools, the MCP servers and the skills…',
   'statusPanel.checkedAt': 'MCP servers checked at {time}.',

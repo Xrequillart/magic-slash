@@ -142,7 +142,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   // ── État de Magic Slash (le panneau d'état de la barre de titre) ─────────
   'statusPanel.title': 'État de Magic Slash',
-  'statusPanel.badge': 'points à régler',
+  'statusPanel.badge': 'points à regarder',
   'statusPanel.check': 'Vérifier',
   'statusPanel.checking': 'Vérification des outils, des serveurs MCP et des skills…',
   'statusPanel.checkedAt': 'Serveurs MCP vérifiés à {time}.',
