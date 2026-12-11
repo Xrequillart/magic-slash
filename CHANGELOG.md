@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.130.1] - 2026-12-11
+
+### Added
+
+- **Landing**: Show the brand logos and the folded skills in the status panel showcase
+- **Desktop**: Show each skill's version against the app's in the status panel
+- **Desktop**: Lay the status panel on two columns with brand logos and folded items
+
 ## [0.130.0] - 2026-12-11
 
 ### Added
@@ -4366,6 +4374,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.130.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.130.1
 [0.130.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.130.0
 [0.129.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.129.0
 [0.128.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.4
