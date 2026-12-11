@@ -483,7 +483,7 @@ export const showcaseEn = {
    * the app's own catalogues: its tooltip, and the word for what its badge counts.
    */
   'site.desktop.status': 'Magic Slash status',
-  'site.desktop.statusBadge': 'issues to fix',
+  'site.desktop.statusBadge': 'things need your attention',
   /**
    * THE FOUR HIGHLIGHTS under the window, and every one of them is a fact this site
    * already states somewhere else — see the note on `HIGHLIGHTS` in `DesktopHero.tsx`

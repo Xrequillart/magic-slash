@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { AppTitleBar, type TitleBarTitle } from '@ds/desktop'
 import { useStore, selectInfoSidebarOpen } from '../store'
+import { startAppUpdateSync, useAppUpdate } from '../store/appUpdate'
 import { startSetupHealthSync, useSetupHealth } from '../store/setupHealth'
 import { statusPanelModel } from './statusPanel/statusRows'
 import { canCloseAgent } from './agent-info-sidebar/utils'
@@ -99,13 +100,24 @@ export function TitleBar() {
   // one component mounted for as long as the window is; `statusPanelModel` decides what
   // counts, so the badge and the panel cannot disagree.
   useEffect(() => startSetupHealthSync(), [])
+  // The app's own update counts too (#380): a release downloaded and postponed stays in sight.
+  useEffect(() => startAppUpdateSync(), [])
   const healthSetup = useSetupHealth((s) => s.setup)
   const healthSetupFailed = useSetupHealth((s) => s.setupFailed)
   const healthMcp = useSetupHealth((s) => s.mcp)
   const healthGh = useSetupHealth((s) => s.gh)
+  const appVersion = useAppUpdate((s) => s.version)
+  const appStatus = useAppUpdate((s) => s.status)
+  const appPending = useAppUpdate((s) => s.pending)
   const statusIssues = useMemo(
-    () => statusPanelModel({ setup: healthSetup, setupFailed: healthSetupFailed, mcp: healthMcp, gh: healthGh }).issues,
-    [healthSetup, healthSetupFailed, healthMcp, healthGh],
+    () => statusPanelModel({
+      setup: healthSetup,
+      setupFailed: healthSetupFailed,
+      mcp: healthMcp,
+      gh: healthGh,
+      app: { version: appVersion, status: appStatus, pending: appPending },
+    }).issues,
+    [healthSetup, healthSetupFailed, healthMcp, healthGh, appVersion, appStatus, appPending],
   )
 
   // THE ACCOUNT — the label at the far right, the element its dropdown hangs from, and

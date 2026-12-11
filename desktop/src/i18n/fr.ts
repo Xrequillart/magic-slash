@@ -142,7 +142,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   // ── État de Magic Slash (le panneau d'état de la barre de titre) ─────────
   'statusPanel.title': 'État de Magic Slash',
-  'statusPanel.badge': 'points à régler',
+  'statusPanel.badge': 'points à regarder',
   'statusPanel.check': 'Vérifier',
   'statusPanel.checking': 'Vérification des outils, des serveurs MCP et des skills…',
   'statusPanel.checkedAt': 'Serveurs MCP vérifiés à {time}.',
@@ -157,6 +157,7 @@ export const fr: Record<keyof typeof en, string> = {
   'statusPanel.group.gh': 'CLI GitHub',
   'statusPanel.group.mcp': 'Serveurs MCP',
   'statusPanel.group.skills': 'Skills',
+  'statusPanel.group.app': 'Application desktop',
   'statusPanel.state.ok': 'OK',
   'statusPanel.state.missing': 'Absent',
   'statusPanel.state.outdated': 'Trop ancien',
@@ -170,6 +171,9 @@ export const fr: Record<keyof typeof en, string> = {
   'statusPanel.state.legacy': 'Configuré autrement',
   'statusPanel.state.notRegistered': 'Non enregistré',
   'statusPanel.state.checkFailed': 'Non vérifié',
+  'statusPanel.state.upToDate': 'À jour',
+  'statusPanel.state.updateReady': 'Mise à jour prête',
+  'statusPanel.state.installed': 'Installée',
   'statusPanel.detail.version': 'v{version}',
   'statusPanel.detail.missing': 'Non installé. Les skills ne peuvent pas tourner sans lui.',
   'statusPanel.detail.missingOptional': 'Non installé. /magic:resolve en a besoin pour répondre aux fils de review.',
@@ -188,11 +192,14 @@ export const fr: Record<keyof typeof en, string> = {
   'statusPanel.detail.mcpMissing': 'Non enregistré, les skills ne peuvent donc pas utiliser ses outils.',
   'statusPanel.detail.skillsInstalled': '{count} skills installés.',
   'statusPanel.detail.skillsMissing': 'Manquants : {names}.',
+  'statusPanel.detail.updateReady': 'v{version} est téléchargée. Redémarre pour l’installer.',
   'statusPanel.action.register': 'Enregistrer',
   'statusPanel.action.registering': 'Enregistrement…',
   'statusPanel.action.reinstalling': 'Réinstallation…',
   'statusPanel.action.getIt': 'L’obtenir',
   'statusPanel.action.openClaudeAi': 'Ouvrir claude.ai',
+  'statusPanel.action.restart': 'Redémarrer',
+  'statusPanel.action.restarting': 'Redémarrage…',
 
   // ── Barre latérale gauche ────────────────────────────────────────────────
   'sidebar.newAgent': 'Nouvelle session',

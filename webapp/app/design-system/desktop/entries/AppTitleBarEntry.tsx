@@ -243,7 +243,7 @@ export function AppTitleBarEntry({
                 left={toggles.left}
                 titles={[{ id: 'a', label: 'PAY-318 · invoice VAT' }]}
                 right={toggles.right}
-                settings={{ ...settings, badge: { count: 2, label: 'issues to fix' } }}
+                settings={{ ...settings, badge: { count: 2, label: 'things need your attention' } }}
               />
             </Window>
           </Specimen>
@@ -253,7 +253,7 @@ export function AppTitleBarEntry({
                 left={toggles.left}
                 titles={[{ id: 'a', label: 'PAY-318 · invoice VAT' }]}
                 right={toggles.right}
-                settings={{ ...settings, badge: { count: 0, label: 'issues to fix' } }}
+                settings={{ ...settings, badge: { count: 0, label: 'things need your attention' } }}
               />
             </Window>
           </Specimen>

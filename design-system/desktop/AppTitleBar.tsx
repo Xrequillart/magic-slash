@@ -86,7 +86,7 @@ export interface TitleBarToggle {
  * teaches the reader to stop reading it. Orange and not red, the attention count's tone:
  * it asks for a look, it does not say the app is broken.
  *
- * `label` names what is counted, translated ("issues to fix"); the button's tooltip and
+ * `label` names what is counted, translated ("things need your attention"); the button's tooltip and
  * accessible name become `${title}, ${label}: ${count}`, since a dot on its own says
  * nothing out loud.
  */
