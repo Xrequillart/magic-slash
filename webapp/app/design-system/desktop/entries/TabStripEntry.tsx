@@ -7,7 +7,7 @@ import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
 
-/** The four pages of the settings panel beside the quick-settings sheet. */
+/** The four pages of the settings modal. */
 const SETTINGS_PAGES = [
   { key: 'application', label: 'Application', icon: AppWindow },
   { key: 'notifications', label: 'Notifications', icon: Bell },
@@ -40,8 +40,8 @@ export function TabStripEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?:
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="TabStrip" uses={usesOf('tabstrip')} onOpen={onOpen}>
         The app’s one tab row: a pill rail whose background slides to the tab you pick. The
-        settings modal’s header, a repository’s configuration, the Team page’s organizations
-        and the settings panel beside the quick-settings sheet are all this control.
+        settings modal’s header, a repository’s configuration and the Team page’s
+        organizations are all this control.
       </EntryHeader>
 
       <EntrySection
@@ -71,7 +71,7 @@ export function TabStripEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?:
   items={PAGES.map(({ id, labelKey, icon }) => ({ key: id, label: t(labelKey), icon }))}
   activeKey={page}
   onSelect={(key) => setPage(key as PanelPage)}
-  ariaLabel={t('controlCenter.allSettings')}
+  ariaLabel={t('accountMenu.settings')}
 />
 
 // A person instead of a glyph — the settings tab wears the account's photo.

@@ -110,7 +110,7 @@ const PROPS: PropRow[] = [
     type: "'neutral' | 'purple' | 'solid'",
     fallback: "'neutral'",
     description:
-      'What it turns at rest and while open. The open tint is a step darker than the hover: pressing an already-open chip has to look like something happened, and it cannot look like hovering it. solid is an opaque plate for the quick-settings sheet, whose frosted ground would make a translucent trigger read as a hole.',
+      'What it turns at rest and while open. The open tint is a step darker than the hover: pressing an already-open chip has to look like something happened, and it cannot look like hovering it. solid is an opaque plate for ControlCenter’s sheet, whose frosted ground would make a translucent trigger read as a hole.',
   },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins and placement. Not the height, the ground or the radius.' },
 ]

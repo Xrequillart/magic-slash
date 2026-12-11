@@ -11,7 +11,7 @@ const CHORDS: [string, string][] = [
   ['Close agent', 'W'],
   ['Previous agent', '↑'],
   ['Toggle split view', '/'],
-  ['Quick settings', ','],
+  ['Settings', ','],
 ]
 
 const PROPS: PropRow[] = [

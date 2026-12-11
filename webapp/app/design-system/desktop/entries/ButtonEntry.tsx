@@ -23,7 +23,7 @@ const TONE_NOTES: Record<ButtonTone, string> = {
   ghost: 'the same button with no plate, for one inside something that already has one',
   danger: 'tinted and not filled: destructive should read as available, never as next',
   ink: 'the highest contrast the theme has, for the second action of a pair that both matter',
-  solid: 'the opaque plate, for a button standing on the quick-settings sheet’s frost',
+  solid: 'the opaque plate, for a button standing on ControlCenter’s frosted sheet',
   overlay: 'mixed from the fill’s own ink, for a button sitting on a coloured bar',
   tint: 'a treatment and not a colour — the hue arrives in `color`, at 12%',
   fill: 'the same hue at full strength. The louder of the pair, at most one per group',
