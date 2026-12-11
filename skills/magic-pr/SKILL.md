@@ -143,7 +143,11 @@ Read auto mode as `references/workflow.md` §5 says and keep it as `$AUTO_MODE`.
 
 When it is `true` (the user chose auto mode in `/magic:start`), these questions are not asked, each decision said in one line:
 
-- **The base branch** (Branch configuration, item 3): use the base branch `/magic:start` confirmed for this agent, `.metadata.baseBranch` in the same `/agent` answer; when it is empty, the configured `branches.development`; when neither exists, this is a blocker: ask.
+- **The base branch** (Branch configuration, item 3): the first of these that names a branch on the remote (`git ls-remote --exit-code --heads origin "<name>"` succeeds), never a commit SHA, since a PR can only target a branch:
+  1. `.metadata.baseBranch` from the same `/agent` answer, the base `/magic:start` confirmed, **only when the agent holds a single repository** (`.repositories` has one entry): the field is one per agent, so on a multi-repo start it holds the last repository's answer, not this one's. It can also be a commit SHA (a merged blocker whose branch is gone), which the remote check rules out.
+  2. This repository's configured `branches.development`.
+
+  When neither qualifies, this is a blocker: ask.
 - **An open PR already exists** (`MSG_PR_EXISTS`, Step 1.1): a confirmation. Continue, pushing the new commits to it.
 - **The PR preview** (`MSG_PR_PREVIEW`, Step 6.2): a confirmation. Create it as previewed; the body checks of Step 6.2.1 still run.
 - **Link a ticket by hand** (Step 7, when `$TICKET_ID` is empty): a choice with a safe default. Link none.
