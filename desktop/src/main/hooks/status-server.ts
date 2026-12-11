@@ -47,7 +47,7 @@ function unpublishPort(): void {
 }
 
 type StateCallback = (terminalId: string, state: string) => void
-type MetadataCallback = (terminalId: string, metadata: Record<string, string | string[] | Record<string, { prUrl?: string }>>) => void
+type MetadataCallback = (terminalId: string, metadata: Record<string, string | boolean | string[] | Record<string, { prUrl?: string }>>) => void
 type CommandStartCallback = (terminalId: string, command: string) => void
 type CommandEndCallback = (terminalId: string, exitCode: number) => void
 /** Around an agent's Bash call: the hook's stdin, raw. `before` is awaited, the command waits on it. */
@@ -834,9 +834,15 @@ export function startStatusServer(): Promise<number> {
           // than clearing it.
           const agentTypeRaw = url.searchParams.get('type')
           const agentType = isValidAgentType(agentTypeRaw) ? agentTypeRaw : null
+          // `true` or `false`, the user's answer to /magic:start's auto-mode question, which
+          // every later skill of this agent reads back through `/agent`. Exactly those two
+          // strings: anything else is dropped and leaves the agent's mode as it was, so a
+          // typo never turns questions off.
+          const autoModeRaw = url.searchParams.get('autoMode')
+          const autoMode = autoModeRaw === 'true' ? true : autoModeRaw === 'false' ? false : null
 
           if (terminalId && metadataCallback) {
-            const metadata: Record<string, string | string[] | Record<string, { prUrl?: string }>> = {}
+            const metadata: Record<string, string | boolean | string[] | Record<string, { prUrl?: string }>> = {}
             if (title) metadata.title = title
             if (branchName) metadata.branchName = branchName
             if (ticketId) metadata.ticketId = ticketId
@@ -845,6 +851,7 @@ export function startStatusServer(): Promise<number> {
             if (baseBranch) metadata.baseBranch = baseBranch
             if (specPath) metadata.specPath = specPath
             if (agentType) metadata.type = agentType
+            if (autoMode !== null) metadata.autoMode = autoMode
             if (prUrl && prRepo) {
               // Store PR URL per repository
               metadata.repositoryMetadata = { [prRepo]: { prUrl } }

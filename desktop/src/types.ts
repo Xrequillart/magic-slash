@@ -1136,6 +1136,13 @@ export interface TerminalMetadata {
    * every agent was before planning existed, and it is the default for a new one.
    */
   type?: AgentType
+  /**
+   * Auto mode, as the user answered it when /magic:start asked: the skills of this agent
+   * skip their confirmation questions (plan approval, PR preview, new or amend…) and take
+   * the safe default, but still ask on a real blocker and before an action others see.
+   * Absent means off. Sent by /magic:start only, read back by every skill through `/agent`.
+   */
+  autoMode?: boolean
   fullStackTaskId?: string
   relatedWorktrees?: string[]
   repositoryMetadata?: Record<string, RepositoryMetadata>
