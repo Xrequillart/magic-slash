@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { AppTitleBar, type TitleBarTitle } from '@ds/desktop'
-import { BellOff } from '@ds/desktop/icons'
+import { Activity, BellOff } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -12,7 +12,9 @@ import { usesOf } from './ids'
 const noop = () => undefined
 
 const TOGGLE_TITLES = { left: 'Show or hide the agents', right: 'Show or hide the agent panel' }
-const SETTINGS_TITLE = 'Status'
+const SETTINGS_TITLE = 'Magic Slash status'
+/** The sheet toggle with its sheet up, as every static bar below draws it. */
+const SETTINGS_SHUT = { open: false, title: SETTINGS_TITLE, icon: Activity, onToggle: noop }
 
 /**
  * The bar, boxed.
@@ -55,7 +57,7 @@ const PROPS: PropRow[] = [
     name: 'settings',
     type: 'TitleBarToggle & { icon?: IconComponent }',
     description:
-      'A sheet toggle, last in the bar — where the platform keeps its own Control Center. `open` is the MENU’s state: the mark lights in ink while the sheet is down. The sheet itself is the caller’s ControlCenter, whatever it holds (the upcoming status panel, say); this is only the button that pulls it down. Settings2 unless the caller says otherwise, because a cog is what opens the settings PAGE.',
+      'A sheet toggle, last in the bar, where the platform keeps its own Control Center. The app hangs the Magic Slash status sheet here (StatusPanel), with the Activity mark. `open` is the SHEET’s state: the mark lights in ink while it is down. The sheet itself is the caller’s, portalled elsewhere; this is only the button that pulls it down and puts it back. Settings2 unless the caller says otherwise, because a cog is what opens the settings PAGE.',
   },
   {
     name: 'notice',
@@ -100,13 +102,13 @@ export function AppTitleBarEntry({
   const [leftOpen, setLeftOpen] = useState(true)
   const [rightOpen, setRightOpen] = useState(true)
   const [view, setView] = useState('normal')
-  const [quickOpen, setQuickOpen] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
 
   const toggles = {
     left: { open: leftOpen, title: TOGGLE_TITLES.left, onToggle: () => setLeftOpen((o) => !o) },
     right: { open: rightOpen, title: TOGGLE_TITLES.right, onToggle: () => setRightOpen((o) => !o) },
   }
-  const settings = { open: quickOpen, title: SETTINGS_TITLE, onToggle: () => setQuickOpen((o) => !o) }
+  const settings = { open: statusOpen, title: SETTINGS_TITLE, icon: Activity, onToggle: () => setStatusOpen((o) => !o) }
 
   const PAIR: TitleBarTitle[] = [
     { id: 'a', label: 'PAY-318 · invoice VAT', focused: true },
@@ -120,10 +122,10 @@ export function AppTitleBarEntry({
         uses={usesOf('apptitlebar')}
         onOpen={onOpen}
       >
-        The bar across the top of the window, whole — and like <code>Sidebar</code>, it
-        knows nothing. The gutter the traffic lights sit in, the two panel toggles, the
-        agent’s name, the one action that closes it, and the sliders that pull the quick
-        settings down.
+        The bar across the top of the window, whole. Like <code>Sidebar</code>, it knows
+        nothing: the gutter the traffic lights sit in, the two panel toggles, the agent’s
+        name, the one action that closes it, and the button that pulls the Magic Slash
+        status sheet down.
       </EntryHeader>
 
       <EntrySection
@@ -222,10 +224,10 @@ export function AppTitleBarEntry({
 
       <EntrySection
         title="The far right belongs to the app, not to the agent"
-        note="Three slots after the info toggle, and none of them is about the agent in the middle. The sliders open the caller’s ControlCenter sheet and light in ink while it is down, the same way the panel toggles do — the sheet is a panel like any other. The notice before them stands only while something about the whole app is true, and pressing it goes to where that can be changed. The account comes last, past the sliders, and names the person rather than a setting. Press the sliders."
+        note="Three slots after the info toggle, and none of them is about the agent in the middle. The status button opens the Magic Slash status sheet, a StatusPanel on ControlCenter, and lights in ink while it is down, the same way the panel toggles do: the sheet is a panel like any other. The notice before it stands only while something about the whole app is true, and pressing it goes to where that can be changed. The account comes last, past the status button, and names the person rather than a setting. Press the status button."
       >
         <Stage theme={theme} className="flex flex-col gap-6">
-          <Specimen label="settings — shut, then lit while the sheet is down">
+          <Specimen label="settings: the status button, shut, then lit while the sheet is down">
             <Window>
               <AppTitleBar
                 left={toggles.left}
@@ -242,7 +244,7 @@ export function AppTitleBarEntry({
                 titles={[{ id: 'a', label: 'PAY-318 · invoice VAT' }]}
                 right={{ open: true, title: TOGGLE_TITLES.right, onToggle: noop }}
                 notice={{ label: 'Notifications off', title: 'Notifications off', icon: BellOff, onClick: noop }}
-                settings={{ open: false, title: SETTINGS_TITLE, onToggle: noop }}
+                settings={SETTINGS_SHUT}
               />
             </Window>
           </Specimen>
@@ -250,12 +252,12 @@ export function AppTitleBarEntry({
             <Window>
               <AppTitleBar
                 titles={[{ id: 'a', label: 'Refonte du volet compte' }]}
-                settings={{ open: false, title: SETTINGS_TITLE, onToggle: noop }}
+                settings={SETTINGS_SHUT}
                 account={{ label: 'Xavier', title: 'Account', avatar: { src: null, alt: '' }, onClick: noop }}
               />
             </Window>
           </Specimen>
-          <Snippet>{`settings={{ open, title, onToggle }}
+          <Snippet>{`settings={{ open, title, icon: Activity, onToggle }}
 account={{ label, title, avatar, onClick }}`}</Snippet>
         </Stage>
       </EntrySection>
@@ -271,7 +273,7 @@ account={{ label, title, avatar, onClick }}`}</Snippet>
                 left={{ open: true, title: TOGGLE_TITLES.left, onToggle: noop }}
                 titles={[{ id: 'a', label: 'PAY-318 · invoice VAT' }]}
                 right={{ open: true, title: TOGGLE_TITLES.right, onToggle: noop }}
-                settings={{ open: false, title: SETTINGS_TITLE, onToggle: noop }}
+                settings={SETTINGS_SHUT}
               />
             </Window>
           </Specimen>
@@ -282,7 +284,7 @@ account={{ label, title, avatar, onClick }}`}</Snippet>
                 left={{ open: true, title: TOGGLE_TITLES.left, onToggle: noop }}
                 titles={[{ id: 'a', label: 'PAY-318 · invoice VAT' }]}
                 right={{ open: true, title: TOGGLE_TITLES.right, onToggle: noop }}
-                settings={{ open: false, title: SETTINGS_TITLE, onToggle: noop }}
+                settings={SETTINGS_SHUT}
               />
             </Window>
           </Specimen>

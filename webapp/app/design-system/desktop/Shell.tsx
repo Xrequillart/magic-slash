@@ -126,6 +126,8 @@ import { ToggleButtonEntry } from './entries/ToggleButtonEntry'
 import { StepperEntry } from './entries/StepperEntry'
 import { ControlCenterEntry } from './entries/ControlCenterEntry'
 import { SetupStatusCardEntry } from './entries/SetupStatusCardEntry'
+import { StatusPanelEntry } from './entries/StatusPanelEntry'
+import { StatusPanelRowEntry } from './entries/StatusPanelRowEntry'
 import { ThemeGridEntry } from './entries/ThemeGridEntry'
 import { ThemePreviewGridEntry } from './entries/ThemePreviewGridEntry'
 import { StatusEntry } from './entries/StatusEntry'
@@ -203,6 +205,8 @@ const ENTRIES: Record<
   tabstrip: TabStripEntry,
   controlcenter: ControlCenterEntry,
   setupstatuscard: SetupStatusCardEntry,
+  statuspanel: StatusPanelEntry,
+  statuspanelrow: StatusPanelRowEntry,
   themegrid: ThemeGridEntry,
   themepreviewgrid: ThemePreviewGridEntry,
   avatar: AvatarEntry,

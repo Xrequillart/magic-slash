@@ -121,6 +121,8 @@ export type EntryId =
   | 'stepper'
   | 'controlcenter'
   | 'setupstatuscard'
+  | 'statuspanel'
+  | 'statuspanelrow'
   | 'themegrid'
   | 'themepreviewgrid'
   | 'workflowcanvas'
@@ -167,6 +169,8 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   stepper: 'Stepper',
   controlcenter: 'ControlCenter',
   setupstatuscard: 'SetupStatusCard',
+  statuspanel: 'StatusPanel',
+  statuspanelrow: 'StatusPanelRow',
   themegrid: 'ThemeGrid',
   themepreviewgrid: 'ThemePreviewGrid',
   text: 'Text',
@@ -353,6 +357,8 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   // drawings — so only the group heading counts.
   controlcenter: ['text'],
   setupstatuscard: ['card', 'buttonicon', 'icon', 'loader', 'text'],
+  statuspanel: ['button', 'controlcenter', 'healthcard', 'statuspanelrow'],
+  statuspanelrow: ['card', 'repairlist', 'status', 'text'],
   themegrid: ['card'],
   themepreviewgrid: ['icon', 'text'],
   updatesplash: [],
@@ -585,6 +591,8 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   stepper: 'A value walked up and down',
   controlcenter: 'A sheet, sliding down from under the bar',
   setupstatuscard: 'The machine’s verdict in one row',
+  statuspanel: 'Is this machine ready, and how to make it so',
+  statuspanelrow: 'One thing checked, its state, and its repair',
   themegrid: 'Eight themes to look at, four to a line',
   themepreviewgrid: 'Every theme as a little window, with its name',
   icon: 'Every glyph, five sizes, three tones',
