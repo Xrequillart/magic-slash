@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { UpdateSplash, type UpdateStage } from '@ds/desktop'
 import { useT } from '../i18n'
+import type { UpdateStatus } from '../../preload'
+import { showSimulatedUpdate } from '../store/appUpdate'
 
 /** Fixture version for the dev-only simulation below. */
 const SIM_VERSION = '1.0.0'
@@ -15,14 +17,6 @@ const SIM_VERSION = '1.0.0'
  * sentence and press Later.
  */
 const RESTART_COUNTDOWN_SECONDS = 5
-
-type UpdateStatus =
-  | { type: 'checking'; manual?: boolean }
-  | { type: 'available'; version: string }
-  | { type: 'not-available' }
-  | { type: 'downloading'; progress: number }
-  | { type: 'downloaded'; version: string; releaseNotes?: string }
-  | { type: 'error'; message: string; phase?: 'check' | 'download' | 'install' }
 
 /** What the splash is drawing: the stage, its line, and its one button if it has one. */
 interface SplashView {
@@ -93,6 +87,9 @@ export function UpdateModal() {
   // refuses anyway with nothing to fetch.
   const [simulated, setSimulated] = useState<UpdateStatus | null>(null)
   const simTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // The status panel's update row follows the fake transfer too, so its restart can be seen.
+  useEffect(() => showSimulatedUpdate(simulated), [simulated])
 
   const clearSimTimer = () => {
     if (simTimerRef.current) clearTimeout(simTimerRef.current)

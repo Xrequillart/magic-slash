@@ -9,6 +9,7 @@ import type {
   PrerequisiteStatus,
   SetupStatus,
 } from '../../../types'
+import type { UpdateStatus } from '../../../preload'
 import {
   CLAUDE_AI_CONNECTORS_URL,
   GH_LOGIN_COMMAND,
@@ -241,6 +242,77 @@ describe('statusPanelModel', () => {
       issues: 2,
       message: { key: 'statusPanel.verdict.degradedMany', vars: { count: 2 } },
     })
+  })
+})
+
+describe('the app’s own update (#380)', () => {
+  const withApp = (status: UpdateStatus | null, version: string | null = '0.140.0'): StatusPanelInput =>
+    ({ ...healthyInput(), app: { version, status } })
+
+  it('comes last, after the skills, and only when an app input is given', () => {
+    expect(statusPanelModel(withApp({ type: 'not-available' })).groups.map((g) => g.id))
+      .toEqual(['prerequisites', 'gh', 'mcp', 'skills', 'app'])
+    expect(statusPanelModel(healthyInput()).groups.map((g) => g.id)).not.toContain('app')
+  })
+
+  it('offers the restart for a downloaded release, in orange, counted on the badge', () => {
+    const input = withApp({ type: 'downloaded', version: '0.141.0' })
+    expect(row(input, 'app')).toEqual({
+      id: 'app',
+      label: 'Magic Slash Desktop',
+      state: 'statusPanel.state.updateReady',
+      tone: 'orange',
+      detail: { key: 'statusPanel.detail.updateReady', vars: { version: '0.141.0' } },
+      action: { kind: 'installUpdate' },
+    })
+    expect(statusPanelModel(input)).toMatchObject({
+      verdict: 'degraded',
+      issues: 1,
+      message: { key: 'statusPanel.verdict.degradedOne' },
+    })
+  })
+
+  it('says up to date, with the version running, when the updater found nothing', () => {
+    const input = withApp({ type: 'not-available' })
+    expect(row(input, 'app')).toMatchObject({
+      tone: 'green',
+      state: 'statusPanel.state.upToDate',
+      detail: { key: 'statusPanel.detail.version', vars: { version: '0.140.0' } },
+    })
+    expect(row(input, 'app')?.action).toBeUndefined()
+    expect(statusPanelModel(input)).toMatchObject({ verdict: 'healthy', issues: 0 })
+  })
+
+  it('claims nothing while a check or a transfer is under way, or after one failed', () => {
+    const statuses: (UpdateStatus | null)[] = [
+      null,
+      { type: 'checking' },
+      { type: 'available', version: '0.141.0' },
+      { type: 'downloading', progress: 42 },
+      { type: 'error', message: 'net::ERR_CONNECTION_RESET', phase: 'download' },
+    ]
+    for (const status of statuses) {
+      const input = withApp(status)
+      const app = row(input, 'app')
+      expect(app, status?.type ?? 'null').toMatchObject({
+        tone: 'neutral',
+        detail: { key: 'statusPanel.detail.version', vars: { version: '0.140.0' } },
+      })
+      expect(app?.state).not.toBe('statusPanel.state.upToDate')
+      expect(app?.action).toBeUndefined()
+      expect(statusPanelModel(input).issues).toBe(0)
+    }
+  })
+
+  it('has no row while the running version is unknown', () => {
+    expect(statusPanelModel(withApp({ type: 'downloaded', version: '0.141.0' }, null)).groups.map((g) => g.id)).not.toContain('app')
+  })
+
+  it('stays in sight when the setup check failed', () => {
+    const model = statusPanelModel({ setup: null, setupFailed: true, mcp: null, gh: null, app: { version: '0.140.0', status: { type: 'downloaded', version: '0.141.0' } } })
+    expect(model.verdict).toBe('failed')
+    expect(model.groups.map((g) => g.id)).toEqual(['app'])
+    expect(model.issues).toBe(1)
   })
 })
 

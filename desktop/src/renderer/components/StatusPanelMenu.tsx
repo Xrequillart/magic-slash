@@ -1,9 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StatusPanel, TITLE_BAR_HEIGHT, type RepairAction, type StatusPanelGroup } from '@ds/desktop'
-import { Download } from '@ds/desktop/icons'
+import { Download, RotateCw } from '@ds/desktop/icons'
 import type { McpServerId, PrerequisiteId } from '../../types'
 import { useLocale, useT } from '../i18n'
 import { useStore } from '../store'
+import { installAppUpdate, useAppUpdate } from '../store/appUpdate'
 import { applyHealth, refreshSetup, useSetupHealth } from '../store/setupHealth'
 import { showToast } from './Toast'
 import { statusPanelModel, type StatusRowAction, type StatusText } from './statusPanel/statusRows'
@@ -56,9 +57,12 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
   const gh = useSetupHealth((s) => s.gh)
   /** The main process's check is in flight, whoever started it. */
   const healthRunning = useSetupHealth((s) => s.running)
+  /** The app's own update: the last row, with its restart once a release is downloaded. */
+  const appVersion = useAppUpdate((s) => s.version)
+  const appStatus = useAppUpdate((s) => s.status)
   /** The setup is being read for this opening or this Check. */
   const [reading, setReading] = useState(false)
-  /** The id of the row whose repair runs (`tool:<id>`, `mcp:<id>`, `skills`), if any. */
+  /** The id of the row whose repair runs (`tool:<id>`, `mcp:<id>`, `skills`, `update`), if any. */
   const [running, setRunning] = useState<string | null>(null)
   /** Live installer output: an install can be silent for a minute. */
   const [log, setLog] = useState('')
@@ -167,6 +171,12 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
     setRun(null)
   }
 
+  const restart = async () => {
+    setRun('update')
+    await installAppUpdate().catch(() => undefined)
+    setRun(null)
+  }
+
   const copy = (text: string) => {
     void navigator.clipboard.writeText(text)
     setCopied(text)
@@ -216,6 +226,19 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
           onClick: () => { void reinstallSkills() },
         }
       }
+      // The window goes away with the install, so the busy label is the last thing drawn.
+      // Not held by a check under way: reading the machine does not concern the restart.
+      case 'installUpdate': {
+        const busy = running === 'update'
+        return {
+          kind: 'fix',
+          label: t(busy ? 'statusPanel.action.restarting' : 'statusPanel.action.restart'),
+          icon: RotateCw,
+          busy,
+          disabled: running !== null,
+          onClick: () => { void restart() },
+        }
+      }
       case 'copy':
         return { kind: 'copy', command: action.command, copiedLabel: t('common.copied'), copied: copied === action.command, onCopy: copy }
       case 'open':
@@ -224,7 +247,10 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
   }
 
   // Kept across the installer's chunks, which re-render the sheet for the log alone.
-  const model = useMemo(() => statusPanelModel({ setup, setupFailed, mcp, gh }), [setup, setupFailed, mcp, gh])
+  const model = useMemo(
+    () => statusPanelModel({ setup, setupFailed, mcp, gh, app: { version: appVersion, status: appStatus } }),
+    [setup, setupFailed, mcp, gh, appVersion, appStatus],
+  )
   const groups: StatusPanelGroup[] = model.groups.map((group) => ({
     id: group.id,
     label: t(group.label),

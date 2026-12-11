@@ -1,4 +1,5 @@
 import type { MessageKey } from '../../../i18n'
+import type { UpdateStatus } from '../../../preload'
 import type {
   GhCliStatus,
   McpHealthReport,
@@ -54,6 +55,7 @@ export interface StatusText {
  * - `reinstallSkills`: the app copies the skills again.
  * - `copy`: a command the app cannot run for you, to paste where it can be run.
  * - `open`: a page, in the system browser.
+ * - `installUpdate`: the app installs the downloaded release and restarts.
  */
 export type StatusRowAction =
   | { kind: 'install'; prerequisite: PrerequisiteId }
@@ -61,6 +63,7 @@ export type StatusRowAction =
   | { kind: 'reinstallSkills' }
   | { kind: 'copy'; command: string }
   | { kind: 'open'; url: string; label: MessageKey }
+  | { kind: 'installUpdate' }
 
 export interface StatusRow {
   /** Stable across renders: the tool's or the server's own id. */
@@ -75,7 +78,7 @@ export interface StatusRow {
   action?: StatusRowAction
 }
 
-export type StatusGroupId = 'prerequisites' | 'gh' | 'mcp' | 'skills'
+export type StatusGroupId = 'prerequisites' | 'gh' | 'mcp' | 'skills' | 'app'
 
 export interface StatusGroup {
   id: StatusGroupId
@@ -107,6 +110,11 @@ export interface StatusPanelInput {
   mcp: { servers: McpServerState[]; report: McpHealthReport | null } | null
   /** `checkGhCli()`, or null before it answered. */
   gh: GhCliStatus | null
+  /**
+   * The app itself: the version running, and the updater's last status (#380). No group
+   * while the version is unknown.
+   */
+  app?: { version: string | null; status: UpdateStatus | null }
 }
 
 /**
@@ -313,6 +321,28 @@ function skillsRow(setup: SetupStatus): StatusRow {
   }
 }
 
+/**
+ * THE APP'S OWN UPDATE. A release downloaded and postponed with "Later" waits on disk for
+ * the next quit, and nothing else says so: orange, counted, with the restart. "Up to date"
+ * only when the updater said so; anything else (a check or a transfer under way, a check
+ * that failed, no answer yet) is neutral, the running version and nothing claimed.
+ */
+function appRow(version: string, status: UpdateStatus | null): StatusRow {
+  const base = { id: 'app', label: 'Magic Slash Desktop' }
+  if (status?.type === 'downloaded') {
+    return {
+      ...base,
+      state: 'statusPanel.state.updateReady',
+      tone: 'orange',
+      detail: { key: 'statusPanel.detail.updateReady', vars: { version: status.version } },
+      action: { kind: 'installUpdate' },
+    }
+  }
+  const detail: StatusText = { key: 'statusPanel.detail.version', vars: { version } }
+  if (status?.type === 'not-available') return { ...base, state: 'statusPanel.state.upToDate', tone: 'green', detail }
+  return { ...base, state: 'statusPanel.state.installed', tone: 'neutral', detail }
+}
+
 export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
   const groups: StatusGroup[] = []
   const { setup, gh } = input
@@ -325,6 +355,9 @@ export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
   const servers = mcpServers(input)
   if (servers.length > 0) groups.push({ id: 'mcp', label: 'statusPanel.group.mcp', rows: servers.map(mcpRow) })
   if (setup) groups.push({ id: 'skills', label: 'statusPanel.group.skills', rows: [skillsRow(setup)] })
+  if (input.app?.version) {
+    groups.push({ id: 'app', label: 'statusPanel.group.app', rows: [appRow(input.app.version, input.app.status)] })
+  }
 
   const issues = groups.reduce((n, group) => n + group.rows.filter((row) => row.tone === 'red' || row.tone === 'orange').length, 0)
   const report = input.mcp?.report ?? null
