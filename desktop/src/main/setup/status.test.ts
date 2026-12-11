@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { needsSetup, withClaudeLatest } from './status'
+import { needsSetup, readLatestWithin, withClaudeLatest } from './status'
 import { hasBlockingIssue } from './prerequisites'
 import type { SetupStatus, PrerequisiteStatus } from '../../types'
 
@@ -139,5 +139,48 @@ describe('withClaudeLatest (#382)', () => {
     const prerequisites = withClaudeLatest([claude({ version: '2.0.14' })], '2.1.341', 'claude update')
     expect(prerequisites[0].latest?.behind).toBe(true)
     expect(hasBlockingIssue(prerequisites)).toBe(false)
+  })
+})
+
+describe('readLatestWithin (#382)', () => {
+  it('answers with the version when the read is quick (a cache hit)', async () => {
+    const onLate = vi.fn()
+    await expect(readLatestWithin(async () => '2.1.341', 300, onLate)).resolves.toBe('2.1.341')
+    expect(onLate).not.toHaveBeenCalled()
+  })
+
+  it('answers unknown past the wait, then says so once the late answer lands', async () => {
+    vi.useFakeTimers()
+    try {
+      let settle!: (v: string | null) => void
+      const request = new Promise<string | null>((resolve) => { settle = resolve })
+      const onLate = vi.fn()
+      const answer = readLatestWithin(() => request, 300, onLate)
+      await vi.advanceTimersByTimeAsync(300)
+      await expect(answer).resolves.toBeNull()
+      expect(onLate).not.toHaveBeenCalled()
+      settle('2.1.341')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(onLate).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tells once for one request, however many reads waited on it', async () => {
+    vi.useFakeTimers()
+    try {
+      let settle!: (v: string | null) => void
+      const request = new Promise<string | null>((resolve) => { settle = resolve })
+      const onLate = vi.fn()
+      const reads = [readLatestWithin(() => request, 300, onLate), readLatestWithin(() => request, 300, onLate)]
+      await vi.advanceTimersByTimeAsync(300)
+      await Promise.all(reads)
+      settle(null)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(onLate).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

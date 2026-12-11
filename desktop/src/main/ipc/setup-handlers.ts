@@ -1,6 +1,6 @@
 import { ipcMain, BrowserWindow } from 'electron'
 import type { GhCliStatus, McpHealthReport, McpServerId, McpServerState, PrerequisiteId, SetupHealthSnapshot, SetupStatus } from '../../types'
-import { getSetupStatus } from '../setup/status'
+import { getSetupStatus, onLateClaudeLatest } from '../setup/status'
 import { checkMcpHealth, failedMcpReport, mcpServerStates, provisionMcpServer, removeMcpServer } from '../setup/mcp'
 import { createHealthCheck } from '../setup/health-check'
 import { installPrerequisite } from '../setup/installers'
@@ -59,6 +59,9 @@ function mcpAnswer(snapshot: SetupHealthSnapshot): { servers: McpServerState[]; 
 
 export function setupSetupHandlers(getMainWindow: () => BrowserWindow | null) {
   getHealthWindow = getMainWindow
+  // A latest claude version that came in after the setup answered without it (#382): the
+  // renderer reads the setup again and finds it in the cache.
+  onLateClaudeLatest(() => setupHealth.push({ setupChanged: true }))
 
   ipcMain.handle('setup:getStatus', async (): Promise<SetupStatus> => getSetupStatus())
 

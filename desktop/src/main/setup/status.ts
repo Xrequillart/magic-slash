@@ -72,11 +72,53 @@ async function claudeRealPath(): Promise<string | null> {
   return null
 }
 
+/**
+ * THE REGISTRY NEVER HOLDS THE SETUP UP. The launch check and the setup screens wait on
+ * `getSetupStatus`, and a registry that hangs rather than fails would add its whole 5s
+ * timeout to them. So the read waits a moment, enough for a cache hit, and answers
+ * without the latest version past that: the row says "unknown" for now. When the late
+ * answer lands, `onLate` runs once per request, and the caller has the setup read again,
+ * which finds it in the cache.
+ */
+export const LATEST_WAIT_MS = 300
+
+/** The requests a late notice is already attached to: concurrent reads share one. */
+const hooked = new WeakSet<Promise<string | null>>()
+
+export async function readLatestWithin(
+  read: () => Promise<string | null>,
+  waitMs: number,
+  onLate: () => void,
+): Promise<string | null> {
+  const request = read()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timedOut = new Promise<'late'>((resolve) => {
+    timer = setTimeout(() => resolve('late'), waitMs)
+  })
+  const first = await Promise.race([request, timedOut])
+  if (first !== 'late') {
+    clearTimeout(timer)
+    return first
+  }
+  if (!hooked.has(request)) {
+    hooked.add(request)
+    void request.then(() => onLate(), () => onLate())
+  }
+  return null
+}
+
+/** Who to tell when a latest version arrives after the setup answered without it. */
+let lateLatestListener: () => void = () => {}
+
+export function onLateClaudeLatest(listener: () => void): void {
+  lateLatestListener = listener
+}
+
 export async function getSetupStatus(): Promise<SetupStatus> {
   const [probed, homebrew, latest, claudePath] = await Promise.all([
     checkPrerequisites(),
     hasHomebrew(),
-    latestClaudeVersion(),
+    readLatestWithin(latestClaudeVersion, LATEST_WAIT_MS, () => lateLatestListener()),
     claudeRealPath(),
   ])
   const prerequisites = withClaudeLatest(probed, latest, claudeUpdateCommand(claudePath))
