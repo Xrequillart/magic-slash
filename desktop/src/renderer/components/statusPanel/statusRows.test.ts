@@ -1,0 +1,240 @@
+import { describe, it, expect } from 'vitest'
+import { en } from '../../../i18n/en'
+import { fr } from '../../../i18n/fr'
+import type {
+  GhCliStatus,
+  McpHealthReport,
+  McpServerHealth,
+  McpServerState,
+  PrerequisiteStatus,
+  SetupStatus,
+} from '../../../types'
+import {
+  CLAUDE_AI_CONNECTORS_URL,
+  GH_LOGIN_COMMAND,
+  MCP_SIGN_IN_PROMPT,
+  statusPanelModel,
+  type StatusPanelInput,
+  type StatusRow,
+} from './statusRows'
+
+const tool = (id: PrerequisiteStatus['id'], over: Partial<PrerequisiteStatus> = {}): PrerequisiteStatus => ({
+  id,
+  installed: true,
+  outdated: false,
+  version: '1.0.0',
+  minVersion: null,
+  required: id !== 'gh',
+  installCommand: null,
+  installable: false,
+  docsUrl: null,
+  ...over,
+})
+
+const setup = (over: Partial<SetupStatus> = {}): SetupStatus => ({
+  prerequisites: [tool('claude'), tool('node'), tool('git'), tool('jq'), tool('gh')],
+  homebrew: true,
+  mcpServers: [
+    { id: 'atlassian', state: 'configured', url: 'https://mcp.atlassian.com/v2/mcp' },
+    { id: 'github', state: 'configured', url: 'https://api.githubcopilot.com/mcp/' },
+  ],
+  integrations: { github: true, atlassian: true },
+  integrationsChosen: true,
+  installedSkills: ['magic-start', 'magic-pr'],
+  missingSkills: [],
+  blocked: false,
+  needsSetup: false,
+  ...over,
+})
+
+const health = (name: string, state: McpServerHealth['state'], source: McpServerHealth['source'] = 'claude-code', detail?: string): McpServerHealth =>
+  ({ name, source, target: 'https://example.test/mcp', state, ...(detail ? { detail } : {}) })
+
+const server = (id: McpServerState['id'], state: McpServerState['status']['state'], h: McpServerHealth | null = null): McpServerState => ({
+  id,
+  required: id !== 'slack',
+  status: { id, state, url: state === 'missing' ? null : 'https://example.test/mcp' },
+  health: h,
+})
+
+const report = (ok = true): McpHealthReport => ({ checkedAt: 1_700_000_000_000, ok, servers: [] })
+
+const gh = (over: Partial<GhCliStatus> = {}): GhCliStatus =>
+  ({ checkedAt: 0, installed: true, version: '2.62.0', loggedIn: true, account: 'octocat', ...over })
+
+const healthyInput = (): StatusPanelInput => ({
+  setup: setup(),
+  mcp: {
+    servers: [
+      server('atlassian', 'configured', health('atlassian', 'connected')),
+      server('github', 'configured', health('github', 'connected')),
+      server('slack', 'missing'),
+    ],
+    report: report(),
+  },
+  gh: gh(),
+})
+
+const rowsOf = (input: StatusPanelInput, group: string): StatusRow[] =>
+  statusPanelModel(input).groups.find((g) => g.id === group)?.rows ?? []
+const row = (input: StatusPanelInput, id: string): StatusRow | undefined =>
+  statusPanelModel(input).groups.flatMap((g) => g.rows).find((r) => r.id === id)
+
+describe('statusPanelModel', () => {
+  it('is healthy, and green throughout, on a machine with nothing to fix', () => {
+    const model = statusPanelModel(healthyInput())
+    expect(model.verdict).toBe('healthy')
+    expect(model.issues).toBe(0)
+    expect(model.groups.map((g) => g.id)).toEqual(['prerequisites', 'gh', 'mcp', 'skills'])
+    expect(model.groups.flatMap((g) => g.rows).every((r) => r.tone === 'green' && !r.action)).toBe(true)
+    expect(model.mcpCheckedAt).toBe(1_700_000_000_000)
+  })
+
+  it('reads an Atlassian that needs signing in again as an error, though the registry says configured', () => {
+    const input = healthyInput()
+    input.mcp!.servers[0] = server('atlassian', 'configured', health('atlassian', 'needs-auth'))
+    const atlassian = row(input, 'mcp:atlassian')
+    expect(atlassian).toMatchObject({ tone: 'red', state: 'statusPanel.state.needsAuth' })
+    expect(atlassian?.action).toEqual({ kind: 'copy', command: MCP_SIGN_IN_PROMPT })
+    expect(statusPanelModel(input)).toMatchObject({ verdict: 'degraded', issues: 1 })
+  })
+
+  it('leaves Atlassian out when its integration is off', () => {
+    const input = healthyInput()
+    // The list `getMcpServers` gives has no Atlassian then; the setup says the same.
+    input.mcp!.servers = input.mcp!.servers.filter((s) => s.id !== 'atlassian')
+    input.setup = setup({ integrations: { github: true, atlassian: false } })
+    expect(row(input, 'mcp:atlassian')).toBeUndefined()
+    // And a stale list that still carries it is filtered by the setup's word.
+    const stale = healthyInput()
+    stale.setup = setup({ integrations: { github: true, atlassian: false } })
+    expect(row(stale, 'mcp:atlassian')).toBeUndefined()
+    // With no MCP answer at all, the registry fallback follows the same rule.
+    expect(row({ setup: setup({ integrations: { github: true, atlassian: false } }), mcp: null, gh: null }, 'mcp:atlassian')).toBeUndefined()
+  })
+
+  it('shows Slack only once it is installed', () => {
+    expect(row(healthyInput(), 'mcp:slack')).toBeUndefined()
+    // A claude.ai Slack that is not signed in, with nothing on this machine: not installed.
+    const notSignedIn = healthyInput()
+    notSignedIn.mcp!.servers[2] = server('slack', 'missing', health('claude.ai Slack', 'needs-auth', 'claude-ai'))
+    expect(row(notSignedIn, 'mcp:slack')).toBeUndefined()
+    const installed = healthyInput()
+    installed.mcp!.servers[2] = server('slack', 'configured', health('slack', 'connected'))
+    expect(row(installed, 'mcp:slack')).toMatchObject({ tone: 'green', state: 'statusPanel.state.connected' })
+  })
+
+  it('offers to register a missing server, and to migrate the user’s own entry', () => {
+    const input = healthyInput()
+    input.mcp!.servers[1] = server('github', 'missing')
+    expect(row(input, 'mcp:github')).toMatchObject({
+      tone: 'red',
+      action: { kind: 'provision', server: 'github', verb: 'register' },
+    })
+    input.mcp!.servers[1] = server('github', 'legacy')
+    expect(row(input, 'mcp:github')).toMatchObject({
+      tone: 'orange',
+      action: { kind: 'provision', server: 'github', verb: 'migrate' },
+    })
+  })
+
+  it('reads a registered server that was never checked as green, and says it was not checked', () => {
+    const input = healthyInput()
+    input.mcp = { servers: [server('github', 'configured')], report: null }
+    expect(row(input, 'mcp:github')).toMatchObject({ tone: 'green', state: 'statusPanel.state.registered' })
+    expect(statusPanelModel(input).mcpCheckedAt).toBeNull()
+  })
+
+  it('puts gh signed out in error, with the command to copy', () => {
+    const input = { ...healthyInput(), gh: gh({ loggedIn: false, account: null }) }
+    expect(row(input, 'gh:auth')).toMatchObject({
+      tone: 'red',
+      state: 'statusPanel.state.signedOut',
+      action: { kind: 'copy', command: GH_LOGIN_COMMAND },
+    })
+  })
+
+  it('leaves the gh sign-in to the prerequisite row while gh is missing', () => {
+    const input = {
+      ...healthyInput(),
+      setup: setup({ prerequisites: [tool('claude'), tool('gh', { installed: false, version: null, installCommand: 'brew install gh' })] }),
+      gh: gh({ installed: false, loggedIn: false, version: null, account: null }),
+    }
+    expect(row(input, 'gh:auth')).toBeUndefined()
+    expect(row(input, 'tool:gh')).toMatchObject({ tone: 'red', action: { kind: 'copy', command: 'brew install gh' } })
+  })
+
+  it('puts a prerequisite that is too old in error, with the repair the machine allows', () => {
+    const outdated = (over: Partial<PrerequisiteStatus>) =>
+      row({ ...healthyInput(), setup: setup({ prerequisites: [tool('node', { outdated: true, version: '16.20.2', minVersion: '20', ...over })] }) }, 'tool:node')
+
+    expect(outdated({ installable: true, installCommand: 'brew install node' })).toMatchObject({
+      tone: 'red',
+      state: 'statusPanel.state.outdated',
+      detail: { key: 'statusPanel.detail.outdated', vars: { version: '16.20.2', min: '20' } },
+      action: { kind: 'install', prerequisite: 'node' },
+    })
+    expect(outdated({ installCommand: 'brew install node' })?.action).toEqual({ kind: 'copy', command: 'brew install node' })
+    expect(outdated({ docsUrl: 'https://nodejs.org' })?.action).toEqual({ kind: 'open', url: 'https://nodejs.org', label: 'statusPanel.action.getIt' })
+  })
+
+  it('says the MCP check failed rather than falling back to the registry in silence', () => {
+    const input = healthyInput()
+    input.mcp = { servers: [server('atlassian', 'configured'), server('github', 'configured')], report: report(false) }
+    const model = statusPanelModel(input)
+    expect(model.verdict).toBe('failed')
+    expect(model.message.key).toBe('statusPanel.verdict.mcpCheckFailed')
+    expect(model.mcpCheckedAt).toBeNull()
+  })
+
+  it('says the setup check failed', () => {
+    expect(statusPanelModel({ setup: null, setupFailed: true, mcp: null, gh: null })).toMatchObject({
+      verdict: 'failed',
+      message: { key: 'statusPanel.verdict.setupFailed' },
+    })
+  })
+
+  it('sends a claude.ai connector that is not signed in to claude.ai, not to /mcp', () => {
+    const input = healthyInput()
+    input.mcp!.servers[0] = server('atlassian', 'missing', health('claude.ai Atlassian', 'needs-auth', 'claude-ai'))
+    expect(row(input, 'mcp:atlassian')).toMatchObject({
+      tone: 'red',
+      action: { kind: 'open', url: CLAUDE_AI_CONNECTORS_URL, label: 'statusPanel.action.openClaudeAi' },
+    })
+    // A connected one is green, with nothing to do.
+    input.mcp!.servers[0] = server('atlassian', 'missing', health('claude.ai Atlassian', 'connected', 'claude-ai'))
+    expect(row(input, 'mcp:atlassian')).toMatchObject({ tone: 'green', state: 'statusPanel.state.connectedClaudeAi' })
+    expect(row(input, 'mcp:atlassian')?.action).toBeUndefined()
+  })
+
+  it('offers to reinstall missing skills, and counts every fault once', () => {
+    const input = {
+      ...healthyInput(),
+      setup: setup({ missingSkills: ['magic-review'], prerequisites: [tool('jq', { installed: false, version: null })] }),
+    }
+    expect(rowsOf(input, 'skills')[0]).toMatchObject({ tone: 'red', action: { kind: 'reinstallSkills' } })
+    expect(statusPanelModel(input)).toMatchObject({
+      verdict: 'degraded',
+      issues: 2,
+      message: { key: 'statusPanel.verdict.degradedMany', vars: { count: 2 } },
+    })
+  })
+})
+
+describe('the status panel’s words', () => {
+  // The product owner's standing rule for displayed copy: no em dash, and no en dash
+  // standing in for one. A period, a colon or a comma.
+  const DASHES = /[—–]/
+
+  it('carry no em dash, in either language', () => {
+    for (const catalogue of [en, fr] as Record<string, string>[]) {
+      const keys = Object.keys(catalogue).filter((key) => key.startsWith('statusPanel.'))
+      expect(keys.length).toBeGreaterThan(0)
+      for (const key of keys) expect(catalogue[key], key).not.toMatch(DASHES)
+    }
+  })
+
+  it('nor do the commands the panel copies', () => {
+    for (const text of [MCP_SIGN_IN_PROMPT, GH_LOGIN_COMMAND]) expect(text).not.toMatch(DASHES)
+  })
+})

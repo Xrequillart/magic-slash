@@ -5,8 +5,9 @@ import { canCloseAgent } from './agent-info-sidebar/utils'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useT } from '../i18n'
 import { AccountMenu, useAccountTitleBarControl } from './AccountMenu'
+import { StatusPanelMenu } from './StatusPanelMenu'
 import { LoginScreen } from './LoginScreen'
-import { BellOff, MessageSquare, SquareTerminal } from '@ds/desktop/icons'
+import { Activity, BellOff, MessageSquare, SquareTerminal } from '@ds/desktop/icons'
 import { useConfig } from '../hooks/useConfig'
 import { useZoom } from '../hooks/useZoom'
 import { useSessionHistory } from '../hooks/useSessionHistory'
@@ -86,6 +87,10 @@ export function TitleBar() {
   // THE SETTINGS WINDOW is the store's: ⌘, opens it from a window-level listener in
   // `Sidebar`, ⇧⌘A below and the "Notifications off" notice open it from here.
   const setSettingsTab = useStore((s) => s.setSettingsTab)
+
+  // THE STATUS SHEET is the store's, beside the account dropdown (see `setStatusPanelOpen`).
+  const statusPanelOpen = useStore((s) => s.statusPanelOpen)
+  const setStatusPanelOpen = useStore((s) => s.setStatusPanelOpen)
 
   // THE ACCOUNT — the label at the far right, the element its dropdown hangs from, and
   // the login overlay the signed-out label needs. Closing the dropdown when the settings
@@ -190,6 +195,16 @@ export function TitleBar() {
         icon: BellOff,
         onClick: () => setSettingsTab('notifications'),
       } : undefined}
+      // Where the quick settings' sliders stood, and where the platform keeps its own
+      // Control Center: the machine's readiness for the skills. The sheet it pulls down
+      // is `StatusPanelMenu`, portalled to the body and starting UNDER the bar, so this
+      // button is still there to put it away. ⌘, stays on Settings.
+      settings={{
+        open: statusPanelOpen,
+        title: t('statusPanel.title'),
+        icon: Activity,
+        onToggle: () => setStatusPanelOpen(!statusPanelOpen),
+      }}
       zoom={zoomPercent !== 100 ? {
         label: `${zoomPercent}%`,
         title: t('settings.appearance.zoomReset'),
@@ -199,6 +214,7 @@ export function TitleBar() {
       // sheet of everything they are signed in to.
       account={account}
     />
+    <StatusPanelMenu />
     <AccountMenu anchor={accountAnchor} />
     {/* Signed out with the cloud on, the label is a way in — see `useAccountTitleBarControl`.
         Rendered here because the hook hands back state, not overlays. */}
