@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.129.0] - 2026-12-11
+
+### Added
+
+- **Desktop**: Show whether the claude cli is up to date in the status panel
+- **Desktop**: Show the claude quota in the status panel
+- **Desktop**: Word the status badge as things needing attention
+- **Desktop**: Show a downloaded update in the status panel
+- **Skills**: Ask for auto mode in /magic:start and skip confirmations in the cycle skills
+- **Desktop**: Keep the auto mode chosen in /magic:start on the agent
+- **Landing**: Show the status button badge in the showcase and the home mockup
+- **Desktop**: Check the setup in the background and badge the status button
+- **Desktop**: Add a badge to the title bar status button
+- **Landing**: Show the status panel and its rows in the design system showcase
+- **Desktop**: Open a magic slash status panel with repairs from the title bar
+- **Desktop**: Add the status panel and its rows to the design system
+- **Desktop**: Remove the quick settings sheet
+
+### Changed
+
+- **Desktop**: Share the latest plan usage pick across surfaces
+- **Landing**: Drop the quick settings button from mockups and showcase
+
+### Fixed
+
+- **Desktop**: Install a downloaded update only once
+- **Pr**: Address review feedback
+
 ## [0.128.4] - 2026-12-10
 
 ### Fixed
@@ -4332,6 +4360,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.129.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.129.0
 [0.128.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.4
 [0.128.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.3
 [0.128.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.2
