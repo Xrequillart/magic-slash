@@ -172,6 +172,7 @@ export const en = {
   // Read by `components/statusPanel/statusRows.ts`, drawn by `StatusPanel`. NO EM DASH
   // in any of them (statusRows.test.ts holds it): a period, a colon or a comma instead.
   'statusPanel.title': 'Magic Slash status',
+  'statusPanel.badge': 'issues to fix',
   'statusPanel.check': 'Check',
   'statusPanel.checking': 'Checking the tools, the MCP servers and the skills…',
   'statusPanel.checkedAt': 'MCP servers checked at {time}.',
@@ -181,6 +182,7 @@ export const en = {
   'statusPanel.verdict.degradedMany': '{count} things need your attention.',
   'statusPanel.verdict.setupFailed': 'The setup could not be checked. Press Check to try again.',
   'statusPanel.verdict.mcpCheckFailed': 'Claude Code could not list the MCP servers, so their rows only say what is registered. Is Claude Code installed?',
+  'statusPanel.verdict.ghCheckFailed': 'The GitHub CLI did not answer in time, so its sign-in could not be checked. Press Check to try again.',
   'statusPanel.group.prerequisites': 'Prerequisites',
   'statusPanel.group.gh': 'GitHub CLI',
   'statusPanel.group.mcp': 'MCP servers',
@@ -197,6 +199,7 @@ export const en = {
   'statusPanel.state.failed': 'Unreachable',
   'statusPanel.state.legacy': 'Configured differently',
   'statusPanel.state.notRegistered': 'Not registered',
+  'statusPanel.state.checkFailed': 'Not checked',
   'statusPanel.detail.version': 'v{version}',
   'statusPanel.detail.missing': 'Not installed. The skills cannot run without it.',
   'statusPanel.detail.missingOptional': 'Not installed. /magic:resolve needs it to reply to review threads.',
@@ -204,6 +207,7 @@ export const en = {
   'statusPanel.detail.ghAccount': 'Signed in as {account}.',
   'statusPanel.detail.ghSignedIn': 'Signed in to github.com.',
   'statusPanel.detail.ghSignedOut': 'Not signed in. Run this in a terminal and follow the browser.',
+  'statusPanel.detail.ghCheckFailed': 'The check could not run: gh did not answer in time.',
   'statusPanel.detail.mcpClaudeAi': 'Your claude.ai connector, available in every session.',
   'statusPanel.detail.mcpUnchecked': 'Registered on this machine, not checked yet.',
   'statusPanel.detail.mcpNeedsAuth': 'Paste this into an agent, pick the server and follow the browser.',

@@ -5,7 +5,7 @@ import type { ResolvedWorkflow } from '../workflow/model'
 import { parseRemotePairing, parseRemoteState } from './remote-guards'
 import type { WorkflowOverlay } from '../workflow/overlay'
 import type { ChatSendKey, ChatToolDetail, ChatDiffDisplay, ChatTimestamps } from '../types'
-import type { AccountSettings, AgentDisplayMode, AgentSortMode, ChatPush, ClaudeSessionEntry, PRReviewThread, PRStatusError, TerminalMetadata, PlanSettingsInput, RepositoryConfig, UserProfile, ClaudeAccount, SpendSummary, Config, AuthStatus, AccountSession, GitHubAuthStatus, JiraAuthStatus, JiraConnectResult, JiraDisconnectReason, Org, Member, Invitation, MembershipRole, OrgSharedConfig, OrgActivity, OrgAgent, OrgAgentChange, RealtimeStatus, SkillCounts, SkillHours, UsageStats, TelemetryHealth, ThemeId, CodeSample, CodeSampleLanguage, CodeSyntaxChoice, ClaudeModelOption, SplitNewAgentPane, LaunchMode, SidebarPageId, LanguageId, SetupStatus, GhCliStatus, McpServerId, McpHealthReport, McpServerState, PrerequisiteId, TrayState, TrayQuestion, TrayAnswerChoice, TrayAnswerResult, FilePreviewResult, MenuCommand, NewPlanComment, NumberedChatSnapshot, NewPlanLink, PlanCollaboratorWriteResult, PlanCommentsRead, PlanLinksRead, PlanHistoryRead, PlanRevisionDiff, PlanDetail, PlanEditPolicy, PlanEditPolicyUpdateResult, PlanLiveChange, PlanOverview, PlanPresence, PlanLocalSpec, PlanSpecUpdate, PlanSpecUpdateResult, PlanStatus, PlanStatusUpdateResult, PlanTicketOrigin, PlanTicketStates, RemotePairing, RemoteState, TasksSnapshot, TaskIssueDetail, JiraTaskIssue, JiraTaskIssueDetail, JiraTaskStatusError, InitialPromptMode, LaunchMetadata, RepositoryWorkflowOverlay, RepositoryWorkflowSaveResult, SkillShareResult, WorkflowChange, WorkflowHistoryRead, WorkflowSettings } from '../types'
+import type { AccountSettings, AgentDisplayMode, AgentSortMode, ChatPush, ClaudeSessionEntry, PRReviewThread, PRStatusError, TerminalMetadata, PlanSettingsInput, RepositoryConfig, UserProfile, ClaudeAccount, SpendSummary, Config, AuthStatus, AccountSession, GitHubAuthStatus, JiraAuthStatus, JiraConnectResult, JiraDisconnectReason, Org, Member, Invitation, MembershipRole, OrgSharedConfig, OrgActivity, OrgAgent, OrgAgentChange, RealtimeStatus, SkillCounts, SkillHours, UsageStats, TelemetryHealth, ThemeId, CodeSample, CodeSampleLanguage, CodeSyntaxChoice, ClaudeModelOption, SplitNewAgentPane, LaunchMode, SidebarPageId, LanguageId, SetupStatus, GhCliStatus, McpServerId, McpHealthReport, McpServerState, PrerequisiteId, SetupHealthSnapshot, TrayState, TrayQuestion, TrayAnswerChoice, TrayAnswerResult, FilePreviewResult, MenuCommand, NewPlanComment, NumberedChatSnapshot, NewPlanLink, PlanCollaboratorWriteResult, PlanCommentsRead, PlanLinksRead, PlanHistoryRead, PlanRevisionDiff, PlanDetail, PlanEditPolicy, PlanEditPolicyUpdateResult, PlanLiveChange, PlanOverview, PlanPresence, PlanLocalSpec, PlanSpecUpdate, PlanSpecUpdateResult, PlanStatus, PlanStatusUpdateResult, PlanTicketOrigin, PlanTicketStates, RemotePairing, RemoteState, TasksSnapshot, TaskIssueDetail, JiraTaskIssue, JiraTaskIssueDetail, JiraTaskStatusError, InitialPromptMode, LaunchMetadata, RepositoryWorkflowOverlay, RepositoryWorkflowSaveResult, SkillShareResult, WorkflowChange, WorkflowHistoryRead, WorkflowSettings } from '../types'
 
 export type TerminalState = 'idle' | 'working' | 'waiting' | 'completed' | 'error'
 
@@ -882,6 +882,19 @@ const setupApi = {
     ipcRenderer.invoke('setup:reinstallSkills'),
   setIntegrations: (atlassian: boolean): Promise<SetupStatus> =>
     ipcRenderer.invoke('setup:setIntegrations', { atlassian }),
+  // The background setup check (#379): `claude mcp list` and `gh`, one run at a time.
+  /** The last answer, instantly. */
+  getHealth: (): Promise<SetupHealthSnapshot> => ipcRenderer.invoke('setup:getHealth'),
+  /** A new run only when the last answer is older than 30 minutes: the panel opening. */
+  ensureFreshHealth: (): Promise<SetupHealthSnapshot> => ipcRenderer.invoke('setup:ensureFreshHealth'),
+  /** A forced run, or the one in flight: the panel's Check. */
+  checkHealth: (): Promise<SetupHealthSnapshot> => ipcRenderer.invoke('setup:checkHealth'),
+  // Every snapshot the main process pushes: a run starting, a run done, a repair made.
+  onHealth: (callback: (snapshot: SetupHealthSnapshot) => void) => {
+    const listener = (_event: IpcRendererEvent, snapshot: SetupHealthSnapshot) => callback(snapshot)
+    ipcRenderer.on('setup:health', listener)
+    return () => ipcRenderer.removeListener('setup:health', listener)
+  },
   // Homebrew output, line by line, while an install runs.
   onInstallProgress: (callback: (data: { id: PrerequisiteId; chunk: string }) => void) => {
     const listener = (_event: IpcRendererEvent, data: { id: PrerequisiteId; chunk: string }) => callback(data)

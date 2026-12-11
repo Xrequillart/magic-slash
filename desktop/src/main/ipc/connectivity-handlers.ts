@@ -13,6 +13,7 @@ import { recordAppInstallation } from '../app-installation'
 import { validateAllRepoPaths } from '../config/repo-validation'
 import { readConfig } from '../config/config'
 import { completeMachineSetup } from '../setup/bootstrap'
+import { setupHealth } from './setup-handlers'
 import { restoreAgents } from './terminal-handlers'
 import {
   startOrgAgentsRealtime,
@@ -139,7 +140,11 @@ export function setupConnectivityHandlers(getMainWindow: () => BrowserWindow | n
           // permission allowlist must reflect the user's real integration choice
           // (pre-hydration it is still the default), and so must the set of MCP
           // servers to register. Fire-and-forget, for the same reason as above.
-          void completeMachineSetup(readConfig().integrations)
+          //
+          // The background setup check (#379) follows it: `claude mcp list` then sees the
+          // servers this just registered, and the badge reads them against the real
+          // integration choice. completeMachineSetup never rejects.
+          void completeMachineSetup(readConfig().integrations).then(() => setupHealth.afterMachineSetup())
           // Plan specs whose upload never landed — the app was offline or shut down
           // when the skill pinged, and a ping is fire-and-forget by design. HERE
           // rather than in restoreAgents(), which returns early as soon as a

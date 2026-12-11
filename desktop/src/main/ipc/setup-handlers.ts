@@ -1,9 +1,10 @@
 import { ipcMain, BrowserWindow } from 'electron'
-import type { GhCliStatus, McpHealthReport, McpServerId, McpServerState, PrerequisiteId, SetupStatus } from '../../types'
+import type { GhCliStatus, McpHealthReport, McpServerId, McpServerState, PrerequisiteId, SetupHealthSnapshot, SetupStatus } from '../../types'
 import { getSetupStatus } from '../setup/status'
-import { checkMcpHealth, lastMcpHealth, mcpServerStates, provisionMcpServer, removeMcpServer } from '../setup/mcp'
+import { checkMcpHealth, failedMcpReport, mcpServerStates, provisionMcpServer, removeMcpServer } from '../setup/mcp'
+import { createHealthCheck } from '../setup/health-check'
 import { installPrerequisite } from '../setup/installers'
-import { checkGhCli } from '../setup/cli'
+import { checkGhCli, ghCheckFailed } from '../setup/cli'
 import { updateSkills } from '../skills-updater'
 import { readConfig, setIntegration } from '../config/config'
 import { configureClaudeHooks } from '../hooks/claude-hooks-config'
@@ -19,18 +20,54 @@ import { configureClaudeHooks } from '../hooks/claude-hooks-config'
 const MCP_IDS: McpServerId[] = ['atlassian', 'github', 'slack']
 const PREREQUISITE_IDS: PrerequisiteId[] = ['claude', 'node', 'git', 'jq', 'gh']
 
+/** The window the snapshots go to: whichever main window exists when one is sent. */
+let getHealthWindow: () => BrowserWindow | null = () => null
+
+/**
+ * THE ONE BACKGROUND CHECK (#379): `claude mcp list` and `gh`, at launch, every 30 minutes
+ * and on Check, one run at a time. See setup/health-check.ts. The Config cards' Check and
+ * the status panel's both go through it, so they join a run in flight rather than start a
+ * second one.
+ */
+export const setupHealth = createHealthCheck({
+  runMcp: checkMcpHealth,
+  runGh: checkGhCli,
+  // Re-read at each snapshot: the registry and the integration choice change under it.
+  servers: (report) => mcpServerStates(readConfig().integrations, report),
+  send: (snapshot) => {
+    const window = getHealthWindow()
+    if (window && !window.isDestroyed()) window.webContents.send('setup:health', snapshot)
+  },
+})
+
+/** What `getMcpServers` and `checkMcpHealth` answer, out of a snapshot. No list when the registry could not be read. */
+/** Every repair pushes the snapshot again once done: the registry it changed is read at each snapshot. */
+async function thenPush<T>(work: Promise<T>): Promise<T> {
+  const result = await work
+  setupHealth.push()
+  return result
+}
+
+function mcpAnswer(snapshot: SetupHealthSnapshot): { servers: McpServerState[]; report: McpHealthReport | null } {
+  return snapshot.mcp ?? { servers: [], report: null }
+}
+
 export function setupSetupHandlers(getMainWindow: () => BrowserWindow | null) {
+  getHealthWindow = getMainWindow
+
   ipcMain.handle('setup:getStatus', async (): Promise<SetupStatus> => getSetupStatus())
 
+  // Every repair below goes through `thenPush`, so the badge follows without waiting for
+  // the next run.
   ipcMain.handle('setup:provisionMcp', async (_event, { id }: { id: McpServerId }) => {
     // Validate against the known set: the id reaches a shell command downstream.
     if (!MCP_IDS.includes(id)) return { ok: false, error: `unknown MCP server: ${id}` }
-    return provisionMcpServer(id)
+    return thenPush(provisionMcpServer(id))
   })
 
   ipcMain.handle('setup:removeMcp', async (_event, { id }: { id: McpServerId }) => {
     if (!MCP_IDS.includes(id)) return { ok: false, error: `unknown MCP server: ${id}` }
-    return removeMcpServer(id)
+    return thenPush(removeMcpServer(id))
   })
 
   /**
@@ -39,16 +76,32 @@ export function setupSetupHandlers(getMainWindow: () => BrowserWindow | null) {
    * the cached report, never `claude mcp list`.
    */
   ipcMain.handle('setup:getMcpServers', async (): Promise<{ servers: McpServerState[]; report: McpHealthReport | null }> =>
-    ({ servers: mcpServerStates(readConfig().integrations), report: lastMcpHealth() }))
+    mcpAnswer(setupHealth.current()))
 
-  /** Ask every server for its health (`claude mcp list`): seconds, so only on the user's Check. */
+  /**
+   * The user's Check, from a Config card: a forced run of the background check, or the run
+   * already in flight. It asks `gh` too, which costs nothing next to `claude mcp list`.
+   */
   ipcMain.handle('setup:checkMcpHealth', async (): Promise<{ servers: McpServerState[]; report: McpHealthReport }> => {
-    const report = await checkMcpHealth()
-    return { servers: mcpServerStates(readConfig().integrations, report), report }
+    const answer = mcpAnswer(await setupHealth.checkNow())
+    // A finished run always has a report; the fallback only satisfies the type.
+    return { servers: answer.servers, report: answer.report ?? failedMcpReport() }
   })
 
-  /** Is `gh` installed and logged in: the GitHub MCP server signs in with its token. */
-  ipcMain.handle('setup:checkGhCli', async (): Promise<GhCliStatus> => checkGhCli())
+  /** Is `gh` installed and logged in: the GitHub MCP server signs in with its token. Same run as above. */
+  ipcMain.handle('setup:checkGhCli', async (): Promise<GhCliStatus> => {
+    const { gh } = await setupHealth.checkNow()
+    return gh ?? ghCheckFailed()
+  })
+
+  /** The last background check, instantly: what the renderer seeds its badge with. */
+  ipcMain.handle('setup:getHealth', async (): Promise<SetupHealthSnapshot> => setupHealth.current())
+
+  /** The status panel opening: a new run only when the last answer is older than 30 minutes. */
+  ipcMain.handle('setup:ensureFreshHealth', async (): Promise<SetupHealthSnapshot> => setupHealth.ensureFresh())
+
+  /** The status panel's Check: a forced run, or the one in flight. */
+  ipcMain.handle('setup:checkHealth', async (): Promise<SetupHealthSnapshot> => setupHealth.checkNow())
 
   /**
    * Install a prerequisite, streaming its output to the panel.
@@ -58,13 +111,13 @@ export function setupSetupHandlers(getMainWindow: () => BrowserWindow | null) {
    */
   ipcMain.handle('setup:installPrerequisite', async (_event, { id }: { id: PrerequisiteId }) => {
     if (!PREREQUISITE_IDS.includes(id)) return { ok: false, output: '', error: `unknown prerequisite: ${id}` }
-    return installPrerequisite(id, (chunk) => {
+    return thenPush(installPrerequisite(id, (chunk) => {
       getMainWindow()?.webContents.send('setup:installProgress', { id, chunk })
-    })
+    }))
   })
 
   /** Re-download the skills. Same path as the launch-time update, on demand. */
-  ipcMain.handle('setup:reinstallSkills', async () => updateSkills())
+  ipcMain.handle('setup:reinstallSkills', async () => thenPush(updateSkills()))
 
   /**
    * Record the integration choice.
@@ -89,6 +142,8 @@ export function setupSetupHandlers(getMainWindow: () => BrowserWindow | null) {
     } else {
       await removeMcpServer('atlassian')
     }
+    // Atlassian joins or leaves the servers the badge counts.
+    setupHealth.push()
 
     return getSetupStatus()
   })

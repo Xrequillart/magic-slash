@@ -18,7 +18,7 @@ import { setupAutoUpdater, setUpdaterMainWindow, checkForUpdatesOnStartup, check
 import { updateSkills } from './skills-updater'
 import { listingEntries, setupSkillsHandlers } from './ipc/skills-handlers'
 import { setupScriptHandlers } from './ipc/script-handlers'
-import { setupSetupHandlers } from './ipc/setup-handlers'
+import { setupHealth, setupSetupHandlers } from './ipc/setup-handlers'
 import { setupConnectivityHandlers } from './ipc/connectivity-handlers'
 import { setupAppearanceHandlers } from './ipc/appearance-handlers'
 import { setStore } from './store/Store'
@@ -315,6 +315,12 @@ function setupHandlers() {
   // script used to do. The automatic half runs from the connectivity gate, which is
   // where the hydrated config is available; these handlers serve the UI.
   setupSetupHandlers(() => mainWindow)
+  // And its background check (#379), so the title bar's status button is badged without
+  // the panel being opened. The first run waits for the machine setup (see
+  // connectivity-handlers.ts), with a fallback for an app that never signs in; then every
+  // 30 minutes. Snapshots go to whichever main window exists, so a window rebuilt on
+  // 'activate' gets them too.
+  setupHealth.start()
   setupProfileHandlers()
   setupUsageHandlers()
   // Cloud is MANDATORY: auth + organization + connectivity gate. The renderer
@@ -1146,6 +1152,9 @@ app.on('before-quit', async (event) => {
     dailyDigest.stop()
     dailyDigest = null
   }
+
+  // And the background setup check's timers
+  setupHealth.stop()
 
   // Tear down the org-agents realtime channel
   void stopOrgAgentsRealtime()
