@@ -33,7 +33,8 @@ const STATE_TONE: Record<GhState, StatusTone> = {
 }
 
 function ghState(status: GhCliStatus | null): GhState {
-  if (!status) return 'unchecked'
+  // A check that timed out found nothing either way: still unchecked, not "not installed".
+  if (!status || status.checkFailed) return 'unchecked'
   if (!status.installed) return 'missing'
   return status.loggedIn ? 'connected' : 'logged-out'
 }

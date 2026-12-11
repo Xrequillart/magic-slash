@@ -187,6 +187,29 @@ describe('statusPanelModel', () => {
     expect(model.mcpCheckedAt).toBeNull()
   })
 
+  it('counts no issue for an MCP check that could not run', () => {
+    const input = healthyInput()
+    input.mcp = { servers: [server('atlassian', 'configured'), server('github', 'configured')], report: report(false) }
+    expect(statusPanelModel(input).issues).toBe(0)
+  })
+
+  it('says the gh check could not run, in a neutral row that counts no issue', () => {
+    const input = { ...healthyInput(), gh: gh({ installed: false, loggedIn: false, version: null, account: null, checkFailed: true }) }
+    expect(row(input, 'gh:auth')).toMatchObject({ tone: 'neutral', state: 'statusPanel.state.checkFailed' })
+    expect(row(input, 'gh:auth')?.action).toBeUndefined()
+    expect(statusPanelModel(input)).toMatchObject({
+      verdict: 'failed',
+      issues: 0,
+      message: { key: 'statusPanel.verdict.ghCheckFailed' },
+    })
+  })
+
+  it('counts one issue, the badge’s, for a server that needs signing in again', () => {
+    const input = healthyInput()
+    input.mcp!.servers[1] = server('github', 'configured', health('github', 'needs-auth'))
+    expect(statusPanelModel(input).issues).toBe(1)
+  })
+
   it('says the setup check failed', () => {
     expect(statusPanelModel({ setup: null, setupFailed: true, mcp: null, gh: null })).toMatchObject({
       verdict: 'failed',

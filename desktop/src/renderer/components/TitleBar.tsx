@@ -1,6 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { AppTitleBar, type TitleBarTitle } from '@ds/desktop'
 import { useStore, selectInfoSidebarOpen } from '../store'
+import { startSetupHealthSync, useSetupHealth } from '../store/setupHealth'
+import { statusPanelModel } from './statusPanel/statusRows'
 import { canCloseAgent } from './agent-info-sidebar/utils'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useT } from '../i18n'
@@ -91,6 +93,20 @@ export function TitleBar() {
   // THE STATUS SHEET is the store's, beside the account dropdown (see `setStatusPanelOpen`).
   const statusPanelOpen = useStore((s) => s.statusPanelOpen)
   const setStatusPanelOpen = useStore((s) => s.setStatusPanelOpen)
+
+  // ITS BADGE (#379): the rows the sheet would show in red or orange, counted with the
+  // sheet shut. The readings follow the main process's background check from here, the
+  // one component mounted for as long as the window is; `statusPanelModel` decides what
+  // counts, so the badge and the panel cannot disagree.
+  useEffect(() => startSetupHealthSync(), [])
+  const healthSetup = useSetupHealth((s) => s.setup)
+  const healthSetupFailed = useSetupHealth((s) => s.setupFailed)
+  const healthMcp = useSetupHealth((s) => s.mcp)
+  const healthGh = useSetupHealth((s) => s.gh)
+  const statusIssues = useMemo(
+    () => statusPanelModel({ setup: healthSetup, setupFailed: healthSetupFailed, mcp: healthMcp, gh: healthGh }).issues,
+    [healthSetup, healthSetupFailed, healthMcp, healthGh],
+  )
 
   // THE ACCOUNT — the label at the far right, the element its dropdown hangs from, and
   // the login overlay the signed-out label needs. Closing the dropdown when the settings
@@ -204,6 +220,8 @@ export function TitleBar() {
         title: t('statusPanel.title'),
         icon: Activity,
         onToggle: () => setStatusPanelOpen(!statusPanelOpen),
+        // Nothing drawn at zero: the component's rule.
+        badge: { count: statusIssues, label: t('statusPanel.badge') },
       }}
       zoom={zoomPercent !== 100 ? {
         label: `${zoomPercent}%`,

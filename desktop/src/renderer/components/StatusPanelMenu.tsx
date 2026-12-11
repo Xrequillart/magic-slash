@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StatusPanel, TITLE_BAR_HEIGHT, type RepairAction, type StatusPanelGroup } from '@ds/desktop'
 import { Download } from '@ds/desktop/icons'
-import type { GhCliStatus, McpHealthReport, McpServerId, McpServerState, PrerequisiteId, SetupStatus } from '../../types'
+import type { McpServerId, PrerequisiteId } from '../../types'
 import { useLocale, useT } from '../i18n'
 import { useStore } from '../store'
-import { getSetupStatus, SETUP_SIMULATION_EVENT } from '../dev/simulatedSetup'
+import { applyHealth, refreshSetup, useSetupHealth } from '../store/setupHealth'
 import { showToast } from './Toast'
 import { statusPanelModel, type StatusRowAction, type StatusText } from './statusPanel/statusRows'
 
@@ -17,57 +17,56 @@ import { statusPanelModel, type StatusRowAction, type StatusText } from './statu
  * `TitleBar` makes with `AppTitleBar`. Nothing here knows how a row is laid out or which
  * tone a fault wears.
  *
+ * ── THE READINGS ARE SHARED NOW (#379) ───────────────────────────────────────────
+ *
+ * The setup, the MCP servers and `gh` live in `store/setupHealth`, not here: the title
+ * bar's badge counts the same rows with the sheet shut, from the main process's
+ * background check. So opening the sheet shows what is already known at once, and closing
+ * it forgets nothing.
+ *
  * ── WHAT RUNS WHEN ───────────────────────────────────────────────────────────────
  *
- * OPENING asks the three quick sources at once: the setup (through `dev/simulatedSetup`,
- * the one door every verdict on the setup goes through, so the dev switch's broken
- * machine shows here too), the MCP servers as last checked, and `gh`. `claude mcp list`
- * takes seconds, so it only follows when there has never been a report: once one exists,
- * the rows say when it was taken and "Check" is the way to a newer one.
+ * OPENING reads the setup again (through `dev/simulatedSetup`, via the store) and asks
+ * the main process for a fresh check only when the last one is older than 30 minutes
+ * (`ensureFreshHealth`): `claude mcp list` takes seconds, and the background already ran it.
  *
- * "CHECK" runs all three again, `claude mcp list` included, with the verdict spinning and
- * the repairs disabled until it is back.
+ * "CHECK" is the user's: a forced run, or the one already in flight, joined rather than
+ * doubled. The verdict spins and the repairs are disabled while any run is reading the
+ * machine, the background's included.
  *
- * ── THE READINGS GO WITH THE SHEET, THE REPAIRS DO NOT ───────────────────────────
+ * ── THE COPIED LABEL GOES WITH THE SHEET, THE REPAIRS DO NOT ─────────────────────
  *
- * Closing resets the copied label, and every reading that lands after the sheet closed is
- * dropped: `epoch` counts the openings and closings, and a reply belongs to the one that
- * asked for it (`live`). Opening again starts from nothing rather than from a verdict
- * computed before an install the user may have run in a terminal since.
- *
- * A repair is different: the installer keeps running when the sheet closes. Its busy
- * state and its log survive the closing, so a reopened sheet cannot start a second one,
- * and its completion reads the machine again for whichever sheet is up by then.
+ * Closing resets the copied label. A repair is different: the installer keeps running when
+ * the sheet closes. Its busy state and its log survive the closing, so a reopened sheet
+ * cannot start a second one, and its completion refreshes the shared readings, so the
+ * badge follows whether the sheet is up or not.
  *
  * The open state is the store's (`statusPanelOpen`), read here rather than passed down, so
  * the title bar's re-renders, which are many, do not run this one.
  */
-
-type McpAnswer = { servers: McpServerState[]; report: McpHealthReport | null }
 
 export const StatusPanelMenu = memo(function StatusPanelMenu() {
   const t = useT()
   const locale = useLocale()
   const open = useStore((s) => s.statusPanelOpen)
   const setOpen = useStore((s) => s.setStatusPanelOpen)
-  const [setup, setSetup] = useState<SetupStatus | null>(null)
-  /** The setup check itself failed (no IPC answer), not "answered: something is missing". */
-  const [setupFailed, setSetupFailed] = useState(false)
-  const [mcp, setMcp] = useState<McpAnswer | null>(null)
-  const [gh, setGh] = useState<GhCliStatus | null>(null)
-  const [checking, setChecking] = useState(false)
+  const setup = useSetupHealth((s) => s.setup)
+  const setupFailed = useSetupHealth((s) => s.setupFailed)
+  const mcp = useSetupHealth((s) => s.mcp)
+  const gh = useSetupHealth((s) => s.gh)
+  /** The main process's check is in flight, whoever started it. */
+  const healthRunning = useSetupHealth((s) => s.running)
+  /** The setup is being read for this opening or this Check. */
+  const [reading, setReading] = useState(false)
   /** The id of the row whose repair runs (`tool:<id>`, `mcp:<id>`, `skills`), if any. */
   const [running, setRunning] = useState<string | null>(null)
   /** Live installer output: an install can be silent for a minute. */
   const [log, setLog] = useState('')
   const [copied, setCopied] = useState<string | null>(null)
-  const epoch = useRef(0)
-  /** Whether a reply that was asked for at `at` still belongs to the sheet on screen. */
-  const live = (at: number) => epoch.current === at
   /**
    * The repair under way, mirrored for the async code that outlives a render. A repair is
    * not the sheet's: an installer keeps running when the sheet closes, so its busy state
-   * survives the closing, and its completion refreshes whichever sheet is up by then.
+   * survives the closing.
    */
   const runningRef = useRef<string | null>(null)
   const setRun = (id: string | null) => {
@@ -75,79 +74,42 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
     setRunning(id)
   }
 
-  const loadSetup = useCallback(async (at: number) => {
+  /** A forced run of the background check, or the one in flight. Its answer lands in the store. */
+  const checkHealth = useCallback(async () => {
     try {
-      const status = await getSetupStatus()
-      if (!live(at)) return
-      setSetup(status)
-      setSetupFailed(false)
-    } catch {
-      if (live(at)) setSetupFailed(true)
-    }
-  }, [])
-
-  const loadGh = useCallback(async (at: number) => {
-    try {
-      const status = await window.electronAPI.setup.checkGhCli()
-      if (live(at)) setGh(status)
-    } catch {
-      // No row rather than a guess: the prerequisite row still says whether gh is there.
-    }
-  }, [])
-
-  const checkMcp = useCallback(async (at: number) => {
-    try {
-      const answer = await window.electronAPI.setup.checkMcpHealth()
-      if (live(at)) setMcp(answer)
+      applyHealth(await window.electronAPI.setup.checkHealth(), { refresh: false })
     } catch {
       // The last answer stays: a check that did not come back says nothing new.
     }
   }, [])
 
-  // OPEN: ask. CLOSE: forget. One effect, so the two cannot drift apart.
+  // OPEN: read the setup, and the servers if the last check is stale. CLOSE: reset the label.
   useEffect(() => {
-    epoch.current += 1
-    const at = epoch.current
     // A repair still running keeps its busy button and its log: reopening must not offer
     // a second installer while the first one works.
     if (!runningRef.current) setLog('')
     setCopied(null)
-    setChecking(open)
-    // The answers stay on a closing sheet, which is still fading out: emptied now, it
-    // would flash an empty verdict on its way up. The next opening clears them.
     if (!open) return
-    setSetup(null)
-    setSetupFailed(false)
-    setMcp(null)
-    setGh(null)
-
+    let current = true
+    setReading(true)
     void (async () => {
-      const [, , answer] = await Promise.all([
-        loadSetup(at),
-        loadGh(at),
-        window.electronAPI.setup.getMcpServers().catch(() => null),
+      await Promise.all([
+        refreshSetup(),
+        window.electronAPI.setup.ensureFreshHealth()
+          .then((snapshot) => applyHealth(snapshot, { refresh: false }))
+          .catch(() => undefined),
       ])
-      if (!live(at)) return
-      if (answer) setMcp(answer)
-      if (!answer?.report) await checkMcp(at)
-      if (live(at)) setChecking(false)
+      if (current) setReading(false)
     })()
-  }, [open, loadSetup, loadGh, checkMcp])
+    return () => { current = false }
+  }, [open])
 
+  const [checking, setChecking] = useState(false)
   const check = useCallback(async () => {
-    const at = epoch.current
     setChecking(true)
-    await Promise.all([loadSetup(at), checkMcp(at), loadGh(at)])
-    if (live(at)) setChecking(false)
-  }, [loadSetup, checkMcp, loadGh])
-
-  // The dev menu's broken machine, flipped while the sheet is down.
-  useEffect(() => {
-    if (!open) return
-    const onSimulation = () => { void loadSetup(epoch.current) }
-    window.addEventListener(SETUP_SIMULATION_EVENT, onSimulation)
-    return () => window.removeEventListener(SETUP_SIMULATION_EVENT, onSimulation)
-  }, [open, loadSetup])
+    await Promise.all([refreshSetup(), checkHealth()])
+    setChecking(false)
+  }, [checkHealth])
 
   // Listening for as long as the menu is mounted, not the sheet: an install outlives a
   // closing, and its log is there again when the sheet comes back.
@@ -167,16 +129,10 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
     } catch {
       // The row says what is still missing once the setup is read again below.
     }
-    // The sheet up now, which may not be the one the click came from.
-    const at = epoch.current
     // `claude` installed is a `claude mcp list` that can run, and `gh` installed is a GitHub
     // server whose token can be read and a `gh` that can be signed in to: the rows they
     // fed are read again too, not only the prerequisite.
-    await Promise.all([
-      loadSetup(at),
-      id === 'claude' || id === 'gh' ? checkMcp(at) : null,
-      id === 'gh' ? loadGh(at) : null,
-    ])
+    await Promise.all([refreshSetup(), id === 'claude' || id === 'gh' ? checkHealth() : null])
     setRun(null)
   }
 
@@ -189,7 +145,6 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
   const provision = async (id: McpServerId) => {
     setRun(`mcp:${id}`)
     const result = await window.electronAPI.setup.provisionMcp(id).catch(() => ({ ok: false, error: undefined }))
-    const at = epoch.current
     if (!result.ok) {
       showToast(
         result.error === 'claude-missing' ? t('settings.connections.mcp.claudeMissing') : (result.error ?? t('toast.settingUpdateFailed')),
@@ -197,7 +152,7 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
       )
     }
     // The registry is all that changed, and the check's answer carries it.
-    await checkMcp(at)
+    await checkHealth()
     setRun(null)
   }
 
@@ -208,7 +163,7 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
     } catch {
       // Same as above: the setup read again says what is still missing.
     }
-    await loadSetup(epoch.current)
+    await refreshSetup()
     setRun(null)
   }
 
@@ -220,8 +175,11 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
 
   const say = (text: StatusText) => t(text.key, text.vars)
 
+  // The verdict spins while anything is reading the machine: this opening, the user's
+  // Check, or a background run that happened to be under way.
+  const busy = open && (reading || checking || healthRunning)
   // One repair at a time, and none while a check is reading the machine under it.
-  const locked = checking || running !== null
+  const locked = busy || running !== null
 
   const toRepair = (action: StatusRowAction): RepairAction => {
     switch (action.kind) {
@@ -293,8 +251,8 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
       onClose={() => setOpen(false)}
       top={TITLE_BAR_HEIGHT}
       title={t('statusPanel.title')}
-      state={checking ? 'checking' : model.verdict}
-      message={checking ? t('statusPanel.checking') : say(model.message)}
+      state={busy ? 'checking' : model.verdict}
+      message={busy ? t('statusPanel.checking') : say(model.message)}
       note={note}
       // The installer's own output while it works, and only then.
       log={running?.startsWith('tool:') ? log : undefined}

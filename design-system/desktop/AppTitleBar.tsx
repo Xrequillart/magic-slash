@@ -77,6 +77,24 @@ export interface TitleBarToggle {
   onToggle: () => void
 }
 
+/**
+ * A COUNT ON THE SHEET TOGGLE'S CORNER: the things the sheet would show in fault, said
+ * before anyone opens it. The app counts the Magic Slash status panel's red and orange
+ * rows, so an MCP server that needs signing in again shows on the bar.
+ *
+ * NOTHING AT ZERO, `Sidebar`'s attention count's rule: a bar that always carries a number
+ * teaches the reader to stop reading it. Orange and not red, the attention count's tone:
+ * it asks for a look, it does not say the app is broken.
+ *
+ * `label` names what is counted, translated ("issues to fix"); the button's tooltip and
+ * accessible name become `${title}, ${label}: ${count}`, since a dot on its own says
+ * nothing out loud.
+ */
+export interface TitleBarBadge {
+  count: number
+  label: string
+}
+
 /** One half of a switch. Two of these, never three — see `TitleBarSwitch`. */
 export interface TitleBarSwitchOption {
   /** Stable across renders, and what `onSelect` hands back — 'split', 'planner'. */
@@ -268,8 +286,10 @@ export interface AppTitleBarProps {
    * caller's `ControlCenter`, portalled elsewhere; this is only the button that pulls
    * it down and puts it back. `Settings2` — two sliders — unless the caller says
    * otherwise, because a cog is what opens the settings PAGE and these are not it.
+   *
+   * `badge` puts a count on its corner, and nothing at zero: see `TitleBarBadge`.
    */
-  settings?: TitleBarToggle & { icon?: IconComponent }
+  settings?: TitleBarToggle & { icon?: IconComponent; badge?: TitleBarBadge }
   /**
    * A STANDING NOTICE, before the sheet toggle — "Notifications off".
    *
@@ -367,15 +387,7 @@ export function AppTitleBar({
             />
           )}
           {notice && <Action {...notice} />}
-          {settings && (
-            <ButtonIcon
-              icon={settings.icon ?? Settings2}
-              title={settings.title}
-              onClick={settings.onToggle}
-              active={settings.open}
-              activeTone="ink"
-            />
-          )}
+          {settings && <SheetToggle {...settings} />}
           {zoom && (
             <Label tone="neutral" title={zoom.title} onClick={zoom.onClick}>
               {zoom.label}
@@ -385,6 +397,36 @@ export function AppTitleBar({
         </Controls>
       )}
     </div>
+  )
+}
+
+/**
+ * The sheet toggle, and its count when there is one. The count sits on the button's
+ * corner the way the chat's background-agents count sits on its own (`ChatView`), in the
+ * attention count's orange, and adds itself to the name: see `TitleBarBadge`.
+ */
+function SheetToggle({ open, title, onToggle, icon, badge }: NonNullable<AppTitleBarProps['settings']>) {
+  const count = badge && badge.count > 0 ? badge.count : 0
+  const button = (
+    <ButtonIcon
+      icon={icon ?? Settings2}
+      title={count > 0 ? `${title}, ${badge!.label}: ${count}` : title}
+      onClick={onToggle}
+      active={open}
+      activeTone="ink"
+    />
+  )
+  if (count === 0) return button
+  return (
+    <span className="relative flex">
+      {button}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange px-1 text-[10px] font-medium tabular-nums leading-none text-on-brand"
+      >
+        {count > 9 ? '9+' : count}
+      </span>
+    </span>
   )
 }
 

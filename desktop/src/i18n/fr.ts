@@ -142,6 +142,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   // ── État de Magic Slash (le panneau d'état de la barre de titre) ─────────
   'statusPanel.title': 'État de Magic Slash',
+  'statusPanel.badge': 'points à régler',
   'statusPanel.check': 'Vérifier',
   'statusPanel.checking': 'Vérification des outils, des serveurs MCP et des skills…',
   'statusPanel.checkedAt': 'Serveurs MCP vérifiés à {time}.',
@@ -151,6 +152,7 @@ export const fr: Record<keyof typeof en, string> = {
   'statusPanel.verdict.degradedMany': '{count} choses demandent ton attention.',
   'statusPanel.verdict.setupFailed': 'Impossible de vérifier l’installation. Appuie sur Vérifier pour réessayer.',
   'statusPanel.verdict.mcpCheckFailed': 'Claude Code n’a pas pu lister les serveurs MCP, leurs lignes ne disent donc que ce qui est enregistré. Claude Code est-il installé ?',
+  'statusPanel.verdict.ghCheckFailed': 'La CLI GitHub n’a pas répondu à temps, sa connexion n’a donc pas pu être vérifiée. Appuie sur Vérifier pour réessayer.',
   'statusPanel.group.prerequisites': 'Prérequis',
   'statusPanel.group.gh': 'CLI GitHub',
   'statusPanel.group.mcp': 'Serveurs MCP',
@@ -167,6 +169,7 @@ export const fr: Record<keyof typeof en, string> = {
   'statusPanel.state.failed': 'Injoignable',
   'statusPanel.state.legacy': 'Configuré autrement',
   'statusPanel.state.notRegistered': 'Non enregistré',
+  'statusPanel.state.checkFailed': 'Non vérifié',
   'statusPanel.detail.version': 'v{version}',
   'statusPanel.detail.missing': 'Non installé. Les skills ne peuvent pas tourner sans lui.',
   'statusPanel.detail.missingOptional': 'Non installé. /magic:resolve en a besoin pour répondre aux fils de review.',
@@ -174,6 +177,7 @@ export const fr: Record<keyof typeof en, string> = {
   'statusPanel.detail.ghAccount': 'Connecté en tant que {account}.',
   'statusPanel.detail.ghSignedIn': 'Connecté à github.com.',
   'statusPanel.detail.ghSignedOut': 'Non connecté. Lance ceci dans un terminal et suis le navigateur.',
+  'statusPanel.detail.ghCheckFailed': 'La vérification n’a pas pu se faire : gh n’a pas répondu à temps.',
   'statusPanel.detail.mcpClaudeAi': 'Ton connecteur claude.ai, disponible dans chaque session.',
   'statusPanel.detail.mcpUnchecked': 'Enregistré sur cette machine, pas encore vérifié.',
   'statusPanel.detail.mcpNeedsAuth': 'Colle ceci dans un agent, choisis le serveur et suis le navigateur.',

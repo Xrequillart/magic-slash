@@ -89,7 +89,10 @@ export interface StatusPanelModel {
   verdict: StatusVerdict
   /** The verdict in one sentence. */
   message: StatusText
-  /** Rows in red or orange: the count of things to fix. */
+  /**
+   * Rows in red or orange: the count of things to fix, and the title bar's badge. A check
+   * that could not run adds nothing to it: its rows are neutral, or the registry's.
+   */
   issues: number
   groups: StatusGroup[]
   /** When `claude mcp list` last answered, or null when the MCP rows are the registry's. */
@@ -169,6 +172,17 @@ function prerequisiteRow(p: PrerequisiteStatus): StatusRow {
  * says so, and "signed out" under "not installed" would count the same fault twice.
  */
 function ghRow(gh: GhCliStatus): StatusRow | null {
+  // A check that could not run says nothing either way: a neutral row that says so, which
+  // the badge does not count (#379). Before the `installed` test, which it leaves unknown.
+  if (gh.checkFailed) {
+    return {
+      id: 'gh:auth',
+      label: 'github.com',
+      state: 'statusPanel.state.checkFailed',
+      tone: 'neutral',
+      detail: { key: 'statusPanel.detail.ghCheckFailed' },
+    }
+  }
   if (!gh.installed) return null
   if (gh.loggedIn) {
     return {
@@ -323,6 +337,9 @@ export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
   } else if (report && !report.ok) {
     verdict = 'failed'
     message = { key: 'statusPanel.verdict.mcpCheckFailed' }
+  } else if (gh?.checkFailed) {
+    verdict = 'failed'
+    message = { key: 'statusPanel.verdict.ghCheckFailed' }
   } else if (issues > 0) {
     verdict = 'degraded'
     message = issues === 1

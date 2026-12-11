@@ -111,7 +111,8 @@ const noop = () => undefined
  *   1. THE TITLEBAR — and this one is not a reproduction any more either. It IS the
  *      app's `AppTitleBar`, imported from `@ds/desktop`, handed the state the rest of
  *      this window shows: both panels out, one agent, its title in the middle, the
- *      Archive pill that closes it, and the account at the far right. The 64px gutter, the toggles and every padding come from the component.
+ *      Archive pill that closes it, the status button, and the account at the far right.
+ *      The 64px gutter, the toggles and every padding come from the component.
  *
  *      IT HAD ALREADY DRIFTED, which is the argument for the swap in one line. The two
  *      sidebar toggles were custom vectors copied out of `TitleBar.tsx` path for path —
@@ -195,6 +196,14 @@ const noop = () => undefined
  * at all. (There was a coder/planner switch beside it once; the product removed it.)
  * NO "NOTIFICATIONS OFF" NOTICE before the account either: the bar carries that
  * plate only while they ARE off, and this window is drawn with the app working normally.
+ *
+ * THE STATUS BUTTON IS DRAWN, AND WITH ITS BADGE, at the product owner's request: one
+ * thing to fix, in orange on its corner. It used to be left out, the bar handed no
+ * `settings` at all, because a plain button said nothing a visitor needed. With the badge
+ * it says something the product does: the app checks the machine in the background and
+ * shows a problem on the bar before anyone opens the panel (#379). The count is the app's
+ * own `statusPanelModel` rule, drawn at 1 because a disconnected Atlassian is the case it
+ * was built for.
  * NO PANE CHIP on the agents header — it stays mounted at `opacity-0` outside split
  * mode, so it is invisible in the state drawn here.
  *
@@ -477,6 +486,16 @@ export function AppWindowMockup() {
             onClick: noop,
           }}
           right={{ open: true, title: t('site.desktop.toggleInfo'), onToggle: noop }}
+          // THE STATUS BUTTON, with its badge: the note under WHAT IS DELIBERATELY NOT
+          // DRAWN at the top of this file says why it is. The Activity mark, as
+          // `TitleBar.tsx` hands it.
+          settings={{
+            open: false,
+            title: t('site.desktop.status'),
+            icon: Activity,
+            onToggle: noop,
+            badge: { count: 1, label: t('site.desktop.statusBadge') },
+          }}
           // THE ACCOUNT, last in the bar, where the platform keeps its own — and where
           // the app moved it the day the sidebar's fourth row stopped being a face. Same
           // person as the usage card below, `src: null` so the bare glyph is drawn: what

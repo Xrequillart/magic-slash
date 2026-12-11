@@ -55,9 +55,9 @@ const PROPS: PropRow[] = [
   },
   {
     name: 'settings',
-    type: 'TitleBarToggle & { icon?: IconComponent }',
+    type: 'TitleBarToggle & { icon?: IconComponent; badge?: TitleBarBadge }',
     description:
-      'A sheet toggle, last in the bar, where the platform keeps its own Control Center. The app hangs the Magic Slash status sheet here (StatusPanel), with the Activity mark. `open` is the SHEET’s state: the mark lights in ink while it is down. The sheet itself is the caller’s, portalled elsewhere; this is only the button that pulls it down and puts it back. Settings2 unless the caller says otherwise, because a cog is what opens the settings PAGE.',
+      'A sheet toggle, last in the bar, where the platform keeps its own Control Center. The app hangs the Magic Slash status sheet here (StatusPanel), with the Activity mark. `open` is the SHEET’s state: the mark lights in ink while it is down. The sheet itself is the caller’s, portalled elsewhere; this is only the button that pulls it down and puts it back. Settings2 unless the caller says otherwise, because a cog is what opens the settings PAGE. `badge: { count, label }` puts an orange count on its corner, the status panel’s rows in fault, and nothing at zero; the tooltip and the accessible name become “title, label: count”.',
   },
   {
     name: 'notice',
@@ -224,7 +224,7 @@ export function AppTitleBarEntry({
 
       <EntrySection
         title="The far right belongs to the app, not to the agent"
-        note="Three slots after the info toggle, and none of them is about the agent in the middle. The status button opens the Magic Slash status sheet, a StatusPanel on ControlCenter, and lights in ink while it is down, the same way the panel toggles do: the sheet is a panel like any other. The notice before it stands only while something about the whole app is true, and pressing it goes to where that can be changed. The account comes last, past the status button, and names the person rather than a setting. Press the status button."
+        note="Three slots after the info toggle, and none of them is about the agent in the middle. The status button opens the Magic Slash status sheet, a StatusPanel on ControlCenter, and lights in ink while it is down, the same way the panel toggles do: the sheet is a panel like any other. A count on its corner says how many of the sheet’s rows are in fault before anyone opens it, in the orange of the sidebar’s attention count, and nothing is drawn at zero. The notice before it stands only while something about the whole app is true, and pressing it goes to where that can be changed. The account comes last, past the status button, and names the person rather than a setting. Press the status button."
       >
         <Stage theme={theme} className="flex flex-col gap-6">
           <Specimen label="settings: the status button, shut, then lit while the sheet is down">
@@ -234,6 +234,26 @@ export function AppTitleBarEntry({
                 titles={[{ id: 'a', label: 'PAY-318 · invoice VAT' }]}
                 right={toggles.right}
                 settings={settings}
+              />
+            </Window>
+          </Specimen>
+          <Specimen label="settings.badge: two rows of the status panel in fault, counted before the sheet is opened">
+            <Window>
+              <AppTitleBar
+                left={toggles.left}
+                titles={[{ id: 'a', label: 'PAY-318 · invoice VAT' }]}
+                right={toggles.right}
+                settings={{ ...settings, badge: { count: 2, label: 'issues to fix' } }}
+              />
+            </Window>
+          </Specimen>
+          <Specimen label="settings.badge at zero: nothing is drawn, the button is the plain one above">
+            <Window>
+              <AppTitleBar
+                left={toggles.left}
+                titles={[{ id: 'a', label: 'PAY-318 · invoice VAT' }]}
+                right={toggles.right}
+                settings={{ ...settings, badge: { count: 0, label: 'issues to fix' } }}
               />
             </Window>
           </Specimen>
@@ -257,7 +277,7 @@ export function AppTitleBarEntry({
               />
             </Window>
           </Specimen>
-          <Snippet>{`settings={{ open, title, icon: Activity, onToggle }}
+          <Snippet>{`settings={{ open, title, icon: Activity, onToggle, badge: { count: issues, label } }}
 account={{ label, title, avatar, onClick }}`}</Snippet>
         </Stage>
       </EntrySection>

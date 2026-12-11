@@ -241,7 +241,7 @@ export async function ensureMcpServers(
 }
 
 // ---------------------------------------------------------------------------
-// Health: what `claude mcp list` says, on demand.
+// Health: what `claude mcp list` says, in the background and on demand.
 // ---------------------------------------------------------------------------
 
 /**
@@ -250,8 +250,10 @@ export async function ensureMcpServers(
  * The file says whether a server is REGISTERED, not whether it works: a Slack server
  * the user never signed in to is in ~/.claude.json all the same. Only `claude mcp list`
  * knows, because it asks every server in turn, and that takes seconds (several dozen
- * servers on a machine with claude.ai connectors). So it runs when the user presses
- * Check, never on the launch path, and its last answer is kept for the next render.
+ * servers on a machine with claude.ai connectors). So nothing on the launch path ever
+ * AWAITS it: it runs in the background once the machine setup is done, then every 30
+ * minutes, and when the user presses Check, one run at a time (setup/health-check.ts,
+ * #379). Its last answer is kept for the next render.
  *
  * It is also the only place a claude.ai CONNECTOR shows up: those live in the user's
  * account, not in any file here, and Claude Code exposes them in every session. A Slack
@@ -299,10 +301,15 @@ export function lastMcpHealth(): McpHealthReport | null {
   return lastReport
 }
 
+/** A check that found no answer: no servers, not ok. */
+export function failedMcpReport(checkedAt = Date.now()): McpHealthReport {
+  return { checkedAt, ok: false, servers: [] }
+}
+
 /** Run `claude mcp list` and keep its answer. A minute at most: it waits on every server. */
 export async function checkMcpHealth(): Promise<McpHealthReport> {
   if (!(await which('claude'))) {
-    lastReport = { checkedAt: Date.now(), ok: false, servers: [] }
+    lastReport = failedMcpReport()
     return lastReport
   }
   const { ok, stdout } = await runInLoginShell('claude mcp list', 60_000)

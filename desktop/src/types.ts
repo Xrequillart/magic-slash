@@ -3884,6 +3884,29 @@ export interface GhCliStatus {
   /** `gh auth status` passes for github.com: `gh auth token` has a token to hand the MCP server. */
   loggedIn: boolean
   account: string | null
+  /**
+   * The check itself could not run (the shell timed out): `installed` and `loggedIn` are
+   * then unknown, not false, and nothing should be read as a fault.
+   */
+  checkFailed?: boolean
+}
+
+/**
+ * THE BACKGROUND SETUP CHECK, as the main process pushes it on `setup:health`: the last
+ * `claude mcp list` and `gh` check, run at launch, every 30 minutes and on Check. The
+ * renderer keeps it beside the setup status, and the title bar's badge is read from both.
+ */
+export interface SetupHealthSnapshot {
+  /** When the last run finished (epoch ms), or null before the first one. */
+  checkedAt: number | null
+  /** A run is in flight. */
+  running: boolean
+  /** The MCP servers with the health the last run found (`report` null before it). */
+  mcp: { servers: McpServerState[]; report: McpHealthReport | null } | null
+  /** The last `gh` check, or null before the first run. */
+  gh: GhCliStatus | null
+  /** Set on the push that follows a repair: the setup changed although no run did. */
+  setupChanged?: boolean
 }
 
 export interface SetupStatus {

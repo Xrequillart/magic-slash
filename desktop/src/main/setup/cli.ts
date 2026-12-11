@@ -23,14 +23,26 @@ export function parseGhAccount(text: string): string | null {
   return text.match(/Logged in to \S+ account (\S+)/i)?.[1] ?? text.match(/Logged in to \S+ as (\S+)/i)?.[1] ?? null
 }
 
+/** A check that could not run: `installed` and `loggedIn` are unknown, not false. */
+export function ghCheckFailed(checkedAt = Date.now()): GhCliStatus {
+  return { checkedAt, installed: false, version: null, loggedIn: false, account: null, checkFailed: true }
+}
+
 export async function checkGhCli(): Promise<GhCliStatus> {
   const checkedAt = Date.now()
   const version = await runInLoginShell('gh --version')
+  // A shell that ran out of time said nothing about `gh`: "not installed" would be a guess,
+  // and the guess sends the user to install a tool they have. `checkFailed` says so instead.
+  if (!version.ok && version.timedOut) return ghCheckFailed(checkedAt)
   if (!version.ok) return { checkedAt, installed: false, version: null, loggedIn: false, account: null }
 
   // `gh auth status` exits non-zero when logged out OR when the stored token no longer
   // works; either way the MCP server would get nothing usable. It writes to stderr.
   const auth = await runInLoginShell('gh auth status --hostname github.com')
+  // Same rule: out of time is not signed out.
+  if (!auth.ok && auth.timedOut) {
+    return { ...ghCheckFailed(checkedAt), installed: true, version: parseGhVersion(version.stdout) }
+  }
   return {
     checkedAt,
     installed: true,

@@ -63,6 +63,12 @@ export interface ShellResult {
   ok: boolean
   stdout: string
   stderr: string
+  /**
+   * The command was killed for running past its timeout. Not an answer, unlike a non-zero
+   * exit: a `gh` that took too long is not a `gh` that is absent, and a caller that reads
+   * it as one tells the user to install a tool they have.
+   */
+  timedOut?: boolean
 }
 
 /**
@@ -82,7 +88,9 @@ export async function runInLoginShell(command: string, timeoutMs = 15_000): Prom
   const interactive = await runOnce(['-i', '-l', '-c', command], timeoutMs, INTERACTIVE_ENV)
   // The login shell's stderr is the honest error to report when BOTH fail: the
   // interactive one is the noisier of the two and may bury it under profile output.
-  return interactive.ok ? interactive : login
+  // Timed out if either attempt was: one that ran out of time proves nothing about absence.
+  if (interactive.ok) return interactive
+  return login.timedOut || interactive.timedOut ? { ...login, timedOut: true } : login
 }
 
 /** One `$SHELL <args>` run. Never throws — a non-zero exit is an answer, not a fault. */
@@ -97,7 +105,10 @@ function runOnce(args: string[], timeoutMs: number, extraEnv?: Record<string, st
         env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
       },
       (error, stdout, stderr) => {
-        resolve({ ok: !error, stdout: (stdout || '').trim(), stderr: (stderr || '').trim() })
+        const result: ShellResult = { ok: !error, stdout: (stdout || '').trim(), stderr: (stderr || '').trim() }
+        // execFile kills the child with SIGTERM when `timeout` runs out, and says so.
+        if (error && (error.killed || error.signal === 'SIGTERM')) result.timedOut = true
+        resolve(result)
       },
     )
   })
