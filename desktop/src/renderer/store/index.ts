@@ -260,6 +260,13 @@ interface AppState {
    */
   accountMenuOpen: boolean
   /**
+   * THE TITLE BAR'S STATUS SHEET — "Magic Slash status", the machine's readiness for the
+   * skills. In the store beside the account dropdown for the dropdown's reason: the two
+   * hang from the same corner of the same bar and exclude each other, and opening the
+   * settings window puts it away.
+   */
+  statusPanelOpen: boolean
+  /**
    * The agents whose Claude Code is being swapped for a resumed session, by terminal id.
    * Their chat shows a loader until the resumed conversation's entries arrive (see
    * AgentPane). Never persisted: a swap does not outlive the window.
@@ -464,6 +471,7 @@ interface AppState {
 
   setResumingSession: (id: string, resuming: boolean) => void
   setAccountMenuOpen: (open: boolean) => void
+  setStatusPanelOpen: (open: boolean) => void
   /** Open the settings window on `tab`, or shut it with null. */
   setSettingsTab: (tab: SettingsTab | null) => void
 
@@ -641,6 +649,7 @@ export const useStore = create<AppState>()(
         rightPaneTerminalIds: [],
 
         accountMenuOpen: false,
+        statusPanelOpen: false,
         resumingSessions: {},
         settingsTab: null,
         tasksInitialTarget: null,
@@ -846,12 +855,19 @@ export const useStore = create<AppState>()(
           else delete next[id]
           return { resumingSessions: next }
         }),
-        setAccountMenuOpen: (accountMenuOpen) => set({ accountMenuOpen }),
+        // The dropdown and the status sheet are EXCLUSIVE, and it is settled here rather
+        // than in the title bar: they hang from the same corner of the same bar, and the
+        // sheet blurs the whole window behind it, so a dropdown over it would be a menu
+        // floating on fog.
+        setAccountMenuOpen: (accountMenuOpen) =>
+          set(accountMenuOpen ? { accountMenuOpen, statusPanelOpen: false } : { accountMenuOpen }),
+        setStatusPanelOpen: (statusPanelOpen) =>
+          set(statusPanelOpen ? { statusPanelOpen, accountMenuOpen: false } : { statusPanelOpen }),
         // Opening either dialog puts away whatever opened it: you asked for the page, so
         // the menu gets out of the way rather than sitting under a dialog it cannot be
         // reached past.
         setSettingsTab: (settingsTab) =>
-          set(settingsTab ? { settingsTab, accountMenuOpen: false } : { settingsTab }),
+          set(settingsTab ? { settingsTab, accountMenuOpen: false, statusPanelOpen: false } : { settingsTab }),
 
         setTasksInitialTarget: (tasksInitialTarget) => set({ tasksInitialTarget }),
         setPlansInitialPlanId: (plansInitialPlanId) => set({ plansInitialPlanId }),

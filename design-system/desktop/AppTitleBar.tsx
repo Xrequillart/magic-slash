@@ -259,8 +259,9 @@ export interface AppTitleBarProps {
   /** The toggle for the panel on the right, after the action. */
   right?: TitleBarToggle
   /**
-   * THE QUICK-SETTINGS TOGGLE, last in the bar — where the platform keeps its own
-   * Control Center, at the far right of the menu bar.
+   * THE SHEET TOGGLE, last in the bar — where the platform keeps its own Control Center,
+   * at the far right of the menu bar. The app hangs its Magic Slash status sheet here
+   * (`StatusPanel`), with a mark of its own.
    *
    * `open` is the MENU's state, `TitleBarToggle`'s rule: the mark lights in ink while
    * the sheet is down, and `aria-pressed` says so out loud. The sheet itself is the
@@ -270,7 +271,7 @@ export interface AppTitleBarProps {
    */
   settings?: TitleBarToggle & { icon?: IconComponent }
   /**
-   * A STANDING NOTICE, before the quick-settings toggle — "Notifications off".
+   * A STANDING NOTICE, before the sheet toggle — "Notifications off".
    *
    * `TitleBarAction`'s shape because it is one: a mark and a word on a plate, and a click
    * that does something about it — the app opens its settings on the page where the
@@ -280,7 +281,7 @@ export interface AppTitleBarProps {
    */
   notice?: TitleBarAction
   /**
-   * THE INTERFACE SCALE, between the quick-settings toggle and the account — "125%".
+   * THE INTERFACE SCALE, between the sheet toggle and the account — "125%".
    *
    * A word with no mark: the number is the whole message, and a magnifier beside it
    * would only repeat it. The caller passes it only while the scale is not 100%, so the

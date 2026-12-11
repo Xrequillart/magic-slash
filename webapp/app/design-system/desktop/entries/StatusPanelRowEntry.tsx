@@ -1,0 +1,126 @@
+'use client'
+
+import { useState } from 'react'
+import { StatusPanelRow } from '@ds/desktop'
+import { Download } from '@ds/desktop/icons'
+import type { DesktopTheme } from '@/lib/desktopTheme'
+import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
+import { usesOf } from './ids'
+
+const PROPS: PropRow[] = [
+  {
+    name: 'label',
+    type: 'string',
+    required: true,
+    description: 'What is checked: jq, GitHub, github.com. A name, usually not translated.',
+  },
+  {
+    name: 'status',
+    type: '{ label: string; tone: StatusTone }',
+    required: true,
+    description:
+      'The state, as a Status pill. The word is the caller’s, translated; the tone is the reading: green for fine, red for a fault, orange for something that may well work but is not what the skills expect.',
+  },
+  {
+    name: 'detail',
+    type: 'string',
+    description: 'The line under the name: a version when all is well, the fault when it is not. Translated.',
+  },
+  {
+    name: 'action',
+    type: 'RepairAction',
+    description:
+      'The one thing to do about it, drawn by RepairList’s own control: fix, copy or open. Absent on a row with nothing to fix. A row has no business deciding how loud a repair button is.',
+  },
+  {
+    name: 'className',
+    type: 'string',
+    fallback: "''",
+    description: 'Margins and width. Not the plate or the padding.',
+  },
+]
+
+export function StatusPanelRowEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id: string) => void }) {
+  const [copied, setCopied] = useState<string | null>(null)
+  const [installing, setInstalling] = useState(false)
+
+  const copy = (command: string) => {
+    setCopied(command)
+    setTimeout(() => setCopied(null), 1500)
+  }
+
+  return (
+    <article className="flex flex-col divide-y divide-hairline">
+      <EntryHeader title="StatusPanelRow" uses={usesOf('statuspanelrow')} onOpen={onOpen}>
+        One thing the machine needs, and how it is doing: a name, its state as a pill, a line
+        under it, and the repair at the end when there is one.
+      </EntryHeader>
+
+      <EntrySection
+        title="The fine and the broken, side by side"
+        note="RepairList is a list of faults, and its red bullet is the count. The status panel lists everything it checked, because “jq: OK” is the answer to the question a person opened it to ask. So the state gets a word and a colour of its own, and the line under the name says the version when all is well and the fault when it is not. Press the buttons."
+      >
+        <Stage theme={theme}>
+          <div className="flex w-[400px] max-w-full flex-col gap-3">
+            <Specimen label="fine: a version, nothing to do">
+              <StatusPanelRow label="jq" status={{ label: 'OK', tone: 'green' }} detail="v1.7.1" />
+            </Specimen>
+            <Specimen label="missing, and the app can install it">
+              <StatusPanelRow
+                label="claude"
+                status={{ label: 'Missing', tone: 'red' }}
+                detail="Not installed. The skills cannot run without it."
+                action={{
+                  kind: 'fix',
+                  label: installing ? 'Installing…' : 'Install',
+                  icon: Download,
+                  busy: installing,
+                  onClick: () => {
+                    setInstalling(true)
+                    setTimeout(() => setInstalling(false), 2000)
+                  },
+                }}
+              />
+            </Specimen>
+            <Specimen label="a command the app cannot run for you, to copy">
+              <StatusPanelRow
+                label="github.com"
+                status={{ label: 'Signed out', tone: 'red' }}
+                detail="Not signed in. Run this in a terminal and follow the browser."
+                action={{ kind: 'copy', command: 'gh auth login', copiedLabel: 'Copied', copied: copied === 'gh auth login', onCopy: copy }}
+              />
+            </Specimen>
+            <Specimen label="a page to open">
+              <StatusPanelRow
+                label="Atlassian"
+                status={{ label: 'Sign-in needed', tone: 'red' }}
+                detail="Your claude.ai connector is not signed in: connect it in your claude.ai settings."
+                action={{ kind: 'open', label: 'Open claude.ai', onOpen: () => undefined }}
+              />
+            </Specimen>
+            <Specimen label="orange: the user’s own entry, offered and never rewritten behind their back">
+              <StatusPanelRow
+                label="GitHub"
+                status={{ label: 'Configured differently', tone: 'orange' }}
+                detail="Registered at another address. Migrate it to the one the skills expect."
+                action={{ kind: 'fix', label: 'Migrate', onClick: () => undefined }}
+              />
+            </Specimen>
+          </div>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection title="Props">
+        <PropsTable rows={PROPS} />
+        <Snippet>{`import { StatusPanelRow } from '@ds/desktop'
+
+<StatusPanelRow
+  label="github.com"
+  status={{ label: t('statusPanel.state.signedOut'), tone: 'red' }}
+  detail={t('statusPanel.detail.ghSignedOut')}
+  action={{ kind: 'copy', command: 'gh auth login', copiedLabel: t('common.copied'), copied, onCopy: copy }}
+/>`}</Snippet>
+      </EntrySection>
+    </article>
+  )
+}
