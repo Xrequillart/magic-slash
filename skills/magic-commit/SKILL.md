@@ -45,7 +45,7 @@ unactionable and say so rather than inventing a change for it.
 - `references/messages.md` — All bilingual message templates (EN/FR). Read this file to get the exact wording for user-facing messages.
 - `references/node-setup.md` — Node.js version manager detection (nvm/fnm/volta). Read this before any Node.js-dependent command.
 - `references/glossary.md` — EN/FR terminology reference.
-- `references/workflow.md` — The workflow protocol, shared byte for byte by every cycle skill: how the end of the skill asks the app (`/workflow/next`) what follows, and shows or chains into it. Read §2 in Step 7.5.
+- `references/workflow.md` — The workflow protocol, shared byte for byte by every cycle skill: how the end of the skill asks the app (`/workflow/next`) what follows, and shows or chains into it. Read §5 in Step 0.5 (auto mode), §2 in Step 7.5.
 
 ---
 
@@ -122,6 +122,16 @@ Read `references/node-setup.md` and follow its instructions to detect and store 
 For multi-repo setups, re-run this detection when switching worktrees — each repo may need a different Node.js version.
 
 ---
+
+### 0.5: Read auto mode
+
+Read auto mode as `references/workflow.md` §5 says and keep it as `$AUTO_MODE`. When it is not `true`, this step changes nothing: every question below is asked as always.
+
+When it is `true` (the user chose auto mode in `/magic:start`), one question of this skill is not asked:
+
+- **The branch name** (`MSG_BRANCH_NAME_CONFIRM`, Step 4.6): a choice with a safe default. Take the proposed name and say so in one line.
+
+Every other question is a blocker and is still asked: the protected branch (Step 4.6), a hook that cannot be fixed on its own (Step 5.1), sensitive files.
 
 ## Step 1: Check the repository state
 

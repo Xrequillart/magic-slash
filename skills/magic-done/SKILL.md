@@ -39,7 +39,7 @@ unactionable and say so rather than inventing a change for it.
 ## References
 
 - `references/messages.md` — All user-facing message templates (EN/FR)
-- `references/workflow.md` — The workflow protocol, shared byte for byte by every cycle skill: how the end of the skill asks the app (`/workflow/next`) what follows, and shows or chains into it. Read §2 in Step 6.
+- `references/workflow.md` — The workflow protocol, shared byte for byte by every cycle skill: how the end of the skill asks the app (`/workflow/next`) what follows, and shows or chains into it. Read §5 at Step 0 (auto mode), §2 in Step 6.
 
 > The steps below must be executed in order because each one depends on the previous result — for example, cleanup must only happen after confirming the merge, and the Jira transition must happen before the summary so it can reflect the actual state.
 
@@ -103,6 +103,12 @@ fi
 Display **MSG_APP_NOT_RUNNING** (see `references/messages.md`).
 
 #### Read the workflow
+
+### Auto mode
+
+Read auto mode as `references/workflow.md` §5 says and keep it as `$AUTO_MODE`. When it is not `true`, this step changes nothing: every question below is asked as always.
+
+Auto mode asks nothing less here: every question of this skill is a blocker (a ticket or PR it cannot find, uncommitted changes about to be deleted, an unclear failure). It only changes the end of the run, where a chain that asks first is followed without asking (`references/workflow.md` §2, step 6).
 
 ## Step 1: Extract the ticket ID
 

@@ -69,7 +69,7 @@ Read the live config fetched in Step 0 (kept in memory — `$CONFIG_FILE` does n
 
 1. Once the repo is identified, read `.repositories.<name>.branches.development`
 2. If an argument is provided (e.g., `/magic:pr develop`), use it directly as `$DEV_BRANCH` and skip confirmation.
-3. Otherwise, **always confirm with the user** using `AskUserQuestion`: **`MSG_BRANCH_CONFIRM`** when a default is configured, **`MSG_BRANCH_ASK`** when none is. How to read each answer is in `references/config-parameters.md`, section "Branch confirmation".
+3. Otherwise, **always confirm with the user** using `AskUserQuestion`: **`MSG_BRANCH_CONFIRM`** when a default is configured, **`MSG_BRANCH_ASK`** when none is. How to read each answer is in `references/config-parameters.md`, section "Branch confirmation". In auto mode, Step 0.5 decides instead.
 4. Store the result as `$DEV_BRANCH`.
 
 ## Step 0: Check configuration and detect multi-repo worktrees
@@ -136,6 +136,19 @@ If multiple worktrees have commits to push, display **`MSG_MULTI_REPO_SUMMARY`**
 ### Multi-repo partial failure handling
 
 A worktree that fails during its PR cycle does not stop the entire process: follow the partial-failure section of `references/multi-repo.md`, and include failed worktrees in the Step 8 summary.
+
+### 0.5: Read auto mode
+
+Read auto mode as `references/workflow.md` §5 says and keep it as `$AUTO_MODE`. When it is not `true`, this step changes nothing: every question below is asked as always.
+
+When it is `true` (the user chose auto mode in `/magic:start`), these questions are not asked, each decision said in one line:
+
+- **The base branch** (Branch configuration, item 3): use the base branch `/magic:start` confirmed for this agent, `.metadata.baseBranch` in the same `/agent` answer; when it is empty, the configured `branches.development`; when neither exists, this is a blocker: ask.
+- **An open PR already exists** (`MSG_PR_EXISTS`, Step 1.1): a confirmation. Continue, pushing the new commits to it.
+- **The PR preview** (`MSG_PR_PREVIEW`, Step 6.2): a confirmation. Create it as previewed; the body checks of Step 6.2.1 still run.
+- **Link a ticket by hand** (Step 7, when `$TICKET_ID` is empty): a choice with a safe default. Link none.
+
+Every other question is a blocker and is still asked: failed pre-push checks (Step 2.3), a push error that needs the user (Step 3.1), merge conflicts, a PR body that cannot be fixed, a failed PR creation, several preview URLs to choose from.
 
 ## Step 0.6: Detect and activate Node.js version
 
@@ -526,5 +539,5 @@ printf '{"type":"end","skill":"magic-pr","agentId":"%s","outcome":"success","occ
 - `references/pr-body-checks.md`: The seven body checks and the failure procedure. Read in Step 6.2.1 on every run.
 - `references/ticket-update.md`: The MCP calls for the Jira transition and comment, and for the GitHub issue comment and labels. Read in Step 7.1 or Step 7.2, only when a ticket is linked.
 - `references/watch-actions.md`: The main-session side of the watch phase: the watcher prompt, the auto-fix rounds, the failures never auto-fixed, and the chain into `/magic:resolve`. Read in Step 7.4.2, and again in Step 7.4.4 or 7.4.5 when they apply.
-- `references/workflow.md`: The workflow protocol, shared byte for byte by every cycle skill: how the skill asks the app (`/workflow/next`) what follows an outcome, and shows or chains into it. Read §2 in Step 7.3 and Step 8.5.
+- `references/workflow.md`: The workflow protocol, shared byte for byte by every cycle skill: how the skill asks the app (`/workflow/next`) what follows an outcome, and shows or chains into it. Read §5 in Step 0.5 (auto mode), §2 in Step 7.3 and Step 8.5.
 - `references/preview-url.md` — Preview-URL discovery (deployments API, bot-comment fallback), the console-URL rejection rules, the multi-candidate question, and the write procedure for what this feature owns: the one preview bullet and the route links of the test steps — create them, re-host them in place when the head commit's preview changed, revert them when no preview may be named, or leave the body untouched. Read before Step 7.4.2.5.
