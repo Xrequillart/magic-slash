@@ -112,6 +112,23 @@ For **GitHub** issues, use the `closes` keyword for automatic linking:
 - Closes #123
 ```
 
+## Where the ticket link goes (Step 6.1)
+
+A project template that already holds the ticket link and a "Linked Issues" section appended under it is the same link twice. So the slot is looked for first, in the template as Step 5 read it.
+
+**A ticket slot** is any line or section of the template whose subject is the ticket, read in any language and case:
+
+- a heading about it: `## Ticket`, `## Related issue(s)`, `## Linked issue(s)`, `## Issue`, `## Jira`, `## Ticket lié`, `## Lien du ticket`;
+- a labelled line: `Ticket:`, `**Jira:**`, `Issue:`, `Related to:`, `Ticket Jira :`, with or without a value after it;
+- a closing keyword waiting for its number: `Closes #`, `Fixes #`, `Resolves #`;
+- a placeholder for it: `[TICKET-ID]`, `PROJ-XXX`, `<!-- ticket link -->`, a Jira URL ending in `/browse/` or in a fake key.
+
+A heading about issues in general that asks for something else (`## Known issues`, `## Open questions`) is not a slot.
+
+**Filling the slot**: replace its placeholder, or write after its label, with the same markdown "Linked Issues format" below gives, minus the section heading: `[PROJ-123](https://your-domain.atlassian.net/browse/PROJ-123)` for Jira, `Closes #123` for a GitHub issue. The closing keyword is what closes the issue on merge, so a GitHub slot always gets it: `Fixes #` becomes `Fixes #123`, a bare `Issue:` label becomes `Issue: Closes #123`. A Jira slot with Atlassian disabled gets the ticket ID as plain text.
+
+**Then no "Linked Issues" section.** Not as a fallback, not "to be safe": the slot is the link.
+
 ## Where the test-account line goes (Step 6.1.1)
 
 Read only when `pullRequest.testAccounts` is `reference` or `inline`.

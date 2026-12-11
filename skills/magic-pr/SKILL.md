@@ -293,7 +293,7 @@ Prepare the PR content:
     - The three modes (`never` / `type` / `all`), and the rule that the test-step boxes you write always ship empty, are in `references/pr-body.md`, section "Template checkbox modes". Read it whenever a project template exists.
     - "Fill in all its sections" means every section that applies to this change. Read `pullRequest.hideIrrelevantSections` (default `true`): when it is on, a section about a surface the diff does not touch (browsers and breakpoints on a backend-only change, data model or permissions on a front-only one) is left out of the body entirely rather than kept with a "nothing changed" line. Which sections, and which never are, is in `references/pr-body.md`, section "Sections that do not apply". Read it whenever a project template exists.
   - **Otherwise**: Use the default template matching `.languages.pullRequest` (see **`MSG_PR_TEMPLATE_EN`** / **`MSG_PR_TEMPLATE_FR`**)
-  - **Add a "Linked Issues" section** with the ticket link (unless `autoLinkTickets` is `false`)
+  - **Link the ticket once** (unless `autoLinkTickets` is `false`): in the project template's own ticket slot when it has one, otherwise in a "Linked Issues" section at the end. See "Linked Issues section" below
 
 Whichever skeleton you end up with, **how much goes into it is decided below, not by the template.**
 
@@ -319,7 +319,10 @@ If `references/test-accounts.md` is missing on disk, treat the mode as `off`, sa
 
 ### Linked Issues section (by default, unless autoLinkTickets: false)
 
-Add this section at the end of the PR description.
+**The ticket link appears once in the body, never twice.** Many project templates already carry a place for it at the top (`**Ticket:**`, `Jira: <!-- link -->`, `## Related issue`, `Closes #`). Before adding anything, look for that slot in the template retrieved in Step 5, as `references/pr-body.md`, section "Where the ticket link goes" says:
+
+- **The template has a ticket slot**: put the link there, in the slot's own shape, and add **no** "Linked Issues" section.
+- **It has none, or there is no project template**: add the "Linked Issues" section at the end of the PR description.
 
 For **Jira** tickets: only if `integrations.atlassian` is `true`. If `false`, skip the Jira link — use the ticket ID as plain text without a URL.
 
@@ -336,7 +339,7 @@ Use `AskUserQuestion` with the text from **`MSG_PR_PREVIEW`** (substituting `{ti
 
 After the user confirms, verify the PR body before passing it to the MCP tool. If any check fails, **reconstruct the body from scratch** and re-verify (max 2 retries).
 
-Run the checks in `references/pr-body-checks.md` on the `body` string, on every run: no literal escape sequences, no unfilled placeholders, required headers, non-empty sections, a real manual testing scenario (including the test-account checks), template checkboxes matching the configured mode, and the Step 6.1 caps. Count, do not estimate.
+Run the checks in `references/pr-body-checks.md` on the `body` string, on every run: no literal escape sequences, no unfilled placeholders, required headers, non-empty sections, a real manual testing scenario (including the test-account checks), template checkboxes matching the configured mode, the Step 6.1 caps, and the ticket linked exactly once. Count, do not estimate.
 
 If any check fails, follow the failure procedure at the end of `references/pr-body-checks.md`: after 2 failed retries, show the body to the user with `AskUserQuestion` and ask them to fix it manually.
 
