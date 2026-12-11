@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.130.0] - 2026-12-11
+
+### Added
+
+- **Start**: Assign the ticket to the user when starting it
+
 ## [0.129.0] - 2026-12-11
 
 ### Added
@@ -4360,6 +4366,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.130.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.130.0
 [0.129.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.129.0
 [0.128.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.4
 [0.128.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.128.3
