@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import type { UsageClaudeCodeCardProps, UsageLimit } from '@ds/desktop'
 import { LIMIT_THRESHOLDS, formatReset } from './agent-info-sidebar/LimitGauge'
+import { latestUsage } from './usage/latestUsage'
 import { useT } from '../i18n'
 import type { ClaudeAccount } from '../../types'
 
@@ -35,17 +36,9 @@ export function useSidebarUsageCard({ enabled }: { enabled: boolean }): UsageCla
   const minimized = config?.usageCardMinimized === true
 
   // Account rate limits are account-global (identical across agents); take the
-  // most recently reported usage that actually carries plan limits.
-  const accountUsage = useMemo(() => {
-    let latest: NonNullable<typeof terminals[number]['metadata']>['usage'] | undefined
-    for (const t of terminals) {
-      const u = t.metadata?.usage
-      if (!u) continue
-      if (typeof u.fiveHourPercent !== 'number' && typeof u.sevenDayPercent !== 'number') continue
-      if (!latest || (u.updatedAt ?? 0) > (latest.updatedAt ?? 0)) latest = u
-    }
-    return latest
-  }, [terminals])
+  // most recently reported usage that actually carries plan limits. `latestUsage` is
+  // the one pick the settings tab and the status panel make too (#381).
+  const accountUsage = useMemo(() => latestUsage(terminals), [terminals])
 
   const [account, setAccount] = useState<ClaudeAccount | null>(null)
   useEffect(() => {
