@@ -10,7 +10,7 @@ import { isSidebarPageShown, SIDEBAR_OPT_IN_PAGES, sidebarPageOrder, type Sideba
  * THE SIDEBAR'S MENU, ARRANGED: which pages it draws and in what order, opened from the
  * Application page's Sidebar card.
  *
- * Every change is written as it is made, like the quick settings sheet's editor: there is
+ * Every change is written as it is made, like every other setting in this app: there is
  * no Save, because the column behind the dialog redraws on each write and is its own
  * preview. The marks and names are the ones Sidebar.tsx draws, so a row here reads as the
  * row it moves.

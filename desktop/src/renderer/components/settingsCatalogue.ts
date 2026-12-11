@@ -376,18 +376,6 @@ export const SETTINGS_CATALOGUE: readonly SettingsSearchEntry[] = [
     helpKey: 'settings.quickLaunch.background.help',
   },
 
-  // ── Quick settings ──
-  {
-    tab: 'quick-settings',
-    labelKey: 'settings.quickSettings.enabled.label',
-    helpKey: 'settings.quickSettings.enabled.help',
-  },
-  {
-    tab: 'quick-settings',
-    labelKey: 'settings.quickSettings.arrange.section',
-    helpKey: 'settings.quickSettings.arrange.description',
-  },
-
   // ── About ──
   { tab: 'about', labelKey: 'settings.about.changelog' },
   { tab: 'about', labelKey: 'settings.about.whatsNew' },

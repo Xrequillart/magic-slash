@@ -14,10 +14,10 @@ import type { SettingsTab } from './SettingsModal'
  * THE ACCOUNT, AS A DROPDOWN under the label at the end of the title bar.
  *
  * It was a second `ControlCenter` — a frosted sheet of cards hanging from the same
- * corner as the quick settings. Two sheets from one bar was one sheet too many: the
- * quick settings are CONTROLS, things you turn on and off without leaving what you are
- * doing, and an account is a set of DESTINATIONS. A destination does not want a tile,
- * it wants a row and a modal at the end of it, which is what every account menu in
+ * corner as the quick settings sheet the bar had then. Two sheets from one bar was one
+ * sheet too many: switches are CONTROLS, things you turn on and off without leaving what
+ * you are doing, and an account is a set of DESTINATIONS. A destination does not want a
+ * tile, it wants a row and a modal at the end of it, which is what every account menu in
  * every application has been for thirty years.
  *
  * THE FIRST TWO LINES ARE NOT ROWS. The face, the name and the address are the menu's
@@ -25,7 +25,7 @@ import type { SettingsTab } from './SettingsModal'
  *
  * THEN THE DESTINATIONS, every one of them a page of the settings window — the row
  * picks which one it opens on. Settings is the odd one by name only: it opens the same
- * window on Application, the page the quick settings sheet also leads to, and sits
+ * window on Application, the page ⌘, also opens it on, and sits
  * between Claude Code and About because that is where it belongs by subject. The rail
  * inside the window reaches the other pages from there.
  *

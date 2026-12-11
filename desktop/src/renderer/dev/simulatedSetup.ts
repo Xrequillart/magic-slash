@@ -3,16 +3,14 @@ import type { SetupStatus } from '../../types'
 /**
  * A BROKEN MACHINE, ON DEMAND — dev only, for looking at what a problem looks like.
  *
- * The quick-settings sheet opens on the machine's verdict, and on a developer's own
- * machine that verdict is always "ready": every tool is installed, both MCP servers are
- * configured, the skills are there. So the red state — the count, the cross, the panel
- * behind it — was the one thing in this app nobody could see without breaking their own
- * setup first, which is a poor way to check a colour.
+ * The setup card on Settings → Application shows the machine's verdict, and on a
+ * developer's own machine that verdict is always "ready": every tool is installed, both
+ * MCP servers are configured, the skills are there. So the red state — the count, the
+ * cross, the repair rows — was the one thing in this app nobody could see without
+ * breaking their own setup first, which is a poor way to check a colour.
  *
- * ONE SOURCE FOR BOTH SURFACES. The verdict on the sheet and the repair card in the
- * settings panel each ask the main process for the status; if only one of them knew
- * about the simulation, pressing the verdict would open a page saying the machine is
- * fine. Both call `getSetupStatus()` from here instead, so the lie is told once.
+ * ONE SOURCE FOR EVERY SURFACE. Anything that shows a verdict on the setup calls
+ * `getSetupStatus()` from here, so the lie is told once and no two surfaces disagree.
  *
  * IT IS NOT A STORE FLAG. The dev menu already speaks to the rest of the app through
  * `window` events — the empty agents list, the fake planning agent — and a debug switch

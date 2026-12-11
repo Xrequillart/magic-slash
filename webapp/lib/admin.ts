@@ -264,8 +264,6 @@ interface AdminUserDetailRpcRow {
   quick_launch_repo: string | null
   quick_launch_background: boolean | null
   quick_launch_launch_mode: string | null
-  quick_settings_enabled: boolean | null
-  quick_settings_items: string[] | null
   sidebar_order: string[] | null
   sidebar_hidden: string[] | null
   sidebar_shown: string[] | null
@@ -441,8 +439,6 @@ function toUserDetail(r: AdminUserDetailRpcRow): AdminUserDetail {
       quickLaunchRepo: r.quick_launch_repo,
       quickLaunchBackground: r.quick_launch_background,
       quickLaunchLaunchMode: r.quick_launch_launch_mode,
-      quickSettingsEnabled: r.quick_settings_enabled,
-      quickSettingsItems: r.quick_settings_items,
       sidebarOrder: r.sidebar_order,
       sidebarHidden: r.sidebar_hidden,
       sidebarShown: r.sidebar_shown,

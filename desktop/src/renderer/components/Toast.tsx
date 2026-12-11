@@ -77,7 +77,7 @@ export function ToastContainer() {
 
   return (
     // z-90, ABOVE EVERY OTHER LAYER THE APP HAS — the modal at 56, the select panels at
-    // 60, the review panel at 70, the quick-settings and account sheets at 55. It was 50,
+    // 60, the review panel at 70, the account sheet at 55. It was 50,
     // which tied with the modal and lost to anything above it. A toast is the app
     // answering something you just did, and the surface you did it on is by definition
     // still on screen: a confirmation hidden behind it reads as an action that did

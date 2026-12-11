@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useStore } from '../store'
-import type { AgentSortMode, CodeSyntaxChoice, Config, LaunchMode, QuickSettingId, SidebarPageId, SplitNewAgentPane, LanguageId, PlanSettingsInput, RepositoryConfig, ThemeId, WorkflowSettings } from '../../types'
+import type { AgentSortMode, CodeSyntaxChoice, Config, LaunchMode, SidebarPageId, SplitNewAgentPane, LanguageId, PlanSettingsInput, RepositoryConfig, ThemeId, WorkflowSettings } from '../../types'
 
 export function useConfig() {
   const { config, configLoading, configError, setConfig, setConfigLoading, setConfigError } = useStore()
@@ -208,12 +208,6 @@ export function useConfig() {
     return result
   }, [setConfig])
 
-  const updateQuickSettings = useCallback(async (patch: { enabled?: boolean; items?: QuickSettingId[] }) => {
-    const result = await window.electronAPI.config.setQuickSettings(patch)
-    setConfig(result.config)
-    return result
-  }, [setConfig])
-
   const updateSidebarPages = useCallback(async (patch: { order?: SidebarPageId[]; hidden?: SidebarPageId[]; shown?: SidebarPageId[]; compact?: boolean }) => {
     const result = await window.electronAPI.config.setSidebarPages(patch)
     setConfig(result.config)
@@ -366,7 +360,6 @@ export function useConfig() {
     updateWorkflowSettings,
     updateSplitNewAgentPane,
     updateQuickLaunch,
-    updateQuickSettings,
     updateSidebarPages,
     updateUsageCardEnabled,
     updateUsageCardMinimized,

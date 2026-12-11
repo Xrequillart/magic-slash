@@ -118,7 +118,6 @@ export const en = {
   'settings.tab.appearance': 'Appearance',
   'settings.tab.language': 'Language & Region',
   'settings.tab.application': 'Application',
-  'settings.tab.quickSettings': 'Quick settings',
   'settings.tab.quickLaunch': 'Quick Launch',
   'settings.tab.splitView': 'Split view',
   'settings.tab.profile': 'Profile',
@@ -147,9 +146,7 @@ export const en = {
   'titlebar.normalViewTitle': 'Normal view (⌘/)',
   'titlebar.splitViewTitle': 'Split view (⌘/)',
   'titlebar.info': 'Info',
-  /** The title bar's sliders button, and the sheet it pulls down. */
-  'titlebar.quickSettings': 'Quick settings',
-  /** The title bar's account label, past the sliders, and the sheet it pulls down. */
+  /** The title bar's account label, and the sheet it pulls down. */
   'titlebar.account': 'Account',
 
   // ── Account menu (the dropdown under the title bar's account label) ──────
@@ -165,21 +162,11 @@ export const en = {
   // Cards rather than tiles: every line is a fact, and a fact needs a sentence.
   // A count per grammatical form, never a suffix rule — see t() on why.
 
-  // ── Quick settings (the sheet under the title bar) ───────────────────────
-  'controlCenter.title': 'Quick settings',
-  'controlCenter.features': 'Features',
-  // Two words at most under a 40px circle: these are captions, not sentences.
-  'controlCenter.splitView': 'Split view',
-  'controlCenter.quickLaunch': 'Quick Launch',
-  'controlCenter.launchAtLogin': 'Start at login',
-  'controlCenter.prWatcher': 'PR watcher',
-  'controlCenter.theme': 'Theme',
-  'controlCenter.about': 'About',
-  'controlCenter.allSettings': 'All settings',
-  'controlCenter.saveFailed': 'Failed to save that setting.',
-  /** The title bar's standing notice while notifications are off; pressing it opens the sheet. */
+  // ── Title bar notices ────────────────────────────────────────────────────
+  /** The title bar's standing notice while notifications are off; pressing it opens
+   *  Settings on the Notifications page. The key keeps the name of the sheet it was
+   *  first drawn for. */
   'controlCenter.notificationsOff': 'Notifications off',
-  // The machine's setup, in two words: a 3-point card has no room for the page's sentences.
 
   // ── Left sidebar ─────────────────────────────────────────────────────────
   'sidebar.newAgent': 'New session',
@@ -417,17 +404,6 @@ export const en = {
   'settings.application.prWatcher.autoLaunchLabel': 'Auto-launch skills',
   'settings.application.prWatcher.autoLaunchHelp':
     'Send /magic:resolve or /magic:done directly to the session’s terminal. Disabled by default for safety.',
-  // ── Settings → Quick settings ────────────────────────────────────────────
-  'settings.quickSettings.section': 'Quick settings',
-  'settings.quickSettings.enabled.label': 'Show the quick settings',
-  'settings.quickSettings.enabled.help': 'The sliders button in the title bar, and ⌘, to pull the sheet down. Off, ⌘, opens this page instead.',
-  'settings.quickSettings.arrange.section': 'Switches',
-  'settings.quickSettings.arrange.description': 'Drag a switch to move it, drag it down to take it off the sheet, or drag one from below onto the sheet to add it. Pressing a switch below adds it at the end, and the × on a switch removes it.',
-  'settings.quickSettings.arrange.menu': 'On the sheet',
-  'settings.quickSettings.arrange.menuEmpty': 'Drag switches here',
-  'settings.quickSettings.arrange.available': 'Available',
-  'settings.quickSettings.arrange.availableEmpty': 'Every switch is on the sheet.',
-  'settings.quickSettings.arrange.remove': 'Remove {name}',
 
   'settings.quickLaunch.launch.section': 'Launch',
   'settings.quickLaunch.repo.label': 'Repository',
@@ -471,6 +447,7 @@ export const en = {
   'settings.shortcuts.newSession': 'New Claude Code session',
   'settings.shortcuts.help.toggleView': 'Switches the selected session between the chat view and the terminal view.',
   'settings.shortcuts.help.settings': 'Opens the settings window on your account, or closes it.',
+  'settings.shortcuts.help.openSettings': 'Opens the settings window, or closes it.',
   'settings.shortcuts.help.newSession': 'In the chat view, press Ctrl+C twice to start a new Claude Code session in the selected session, as in the terminal.',
   'settings.shortcuts.help.newAgent': 'Starts a new session in the focused pane.',
   'settings.shortcuts.help.duplicateAgent': 'Starts a copy of the selected session, on the same repository and branch.',
@@ -484,7 +461,6 @@ export const en = {
   'settings.shortcuts.help.tasks': 'Opens your Jira and GitHub tasks.',
   'settings.shortcuts.help.plans': 'Opens the plans page.',
   'settings.shortcuts.help.repositories': 'Opens the repositories window.',
-  'settings.shortcuts.help.controlCenter': 'Pulls down the quick settings sheet.',
   'settings.shortcuts.help.quickLaunch': 'Opens the Quick Launch panel from anywhere on the Mac. The chord is set on the Quick Launch page.',
   'settings.shortcuts.disabled': 'Disabled',
 

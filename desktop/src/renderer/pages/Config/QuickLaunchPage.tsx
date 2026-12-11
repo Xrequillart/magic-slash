@@ -16,8 +16,7 @@ import type { LaunchMode, SpotlightShortcut } from '../../../types'
  *
  * It was a section of Application, between the machine setup and the background app. A
  * page of its own, under Features, for the reason Split view got one: the feature has
- * room to grow, and the quick settings sheet already treats it as one of the app's
- * features (its tile carries the same mark as this page's heading).
+ * room to grow, and it is one of the app's features rather than a detail of another.
  */
 
 /**

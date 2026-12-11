@@ -19,8 +19,7 @@ import { type LanguageId } from '../../../types'
  * `SettingRow` in a plate: the desktop has language settings per REPOSITORY, and the two
  * are confused constantly.
  *
- * THE LIST IS `renderer/languages.ts`, which is also what the quick-settings sheet and
- * the repository rows read. Each language is named in itself, so a reader who has set the
+ * THE LIST IS `renderer/languages.ts`, which is also what the repository rows read. Each language is named in itself, so a reader who has set the
  * app to a language they cannot read still has a way back.
  *
  * THE LINE UNDER THE CARD IS NOT PART OF IT. "The language follows your account" is a

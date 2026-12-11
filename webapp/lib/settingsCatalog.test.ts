@@ -31,8 +31,6 @@ const EVERY_FIELD: (keyof AdminUserSettings)[] = [
   'quickLaunchRepo',
   'quickLaunchBackground',
   'quickLaunchLaunchMode',
-  'quickSettingsEnabled',
-  'quickSettingsItems',
   'sidebarOrder',
   'sidebarHidden',
   'sidebarShown',

@@ -16,14 +16,6 @@ import { useT, type MessageKey } from '../../i18n'
  * Quick Launch moved to a page of its own (`QuickLaunchPage`). The split view moved to a page of its own (`SplitViewPage`). The new-agent defaults moved to the Agents page (`AgentsPage`). The PR watcher's card moved to Code & reviews (`CodeReviewsPage`), beside the palette
  * the reviews it watches are read in.
  *
- * WHY IT IS A COMPONENT AND NOT A TAB ANY MORE. The quick-settings sheet took over the
- * on/off half of this page — the split view, Quick Launch, the login start, the PR
- * watcher, plan sync, activity sharing are all tiles now — and the modal's tab was
- * dropped with the three others the sheet covers. What the sheet has no room for stayed
- * here: the machine's setup card with its installers, the Quick Launch SHORTCUT, the PR
- * watcher's interval and its skill auto-launch, and the two explanatory blocks. This
- * file is that remainder, and `AllSettingsPanel` is where it is read now.
- *
  * It owns its own state, which is what moving out of the modal bought: the page used to
  * borrow eight `useState`s from the settings shell, and the shell kept them alive for
  * the ten tabs that never looked at them.

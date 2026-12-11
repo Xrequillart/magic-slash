@@ -4,6 +4,9 @@
  * `ids` with `id` placed BEFORE index `at` of the list as it is drawn (`ids.length` is
  * last): moved when it is already in it, added when it is not. Pure, and a module of its own, for the tests.
  *
+ * Named for the quick settings editor it was written for (gone, #377); the name stays
+ * rather than churn an export.
+ *
  * Removing the tile first shifts every index after it by one, so an insertion point
  * measured on the list WITH it is corrected: without that, a tile dragged one place to
  * the right would not move.

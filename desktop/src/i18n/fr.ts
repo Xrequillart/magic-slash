@@ -96,7 +96,6 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.tab.appearance': 'Apparence',
   'settings.tab.language': 'Langue et région',
   'settings.tab.application': 'Application',
-  'settings.tab.quickSettings': 'Réglages rapides',
   'settings.tab.quickLaunch': 'Quick Launch',
   'settings.tab.splitView': 'Vue divisée',
   'settings.tab.profile': 'Profil',
@@ -126,7 +125,6 @@ export const fr: Record<keyof typeof en, string> = {
   'titlebar.normalViewTitle': 'Vue normale (⌘/)',
   'titlebar.splitViewTitle': 'Vue divisée (⌘/)',
   'titlebar.info': 'Infos',
-  'titlebar.quickSettings': 'Réglages rapides',
   'titlebar.account': 'Compte',
 
   // ── Account menu (the dropdown under the title bar's account label) ──────
@@ -139,17 +137,7 @@ export const fr: Record<keyof typeof en, string> = {
   'accountMenu.signOutFailed': 'Déconnexion impossible.',
 
 
-  // ── Réglages rapides (le volet sous la barre de titre) ───────────────────
-  'controlCenter.title': 'Réglages rapides',
-  'controlCenter.features': 'Fonctionnalités',
-  'controlCenter.splitView': 'Vue divisée',
-  'controlCenter.quickLaunch': 'Quick Launch',
-  'controlCenter.launchAtLogin': 'Lancer au démarrage',
-  'controlCenter.prWatcher': 'Veille PR',
-  'controlCenter.theme': 'Thème',
-  'controlCenter.about': 'À propos',
-  'controlCenter.allSettings': 'Tous les réglages',
-  'controlCenter.saveFailed': 'Impossible d’enregistrer ce réglage.',
+  // ── Avis de la barre de titre ────────────────────────────────────────────
   'controlCenter.notificationsOff': 'Notifications coupées',
 
   // ── Barre latérale gauche ────────────────────────────────────────────────
@@ -380,17 +368,6 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.application.prWatcher.autoLaunchLabel': 'Lancer les skills automatiquement',
   'settings.application.prWatcher.autoLaunchHelp':
     'Envoie /magic:resolve ou /magic:done directement dans le terminal de la session. Désactivé par défaut, par prudence.',
-  // ── Réglages → Réglages rapides ──────────────────────────────────────────
-  'settings.quickSettings.section': 'Réglages rapides',
-  'settings.quickSettings.enabled.label': 'Afficher les réglages rapides',
-  'settings.quickSettings.enabled.help': 'Le bouton à curseurs de la barre de titre, et ⌘, pour dérouler le panneau. Désactivé, ⌘, ouvre cette page à la place.',
-  'settings.quickSettings.arrange.section': 'Interrupteurs',
-  'settings.quickSettings.arrange.description': 'Faites glisser un interrupteur pour le déplacer, vers le bas pour le retirer du panneau, ou depuis le bas vers le panneau pour l’ajouter. Un clic sur un interrupteur du bas l’ajoute à la fin, et le × d’un interrupteur le retire.',
-  'settings.quickSettings.arrange.menu': 'Dans le panneau',
-  'settings.quickSettings.arrange.menuEmpty': 'Glissez des interrupteurs ici',
-  'settings.quickSettings.arrange.available': 'Disponibles',
-  'settings.quickSettings.arrange.availableEmpty': 'Tous les interrupteurs sont dans le panneau.',
-  'settings.quickSettings.arrange.remove': 'Retirer {name}',
 
   'settings.quickLaunch.launch.section': 'Lancement',
   'settings.quickLaunch.repo.label': 'Dépôt',
@@ -437,6 +414,7 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.shortcuts.newSession': 'Nouvelle session Claude Code',
   'settings.shortcuts.help.toggleView': 'Fait passer la session sélectionnée de la vue chat à la vue terminal, et inversement.',
   'settings.shortcuts.help.settings': 'Ouvre la fenêtre des réglages sur votre compte, ou la referme.',
+  'settings.shortcuts.help.openSettings': 'Ouvre la fenêtre des réglages, ou la ferme.',
   'settings.shortcuts.help.newSession': 'Dans la vue chat, appuyez deux fois sur Ctrl+C pour démarrer une nouvelle session Claude Code dans la session sélectionnée, comme dans le terminal.',
   'settings.shortcuts.help.newAgent': 'Démarre une nouvelle session dans le panneau actif.',
   'settings.shortcuts.help.duplicateAgent': 'Démarre une copie de la session sélectionnée, sur le même dépôt et la même branche.',
@@ -450,7 +428,6 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.shortcuts.help.tasks': 'Ouvre vos tâches Jira et GitHub.',
   'settings.shortcuts.help.plans': 'Ouvre la page des plans.',
   'settings.shortcuts.help.repositories': 'Ouvre la fenêtre des dépôts.',
-  'settings.shortcuts.help.controlCenter': 'Déroule les réglages rapides.',
   'settings.shortcuts.help.quickLaunch': 'Ouvre le panneau de lancement rapide depuis n’importe où sur le Mac. Le raccourci se règle dans la page Quick Launch.',
   'settings.shortcuts.disabled': 'Désactivé',
 

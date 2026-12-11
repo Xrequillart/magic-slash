@@ -63,9 +63,9 @@ export function SetupHealthCard() {
     // you end up trusting a green check that was computed two installs ago.
     setStatus(null)
     setCheckFailed(false)
-    // Through `dev/simulatedSetup`, which the quick-settings verdict also reads: with
-    // only one of the two in on the simulation, pressing a verdict that says "3 to fix"
-    // would open this card saying the machine is fine.
+    // Through `dev/simulatedSetup`, the one source any other verdict on the setup must
+    // read too: with only one of two in on the simulation, pressing a verdict that says
+    // "3 to fix" would open this card saying the machine is fine.
     getSetupStatus()
       .then(setStatus)
       .catch(() => setCheckFailed(true))

@@ -25,9 +25,9 @@ const PANE_OPTIONS: Record<SplitNewAgentPane, { labelKey: MessageKey; descriptio
  * Launch. A page of its own because a feature with a page has somewhere to grow, and this
  * one will: see the options on it.
  *
- * THE SWITCH IS THE SPLIT ITSELF, the same value the Control Center's tile carries. There
- * used to be a second, wider switch behind it: that one said the feature was allowed, the
- * tile said the window was in two panes, and both had to be on for anything to happen.
+ * THE SWITCH IS THE SPLIT ITSELF, the same value ⌘/ flips. There used to be a second,
+ * wider switch behind it: that one said the feature was allowed, the quick settings tile
+ * said the window was in two panes, and both had to be on for anything to happen.
  * Nobody could see why a lit switch did nothing, so the permission went and the state
  * stayed.
  */

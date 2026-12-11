@@ -1,5 +1,5 @@
 import type { Config, SpotlightConfig } from '../../types'
-import { cleanQuickSettings, cleanSidebarPages, isValidAgentSort, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme, isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps } from '../../types'
+import { cleanSidebarPages, isValidAgentSort, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme, isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps } from '../../types'
 import { SETTINGS_ACCESS } from './user-settings-access'
 import { applySettingsDefaults, isValidAgentType, isValidLaunchMode, isValidSpotlightShortcut } from '../config/defaults'
 
@@ -56,8 +56,6 @@ export interface UserSettingsRow {
   quick_launch_repo: string | null
   quick_launch_background: boolean | null
   quick_launch_launch_mode: string | null
-  quick_settings_enabled: boolean | null
-  quick_settings_items: string[] | null
   sidebar_order: string[] | null
   sidebar_hidden: string[] | null
   sidebar_compact: boolean | null
@@ -127,8 +125,6 @@ export const SETTINGS_KEYS = [
   'quickLaunchRepo',
   'quickLaunchBackground',
   'quickLaunchLaunchMode',
-  'quickSettingsEnabled',
-  'quickSettingsItems',
   'sidebarOrder',
   'sidebarHidden',
   'sidebarShown',
@@ -195,8 +191,6 @@ export function configToSettingsRow(config: Config): UserSettingsRow {
     quick_launch_repo: orNull(config.quickLaunchRepo),
     quick_launch_background: orNull(config.quickLaunchBackground),
     quick_launch_launch_mode: orNull(config.quickLaunchLaunchMode),
-    quick_settings_enabled: orNull(config.quickSettingsEnabled),
-    quick_settings_items: orNull(config.quickSettingsItems),
     sidebar_order: orNull(config.sidebarOrder),
     sidebar_hidden: orNull(config.sidebarHidden),
     sidebar_shown: orNull(config.sidebarShown),
@@ -258,12 +252,7 @@ export function applySettingsRow(config: Config, row: UserSettingsRow): void {
   if (isValidQuickLaunchRepo(row.quick_launch_repo)) config.quickLaunchRepo = row.quick_launch_repo
   if (isSet(row.quick_launch_background)) config.quickLaunchBackground = row.quick_launch_background
   if (isValidLaunchMode(row.quick_launch_launch_mode)) config.quickLaunchLaunchMode = row.quick_launch_launch_mode
-  if (isSet(row.quick_settings_enabled)) config.quickSettingsEnabled = row.quick_settings_enabled
-  // Cleaned rather than trusted: a tile a newer build knows and this one does not is
-  // dropped from the sheet here, not drawn as nothing.
-  const quickSettingsItems = cleanQuickSettings(row.quick_settings_items)
-  if (quickSettingsItems) config.quickSettingsItems = quickSettingsItems
-  // Cleaned for the same reason: a page a newer build has is not one this build can draw.
+  // Cleaned rather than trusted: a page a newer build has is not one this build can draw.
   const sidebarOrder = cleanSidebarPages(row.sidebar_order)
   if (sidebarOrder) config.sidebarOrder = sidebarOrder
   const sidebarHidden = cleanSidebarPages(row.sidebar_hidden)

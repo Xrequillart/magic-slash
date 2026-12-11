@@ -1892,47 +1892,6 @@ export function isValidSplitNewAgentPane(value: unknown): value is SplitNewAgent
 }
 
 /**
- * The switches the quick settings sheet can carry, as ids. Every one is a setting that
- * already has a row somewhere in Settings: the sheet is a second, faster door, never the
- * only one. The reader picks which of them it shows and in what order (Settings → Quick
- * settings); the catalogue itself is this list, and the tile each id draws is wired in
- * renderer/components/quickSettingTiles.ts.
- *
- * The ids are the `user_settings_quick_settings_items_check` CHECK (20260928150000):
- * adding one is an entry here AND a migration widening that list.
- */
-export const QUICK_SETTING_IDS = [
-  'notifications',
-  'quick-launch',
-  'usage-card',
-  'agent-context',
-  'split-view',
-  'pr-watcher',
-  'plan-sync',
-  'activity',
-  'claude-theme',
-  'archive-confirm',
-  'info-panel',
-  'quick-launch-background',
-  'daily-digest',
-] as const
-
-export type QuickSettingId = (typeof QUICK_SETTING_IDS)[number]
-
-/** What the sheet carried before it could be arranged, in that order. */
-export const DEFAULT_QUICK_SETTINGS: QuickSettingId[] = ['notifications', 'quick-launch', 'usage-card', 'agent-context', 'split-view']
-
-export function isValidQuickSettingId(value: unknown): value is QuickSettingId {
-  return typeof value === 'string' && (QUICK_SETTING_IDS as readonly string[]).includes(value)
-}
-
-/** A stored list, cleaned: unknown ids (a newer build's) and repeats dropped, order kept. */
-export function cleanQuickSettings(value: unknown): QuickSettingId[] | undefined {
-  if (!Array.isArray(value)) return undefined
-  return value.filter((id, index): id is QuickSettingId => isValidQuickSettingId(id) && value.indexOf(id) === index)
-}
-
-/**
  * The pages of the sidebar's menu, in the order it drew them before it could be arranged:
  * the order the work happens in (plan, pick up, reference), then the account's entry,
  * then the two the menu only draws on request (see SIDEBAR_OPT_IN_PAGES).
@@ -1964,7 +1923,7 @@ export function isValidSidebarPageId(value: unknown): value is SidebarPageId {
 
 /**
  * A stored page list, cleaned: unknown ids (a newer build's) and repeats dropped, order
- * kept. Unlike the quick settings sheet this is not a selection, so it is NOT completed
+ * kept. It is an order, not a selection of a few among many, so it is NOT completed
  * here: `sidebarPageOrder` puts the missing pages back when the menu is drawn.
  */
 export function cleanSidebarPages(value: unknown): SidebarPageId[] | undefined {
@@ -2196,10 +2155,6 @@ export interface Config {
   quickLaunchBackground?: boolean
   /** A launch mode for Quick Launch alone. Absent = the Agents page's `launchMode`. */
   quickLaunchLaunchMode?: LaunchMode
-  /** Whether the title bar offers the quick settings sheet at all. Absent = on. */
-  quickSettingsEnabled?: boolean
-  /** The sheet's switches, in order. Absent = DEFAULT_QUICK_SETTINGS; empty is empty. */
-  quickSettingsItems?: QuickSettingId[]
   /** The sidebar menu's pages, in order. Absent = SIDEBAR_PAGE_IDS; see sidebarPageOrder. */
   sidebarOrder?: SidebarPageId[]
   /** The pages the sidebar menu leaves out. Absent or empty = all shown. */
@@ -2372,21 +2327,7 @@ export type MembershipRole = 'user' | 'admin'
 
 export type InvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired'
 
-/** Tabs of the Settings/Config page, in rail order. Shared so other views (e.g.
- *  the sidebar account menu) can deep-link a specific tab in a type-safe way.
- *  'connections' holds the links to outside services (Atlassian today), kept
- *  apart from 'account' because a connection is a credential on THIS machine
- *  rather than part of who the user is. 'claude-code' gathers everything about
- *  the Claude Code CLI itself — the account it runs as, its launch mode, and its
- *  rate/spend usage. What the app itself looks like and does — the theme, the
- *  language, the notifications, the feature toggles, the machine's setup — has no tab
- *  any more: the quick settings sheet under the title bar holds everything that fits
- *  in a tile, and the panel it opens beside itself holds the rest. */
-// `SettingsTab` was here. The settings window is ONE page now — the repository list
-// and a detail page per repository — so there is no tab to name. What used to be the
-// other six tabs hangs off the title bar: the quick settings sheet and its panel hold
-// what the app does, the account sheet and its panel hold who it is signed in as.
-// See `AccountPanelTab` in renderer/components/AccountSettingsPanel.tsx.
+// `SettingsTab` lives beside the window it names, in renderer/components/SettingsModal.tsx.
 
 /**
  * A menu item the main process cannot act on alone.

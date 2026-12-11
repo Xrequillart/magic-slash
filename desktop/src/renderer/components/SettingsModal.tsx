@@ -18,7 +18,6 @@ import { NotificationsPage } from '../pages/Config/NotificationsPage'
 import { OrgPage } from '../pages/Config/OrgPage'
 import { ProfilePage } from '../pages/Config/ProfilePage'
 import { QuickLaunchPage } from '../pages/Config/QuickLaunchPage'
-import { QuickSettingsPage } from '../pages/Config/QuickSettingsPage'
 import { RemoteAccessPage } from '../pages/Config/RemoteAccessPage'
 import { SecurityPage } from '../pages/Config/SecurityPage'
 import { ShortcutsPage } from '../pages/Config/ShortcutsPage'
@@ -38,7 +37,6 @@ import {
   Languages,
   Palette,
   Plug,
-  Settings2,
   ShieldCheck,
   Smartphone,
   SquareSplitHorizontal,
@@ -64,8 +62,8 @@ import type { IconComponent } from '@ds/desktop/types'
  * measured for, so no page got narrower for the merge.
  *
  * STILL OPENED ON A PAGE, by every door that led to either window: the account dropdown
- * picks its row, the quick settings sheet and ⌘, lead to Application, the Tasks page's
- * missing-credential banner to Connections. See `settingsTab` in the store.
+ * picks its row, ⌘, leads to Application, the title bar's "Notifications off" notice to
+ * Notifications, the Tasks page's missing-credential banner to Connections. See `settingsTab` in the store.
  *
  * REPOSITORIES ARE STILL THE OTHER WINDOW — the one ⌘P opens — because a repository is
  * neither a preference nor an identity: it is a folder on this disk with a detail page
@@ -93,7 +91,6 @@ export type SettingsTab =
   | 'code-reviews'
   | 'split-view'
   | 'quick-launch'
-  | 'quick-settings'
   | 'notifications'
   | 'appearance'
   | 'language'
@@ -145,7 +142,6 @@ const GROUPS: { id: string; labelKey: MessageKey; pages: SettingsPageEntry[] }[]
       { id: 'code-reviews', labelKey: 'settings.tab.codeReviews', icon: CodeXml },
       { id: 'split-view', labelKey: 'settings.tab.splitView', icon: SquareSplitHorizontal },
       { id: 'quick-launch', labelKey: 'settings.tab.quickLaunch', icon: TextCursorInput },
-      { id: 'quick-settings', labelKey: 'settings.tab.quickSettings', icon: Settings2 },
     ],
   },
   {
@@ -272,7 +268,6 @@ export function SettingsModal() {
           {tab === 'code-reviews' && <CodeReviewsPage />}
           {tab === 'split-view' && <SplitViewPage />}
           {tab === 'quick-launch' && <QuickLaunchPage />}
-          {tab === 'quick-settings' && <QuickSettingsPage />}
           {tab === 'notifications' && <NotificationsPage />}
           {tab === 'appearance' && <AppearancePage />}
           {tab === 'language' && <LanguagePage />}

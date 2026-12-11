@@ -9,7 +9,7 @@ import { useT } from '../i18n'
 /**
  * THE DRAWING IS `PageModal` IN `@ds/desktop` NOW, and what is left here is the wiring:
  * the store, the translator, the exit animation, Escape and ⌘⇧F. The same split
- * `TitleBar` makes with `AppTitleBar` and `ControlCenterMenu` with `ControlCenter`.
+ * `TitleBar` makes with `AppTitleBar`.
  *
  * What crossed over is the geometry — the dimmed ground, the 24px inset, the two sizes
  * and the travel between them, the header band. What stayed is every fact about the app.
@@ -51,8 +51,8 @@ import { useT } from '../i18n'
  * WHICH OVERLAYS ARE UP, innermost last — the one thing two instances of this have to
  * agree about.
  *
- * A module-level array and not context, for the reason the blur refcount in
- * `ControlCenter` is a module-level map: the two overlays share no ancestor that is not
+ * A module-level array and not context, for the reason the blur refcount in the design
+ * system's `ControlCenter` is a module-level map: the two overlays share no ancestor that is not
  * the app root, and a provider at the root to arbitrate a keystroke between two siblings
  * is a lot of ceremony for a list of three. Keyed by the instance's own symbol, so an
  * overlay that unmounts mid-flight takes exactly its own entry.
