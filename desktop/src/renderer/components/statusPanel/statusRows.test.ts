@@ -397,6 +397,74 @@ describe('the Claude plan quota (#381)', () => {
   })
 })
 
+describe('the claude CLI against npm (#382)', () => {
+  const withClaude = (over: Partial<PrerequisiteStatus>): StatusPanelInput => ({
+    ...healthyInput(),
+    setup: setup({ prerequisites: [tool('claude', { version: '2.0.14', ...over }), tool('node'), tool('git'), tool('jq'), tool('gh')] }),
+  })
+
+  it('shows both versions and the update command to copy when it is behind, in orange', () => {
+    const input = withClaude({ latest: { version: '2.1.341', behind: true, updateCommand: 'claude update' } })
+    expect(row(input, 'tool:claude')).toEqual({
+      id: 'tool:claude',
+      label: 'claude',
+      state: 'statusPanel.state.updateAvailable',
+      tone: 'orange',
+      detail: { key: 'statusPanel.detail.cliBehind', vars: { version: '2.0.14', latest: '2.1.341' } },
+      action: { kind: 'copy', command: 'claude update' },
+    })
+  })
+
+  it('copies the command it was given, brew’s for a cask', () => {
+    const input = withClaude({ latest: { version: '2.1.341', behind: true, updateCommand: 'brew upgrade --cask claude-code' } })
+    expect(row(input, 'tool:claude')?.action).toEqual({ kind: 'copy', command: 'brew upgrade --cask claude-code' })
+  })
+
+  it('does not count a CLI behind npm toward the badge or the verdict', () => {
+    const input = withClaude({ latest: { version: '2.1.341', behind: true, updateCommand: 'claude update' } })
+    expect(statusPanelModel(input)).toMatchObject({ verdict: 'healthy', issues: 0 })
+  })
+
+  it('still counts a claude that is missing or too old', () => {
+    const latest = { version: '2.1.341', behind: true, updateCommand: 'claude update' }
+    expect(statusPanelModel(withClaude({ installed: false, version: null, latest }))).toMatchObject({ verdict: 'degraded', issues: 1 })
+    expect(statusPanelModel(withClaude({ outdated: true, minVersion: '3', latest }))).toMatchObject({ verdict: 'degraded', issues: 1 })
+    expect(row(withClaude({ installed: false, version: null, latest }), 'tool:claude')?.tone).toBe('red')
+  })
+
+  it('opts no other row out of the count', () => {
+    const input = withClaude({ latest: { version: '2.1.341', behind: true, updateCommand: 'claude update' } })
+    input.setup = { ...input.setup!, missingSkills: ['magic-done'] }
+    expect(statusPanelModel(input).issues).toBe(1)
+  })
+
+  it('is green, up to date, at the latest version or ahead of it', () => {
+    const input = withClaude({ version: '2.1.345', latest: { version: '2.1.341', behind: false, updateCommand: 'claude update' } })
+    expect(row(input, 'tool:claude')).toMatchObject({
+      tone: 'green',
+      state: 'statusPanel.state.upToDate',
+      detail: { key: 'statusPanel.detail.version', vars: { version: '2.1.345' } },
+    })
+    expect(row(input, 'tool:claude')?.action).toBeUndefined()
+  })
+
+  it('says the latest is unknown, neutral and uncounted, never up to date, without network', () => {
+    const input = withClaude({ latest: { version: null, behind: false, updateCommand: 'claude update' } })
+    expect(row(input, 'tool:claude')).toEqual({
+      id: 'tool:claude',
+      label: 'claude',
+      state: 'statusPanel.state.latestUnknown',
+      tone: 'neutral',
+      detail: { key: 'statusPanel.detail.latestUnknown', vars: { version: '2.0.14' } },
+    })
+    expect(statusPanelModel(input)).toMatchObject({ verdict: 'healthy', issues: 0 })
+  })
+
+  it('reads as before when there is no comparison', () => {
+    expect(row(withClaude({}), 'tool:claude')).toMatchObject({ tone: 'green', state: 'statusPanel.state.ok' })
+  })
+})
+
 describe('the status panel’s words', () => {
   // The product owner's standing rule for displayed copy: no em dash, and no en dash
   // standing in for one. A period, a colon or a comma.

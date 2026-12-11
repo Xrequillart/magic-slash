@@ -54,7 +54,7 @@ export function setSimulatedSetup(on: boolean): void {
  */
 const BROKEN: SetupStatus = {
   prerequisites: [
-    { id: 'claude', installed: true, outdated: false, version: '2.0.14', minVersion: null, required: true, installCommand: null, installable: false, docsUrl: null },
+    { id: 'claude', installed: true, outdated: false, version: '2.0.14', minVersion: null, required: true, installCommand: null, installable: false, docsUrl: null, latest: { version: '2.1.341', behind: true, updateCommand: 'claude update' } },
     { id: 'node', installed: true, outdated: true, version: '16.20.2', minVersion: '20', required: true, installCommand: 'brew install node', installable: false, docsUrl: 'https://nodejs.org' },
     { id: 'git', installed: true, outdated: false, version: '2.43.0', minVersion: null, required: true, installCommand: null, installable: false, docsUrl: null },
     { id: 'jq', installed: false, outdated: false, version: null, minVersion: null, required: true, installCommand: 'brew install jq', installable: false, docsUrl: 'https://jqlang.github.io/jq/' },

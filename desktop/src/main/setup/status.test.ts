@@ -1,6 +1,14 @@
-import { describe, it, expect } from 'vitest'
-import { needsSetup } from './status'
+import { describe, it, expect, vi } from 'vitest'
+import { needsSetup, readLatestWithin, withClaudeLatest } from './status'
+import { hasBlockingIssue } from './prerequisites'
 import type { SetupStatus, PrerequisiteStatus } from '../../types'
+
+// Neither the npm registry nor Electron from here (#382): the real comparison is tested
+// below through `withClaudeLatest`, the read itself in cli-latest.test.ts.
+vi.mock('./cli-latest', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./cli-latest')>()),
+  latestClaudeVersion: vi.fn(async () => null),
+}))
 
 /**
  * The rule that decides whether a modal interrupts someone's launch.
@@ -94,5 +102,85 @@ describe('needsSetup', () => {
       prerequisites: [prerequisite({ id: 'gh', required: false, installed: false })],
       blocked: false,
     }))).toBe(false)
+  })
+})
+
+describe('withClaudeLatest (#382)', () => {
+  const claude = (overrides: Partial<PrerequisiteStatus> = {}) =>
+    prerequisite({ id: 'claude', version: '2.1.345', ...overrides })
+
+  it('is not behind when the installed CLI is ahead of npm, as it often is', () => {
+    const [p] = withClaudeLatest([claude()], '2.1.341', 'claude update')
+    expect(p.latest).toEqual({ version: '2.1.341', behind: false, updateCommand: 'claude update' })
+  })
+
+  it('is behind when the installed CLI is older, numerically', () => {
+    const [p] = withClaudeLatest([claude({ version: '2.1.9' })], '2.1.10', 'brew upgrade --cask claude-code')
+    expect(p.latest).toEqual({ version: '2.1.10', behind: true, updateCommand: 'brew upgrade --cask claude-code' })
+  })
+
+  it('says unknown, never behind, when the registry could not be read', () => {
+    const [p] = withClaudeLatest([claude({ version: '2.0.14' })], null, 'claude update')
+    expect(p.latest).toEqual({ version: null, behind: false, updateCommand: 'claude update' })
+  })
+
+  it('leaves a missing or too-old claude, and every other tool, alone', () => {
+    const tools = [claude({ installed: false, version: null }), claude({ outdated: true }), prerequisite()]
+    for (const p of withClaudeLatest(tools, '2.1.341', 'claude update')) expect(p.latest).toBeUndefined()
+  })
+
+  it('claims nothing about an installed claude whose version could not be read', () => {
+    // A known latest next to "v?" must not read as "up to date".
+    const [p] = withClaudeLatest([claude({ version: null })], '2.1.341', 'claude update')
+    expect(p.latest).toBeUndefined()
+  })
+
+  it('does not block anything: a CLI behind npm is not a setup fault', () => {
+    const prerequisites = withClaudeLatest([claude({ version: '2.0.14' })], '2.1.341', 'claude update')
+    expect(prerequisites[0].latest?.behind).toBe(true)
+    expect(hasBlockingIssue(prerequisites)).toBe(false)
+  })
+})
+
+describe('readLatestWithin (#382)', () => {
+  it('answers with the version when the read is quick (a cache hit)', async () => {
+    const onLate = vi.fn()
+    await expect(readLatestWithin(async () => '2.1.341', 300, onLate)).resolves.toBe('2.1.341')
+    expect(onLate).not.toHaveBeenCalled()
+  })
+
+  it('answers unknown past the wait, then says so once the late answer lands', async () => {
+    vi.useFakeTimers()
+    try {
+      let settle!: (v: string | null) => void
+      const request = new Promise<string | null>((resolve) => { settle = resolve })
+      const onLate = vi.fn()
+      const answer = readLatestWithin(() => request, 300, onLate)
+      await vi.advanceTimersByTimeAsync(300)
+      await expect(answer).resolves.toBeNull()
+      expect(onLate).not.toHaveBeenCalled()
+      settle('2.1.341')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(onLate).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tells once for one request, however many reads waited on it', async () => {
+    vi.useFakeTimers()
+    try {
+      let settle!: (v: string | null) => void
+      const request = new Promise<string | null>((resolve) => { settle = resolve })
+      const onLate = vi.fn()
+      const reads = [readLatestWithin(() => request, 300, onLate), readLatestWithin(() => request, 300, onLate)]
+      await vi.advanceTimersByTimeAsync(300)
+      await Promise.all(reads)
+      settle(null)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(onLate).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
