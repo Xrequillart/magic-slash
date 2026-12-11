@@ -39,6 +39,18 @@ const PROPS: PropRow[] = [
       'Gauges under the line, one RateLimitBar each, at its own thresholds: the Claude plan quota’s 5h and 7d. They run the full width of the row, below the name and the action. Every word translated, the countdown built by the caller.',
   },
   {
+    name: 'brand',
+    type: "'github' | 'atlassian' | 'slack'",
+    description:
+      'The product’s logo before the name, on the plate ToolMark gives the same servers in the chat. A name, not a glyph: the mark is chosen by the row.',
+  },
+  {
+    name: 'items · itemsLabel',
+    type: '{ id; label; status; detail? }[] · string',
+    description:
+      'The parts the row sums up, each with its own pill, behind a disclosure that starts closed: the skills and their versions. The summary answers the question, the list says which one. Open or closed is the row’s own state.',
+  },
+  {
     name: 'className',
     type: 'string',
     fallback: "''",
@@ -110,6 +122,33 @@ export function StatusPanelRowEntry({ theme, onOpen }: { theme: DesktopTheme; on
                 status={{ label: 'Configured differently', tone: 'orange' }}
                 detail="Registered at another address. Migrate it to the one the skills expect."
                 action={{ kind: 'fix', label: 'Migrate', onClick: () => undefined }}
+              />
+            </Specimen>
+          </div>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="A brand, and parts folded under a row"
+        note="The MCP servers wear their logo. The skills row sums up eleven skills; the disclosure under it, closed by default, lists each one with its version and its own pill."
+      >
+        <Stage theme={theme}>
+          <div className="flex w-[400px] max-w-full flex-col gap-3">
+            <Specimen label="an MCP server, with its logo">
+              <StatusPanelRow label="Slack" brand="slack" status={{ label: 'Connected', tone: 'green' }} />
+            </Specimen>
+            <Specimen label="the skills: two behind the app, folded">
+              <StatusPanelRow
+                label="Magic Slash"
+                status={{ label: 'Out of date', tone: 'orange' }}
+                detail="2 behind v0.130.0. Reinstall them to catch up."
+                action={{ kind: 'fix', label: 'Reinstall', onClick: () => undefined }}
+                itemsLabel="Skill by skill"
+                items={[
+                  { id: 'magic-start', label: 'magic-start', status: { label: 'Out of date', tone: 'orange' }, detail: 'v0.128.4' },
+                  { id: 'magic-commit', label: 'magic-commit', status: { label: 'Up to date', tone: 'green' }, detail: 'v0.130.0' },
+                  { id: 'magic-pr', label: 'magic-pr', status: { label: 'Out of date', tone: 'orange' }, detail: 'v0.128.4' },
+                ]}
               />
             </Specimen>
           </div>

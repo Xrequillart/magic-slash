@@ -25,6 +25,21 @@ type Scenario = 'healthy' | 'degraded' | 'checking'
 
 const ok = (id: string, label: string, detail?: string) => ({ id, label, status: { label: 'OK', tone: 'green' as const }, detail })
 
+const SKILL_NAMES = ['magic-plan', 'magic-plan-change', 'magic-start', 'magic-continue', 'magic-commit', 'magic-pr', 'magic-auto-review', 'magic-review', 'magic-resolve', 'magic-done', 'magic-action']
+
+/** The skills row: a summary, and each skill folded under it. `behind` are on an older release. */
+const skillsRow = (behind: string[] = []) => ({
+  id: 'skills',
+  label: 'Magic Slash',
+  status: behind.length > 0 ? { label: 'Out of date', tone: 'orange' as const } : { label: 'Up to date', tone: 'green' as const },
+  detail: behind.length > 0 ? `${behind.length} behind v0.130.0. Reinstall them to catch up.` : 'All 11 on v0.130.0.',
+  action: behind.length > 0 ? { kind: 'fix' as const, label: 'Reinstall', onClick: noop } : undefined,
+  itemsLabel: 'Skill by skill',
+  items: SKILL_NAMES.map((name) => behind.includes(name)
+    ? { id: name, label: name, status: { label: 'Out of date', tone: 'orange' as const }, detail: 'v0.128.4' }
+    : { id: name, label: name, status: { label: 'Up to date', tone: 'green' as const }, detail: 'v0.130.0' }),
+})
+
 /** A machine where everything answers. */
 const HEALTHY: StatusPanelGroup[] = [
   {
@@ -37,11 +52,12 @@ const HEALTHY: StatusPanelGroup[] = [
     id: 'mcp',
     label: 'MCP servers',
     rows: [
-      { id: 'atlassian', label: 'Atlassian', status: { label: 'Connected', tone: 'green' } },
-      { id: 'github', label: 'GitHub', status: { label: 'Connected', tone: 'green' } },
+      { id: 'atlassian', label: 'Atlassian', brand: 'atlassian', status: { label: 'Connected', tone: 'green' } },
+      { id: 'github', label: 'GitHub', brand: 'github', status: { label: 'Connected', tone: 'green' } },
+      { id: 'slack', label: 'Slack', brand: 'slack', status: { label: 'Via claude.ai', tone: 'green' }, detail: 'Your claude.ai connector, available in every session.' },
     ],
   },
-  { id: 'skills', label: 'Skills', rows: [ok('skills', 'Magic Slash', '10 skills installed.')] },
+  { id: 'skills', label: 'Skills', rows: [skillsRow()] },
   {
     id: 'quota',
     label: 'Claude plan',
@@ -99,6 +115,7 @@ export function StatusPanelEntry({ theme, onOpen }: { theme: DesktopTheme; onOpe
         {
           id: 'atlassian',
           label: 'Atlassian',
+          brand: 'atlassian',
           status: { label: 'Sign-in needed', tone: 'red' },
           detail: 'Paste this into an agent, pick the server and follow the browser.',
           action: { kind: 'copy', command: '/mcp', copiedLabel: 'Copied', copied: copied === '/mcp', onCopy: copy },
@@ -106,13 +123,14 @@ export function StatusPanelEntry({ theme, onOpen }: { theme: DesktopTheme; onOpe
         {
           id: 'github',
           label: 'GitHub',
+          brand: 'github',
           status: { label: 'Not registered', tone: 'red' },
           detail: 'Not registered, so the skills cannot use its tools.',
           action: { kind: 'fix', label: 'Register', onClick: noop },
         },
       ],
     },
-    { id: 'skills', label: 'Skills', rows: [ok('skills', 'Magic Slash', '10 skills installed.')] },
+    { id: 'skills', label: 'Skills', rows: [skillsRow(['magic-start', 'magic-pr'])] },
     // Red, and still not among the 5: nothing on this machine repairs a quota, so the
     // badge and the verdict leave it out.
     {
