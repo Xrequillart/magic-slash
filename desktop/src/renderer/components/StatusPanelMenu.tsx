@@ -28,13 +28,16 @@ import { statusPanelModel, type StatusRowAction, type StatusText } from './statu
  * "CHECK" runs all three again, `claude mcp list` included, with the verdict spinning and
  * the repairs disabled until it is back.
  *
- * ── EVERYTHING GOES WITH THE SHEET ───────────────────────────────────────────────
+ * ── THE READINGS GO WITH THE SHEET, THE REPAIRS DO NOT ───────────────────────────
  *
- * Closing resets the running repair, the copied label and the install log, and every
- * answer that lands after the sheet closed is dropped: `epoch` counts the openings and
- * closings, and a reply belongs to the one that asked for it (`live`). Opening again starts from nothing
- * rather than from a verdict computed before an install the user may have run in a
- * terminal since.
+ * Closing resets the copied label, and every reading that lands after the sheet closed is
+ * dropped: `epoch` counts the openings and closings, and a reply belongs to the one that
+ * asked for it (`live`). Opening again starts from nothing rather than from a verdict
+ * computed before an install the user may have run in a terminal since.
+ *
+ * A repair is different: the installer keeps running when the sheet closes. Its busy
+ * state and its log survive the closing, so a reopened sheet cannot start a second one,
+ * and its completion reads the machine again for whichever sheet is up by then.
  *
  * The open state is the store's (`statusPanelOpen`), read here rather than passed down, so
  * the title bar's re-renders, which are many, do not run this one.
@@ -61,6 +64,16 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
   const epoch = useRef(0)
   /** Whether a reply that was asked for at `at` still belongs to the sheet on screen. */
   const live = (at: number) => epoch.current === at
+  /**
+   * The repair under way, mirrored for the async code that outlives a render. A repair is
+   * not the sheet's: an installer keeps running when the sheet closes, so its busy state
+   * survives the closing, and its completion refreshes whichever sheet is up by then.
+   */
+  const runningRef = useRef<string | null>(null)
+  const setRun = (id: string | null) => {
+    runningRef.current = id
+    setRunning(id)
+  }
 
   const loadSetup = useCallback(async (at: number) => {
     try {
@@ -95,8 +108,9 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
   useEffect(() => {
     epoch.current += 1
     const at = epoch.current
-    setRunning(null)
-    setLog('')
+    // A repair still running keeps its busy button and its log: reopening must not offer
+    // a second installer while the first one works.
+    if (!runningRef.current) setLog('')
     setCopied(null)
     setChecking(open)
     // The answers stay on a closing sheet, which is still fading out: emptied now, it
@@ -135,28 +149,35 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
     return () => window.removeEventListener(SETUP_SIMULATION_EVENT, onSimulation)
   }, [open, loadSetup])
 
+  // Listening for as long as the menu is mounted, not the sheet: an install outlives a
+  // closing, and its log is there again when the sheet comes back.
   useEffect(() => {
-    if (!open) return
     const unsubscribe = window.electronAPI.setup.onInstallProgress(({ chunk }) => {
       // Tail only: the verdict shows progress, not a build log.
       setLog((previous) => (previous + chunk).slice(-2000))
     })
     return () => { unsubscribe() }
-  }, [open])
+  }, [])
 
   const install = async (id: PrerequisiteId) => {
-    const at = epoch.current
-    setRunning(`tool:${id}`)
+    setRun(`tool:${id}`)
     setLog('')
     try {
       await window.electronAPI.setup.installPrerequisite(id)
     } catch {
       // The row says what is still missing once the setup is read again below.
     }
-    if (!live(at)) return
-    setRunning(null)
-    // `gh` installed is a `gh` that can now be signed in to: its row appears.
-    await (id === 'gh' ? Promise.all([loadSetup(at), loadGh(at)]) : loadSetup(at))
+    // The sheet up now, which may not be the one the click came from.
+    const at = epoch.current
+    // `claude` installed is a `claude mcp list` that can run, and `gh` installed is a GitHub
+    // server whose token can be read and a `gh` that can be signed in to: the rows they
+    // fed are read again too, not only the prerequisite.
+    await Promise.all([
+      loadSetup(at),
+      id === 'claude' || id === 'gh' ? checkMcp(at) : null,
+      id === 'gh' ? loadGh(at) : null,
+    ])
+    setRun(null)
   }
 
   /**
@@ -166,10 +187,9 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
    * the truth: its OAuth is Claude Code's to run, and the row now offers `/mcp`.
    */
   const provision = async (id: McpServerId) => {
-    const at = epoch.current
-    setRunning(`mcp:${id}`)
+    setRun(`mcp:${id}`)
     const result = await window.electronAPI.setup.provisionMcp(id).catch(() => ({ ok: false, error: undefined }))
-    if (!live(at)) return
+    const at = epoch.current
     if (!result.ok) {
       showToast(
         result.error === 'claude-missing' ? t('settings.connections.mcp.claudeMissing') : (result.error ?? t('toast.settingUpdateFailed')),
@@ -178,20 +198,18 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
     }
     // The registry is all that changed, and the check's answer carries it.
     await checkMcp(at)
-    if (live(at)) setRunning(null)
+    setRun(null)
   }
 
   const reinstallSkills = async () => {
-    const at = epoch.current
-    setRunning('skills')
+    setRun('skills')
     try {
       await window.electronAPI.setup.reinstallSkills()
     } catch {
       // Same as above: the setup read again says what is still missing.
     }
-    if (!live(at)) return
-    await loadSetup(at)
-    if (live(at)) setRunning(null)
+    await loadSetup(epoch.current)
+    setRun(null)
   }
 
   const copy = (text: string) => {
