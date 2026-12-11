@@ -57,15 +57,17 @@ export async function refreshSetup(): Promise<void> {
 
 /**
  * Take a snapshot from the main process, pushed or returned. One older than what is here
- * (an invoke reply overtaken by a push) is dropped. When it carries a run that just
- * finished, the setup is read again too: a background run is also the badge's chance to
- * notice a tool that went away.
+ * (an invoke reply overtaken by a push) is dropped. The setup is read again when the
+ * snapshot carries a run that just finished (a background run is also the badge's chance to
+ * notice a tool that went away) or follows a repair (`setupChanged`): a repair made from
+ * Settings or the wizard keeps the same `checkedAt`, and the badge must still drop its row.
  */
 export function applyHealth(snapshot: SetupHealthSnapshot, { refresh = true }: { refresh?: boolean } = {}): void {
   const previous = useSetupHealth.getState().checkedAt
   if (previous !== null && (snapshot.checkedAt === null || snapshot.checkedAt < previous)) return
   useSetupHealth.setState({ mcp: snapshot.mcp, gh: snapshot.gh, checkedAt: snapshot.checkedAt, running: snapshot.running })
-  if (refresh && snapshot.checkedAt !== null && snapshot.checkedAt !== previous) void refreshSetup()
+  const runFinished = snapshot.checkedAt !== null && snapshot.checkedAt !== previous
+  if (refresh && (runFinished || snapshot.setupChanged)) void refreshSetup()
 }
 
 /**

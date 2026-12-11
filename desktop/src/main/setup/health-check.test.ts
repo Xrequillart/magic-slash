@@ -64,6 +64,16 @@ describe('createHealthCheck', () => {
     expect(sent[1]).toMatchObject({ checkedAt: 1_000_000, gh: GH, mcp: { report: REPORT } })
   })
 
+  it('flags a push after a repair, without rerunning, so the renderer reads the setup again', async () => {
+    const { health, runMcp, sent } = setup()
+    await health.checkNow()
+    health.push({ setupChanged: true })
+    health.push()
+    expect(runMcp).toHaveBeenCalledTimes(1)
+    expect(sent[2]).toMatchObject({ checkedAt: 1_000_000, setupChanged: true })
+    expect(sent[3].setupChanged).toBeUndefined()
+  })
+
   it('turns a runner that throws into a failed answer, and keeps going', async () => {
     const { health, runMcp } = setup({
       runMcp: async () => { throw new Error('boom') },

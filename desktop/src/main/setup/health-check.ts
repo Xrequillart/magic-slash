@@ -69,8 +69,12 @@ export interface HealthCheck {
   checkNow: () => Promise<SetupHealthSnapshot>
   /** Runs only if the last answer is older than the TTL (or there is none); joins a run in flight. */
   ensureFresh: () => Promise<SetupHealthSnapshot>
-  /** Sends the current snapshot again, with the servers re-read: after a repair changed the registry. */
-  push: () => void
+  /**
+   * Sends the current snapshot again, with the servers re-read: after a repair changed the
+   * registry. `setupChanged` tells the renderer to read the setup again too: a repair keeps
+   * the same `checkedAt`, so nothing else would make it notice the row it just fixed.
+   */
+  push: (options?: { setupChanged?: boolean }) => void
   /** Starts the fallback timer and the periodic tick (every `HEALTH_TICK_MS`, a run only when stale). */
   start: (options?: { fallbackMs?: number; intervalMs?: number }) => void
   /** The machine setup is done: the first run, if it has not happened yet; else a fresh push. */
@@ -141,7 +145,7 @@ export function createHealthCheck(deps: HealthCheckDeps): HealthCheck {
     current: snapshot,
     checkNow: () => run(true),
     ensureFresh: () => run(false),
-    push: () => send(),
+    push: ({ setupChanged = false } = {}) => send(setupChanged ? { ...snapshot(), setupChanged: true } : snapshot()),
     start: ({ fallbackMs = HEALTH_FALLBACK_MS, intervalMs = HEALTH_TICK_MS } = {}) => {
       if (fallback || interval) return
       // unref'd: a pending check must never keep the process alive on quit.

@@ -3905,6 +3905,8 @@ export interface SetupHealthSnapshot {
   mcp: { servers: McpServerState[]; report: McpHealthReport | null } | null
   /** The last `gh` check, or null before the first run. */
   gh: GhCliStatus | null
+  /** Set on the push that follows a repair: the setup changed although no run did. */
+  setupChanged?: boolean
 }
 
 export interface SetupStatus {

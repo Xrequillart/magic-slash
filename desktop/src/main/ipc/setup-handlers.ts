@@ -40,13 +40,18 @@ export const setupHealth = createHealthCheck({
   },
 })
 
-/** What `getMcpServers` and `checkMcpHealth` answer, out of a snapshot. No list when the registry could not be read. */
-/** Every repair pushes the snapshot again once done: the registry it changed is read at each snapshot. */
+/**
+ * Every repair pushes the snapshot again once done: the registry it changed is read at each
+ * snapshot, and `setupChanged` has the renderer read the setup again, so the badge drops a
+ * row repaired from Settings or the wizard without waiting for the next run.
+ */
 async function thenPush<T>(work: Promise<T>): Promise<T> {
   const result = await work
-  setupHealth.push()
+  setupHealth.push({ setupChanged: true })
   return result
 }
+
+/** What `getMcpServers` and `checkMcpHealth` answer, out of a snapshot. No list when the registry could not be read. */
 
 function mcpAnswer(snapshot: SetupHealthSnapshot): { servers: McpServerState[]; report: McpHealthReport | null } {
   return snapshot.mcp ?? { servers: [], report: null }
