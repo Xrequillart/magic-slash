@@ -33,7 +33,7 @@ export const CLAUDE_INSTALL_COMMAND = 'curl -fsSL https://claude.ai/install.sh |
  * profile, so without this the re-check could still say "not installed" on a machine
  * where we had just installed it.
  */
-function claudeFallbackPaths(): string[] {
+export function claudeFallbackPaths(): string[] {
   const home = os.homedir()
   return [
     path.join(home, '.local', 'bin', 'claude'), // native installer (current)

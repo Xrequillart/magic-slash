@@ -46,6 +46,15 @@ import { mcpServerView } from '../../pages/Config/mcpServerView'
  * turns its own row red and leaves the verdict and the badge alone. It is also the one
  * reading the title bar does not have (it holds no terminals), so counting it would make
  * the badge and the open panel disagree.
+ *
+ * ── NOR IS A CLAUDE CLI BEHIND NPM (#382) ────────────────────────────────────────
+ *
+ * The `claude` row compares the installed CLI with npm's latest: orange when behind, with
+ * the update command to copy. Orange, and not counted: nothing in the app runs the update,
+ * and the CLI releases almost daily with an installer that updates itself, so it would keep
+ * the badge lit for a fault that fixes itself. ONLY that state of that row opts out; a
+ * `claude` missing or too old is red and counts like any other. A registry that could not
+ * be read says "latest unknown", neutral, never "up to date".
  */
 
 /** The tones a row wears: the `Status` pill's, four of them. */
@@ -120,7 +129,7 @@ export interface StatusPanelModel {
   /**
    * Rows in red or orange: the count of things to fix, and the title bar's badge. A check
    * that could not run adds nothing to it: its rows are neutral, or the registry's. Nor
-   * does the quota, whatever its tone (#381).
+   * does the quota, whatever its tone (#381), nor a `claude` CLI only behind npm (#382).
    */
   issues: number
   groups: StatusGroup[]
@@ -200,12 +209,35 @@ function prerequisiteRow(p: PrerequisiteStatus): StatusRow {
       action: prerequisiteRepair(p),
     }
   }
+  if (p.latest) return cliLatestRow(base, p.version, p.latest)
   return {
     ...base,
     state: 'statusPanel.state.ok',
     tone: 'green',
     detail: p.version ? { key: 'statusPanel.detail.version', vars: { version: p.version } } : undefined,
   }
+}
+
+/** An installed `claude` against npm's latest (#382): behind, current, or unknown. */
+function cliLatestRow(
+  base: { id: string; label: string },
+  version: string | null,
+  latest: NonNullable<PrerequisiteStatus['latest']>,
+): StatusRow {
+  const installed = version ?? '?'
+  if (latest.behind && latest.version) {
+    return {
+      ...base,
+      state: 'statusPanel.state.updateAvailable',
+      tone: 'orange',
+      detail: { key: 'statusPanel.detail.cliBehind', vars: { version: installed, latest: latest.version } },
+      action: { kind: 'copy', command: latest.updateCommand },
+    }
+  }
+  if (latest.version) {
+    return { ...base, state: 'statusPanel.state.upToDate', tone: 'green', detail: { key: 'statusPanel.detail.version', vars: { version: installed } } }
+  }
+  return { ...base, state: 'statusPanel.state.latestUnknown', tone: 'neutral', detail: { key: 'statusPanel.detail.latestUnknown', vars: { version: installed } } }
 }
 
 /**
@@ -418,6 +450,15 @@ function quotaRow(usage: TerminalUsage | undefined): StatusRow {
  */
 const UNCOUNTED_GROUPS: ReadonlySet<StatusGroupId> = new Set(['quota'])
 
+/**
+ * The one row-level exception (#382): the "update available" state, which only the
+ * `claude` row wears. Its red states (missing, too old) still count. See the header for why.
+ */
+function isCounted(row: StatusRow): boolean {
+  if (row.tone !== 'red' && row.tone !== 'orange') return false
+  return row.state !== 'statusPanel.state.updateAvailable'
+}
+
 export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
   const groups: StatusGroup[] = []
   const { setup, gh } = input
@@ -438,7 +479,7 @@ export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
 
   const issues = groups
     .filter((group) => !UNCOUNTED_GROUPS.has(group.id))
-    .reduce((n, group) => n + group.rows.filter((row) => row.tone === 'red' || row.tone === 'orange').length, 0)
+    .reduce((n, group) => n + group.rows.filter(isCounted).length, 0)
   const report = input.mcp?.report ?? null
 
   let verdict: StatusVerdict

@@ -3809,6 +3809,14 @@ export interface PrerequisiteStatus {
   installable: boolean
   /** Where to send someone Homebrew cannot help (Claude Code's own installer). */
   docsUrl: string | null
+  /**
+   * The CLI against the latest release on npm (#382). On the `claude` entry only, and only
+   * when it is installed and not outdated; absent everywhere else. `version` is null when
+   * the registry could not be read (offline...), which is "unknown", never "up to date".
+   * `behind` only when installed < latest. `updateCommand` is the one to copy: the app
+   * never runs it.
+   */
+  latest?: { version: string | null; behind: boolean; updateCommand: string }
 }
 
 /**
