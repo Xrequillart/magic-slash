@@ -295,6 +295,14 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
         percent: limit.percent,
         resets: typeof limit.resetsAt === 'number' ? t('usage.resetsIn', { time: formatReset(limit.resetsAt, now, t) }) : undefined,
       })),
+      brand: row.brand,
+      items: row.items?.map((item) => ({
+        id: item.id,
+        label: item.label,
+        status: { label: t(item.state), tone: item.tone },
+        detail: item.detail ? say(item.detail) : undefined,
+      })),
+      itemsLabel: row.items ? t('statusPanel.skills.details') : undefined,
     })),
   }))
 

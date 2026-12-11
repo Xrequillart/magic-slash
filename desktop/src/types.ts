@@ -3935,6 +3935,11 @@ export interface SetupStatus {
   integrationsChosen: boolean
   installedSkills: string[]
   missingSkills: string[]
+  /**
+   * The release each installed skill was written for, read from its SKILL.md title. Null
+   * when the title carries none. The status panel compares it to the app's version.
+   */
+  skillVersions?: Record<string, string | null>
   /** A required prerequisite is missing or too old: no skill can run. */
   blocked: boolean
   /**

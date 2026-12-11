@@ -482,3 +482,51 @@ describe('the status panel’s words', () => {
     for (const text of [MCP_SIGN_IN_PROMPT, GH_LOGIN_COMMAND]) expect(text).not.toMatch(DASHES)
   })
 })
+
+describe('the skills against the app’s release', () => {
+  const withSkills = (versions: Record<string, string | null>, appVersion: string | null = '0.130.0'): StatusPanelInput => ({
+    ...healthyInput(),
+    setup: setup({ installedSkills: Object.keys(versions), skillVersions: versions }),
+    app: { version: appVersion, status: null },
+  })
+
+  it('is up to date when every skill is on the app’s release, and lists each one', () => {
+    const skills = row(withSkills({ 'magic-start': '0.130.0', 'magic-pr': '0.130.0' }), 'skills')
+    expect(skills).toMatchObject({
+      state: 'statusPanel.state.upToDate',
+      tone: 'green',
+      detail: { key: 'statusPanel.detail.skillsCurrent', vars: { count: 2, version: '0.130.0' } },
+    })
+    expect(skills?.items?.map((item) => [item.label, item.tone])).toEqual([['magic-start', 'green'], ['magic-pr', 'green']])
+  })
+
+  it('flags the skills behind the app, offers the reinstall, and counts it as an issue', () => {
+    const input = withSkills({ 'magic-start': '0.128.4', 'magic-pr': '0.130.0' })
+    expect(row(input, 'skills')).toMatchObject({
+      state: 'statusPanel.state.behind',
+      tone: 'orange',
+      detail: { key: 'statusPanel.detail.skillsBehind', vars: { count: 1, version: '0.130.0' } },
+      action: { kind: 'reinstallSkills' },
+    })
+    expect(row(input, 'skills')?.items?.[0]).toMatchObject({ state: 'statusPanel.state.behind', detail: { vars: { version: '0.128.4' } } })
+    expect(statusPanelModel(input).issues).toBe(1)
+  })
+
+  it('does not call a skill ahead of the app behind', () => {
+    expect(row(withSkills({ 'magic-start': '0.131.0' }), 'skills')).toMatchObject({ tone: 'green' })
+  })
+
+  it('stays a plain OK when the versions cannot be compared', () => {
+    expect(row(withSkills({ 'magic-start': null }), 'skills')).toMatchObject({ state: 'statusPanel.state.ok', tone: 'green' })
+    expect(row(withSkills({ 'magic-start': '0.130.0' }, null), 'skills')).toMatchObject({ state: 'statusPanel.state.ok', tone: 'green' })
+  })
+
+  it('lists a missing skill among the others, in red', () => {
+    const input = { ...healthyInput(), setup: setup({ installedSkills: ['magic-start'], missingSkills: ['magic-pr'] }) }
+    expect(row(input, 'skills')?.items?.map((item) => [item.label, item.tone])).toEqual([['magic-start', 'neutral'], ['magic-pr', 'red']])
+  })
+
+  it('puts each MCP server’s brand on its row', () => {
+    expect(row(healthyInput(), 'mcp:github')?.brand).toBe('github')
+  })
+})

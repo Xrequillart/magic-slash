@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { needsSetup, readLatestWithin, withClaudeLatest } from './status'
+import { needsSetup, readLatestWithin, skillVersion, withClaudeLatest } from './status'
 import { hasBlockingIssue } from './prerequisites'
 import type { SetupStatus, PrerequisiteStatus } from '../../types'
 
@@ -182,5 +182,20 @@ describe('readLatestWithin (#382)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('skillVersion', () => {
+  it('reads the release from the SKILL.md title, after the frontmatter', () => {
+    const content = '---\nname: magic-start\n---\n\n# magic-slash v0.130.0 - /start\n\nBody'
+    expect(skillVersion(content)).toBe('0.130.0')
+  })
+
+  it('reads the hidden action skill, whose title has no slash', () => {
+    expect(skillVersion('# magic-slash v0.129.0 - action\n')).toBe('0.129.0')
+  })
+
+  it('is null when the title carries no version', () => {
+    expect(skillVersion('# Start\n\nmagic-slash v1.2.3 mentioned later')).toBeNull()
   })
 })

@@ -31,6 +31,30 @@ export function installedSkills(): string[] {
 }
 
 /**
+ * The release each installed skill was written for: the `vX.Y.Z` of its SKILL.md title
+ * (`# magic-slash v0.130.0 - /start`), which every release bumps in all of them. Null for
+ * a missing skill, and for one whose title carries no version (an older layout): unknown
+ * is not behind. Read from the first lines only, where the title is.
+ */
+export function skillVersion(content: string): string | null {
+  const match = content.slice(0, 4000).match(/^# magic-slash v(\d+\.\d+\.\d+)\b/m)
+  return match ? match[1] : null
+}
+
+export function installedSkillVersions(skills: string[]): Record<string, string | null> {
+  const skillsDir = path.join(os.homedir(), '.claude', 'skills')
+  const versions: Record<string, string | null> = {}
+  for (const skill of skills) {
+    try {
+      versions[skill] = skillVersion(fs.readFileSync(path.join(skillsDir, skill, 'SKILL.md'), 'utf8'))
+    } catch {
+      versions[skill] = null
+    }
+  }
+  return versions
+}
+
+/**
  * THE CLAUDE CLI AGAINST NPM (#382). Added here, after the probes, and not in
  * `checkPrerequisites`: the wizard and `hasBlockingIssue` read the same list, and a CLI one
  * release behind is not a reason to block anything or to open a wizard. Only an installed,
@@ -139,6 +163,7 @@ export async function getSetupStatus(): Promise<SetupStatus> {
     /** Whether the user has ever been asked; drives the first-run wizard. */
     integrationsChosen: config.integrations !== undefined,
     installedSkills: skills,
+    skillVersions: installedSkillVersions(skills),
     missingSkills: SKILLS.filter((s) => !skills.includes(s)),
     blocked: hasBlockingIssue(prerequisites),
   }

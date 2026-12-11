@@ -102,6 +102,24 @@ export interface StatusRow {
    * translator and a clock, both the container's; this file stays free of either.
    */
   limits?: StatusRowLimit[]
+  /** The tool's logo beside the name: the MCP servers', which are brands. */
+  brand?: McpServerId
+  /**
+   * One line per part, folded under the row: each skill and its version. The row's own
+   * state is their summary; these say which one.
+   */
+  items?: StatusRowItem[]
+}
+
+/** One part of a row, listed under it: a skill and its version. */
+export interface StatusRowItem {
+  id: string
+  /** A name, not translated: `magic-start`. */
+  label: string
+  state: MessageKey
+  tone: StatusRowTone
+  /** The line beside the name: its version. */
+  detail?: StatusText
 }
 
 /** One plan rate limit: the 5h session or the 7d week. */
@@ -291,7 +309,7 @@ function isShown(server: McpServerState): boolean {
 
 function mcpRow(server: McpServerState): StatusRow {
   const view = mcpServerView(server)
-  const base = { id: `mcp:${server.id}`, label: MCP_SERVER_LABELS[server.id] }
+  const base = { id: `mcp:${server.id}`, label: MCP_SERVER_LABELS[server.id], brand: server.id }
   switch (view.state) {
     case 'connected':
       return { ...base, state: 'statusPanel.state.connected', tone: 'green' }
@@ -366,23 +384,70 @@ function mcpServers(input: StatusPanelInput): McpServerState[] {
   })
 }
 
-function skillsRow(setup: SetupStatus): StatusRow {
+/**
+ * `a` against `b`, numerically, segment by segment: -1, 0 or 1. The skills and the app
+ * share one release number, `X.Y.Z`; a suffix (`-beta`) is ignored.
+ */
+function compareVersions(a: string, b: string): number {
+  const segments = (v: string) => v.split(/[-+]/)[0].split('.').map((s) => parseInt(s, 10) || 0)
+  const pa = segments(a)
+  const pb = segments(b)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (d !== 0) return d < 0 ? -1 : 1
+  }
+  return 0
+}
+
+/**
+ * One skill: missing, behind the app's release, current, or of an unknown version.
+ * Behind only strictly: the skills update from the repository and may run AHEAD of an app
+ * that has not restarted on its own update yet, which is not a fault.
+ */
+function skillItem(name: string, setup: SetupStatus, appVersion: string | null): StatusRowItem {
+  const base = { id: `skill:${name}`, label: name }
+  if (setup.missingSkills.includes(name)) {
+    return { ...base, state: 'statusPanel.state.missing', tone: 'red' }
+  }
+  const version = setup.skillVersions?.[name] ?? null
+  if (!version) return { ...base, state: 'statusPanel.state.installedSkill', tone: 'neutral' }
+  const detail: StatusText = { key: 'statusPanel.detail.version', vars: { version } }
+  if (!appVersion) return { ...base, state: 'statusPanel.state.installedSkill', tone: 'neutral', detail }
+  if (compareVersions(version, appVersion) < 0) return { ...base, state: 'statusPanel.state.behind', tone: 'orange', detail }
+  return { ...base, state: 'statusPanel.state.upToDate', tone: 'green', detail }
+}
+
+function skillsRow(setup: SetupStatus, appVersion: string | null): StatusRow {
+  const names = [...setup.installedSkills, ...setup.missingSkills.filter((s) => !setup.installedSkills.includes(s))]
+  const items = names.map((name) => skillItem(name, setup, appVersion))
+  const base = { id: 'skills', label: 'Magic Slash', items }
   if (setup.missingSkills.length > 0) {
     return {
-      id: 'skills',
-      label: 'Magic Slash',
+      ...base,
       state: 'statusPanel.state.missing',
       tone: 'red',
       detail: { key: 'statusPanel.detail.skillsMissing', vars: { names: setup.missingSkills.join(', ') } },
       action: { kind: 'reinstallSkills' },
     }
   }
+  const behind = items.filter((item) => item.state === 'statusPanel.state.behind')
+  if (behind.length > 0 && appVersion) {
+    return {
+      ...base,
+      state: 'statusPanel.state.behind',
+      tone: 'orange',
+      detail: { key: 'statusPanel.detail.skillsBehind', vars: { count: behind.length, version: appVersion } },
+      action: { kind: 'reinstallSkills' },
+    }
+  }
+  const allCurrent = appVersion !== null && items.length > 0 && items.every((item) => item.tone === 'green')
   return {
-    id: 'skills',
-    label: 'Magic Slash',
-    state: 'statusPanel.state.ok',
+    ...base,
+    state: allCurrent ? 'statusPanel.state.upToDate' : 'statusPanel.state.ok',
     tone: 'green',
-    detail: { key: 'statusPanel.detail.skillsInstalled', vars: { count: setup.installedSkills.length } },
+    detail: allCurrent
+      ? { key: 'statusPanel.detail.skillsCurrent', vars: { count: items.length, version: appVersion } }
+      : { key: 'statusPanel.detail.skillsInstalled', vars: { count: setup.installedSkills.length } },
   }
 }
 
@@ -470,7 +535,7 @@ export function statusPanelModel(input: StatusPanelInput): StatusPanelModel {
   if (ghAuth) groups.push({ id: 'gh', label: 'statusPanel.group.gh', rows: [ghAuth] })
   const servers = mcpServers(input)
   if (servers.length > 0) groups.push({ id: 'mcp', label: 'statusPanel.group.mcp', rows: servers.map(mcpRow) })
-  if (setup) groups.push({ id: 'skills', label: 'statusPanel.group.skills', rows: [skillsRow(setup)] })
+  if (setup) groups.push({ id: 'skills', label: 'statusPanel.group.skills', rows: [skillsRow(setup, input.app?.version ?? null)] })
   // Before the app: what the skills need comes first, the app's own update last.
   if (input.quota) groups.push({ id: 'quota', label: 'statusPanel.group.quota', rows: [quotaRow(input.quota.usage)] })
   if (input.app?.version) {
