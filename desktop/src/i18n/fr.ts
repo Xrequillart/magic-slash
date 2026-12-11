@@ -198,7 +198,7 @@ export const fr: Record<keyof typeof en, string> = {
   'statusPanel.detail.skillsInstalled': '{count} skills installés.',
   'statusPanel.detail.skillsMissing': 'Manquants : {names}.',
   'statusPanel.detail.updateReady': 'v{version} est téléchargée. Redémarre pour l’installer.',
-  'statusPanel.detail.quotaUnknown': 'Aucun agent n’a encore tourné, le quota n’est donc pas connu.',
+  'statusPanel.detail.quotaUnknown': 'Aucun quota de forfait n’a encore été remonté.',
   'statusPanel.action.register': 'Enregistrer',
   'statusPanel.action.registering': 'Enregistrement…',
   'statusPanel.action.reinstalling': 'Réinstallation…',

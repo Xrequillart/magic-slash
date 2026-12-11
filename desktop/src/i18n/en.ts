@@ -228,7 +228,7 @@ export const en = {
   'statusPanel.detail.skillsInstalled': '{count} skills installed.',
   'statusPanel.detail.skillsMissing': 'Missing: {names}.',
   'statusPanel.detail.updateReady': 'v{version} is downloaded. Restart to install it.',
-  'statusPanel.detail.quotaUnknown': 'No agent has run yet, so the quota is not known.',
+  'statusPanel.detail.quotaUnknown': 'No plan quota has been reported yet.',
   'statusPanel.action.register': 'Register',
   'statusPanel.action.registering': 'Registering…',
   'statusPanel.action.reinstalling': 'Reinstalling…',

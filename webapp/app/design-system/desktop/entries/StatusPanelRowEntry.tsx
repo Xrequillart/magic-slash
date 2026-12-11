@@ -146,7 +146,7 @@ export function StatusPanelRowEntry({ theme, onOpen }: { theme: DesktopTheme; on
               <StatusPanelRow
                 label="Claude"
                 status={{ label: 'Unknown', tone: 'neutral' }}
-                detail="No agent has run yet, so the quota is not known."
+                detail="No plan quota has been reported yet."
               />
             </Specimen>
           </div>
