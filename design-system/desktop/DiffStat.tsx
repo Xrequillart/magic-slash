@@ -24,6 +24,12 @@ import { Text } from './Text'
  * 288px sidebar has room for. Named because two things need it — the loop and the
  * threshold that decides each square's colour — and those two disagreeing is the
  * bug the literal used to invite.
+ *
+ * IT IS THE DEFAULT, NOT THE LAW. The pull request card draws five, as its board does:
+ * the gauge there sits on a wrapping line beside two other facts and a link, and five
+ * squares is what that line has left. The rule stays the same at any count — each
+ * square lights at its own share — so a caller choosing the count cannot make the
+ * gauge disagree with the numbers.
  */
 const GAUGE_STEPS = 6
 
@@ -38,13 +44,13 @@ const GAUGE_STEPS = 6
  * `rounded-sm` and not `rounded-full`: at 6px a circle is a dot with no direction
  * to it, and the row reads as a bar rather than a string of beads.
  */
-function DiffGauge({ ratio }: { ratio: number }) {
+function DiffGauge({ ratio, steps }: { ratio: number; steps: number }) {
   return (
     <div className="flex gap-0.5 flex-shrink-0">
-      {Array.from({ length: GAUGE_STEPS }, (_, i) => (
+      {Array.from({ length: steps }, (_, i) => (
         <div
           key={i}
-          className={`w-1.5 h-1.5 rounded-sm ${ratio >= (i + 1) / GAUGE_STEPS ? 'bg-green' : 'bg-red'}`}
+          className={`w-1.5 h-1.5 rounded-sm ${ratio >= (i + 1) / steps ? 'bg-green' : 'bg-red'}`}
         />
       ))}
     </div>
@@ -65,14 +71,50 @@ export interface DiffStatProps {
    * `UnCommittedChangesCard` puts it, and exactly where `FileModifiedLine` does not.
    */
   gauge?: boolean
+  /**
+   * How many squares the gauge has. 6 unless told otherwise — see `GAUGE_STEPS`. The
+   * pull request card passes 5. Rounded, and never under one. Ignored without `gauge`.
+   */
+  steps?: number
+  /**
+   * The digits in the mono face, at `text-xs`, as `git diff --stat` and the pull request
+   * board draw them. OFF BY DEFAULT: every other caller — file rows, working-tree
+   * headings — keeps the app's own face. The pull request card opts in.
+   */
+  mono?: boolean
   /** Margins and placement. Not the two colours, the sizes or the squares. */
   className?: string
 }
 
-export function DiffStat({ additions, deletions, gauge = false, className = '' }: DiffStatProps) {
+export function DiffStat({
+  additions,
+  deletions,
+  gauge = false,
+  steps = GAUGE_STEPS,
+  mono = false,
+  className = '',
+}: DiffStatProps) {
   // Nothing to say. See the note above: this is also what keeps the ratio below
   // from dividing by zero, so there is no second guard anywhere.
   if (additions <= 0 && deletions <= 0) return null
+
+  const gaugeNode = gauge && (
+    <DiffGauge ratio={additions / (additions + deletions)} steps={Math.max(1, Math.round(steps))} />
+  )
+
+  if (mono) {
+    return (
+      <span className={`flex items-center gap-1 flex-shrink-0 text-xs font-mono tabular-nums ${className}`.trim()}>
+        {/* MONO, as the pull request board draws its diff count. A plain span and not a
+            `Text`: `Text` names the sans face outright, and a `font-mono` beside it would
+            be two font-family classes settled by emission order. One colour class each,
+            and never a tone, so there is nothing for green or red to fight with. */}
+        {additions > 0 && <span className="text-green">{`+${additions}`}</span>}
+        {deletions > 0 && <span className="text-red">{`-${deletions}`}</span>}
+        {gaugeNode}
+      </span>
+    )
+  }
 
   return (
     <span className={`flex items-center gap-1 flex-shrink-0 ${className}`.trim()}>
@@ -87,7 +129,7 @@ export function DiffStat({ additions, deletions, gauge = false, className = '' }
       {deletions > 0 && (
         <Text tone="inherit" className="text-red">{`-${deletions}`}</Text>
       )}
-      {gauge && <DiffGauge ratio={additions / (additions + deletions)} />}
+      {gaugeNode}
     </span>
   )
 }

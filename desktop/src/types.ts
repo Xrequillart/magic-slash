@@ -229,7 +229,13 @@ export interface RepositoryMetadata {
   /** Absent while GitHub still reports UNKNOWN — render "unknown", never "conflicts". */
   prMergeable?: boolean
   prWatchError?: PRWatchError
+  /** Epoch ms of the last read, successful or not: a failed read stamps it too. */
   prLastCheckedAt?: number
+  /**
+   * Epoch ms of the last SUCCESSFUL read — what the data on the card dates from. Never
+   * written by a failed read, unlike `prLastCheckedAt`. Absent on rows from older versions.
+   */
+  prLastSuccessAt?: number
   /**
    * Epoch ms of the newest review or comment by someone other than the author, as
    * of the last persisted read; 0 when there was none. The watcher's durable
@@ -238,13 +244,97 @@ export interface RepositoryMetadata {
    * recorded (a row from an older version), which announces nothing.
    */
   prLastFeedbackAt?: number
+  /**
+   * Everyone with a say on the PR, the author excluded: the latest verdict of each
+   * reviewer who has reviewed, plus each pending review request. Also the watcher's
+   * baseline for "a review was requested" (see `status-advance.ts`), so a row without
+   * it — written by an older version — announces no request at all.
+   */
+  prReviewerList?: PRReviewer[]
+  /** The PR's title, as the card's header names it. Absent on rows from older versions. */
+  prTitle?: string
+  /** Who opened the PR — the card's meta line says "by {author}". Absent on rows from older versions. */
+  prAuthor?: string
+  /** Whether the token's owner opened it — then the meta line says "by you". Absent when unknown. */
+  prAuthoredByViewer?: boolean
+  /** Lines added and removed, and files touched. Absent on rows from older versions. */
+  prDiff?: PRDiffSize
+  /** The head commit's preview deployment, when one was published. Absent when none. */
+  prPreview?: PRPreview
+  /** Unresolved review threads, `file:line`, capped at 20 — `prUnresolvedThreadCount` is the real count. */
+  prUnresolvedThreads?: PRUnresolvedThread[]
+  prUnresolvedThreadCount?: number
+  /**
+   * Set when the PR has older review threads than the ones read: `prUnresolvedThreadCount`
+   * is then a floor, not the count, and the card says "N+". Absent when every thread was
+   * read, and on rows from older versions (which fall back on the count reaching the cap).
+   */
+  prUnresolvedThreadCountIncomplete?: true
 }
 
-/** One CI check or commit status attached to the PR head commit. */
+/**
+ * One CI check or commit status attached to the PR head commit.
+ *
+ * `queued` is a FLAG beside `state`, not a fifth state: every reader that buckets
+ * checks (the summary counts, the watcher's worst-first order, the iOS decoder of
+ * `prCheckList`) knows exactly four states, and a queued check IS running as far as
+ * all of them are concerned. Only the card cares about the difference — it says
+ * "queued m:ss" instead of a running duration.
+ */
 export interface PRCheck {
   name: string
   state: 'running' | 'passed' | 'failed' | 'skipped'
   url?: string
+  /** Waiting for a runner: `state` is `running`, and `startedAt` is when it was queued. */
+  queued?: true
+  /**
+   * ISO-8601. When the run started — or, while `queued`, when it was queued. On a
+   * commit status (StatusContext) only while it is pending: GitHub dates a status by
+   * its LAST update, so a finished one has no honest start to give.
+   */
+  startedAt?: string
+  /** ISO-8601. When the run finished; absent while it runs and on commit statuses. */
+  completedAt?: string
+}
+
+/** One reviewer's standing on a PR: their latest submitted verdict, or `pending` while a review is requested of them. */
+export type PRReviewerVerdict = 'approved' | 'changes_requested' | 'commented' | 'pending'
+
+export interface PRReviewer {
+  /** A user or bot login, or a team's slug for a review requested from a team. */
+  login: string
+  /** Absent for a team, and for a payload that did not carry it. */
+  avatarUrl?: string
+  verdict: PRReviewerVerdict
+  /**
+   * ISO-8601 of the review `verdict` comes from. Absent on a `pending` entry (nothing
+   * submitted since the request) and on rows written by older versions. What tells a
+   * verdict submitted since the last read from an old one that only re-surfaced because
+   * the pending request hiding it went away (see `status-advance.ts`).
+   */
+  submittedAt?: string
+}
+
+export interface PRDiffSize {
+  additions: number
+  deletions: number
+  changedFiles: number
+}
+
+/**
+ * The head commit's preview deployment. `url` is only ever a deployment's own
+ * `environmentUrl`, filtered against the console / dashboard hosts — never a commit
+ * status's `targetUrl`, which is a build log (see skills/magic-pr/references/preview-url.md).
+ */
+export interface PRPreview {
+  state: 'ready' | 'deploying' | 'failed'
+  url?: string
+}
+
+/** Where an unresolved review thread sits. `line` is absent on a file-level comment. */
+export interface PRUnresolvedThread {
+  path: string
+  line?: number
 }
 
 export interface AggregatedPRStatus {
@@ -272,10 +362,46 @@ export interface PRStatusSnapshot extends AggregatedPRStatus {
    * login. Absent when nobody else has said anything yet.
    */
   latestFeedback?: { at: number; author: string }
+  /**
+   * The newest submitted review or review-thread comment by a human other than the PR
+   * author — bots (`__typename` Bot, or a `[bot]` login) and conversation comments left
+   * out. What may move the session to `in review`; `latestFeedback` stays what notifies.
+   */
+  latestReview?: { at: number; author: string }
   headSha: string
   /** Rollup state, part of the cache key: a check flipping green need not move updatedAt. */
   rollupState?: string
+  /** Reviewers with their verdict, pending requests included, the author excluded. */
+  reviewerList: PRReviewer[]
+  /**
+   * Set when GitHub refused the `reviewRequests` part of the read (a token without
+   * `read:org` cannot see a team request): the pending entries of `reviewerList` are
+   * then unknown, not absent, and must not be read as "every request was withdrawn".
+   */
+  reviewRequestsUnavailable?: true
+  /** The PR's title. Absent when GitHub gave none. */
+  title?: string
+  /** The PR author's login. Absent when GitHub gave none (a deleted account). */
+  author?: string
+  /** Whether the token's owner (`viewer`) is the author. Absent when either login is unknown. */
+  authoredByViewer?: boolean
+  diff?: PRDiffSize
+  preview?: PRPreview
+  /** Capped at 20, in GitHub's order. */
+  unresolvedThreads: PRUnresolvedThread[]
+  /** Unresolved among the threads read (the newest 50), which is the real count on any PR short of 50 threads. */
+  unresolvedThreadCount: number
+  /** Set when GitHub has older threads than the ones read: `unresolvedThreadCount` is a floor then. */
+  unresolvedThreadCountIncomplete?: true
 }
+
+/**
+ * How many review threads the status read takes — the newest ones. Here rather than in
+ * `main/github-graphql.ts`, which re-exports it, because the card needs it too and the
+ * renderer cannot import a module that pulls in `child_process`: an unresolved count
+ * that reaches the cap may be short of the real one, and the card says "50+".
+ */
+export const THREADS_READ_CAP = 50
 
 export interface PRStatusError {
   error: PRWatchError

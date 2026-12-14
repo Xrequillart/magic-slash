@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { ButtonIcon } from './ButtonIcon'
 import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, RefreshCw } from './icons'
 import { Icon } from './Icon'
@@ -46,6 +46,29 @@ export const PR_STATE_MARK: Record<PullRequestState, { icon: typeof GitMerge; to
   closed: { icon: GitPullRequestClosed, tone: 'red' },
 }
 
+/**
+ * What the card is drawn as.
+ *
+ * `inset` is the block it has always been — one more chip in the repository card,
+ * `bg-ink/5 rounded-lg`, a hairline over every band. `raised` is the pull request
+ * section of boards 7 and 8: the card surface (`bg-surface`, Card's own ground),
+ * `rounded-xl`, `p-4`, 12px between its parts and no rule between them — the board
+ * separates them by air. Opt-in, because the site's drawings and the showcase still
+ * draw the inset chip; the sidebar's `PRWatchCard` asks for the board.
+ */
+export type PullRequestCardSurface = 'inset' | 'raised'
+
+const SurfaceContext = createContext<PullRequestCardSurface>('inset')
+
+/**
+ * The surface of the card a body part sits in, so `PRCardBody` and `PRCardNote` can drop
+ * the vertical padding the raised card's gap already gives, without every caller
+ * repeating the card's choice on each of them.
+ */
+export function usePullRequestCardSurface(): PullRequestCardSurface {
+  return useContext(SurfaceContext)
+}
+
 export interface PullRequestCardProps {
   /**
    * Which of the four, or nothing at all.
@@ -59,6 +82,16 @@ export interface PullRequestCardProps {
   title: string
   /** Under the title, quieter: the `owner/repo` it lives in. Truncates. */
   subtitle?: string
+  /**
+   * More facts for that same quiet line — "#418", "9 files", "by you" — each already
+   * translated. Drawn after `subtitle`, every part separated by a middle dot; empty
+   * strings are dropped, so a caller can pass a part that is not known yet.
+   *
+   * THE SEPARATOR IS OURS, the words are the caller's. A line of facts the app joins by
+   * hand is a line where one surface says " · " and another " - ", and the pull request
+   * boards draw exactly this line: `#418 · 9 fichiers`, `#418 · magic-slash · par toi`.
+   */
+  meta?: readonly string[]
   /**
    * The one word in the top-right slot, already translated and already toned.
    *
@@ -93,6 +126,8 @@ export interface PullRequestCardProps {
       onRefresh: () => void
     }
   }
+  /** The inset chip (default) or the board's raised section. See `PullRequestCardSurface`. */
+  surface?: PullRequestCardSurface
   /** Margins and width. Not the ground, the radius or the dividers. */
   className?: string
 }
@@ -101,82 +136,100 @@ export function PullRequestCard({
   state,
   title,
   subtitle,
+  meta,
   badge,
   open,
   children,
   footer,
+  surface = 'inset',
   className = '',
 }: PullRequestCardProps) {
   const mark = state ? PR_STATE_MARK[state] : { icon: GitPullRequest, tone: 'neutral' as PRTone }
+  const line = [subtitle, ...(meta ?? [])].filter((part): part is string => !!part).join(' · ')
+  const raised = surface === 'raised'
 
   return (
-    <div className={`bg-ink/5 rounded-lg overflow-hidden ${className}`.trim()}>
-      <div className="flex items-center p-2">
-        {/* ONE GENEROUS HIT AREA. The negative margin lets the hover surface reach past
-            the container's padding to 4px from the card edge, while the button's own
-            padding keeps the text off that edge. */}
-        <button
-          type="button"
-          onClick={open.onOpen}
-          title={open.label}
-          className="group flex items-center gap-2 min-w-0 flex-1 text-left rounded-lg -m-1 p-2 border-none bg-transparent cursor-pointer hover:bg-ink/10 transition-colors"
-        >
-          <span className="w-4 flex-shrink-0 flex items-center justify-center">
-            <Icon glyph={mark.icon} size="md" tone="inherit" className={PR_MARK[mark.tone]} />
-          </span>
-          <span className="min-w-0 flex-1">
-            {/* Hover brightens the title to full ink rather than tinting it: the surface
-                lighting up is already the affordance, and an accent read as a state
-                change on the PR itself. */}
-            <Text
-              tone="inherit"
-              className="block truncate text-ink/90 group-hover:text-ink transition-colors"
-            >
-              {title}
-            </Text>
-            {subtitle && (
-              <span className="block text-[10px] text-text-secondary/50 truncate" title={subtitle}>
-                {subtitle}
+    <SurfaceContext.Provider value={surface}>
+      <div
+        className={`${raised ? 'bg-surface rounded-xl p-4 flex flex-col gap-3' : 'bg-ink/5 rounded-lg'} overflow-hidden ${className}`.trim()}
+      >
+        {/* Raised: no padding of its own, the card's `p-4` is the gutter; the button's
+            `-m-2 p-2` lets its hover surface reach 8px past the text, as it does inset. */}
+        <div className={raised ? 'flex items-center' : 'flex items-center p-2'}>
+          {/* ONE GENEROUS HIT AREA. The negative margin lets the hover surface reach past
+              the container's padding to 4px from the card edge, while the button's own
+              padding keeps the text off that edge. */}
+          <button
+            type="button"
+            onClick={open.onOpen}
+            title={open.label}
+            className={`group flex items-center gap-2 min-w-0 flex-1 text-left rounded-lg ${raised ? '-m-2' : '-m-1'} p-2 border-none bg-transparent cursor-pointer hover:bg-ink/10 transition-colors`}
+          >
+            <span className="w-4 flex-shrink-0 flex items-center justify-center">
+              <Icon glyph={mark.icon} size="md" tone="inherit" className={PR_MARK[mark.tone]} />
+            </span>
+            <span className="min-w-0 flex-1">
+              {/* Hover brightens the title to full ink rather than tinting it: the surface
+                  lighting up is already the affordance, and an accent read as a state
+                  change on the PR itself. */}
+              <Text
+                tone="inherit"
+                className="block truncate text-ink/90 group-hover:text-ink transition-colors"
+              >
+                {title}
+              </Text>
+              {line && (
+                <span className="block text-[10px] text-text-secondary/50 truncate" title={line}>
+                  {line}
+                </span>
+              )}
+            </span>
+            {badge && (
+              /* `h-5 rounded-lg`: the family's radius on a badge one step shorter than the
+                 24px chips — it sits beside a two-line title, not on a row of buttons, and
+                 a full-height chip there would outweigh the number it qualifies. A fixed
+                 height rather than padding, so "Changes requested" and "Open" are the same
+                 object. Not upper-cased: the long one is twice the width of the short one
+                 and would eat the title beside it. */
+              <span
+                className={`flex-shrink-0 h-5 inline-flex items-center px-2 rounded-lg text-[10px] font-semibold ${PR_BADGE[badge.tone]}`}
+              >
+                {badge.label}
               </span>
             )}
-          </span>
-          {badge && (
-            /* `h-5 rounded-lg`: the family's radius on a badge one step shorter than the
-               24px chips — it sits beside a two-line title, not on a row of buttons, and
-               a full-height chip there would outweigh the number it qualifies. A fixed
-               height rather than padding, so "Changes requested" and "Open" are the same
-               object. Not upper-cased: the long one is twice the width of the short one
-               and would eat the title beside it. */
-            <span
-              className={`flex-shrink-0 h-5 inline-flex items-center px-2 rounded-lg text-[10px] font-semibold ${PR_BADGE[badge.tone]}`}
-            >
-              {badge.label}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* EVERY BAND GETS THE HAIRLINE, drawn from here rather than by each band: a
-          caller spelling its own `border-t` is a caller that can forget one, and an
-          empty band with a rule above it reads as a rendering bug. */}
-      {children && <div className="[&>*]:border-t [&>*]:border-line-subtle">{children}</div>}
-
-      {footer && (
-        <div className="border-t border-line-subtle px-2 py-1.5 flex items-center gap-2">
-          <span className="min-w-0 text-[10px] text-text-secondary/50 truncate">{footer.label}</span>
-          {/* THE WORD IS GONE, and that is the trade this button made to become a
-              `ButtonIcon`: that component is icon-only by construction, and a spinning
-              arrow beside a "checked 2 min ago" stamp needs no label to be read. The
-              tooltip carries the name, as it does for the repository actions above. */}
-          <ButtonIcon
-            icon={RefreshCw}
-            title={footer.refresh.label}
-            onClick={footer.refresh.onRefresh}
-            busy={footer.refresh.busy}
-            className="ml-auto"
-          />
+          </button>
         </div>
-      )}
-    </div>
+
+        {/* EVERY BAND GETS THE HAIRLINE, drawn from here rather than by each band: a
+            caller spelling its own `border-t` is a caller that can forget one, and an
+            empty band with a rule above it reads as a rendering bug. */}
+        {children && (raised ? (
+          /* RAISED: AIR, NOT RULES, as the boards draw it. `-mx-3` because the bands that
+             can sit here — `CollapsibleLine`, an `inset` `Banner`, `PRCardBody` — carry a
+             `px-3` gutter of their own: pulled out by as much, their content lands on the
+             card's 16px like the header's. */
+          <div className="-mx-3 flex flex-col gap-3">{children}</div>
+        ) : (
+          <div className="[&>*]:border-t [&>*]:border-line-subtle">{children}</div>
+        ))}
+
+        {footer && (
+          <div className={raised ? 'flex items-center gap-2' : 'border-t border-line-subtle px-2 py-1.5 flex items-center gap-2'}>
+            <span className="min-w-0 text-[10px] text-text-secondary/50 truncate">{footer.label}</span>
+            {/* THE WORD IS GONE, and that is the trade this button made to become a
+                `ButtonIcon`: that component is icon-only by construction, and a spinning
+                arrow beside a "checked 2 min ago" stamp needs no label to be read. The
+                tooltip carries the name, as it does for the repository actions above. */}
+            <ButtonIcon
+              icon={RefreshCw}
+              title={footer.refresh.label}
+              onClick={footer.refresh.onRefresh}
+              busy={footer.refresh.busy}
+              className="ml-auto"
+            />
+          </div>
+        )}
+      </div>
+    </SurfaceContext.Provider>
   )
 }

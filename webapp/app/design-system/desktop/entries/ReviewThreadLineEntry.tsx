@@ -8,7 +8,13 @@ import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type P
 import { usesOf } from './ids'
 
 const PROPS: PropRow[] = [
-  { name: 'author', type: 'string', required: true, description: 'Who opened the thread. Truncates: a shortened login is still readable.' },
+  { name: 'author', type: 'string', description: 'Who opened the thread. Truncates: a shortened login is still readable. Optional for a row that leads with its place instead.' },
+  {
+    name: 'place',
+    type: 'string',
+    description:
+      'The file and line, watcher.ts:184, when the row leads with where the thread is rather than who opened it — the pull request card’s unresolved list, which knows no author. In the author’s slot, mono.',
+  },
   {
     name: 'badge',
     type: '{ label: string; tone: PRTone }',

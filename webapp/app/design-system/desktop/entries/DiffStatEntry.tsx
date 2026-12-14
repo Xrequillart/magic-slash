@@ -27,6 +27,20 @@ const PROPS: PropRow[] = [
       'The six squares, after the numbers. Off by default, because a summary of one file is just the two numbers again in a shape that is harder to read — it belongs on the heading that stands for a whole working tree.',
   },
   {
+    name: 'steps',
+    type: 'number',
+    fallback: '6',
+    description:
+      'How many squares the gauge has. The pull request card passes 5, as its board draws. Each square still lights at its own share, so the count cannot make the gauge disagree with the numbers. Rounded, never under one; ignored without gauge.',
+  },
+  {
+    name: 'mono',
+    type: 'boolean',
+    fallback: 'false',
+    description:
+      'The digits in the mono face at text-xs, as the pull request board draws them. Off by default: file rows and working-tree headings keep the app’s own face.',
+  },
+  {
     name: 'className',
     type: 'string',
     fallback: "''",
@@ -79,6 +93,20 @@ export function DiffStatEntry({
       </EntrySection>
 
       <EntrySection
+        title="Five squares, on the pull request card"
+        note="The count is a prop because the card’s compact line has less room than a working-tree heading: five squares beside the CI and conflict facts. The rule does not change — a square per fifth instead of per sixth."
+      >
+        <Stage theme={theme} className="flex flex-col gap-4">
+          <Specimen label="mono steps={5} — board 8’s +214 -51">
+            <DiffStat additions={214} deletions={51} gauge steps={5} mono />
+          </Specimen>
+          <Specimen label="the default six, same numbers">
+            <DiffStat additions={214} deletions={51} gauge />
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
         title="Without the gauge, and with nothing at all"
         note="Bare, it is the form every file row wears. And when both numbers are zero it draws nothing — which is also what keeps the ratio from dividing by zero, so no caller needs a guard of its own."
       >
@@ -99,13 +127,16 @@ export function DiffStatEntry({
 
       <EntrySection
         title="Green and red are classes, not tones"
-        note="Text’s tones are both greys, so adding green and red to that scale would be inventing two tones for one component. With tone=&quot;inherit&quot; the Text emits no colour at all, and there is nothing for the class to lose an emission-order fight with — the same escape CommitLine’s copy tick uses."
+        note="Text’s tones are both greys, so adding green and red to that scale would be inventing two tones for one component. With tone=&quot;inherit&quot; the Text emits no colour at all, and there is nothing for the class to lose an emission-order fight with — the same escape CommitLine’s copy tick uses. With mono, the digits are plain spans in the mono face instead, as the pull request board draws them."
       >
         <PropsTable rows={PROPS} />
         <Snippet>{`import { DiffStat } from '@ds/desktop'
 
 // On a heading, standing for a whole working tree
 <DiffStat additions={stats.additions} deletions={stats.deletions} gauge />
+
+// On the pull request card's compact line — five squares, mono, as the board draws
+<DiffStat additions={diff.additions} deletions={diff.deletions} gauge steps={5} mono />
 
 // On a row, standing for one file
 <DiffStat additions={file.additions} deletions={file.deletions} />`}</Snippet>

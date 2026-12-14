@@ -47,6 +47,10 @@ export type EntryId =
   | 'tabstrip'
   | 'tally'
   | 'pullrequestcard'
+  | 'prstattiles'
+  | 'reviewerverdicts'
+  | 'prcheckspanel'
+  | 'prfact'
   | 'checklistcard'
   | 'toverifycard'
   | 'fieldtable'
@@ -198,6 +202,10 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   tabstrip: 'TabStrip',
   tally: 'Tally',
   pullrequestcard: 'PullRequestCard',
+  prstattiles: 'PRStatTiles',
+  reviewerverdicts: 'ReviewerVerdicts',
+  prcheckspanel: 'PRChecksPanel',
+  prfact: 'PRFact',
   checklistcard: 'ChecklistCard',
   toverifycard: 'ToVerifyCard',
   fieldtable: 'FieldTable',
@@ -388,6 +396,10 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   reviewthreadline: ['icon', 'label', 'text'],
   tally: ['text'],
   pullrequestcard: ['buttonicon', 'collapsibleline', 'icon', 'text'],
+  prstattiles: ['text'],
+  reviewerverdicts: ['avatar', 'text'],
+  prcheckspanel: ['checklist', 'icon', 'text'],
+  prfact: ['icon', 'text'],
   checklistcard: ['collapsibleline', 'icon', 'text'],
   toverifycard: ['card', 'icon', 'text'],
   fieldtable: ['button', 'text'],
@@ -625,6 +637,10 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   tabstrip: 'A pill rail that slides to the tab you pick',
   tally: 'A total, broken into the parts it is made of',
   pullrequestcard: 'A pull request, as the sidebar watches it',
+  prstattiles: 'How big, whether it merges, how far through review',
+  reviewerverdicts: 'Who was asked to review, and what each one said',
+  prcheckspanel: 'Every check of the run, and how far it is',
+  prfact: 'One fact about a pull request, its mark in its tone',
   checklistcard: 'What is left to do, and how far through you are',
   toverifycard: 'What the agent could not check, for you to test. Nothing without items',
   fieldtable: 'A list of settings, as a table',

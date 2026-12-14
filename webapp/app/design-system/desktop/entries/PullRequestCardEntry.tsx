@@ -17,6 +17,12 @@ const PROPS: PropRow[] = [
   { name: 'title', type: 'string', required: true, description: 'The line that names it — the app writes “PR #481”.' },
   { name: 'subtitle', type: 'string', description: 'Under the title, quieter: the owner/repo it lives in. Truncates.' },
   {
+    name: 'meta',
+    type: 'readonly string[]',
+    description:
+      'More facts for that same quiet line — “#418”, “9 files”, “by you” — each already translated. Drawn after subtitle, every part separated by a middle dot; empty parts are dropped. The separator is the card’s, so no two surfaces join the line differently.',
+  },
+  {
     name: 'badge',
     type: '{ label: string; tone: PRTone }',
     description:
@@ -40,6 +46,13 @@ const PROPS: PropRow[] = [
     type: '{ label: string; refresh: { label, busy?, onRefresh } }',
     description:
       'The status bar: how old everything above it is, and the button that makes it newer. Optional, because there is one state where it must not be there — with the watcher off, nothing above will move again and a refresh would be a control that cannot do what it says.',
+  },
+  {
+    name: 'surface',
+    type: "'inset' | 'raised'",
+    fallback: "'inset'",
+    description:
+      'inset is the chip in the repository card: bg-ink/5, rounded-lg, a hairline over every band. raised is the pull request section of boards 7 and 8: the card surface, rounded-xl, p-4, 12px between the parts and no rule between them. The sidebar’s PRWatchCard asks for raised; the site’s drawings keep the chip.',
   },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins and width. Not the ground, the radius or the dividers.' },
 ]
@@ -201,6 +214,34 @@ export function PullRequestCardEntry({
       </EntrySection>
 
       <EntrySection
+        title="The title row, as the boards draw it"
+        note="The PR’s own title on the first line, and a meta line under it: the number and the file count on the compact card, the number, the repository and the author on the full one. meta takes the parts and the card joins them — the separator is the card’s, the words are the caller’s. Drawn on surface=“raised”, the boards’ own section: the card surface, 16px of padding, air rather than rules between the parts."
+      >
+        <Stage theme={theme} className="flex max-w-[420px] flex-col gap-3">
+          <Specimen label="board 7 — the full card, CI running">
+            <PullRequestCard
+              surface="raised"
+              state="open"
+              title="feat(desktop): add the « to test by you » checklist"
+              meta={['#418', 'magic-slash', 'by you']}
+              badge={{ label: 'Open', tone: 'green' }}
+              open={{ label: 'View pull request', onOpen: () => {} }}
+            />
+          </Specimen>
+          <Specimen label="board 8 — the compact card, in review">
+            <PullRequestCard
+              surface="raised"
+              state="open"
+              title="feat(desktop): add the « to test by you » checklist"
+              meta={['#418', '9 files']}
+              badge={{ label: 'Changes requested', tone: 'yellow' }}
+              open={{ label: 'View pull request', onOpen: () => {} }}
+            />
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
         title="The footer is optional, and that is a state"
         note="With the watcher switched off, nothing above the status bar will ever move again — so a refresh button there would be a control that cannot do what it says. Omitting the whole band is how the card says so, and the app puts its own prompt in children instead."
       >
@@ -234,9 +275,10 @@ export function PullRequestCardEntry({
         <Snippet>{`import { PullRequestCard, CollapsibleLine } from '@ds/desktop'
 
 <PullRequestCard
+  surface="raised"
   state={state}
-  title={t('agentInfo.pr.number', { number })}
-  subtitle={repoSlug}
+  title={prTitle}
+  meta={[\`#\${number}\`, t('agentInfo.pr.files', { count: diff.changedFiles })]}
   badge={badge}
   open={{ label: t('agentInfo.viewPullRequest'), onOpen: () => shell.openExternal(prUrl) }}
   footer={watcherOff ? undefined : {

@@ -55,6 +55,27 @@ const ENTRY_PROPS: PropRow[] = [
     description:
       'The state as a word, for the mark’s tooltip. Optional rather than required: the colour and the glyph already say it to anyone who can see them, so a list without it is quieter than it should be but never wrong.',
   },
+  {
+    name: 'duration',
+    type: 'string',
+    description:
+      'How long it ran, or has been running — “0:48” — already formatted by checkDurationLabel. Drawn mono, right-aligned and muted. For a queued check, the whole phrase — “queued 4:10” — already translated. Absent is fine: a finished status context has no honest duration.',
+  },
+  {
+    name: 'queued',
+    type: 'boolean',
+    description:
+      'Running on paper, not started — waiting for a runner. Swaps the blue spinner for the yellow one. A flag and not a fifth state, so every count of the four stays right. Ignored on any state but running.',
+  },
+]
+
+/** Board 7’s panel, as drawn: a failure, two passes, one queued, one running. */
+const TIMED: Check[] = [
+  { name: 'Lint', state: 'failed', stateLabel: 'Failed', duration: '0:48' },
+  { name: 'Typecheck', state: 'passed', stateLabel: 'Passed', duration: '1:12' },
+  { name: 'Test (ubuntu-latest)', state: 'passed', stateLabel: 'Passed', duration: '2:31' },
+  { name: 'Test (macos-latest)', state: 'running', queued: true, stateLabel: 'Queued', duration: 'queued 4:10' },
+  { name: 'Vercel Preview', state: 'running', stateLabel: 'Running', duration: '1:05' },
 ]
 
 const RUN: Check[] = [
@@ -117,6 +138,19 @@ export function CheckListEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?
       </EntrySection>
 
       <EntrySection
+        title="How long, and how long waiting"
+        note="duration is a figure at the row’s right edge, mono so a counter ticking every second does not make the column shiver. It is a string: formatCheckDuration and checkDurationLabel turn the stored stamps into m:ss (h:mm:ss past the hour) and answer nothing when the start is missing or the end comes first. A queued check wears the yellow spinner, and its duration is the caller’s whole phrase — the word needs a catalogue."
+      >
+        <Stage theme={theme}>
+          <Specimen label="md — the pull request card’s panel">
+            <div className="max-w-[360px] rounded-lg bg-ink/5 p-3">
+              <CheckList checks={TIMED} size="md" />
+            </div>
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
         title="Seven rungs, and they are the folder’s"
         note="ComponentSize — 2xs through 2xl — is the folder’s one ladder, so a caller moving between components relearns nothing. sm is what this always drew: the names used to be a hand-spelled text-[10px], and now they are Text’s 2xs rung."
       >
@@ -162,6 +196,10 @@ export function CheckListEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?
     name: check.name,
     state: check.state,
     stateLabel: t(CHECK_STATE_LABELS[check.state]),
+    queued: check.queued,
+    duration: check.queued
+      ? t('agentInfo.pr.checkQueued', { time: checkDurationLabel(check.startedAt, undefined, now) })
+      : checkDurationLabel(check.startedAt, check.completedAt, now),
   }))}
   more={hidden > 0 ? t('agentInfo.pr.checksMore', { count: hidden }) : undefined}
 />`}</Snippet>

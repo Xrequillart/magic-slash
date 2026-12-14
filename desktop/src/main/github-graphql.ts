@@ -16,25 +16,66 @@ import type {
   GitHubReview,
   GitHubReviewComment,
 } from './github'
-import { aggregatePRStatus, clearGitHubTokenCache, getGitHubToken, githubHeaders } from './github'
+import {
+  aggregatePRStatus,
+  clearGitHubTokenCache,
+  getGitHubToken,
+  githubHeaders,
+  latestReviewByReviewer,
+} from './github'
 // One-way: the grouping module never imports back from here, which is what lets it
 // declare the payload shape it consumes structurally (see its header).
 import { groupPullRequestThreads } from './pr-review-threads'
+// Pure, imports nothing at runtime: the preview rules of /magic:pr, applied to the
+// deployments this query reads.
+import { pickPreview, type DeploymentNode } from './pr-preview'
 import type {
   PRCheck,
   PRChecksSummary,
   PRCommentCounts,
+  PRReviewer,
+  PRReviewerVerdict,
   PRReviewThread,
   PRState,
   PRStatusError,
   PRStatusSnapshot,
+  PRUnresolvedThread,
   PRWatchError,
 } from '../types'
+import { THREADS_READ_CAP } from '../types'
 
 export const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql'
 
 /** Deduped comment authors are capped here — the card shows a handful of avatars. */
 const MAX_COMMENT_AUTHORS = 8
+
+/**
+ * Unresolved threads listed by `file:line` — the card shows a handful, and the list is
+ * persisted per agent per repo. `unresolvedThreadCount` carries the real number.
+ */
+export const MAX_UNRESOLVED_THREADS = 20
+
+/**
+ * How many review threads the status query reads — the newest ones. The unresolved count
+ * is taken among these, so a count that reaches this cap may be short of the real one,
+ * and the card says so ("50+"). Interpolated into `PR_STATUS_QUERY` so the two cannot
+ * drift apart. Declared in `types.ts`, which the renderer can import; exported from here
+ * as the query's own constant.
+ */
+export { THREADS_READ_CAP }
+
+/**
+ * The parts of `PR_STATUS_QUERY` GitHub may refuse WITHOUT the rest of the card being
+ * wrong. A `gh` token without `read:org` cannot read a request made to a team, and one
+ * without the Deployments permission cannot read deployments: GitHub then answers with
+ * the data AND an `errors[]` entry whose `path` runs through one of these fields. That
+ * entry is tolerated — the part reads as unknown, everything else is served — where any
+ * other error keeps its usual meaning. Matched on the field NAME anywhere in the path,
+ * since an error on one reviewer lands as deep as
+ * `repository.pullRequest.reviewRequests.nodes.3.requestedReviewer`.
+ */
+const OPTIONAL_FIELDS = ['reviewRequests', 'deployments'] as const
+type OptionalField = typeof OPTIONAL_FIELDS[number]
 
 /**
  * Assumed remaining budget when `rateLimit` is somehow absent from a successful
@@ -59,23 +100,56 @@ const GRAPHQL_POOL_SIZE = 5000
  *
  * Counts are a different matter and come from `totalCount`, which is exact
  * regardless of how many nodes are returned.
+ *
+ * What the card draws beyond the verdict rides on the same single query, inside the
+ * one-read-per-PR-per-tick budget — no extra request, REST or GraphQL:
+ *  - `title`: the card's header names the PR by it, as the boards do.
+ *  - `viewer { login }`, beside `author { login }`: the card's meta line says "by you"
+ *    when the token's owner opened the PR, "by {author}" otherwise.
+ *  - `additions deletions changedFiles`: the diff size, three scalars on the PR.
+ *  - `startedAt completedAt` on a CheckRun, `checkSuite.createdAt` for one still
+ *    queued (it has not started, and the suite's creation is when it began waiting),
+ *    `createdAt` on a StatusContext (the time of its latest update, which only dates
+ *    a PENDING one honestly — see `mapCheck`).
+ *  - `deployments(last:5)` on the head commit: the preview, chosen by `pickPreview`
+ *    under /magic:pr's rules. Five is that procedure's own cap.
+ *  - `reviewRequests(first:20)`: the reviewers still awaited. A Team asks for no more
+ *    than `slug name`: its members and avatar would need `read:org` on top of what
+ *    the request itself already needs, and see `OPTIONAL_FIELDS` for what happens
+ *    when even the request is refused.
+ *  - `avatarUrl` on review authors, `isResolved path line originalLine` on threads —
+ *    `originalLine` for the same reason as in `PR_COMMENTS_QUERY`: `line` is null on
+ *    an outdated thread, which is still unresolved.
  */
 export const PR_STATUS_QUERY = `query($owner:String!,$repo:String!,$number:Int!){
+  viewer { login }
   rateLimit { remaining }
   repository(owner:$owner,name:$repo){
     pullRequest(number:$number){
-      state isDraft mergeable updatedAt
+      title state isDraft mergeable updatedAt
+      additions deletions changedFiles
       author { login }
       headRefOid
-      commits(last:1){ nodes { commit { statusCheckRollup { state contexts(last:100){ nodes {
-        ... on CheckRun { databaseId name status conclusion detailsUrl
-          checkSuite { workflowRun { event workflow { name } } } }
-        ... on StatusContext { context state targetUrl }
-      } } } } } }
-      reviews(last:100){ pageInfo { hasPreviousPage startCursor } nodes { author{login} state submittedAt body } }
-      reviewThreads(last:50){ nodes {
+      commits(last:1){ nodes { commit {
+        statusCheckRollup { state contexts(last:100){ nodes {
+          ... on CheckRun { databaseId name status conclusion detailsUrl startedAt completedAt
+            checkSuite { createdAt workflowRun { event workflow { name } } } }
+          ... on StatusContext { context state targetUrl createdAt }
+        } } }
+        deployments(last:5){ nodes { environment state latestStatus { state environmentUrl } } }
+      } } }
+      reviewRequests(first:20){ nodes { requestedReviewer {
+        __typename
+        ... on User { login avatarUrl }
+        ... on Bot { login avatarUrl }
+        ... on Mannequin { login avatarUrl }
+        ... on Team { slug name }
+      } } }
+      reviews(last:100){ pageInfo { hasPreviousPage startCursor } nodes { author{__typename login avatarUrl} state submittedAt body } }
+      reviewThreads(last:${THREADS_READ_CAP}){ pageInfo { hasPreviousPage } nodes {
+        isResolved path line originalLine
         comments(first:1){ totalCount nodes { author{login} } }
-        latestComment: comments(last:1){ nodes { author{login} createdAt } }
+        latestComment: comments(last:1){ nodes { author{__typename login} createdAt } }
       } }
       comments(last:20){ totalCount nodes { author{login} createdAt } }
     }
@@ -91,7 +165,7 @@ export const REVIEWS_PAGE_QUERY = `query($owner:String!,$repo:String!,$number:In
   rateLimit { remaining }
   repository(owner:$owner,name:$repo){
     pullRequest(number:$number){
-      reviews(last:100, before:$before){ pageInfo { hasPreviousPage startCursor } nodes { author{login} state submittedAt body } }
+      reviews(last:100, before:$before){ pageInfo { hasPreviousPage startCursor } nodes { author{__typename login avatarUrl} state submittedAt body } }
     }
   }
 }`
@@ -184,7 +258,20 @@ const RETRYABLE_PAGE_ERRORS = new Set<PRWatchError>(['network'])
 // GitHub behaviour, and every reader below tolerates a hole.
 
 interface GQLActor {
+  /** `User`, `Bot`, `Mannequin`… Asked for on review and thread-comment authors in the status query only. */
+  __typename?: string | null
   login?: string | null
+  /** Asked for on review authors in the status query only. */
+  avatarUrl?: string | null
+}
+
+/** A `requestedReviewer`: a User, Bot or Mannequin (login + avatar), or a Team (slug + name). */
+interface GQLRequestedReviewer {
+  __typename?: string | null
+  login?: string | null
+  avatarUrl?: string | null
+  slug?: string | null
+  name?: string | null
 }
 
 /** A `statusCheckRollup` context: either a CheckRun or a StatusContext. */
@@ -195,20 +282,28 @@ interface GQLCheckContext {
   status?: string | null
   conclusion?: string | null
   detailsUrl?: string | null
+  startedAt?: string | null
+  completedAt?: string | null
   checkSuite?: {
+    createdAt?: string | null
     workflowRun?: { event?: string | null; workflow?: { name?: string | null } | null } | null
   } | null
   // StatusContext
   context?: string | null
   state?: string | null
   targetUrl?: string | null
+  createdAt?: string | null
 }
 
 export interface GQLPullRequest {
+  title?: string | null
   state?: string | null
   isDraft?: boolean | null
   mergeable?: string | null
   updatedAt?: string | null
+  additions?: number | null
+  deletions?: number | null
+  changedFiles?: number | null
   author?: GQLActor | null
   headRefOid?: string | null
   commits?: {
@@ -218,11 +313,17 @@ export interface GQLPullRequest {
           state?: string | null
           contexts?: { nodes?: (GQLCheckContext | null)[] | null } | null
         } | null
+        deployments?: { nodes?: (DeploymentNode | null)[] | null } | null
       } | null
     } | null)[] | null
   } | null
+  reviewRequests?: {
+    nodes?: ({ requestedReviewer?: GQLRequestedReviewer | null } | null)[] | null
+  } | null
   reviews?: GQLReviewConnection | null
   reviewThreads?: {
+    /** Status query only: whether older threads exist than the ones read. */
+    pageInfo?: { hasPreviousPage?: boolean | null } | null
     nodes?: ({
       /** Comments query only — the status query has no use for the thread itself. */
       id?: string | null
@@ -230,7 +331,7 @@ export interface GQLPullRequest {
       isOutdated?: boolean | null
       path?: string | null
       line?: number | null
-      /** Comments query only — the line the thread was written against, which is all that survives once it is outdated. */
+      /** The line the thread was written against, which is all that survives once it is outdated. Both queries. */
       originalLine?: number | null
       /** Comments query only — the head of a multi-line comment's range; null on a single-line one. */
       startLine?: number | null
@@ -309,10 +410,11 @@ export interface GQLReviewConnection {
 
 interface GQLResponse {
   data?: {
+    viewer?: { login?: string | null } | null
     rateLimit?: { remaining?: number | null } | null
     repository?: { pullRequest?: GQLPullRequest | null } | null
   } | null
-  errors?: ({ type?: string | null; message?: string | null } | null)[] | null
+  errors?: ({ type?: string | null; message?: string | null; path?: (string | number)[] | null } | null)[] | null
   message?: string
 }
 
@@ -384,6 +486,9 @@ export function toError(
 
 const RUNNING_CHECK_STATUSES = new Set(['QUEUED', 'IN_PROGRESS', 'PENDING', 'WAITING', 'REQUESTED'])
 
+/** The subset of the above where no runner has picked the job up yet. */
+const QUEUED_CHECK_STATUSES = new Set(['QUEUED', 'PENDING', 'WAITING', 'REQUESTED'])
+
 const CHECK_CONCLUSIONS: Record<string, PRCheck['state']> = {
   SUCCESS: 'passed',
   NEUTRAL: 'passed',
@@ -409,21 +514,45 @@ const STATUS_CONTEXT_STATES: Record<string, PRCheck['state']> = {
  * otherwise — the query asks for no `__typename`, so the discrimination is structural.
  * An unrecognised state falls back to `running`: pretending an unknown check passed or
  * failed would be a lie in either direction, "still going" is merely early.
+ *
+ * Timing, for the card's durations:
+ *  - a CheckRun carries its own `startedAt` / `completedAt`. One still QUEUED has not
+ *    started, so it is flagged `queued` and dated by its suite's creation — the moment
+ *    it began waiting — unless GitHub already gave it a `startedAt`;
+ *  - a StatusContext has only `createdAt`, and that is the time of its LATEST update,
+ *    not of its first. On a PENDING status that is when it went pending, so it dates a
+ *    running check; on a finished one it is the finish, with no start to measure
+ *    from, and no duration beats a made-up one.
  */
 function mapCheck(node: GQLCheckContext): PRCheck | null {
   if (typeof node.context === 'string') {
     const state = STATUS_CONTEXT_STATES[(node.state || '').toUpperCase()] || 'running'
-    return { name: node.context, state, ...(node.targetUrl ? { url: node.targetUrl } : {}) }
+    return {
+      name: node.context,
+      state,
+      ...(node.targetUrl ? { url: node.targetUrl } : {}),
+      ...(state === 'running' && node.createdAt ? { startedAt: node.createdAt } : {}),
+    }
   }
 
   if (typeof node.name !== 'string') return null
 
   const status = (node.status || '').toUpperCase()
-  const state = RUNNING_CHECK_STATUSES.has(status)
+  const running = RUNNING_CHECK_STATUSES.has(status)
+  const state = running
     ? 'running'
     : CHECK_CONCLUSIONS[(node.conclusion || '').toUpperCase()] || 'running'
+  const queued = running && QUEUED_CHECK_STATUSES.has(status)
+  const startedAt = node.startedAt || (queued ? node.checkSuite?.createdAt : null)
 
-  return { name: node.name, state, ...(node.detailsUrl ? { url: node.detailsUrl } : {}) }
+  return {
+    name: node.name,
+    state,
+    ...(node.detailsUrl ? { url: node.detailsUrl } : {}),
+    ...(queued ? { queued: true as const } : {}),
+    ...(startedAt ? { startedAt } : {}),
+    ...(!running && node.completedAt ? { completedAt: node.completedAt } : {}),
+  }
 }
 
 /**
@@ -507,12 +636,95 @@ function findLatestFeedback(
   return latest
 }
 
-/** Maps a successful payload onto the shared snapshot shape. */
+/**
+ * Whether an author is a bot: GraphQL says so with `__typename: 'Bot'` (and drops the
+ * suffix from the login), REST-shaped logins carry `[bot]`. Either is enough.
+ */
+export function isBotAuthor(author: { __typename?: string | null; login?: string | null } | null | undefined): boolean {
+  if (!author) return false
+  return author.__typename === 'Bot' || (author.login ?? '').toLowerCase().endsWith('[bot]')
+}
+
+const REVIEW_VERDICTS: Record<string, PRReviewerVerdict> = {
+  APPROVED: 'approved',
+  CHANGES_REQUESTED: 'changes_requested',
+  COMMENTED: 'commented',
+}
+
+/**
+ * One row per reviewer: their latest meaningful review (the rules of
+ * `latestReviewByReviewer`, so the avatar never disagrees with the PR-wide verdict),
+ * then every review still requested.
+ *
+ * A pending request WINS over whatever that reviewer said before, because GitHub
+ * removes a reviewer from `reviewRequests` the moment they submit: being in it at all
+ * means the request is newer than their last review — the author re-requested it after
+ * pushing fixes, and the card must show the review as awaited again, not as the old
+ * `commented` or `changes_requested` it supersedes. The PR-wide `status` is untouched by
+ * this: a re-requested reviewer's old request for changes still blocks the merge.
+ */
+function buildReviewerList(
+  reviews: GQLReviewNode[],
+  requests: NonNullable<GQLPullRequest['reviewRequests']> | null | undefined,
+  authorLogin: string | undefined,
+): PRReviewer[] {
+  const avatars = new Map<string, string>()
+  for (const review of reviews) {
+    const login = review.author?.login
+    if (login && review.author?.avatarUrl) avatars.set(login, review.author.avatarUrl)
+  }
+
+  const byLogin = new Map<string, PRReviewer>()
+  const latest = latestReviewByReviewer(
+    reviews.map(r => ({
+      user: { login: r.author?.login || undefined },
+      state: r.state || undefined,
+      submitted_at: r.submittedAt || undefined,
+    })),
+    authorLogin,
+  )
+  for (const [login, review] of latest) {
+    const verdict = REVIEW_VERDICTS[(review.state || '').toUpperCase()]
+    if (!verdict) continue
+    const avatarUrl = avatars.get(login)
+    const submittedAt = review.submitted_at
+    byLogin.set(login, { login, ...(avatarUrl ? { avatarUrl } : {}), verdict, ...(submittedAt ? { submittedAt } : {}) })
+  }
+
+  for (const node of requests?.nodes ?? []) {
+    const reviewer = node?.requestedReviewer
+    if (!reviewer) continue
+    const login = reviewer.__typename === 'Team' ? reviewer.slug : reviewer.login
+    if (!login || login === authorLogin) continue
+    const avatarUrl = reviewer.avatarUrl || avatars.get(login)
+    // Delete first so a re-requested reviewer moves to where the awaited ones are.
+    byLogin.delete(login)
+    byLogin.set(login, { login, ...(avatarUrl ? { avatarUrl } : {}), verdict: 'pending' })
+  }
+
+  return Array.from(byLogin.values())
+}
+
+/**
+ * Maps a successful payload onto the shared snapshot shape.
+ *
+ * `refused` names the optional parts GitHub declined to serve (see `OPTIONAL_FIELDS`):
+ * a refused `reviewRequests` leaves the awaited reviewers UNKNOWN, which the snapshot
+ * says rather than reporting none.
+ *
+ * `viewerLogin` is the token's owner (`viewer { login }`), compared with the PR author so
+ * the card can say "by you". Absent, nothing is claimed either way.
+ */
 export function mapPullRequestToSnapshot(
   pr: GQLPullRequest,
   rateLimit: { remaining?: number | null } | null | undefined,
+  refused: readonly OptionalField[] = [],
+  viewerLogin?: string,
 ): PRStatusSnapshot {
   const authorLogin = pr.author?.login || undefined
+  // Logins are case-insensitive on GitHub; compared as such so "by you" never misses.
+  const authoredByViewer =
+    authorLogin && viewerLogin ? authorLogin.toLowerCase() === viewerLogin.toLowerCase() : undefined
 
   const rollup = pr.commits?.nodes?.[0]?.commit?.statusCheckRollup ?? null
   const checks: PRCheck[] = []
@@ -566,6 +778,21 @@ export function mapPullRequestToSnapshot(
     authorLogin,
   )
 
+  // What the session's status may move on (see `status-advance.ts`): a submitted review
+  // or a review-thread comment, by a human. Conversation comments are left out — a
+  // deploy bot's comment, or a "thanks!", is not somebody reviewing the PR.
+  const latestReview = findLatestFeedback(
+    [
+      ...reviewNodes.filter(r => !isBotAuthor(r.author)).map(r => ({ login: r.author?.login, at: r.submittedAt })),
+      ...threadNodes.flatMap(t =>
+        (t.latestComment?.nodes ?? [])
+          .filter(c => !isBotAuthor(c?.author))
+          .map(c => ({ login: c?.author?.login, at: c?.createdAt })),
+      ),
+    ],
+    authorLogin,
+  )
+
   const state = mapState(pr.state, pr.isDraft === true)
   const aggregated = aggregatePRStatus(
     {
@@ -580,6 +807,29 @@ export function mapPullRequestToSnapshot(
 
   const mergeable = mapMergeable(pr.mergeable)
 
+  const reviewRequestsUnavailable = refused.includes('reviewRequests') || !pr.reviewRequests
+  const reviewerList = buildReviewerList(reviewNodes, reviewRequestsUnavailable ? null : pr.reviewRequests, authorLogin)
+
+  // `line ?? originalLine`: an outdated thread loses `line` but stays unresolved, and
+  // still sits somewhere worth naming.
+  const unresolved = threadNodes.filter(t => t.isResolved === false && typeof t.path === 'string')
+  const unresolvedThreads: PRUnresolvedThread[] = unresolved.slice(0, MAX_UNRESOLVED_THREADS).map(t => {
+    const line = t.line ?? t.originalLine
+    return { path: t.path as string, ...(typeof line === 'number' ? { line } : {}) }
+  })
+
+  const diff =
+    typeof pr.additions === 'number' && typeof pr.deletions === 'number' && typeof pr.changedFiles === 'number'
+      ? { additions: pr.additions, deletions: pr.deletions, changedFiles: pr.changedFiles }
+      : undefined
+
+  // Trimmed, and dropped when empty: the card falls back to "Pull request #N" then.
+  const title = typeof pr.title === 'string' && pr.title.trim() ? pr.title.trim() : undefined
+
+  const preview = refused.includes('deployments')
+    ? undefined
+    : pickPreview(pr.commits?.nodes?.[0]?.commit?.deployments?.nodes)
+
   return {
     ...aggregated,
     // Backward compatible `prReviewCommentCount`: the three buckets summed, not the
@@ -593,8 +843,20 @@ export function mapPullRequestToSnapshot(
     commentCounts,
     commentAuthors: Array.from(authors),
     ...(latestFeedback ? { latestFeedback } : {}),
+    ...(latestReview ? { latestReview } : {}),
     headSha: pr.headRefOid || '',
     ...(rollup?.state ? { rollupState: rollup.state } : {}),
+    reviewerList,
+    ...(reviewRequestsUnavailable ? { reviewRequestsUnavailable: true as const } : {}),
+    ...(title ? { title } : {}),
+    ...(authorLogin ? { author: authorLogin } : {}),
+    ...(authoredByViewer === undefined ? {} : { authoredByViewer }),
+    ...(diff ? { diff } : {}),
+    ...(preview ? { preview } : {}),
+    unresolvedThreads,
+    unresolvedThreadCount: unresolved.length,
+    // Older threads than the newest THREADS_READ_CAP were never read: the count is a floor.
+    ...(pr.reviewThreads?.pageInfo?.hasPreviousPage === true ? { unresolvedThreadCountIncomplete: true as const } : {}),
   }
 }
 
@@ -610,7 +872,15 @@ async function postGraphQL(
   owner: string,
   repo: string,
   number: number,
-): Promise<{ pullRequest: GQLPullRequest; rateLimit?: { remaining?: number | null } | null } | PRStatusError> {
+): Promise<
+  | {
+    pullRequest: GQLPullRequest
+    rateLimit?: { remaining?: number | null } | null
+    refused: OptionalField[]
+    viewerLogin?: string
+  }
+  | PRStatusError
+> {
   let res: Response
   try {
     res = await fetch(GITHUB_GRAPHQL_URL, {
@@ -630,7 +900,20 @@ async function postGraphQL(
   }
 
   // errors[] FIRST: the interesting failures arrive with HTTP 200.
-  const errors = (body?.errors ?? []).filter((e): e is NonNullable<typeof e> => !!e)
+  //
+  // An error confined to an optional part is set aside before anything else reads the
+  // list — a FORBIDDEN on a team's review request would otherwise map to `forbidden`
+  // and blank the whole card over one avatar. Set aside only while the PR itself came
+  // back: with no `pullRequest` there is nothing to serve, and the error falls through
+  // to its usual mapping.
+  const refused = new Set<OptionalField>()
+  const hasPullRequest = !!body?.data?.repository?.pullRequest
+  const errors = (body?.errors ?? []).filter((e): e is NonNullable<typeof e> => {
+    if (!e) return false
+    const field = hasPullRequest ? OPTIONAL_FIELDS.find(name => e.path?.includes(name)) : undefined
+    if (field) refused.add(field)
+    return !field
+  })
   if (errors.length > 0) {
     for (const err of errors) {
       const mapped = mapErrorType(err.type)
@@ -653,7 +936,13 @@ async function postGraphQL(
     return { error: 'not-found', message: `Pull request ${owner}/${repo}#${number} was not found.` }
   }
 
-  return { pullRequest, rateLimit: body?.data?.rateLimit }
+  const viewerLogin = body?.data?.viewer?.login || undefined
+  return {
+    pullRequest,
+    rateLimit: body?.data?.rateLimit,
+    refused: Array.from(refused),
+    ...(viewerLogin ? { viewerLogin } : {}),
+  }
 }
 
 /**
@@ -756,7 +1045,7 @@ export async function fetchPRStatusGraphQL(
   const result = await postGraphQL(PR_STATUS_QUERY, { owner, repo, number }, owner, repo, number)
   if ('error' in result) return result
 
-  const { pullRequest, rateLimit } = result
+  const { pullRequest, rateLimit, refused, viewerLogin } = result
 
   // Reviews decide the VERDICT, so a truncated list is not a smaller answer — it is
   // a wrong one. Everything else in the query is either a total or a bounded window.
@@ -770,5 +1059,5 @@ export async function fetchPRStatusGraphQL(
     }
   }
 
-  return mapPullRequestToSnapshot(pullRequest, rateLimit)
+  return mapPullRequestToSnapshot(pullRequest, rateLimit, refused, viewerLogin)
 }

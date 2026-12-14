@@ -3,9 +3,11 @@ import { readConfig } from '../config/config'
 import { getAllTerminals, updateTerminalMetadataFromHook } from '../pty/terminal-manager'
 import { addHistoryEntry } from '../config/activity-history'
 import { fetchPRStatus, parsePRUrl } from '../github'
+import { MAX_UNRESOLVED_THREADS } from '../github-graphql'
 import { prReviewNotification } from '../notifications/pr-review-message'
 import { shouldEmitMerged } from './merge-detection'
 import { reviewNotificationEvent } from './review-notification'
+import { carryPendingReviewers, planStatusWrite } from './status-advance'
 import {
   nextInterval,
   nextBackoff,
@@ -440,8 +442,19 @@ export class PRReviewWatcher {
         reviewers: snapshot.reviewers,
         // The card lists the checks by name now, so their individual outcomes are
         // part of what a "changed" snapshot means: see `snapshotKey`.
-        checkStates: snapshot.checks.map((check) => `${check.name}:${check.state}`),
+        checkStates: snapshot.checks.map(
+          (check) => `${check.name}:${check.state}${check.queued ? ':queued' : ''}:${check.startedAt ?? ''}`,
+        ),
         latestFeedbackAt: snapshot.latestFeedback?.at,
+        reviewerVerdicts: snapshot.reviewerList.map((reviewer) => `${reviewer.login}:${reviewer.verdict}`),
+        title: snapshot.title,
+        author: snapshot.author,
+        authoredByViewer: snapshot.authoredByViewer,
+        diff: snapshot.diff,
+        preview: snapshot.preview,
+        unresolvedThreads: snapshot.unresolvedThreads.map((thread) => `${thread.path}:${thread.line ?? ''}`),
+        unresolvedThreadCount: snapshot.unresolvedThreadCount,
+        unresolvedThreadCountIncomplete: snapshot.unresolvedThreadCountIncomplete === true,
       },
     )
     // Keyed by TARGET, not by URL: one PR can feed several cards, and a URL-wide
@@ -457,15 +470,30 @@ export class PRReviewWatcher {
     // `previous`, and an unchanged key means every one of them is a no-op.
     if (previous && previous.key === key && existing.prWatchError === undefined && !stampFreshness) return
 
-    // Name and state only, worst first. The run URLs are dropped on purpose: this
-    // object is copied into the `agents` jsonb on every write, and a dozen GitHub
+    // Name, state and timing only, worst first. The run URLs are dropped on purpose:
+    // this object is copied into the `agents` jsonb on every write, and a dozen GitHub
     // URLs would cost more than the whole rest of the snapshot for a link the card
-    // does not offer. `sort` is stable, so GitHub's own order survives inside each
-    // bucket, and the cut keeps the checks somebody has to act on.
-    const checkList = [...snapshot.checks]
+    // does not offer. The timestamps stay — they are what the card's durations are
+    // computed from, against its own clock, so they cost one write per transition
+    // rather than one per second. `sort` is stable, so GitHub's own order survives
+    // inside each bucket, and the cut keeps the checks somebody has to act on.
+    const checkList: PRCheck[] = [...snapshot.checks]
       .sort((a, b) => CHECK_STATE_ORDER[a.state] - CHECK_STATE_ORDER[b.state])
       .slice(0, CHECK_LIST_CAP)
-      .map(({ name, state }) => ({ name, state }))
+      .map(({ name, state, queued, startedAt, completedAt }) => ({
+        name,
+        state,
+        ...(queued ? { queued } : {}),
+        ...(startedAt ? { startedAt } : {}),
+        ...(completedAt ? { completedAt } : {}),
+      }))
+
+    // A read GitHub refused the review requests of knows nothing about who is
+    // awaited: keep the previous pending entries rather than drop them — see
+    // `carryPendingReviewers`.
+    const reviewerList = snapshot.reviewRequestsUnavailable
+      ? carryPendingReviewers(existing.prReviewerList, snapshot.reviewerList)
+      : snapshot.reviewerList
 
     const repoMeta: RepositoryMetadata = {
       ...existing,
@@ -487,28 +515,68 @@ export class PRReviewWatcher {
       // Already deduped and capped by `mapPullRequestToSnapshot`.
       prCommentAuthors: snapshot.commentAuthors,
       prLastCheckedAt: now,
+      // Success only: `noteFailure` never writes it, so the card can date its data.
+      prLastSuccessAt: now,
       // 0, not absent, when nobody else has spoken: absent means "never recorded"
       // and would keep the next first comment from being announced.
       prLastFeedbackAt: snapshot.latestFeedback?.at ?? 0,
+      prReviewerList: reviewerList,
+      prUnresolvedThreads: snapshot.unresolvedThreads.slice(0, MAX_UNRESOLVED_THREADS),
+      prUnresolvedThreadCount: snapshot.unresolvedThreadCount,
     }
     // Absent, not `undefined`: GitHub reporting UNKNOWN must render as "unknown",
     // and the metadata merge only strips undefined at the top level.
     if (snapshot.mergeable === undefined) delete repoMeta.prMergeable
     else repoMeta.prMergeable = snapshot.mergeable
+    // Same rule for the parts a read may not carry: a preview torn down, a diff
+    // GitHub did not compute. What is gone from GitHub is gone from the card.
+    if (snapshot.title === undefined) delete repoMeta.prTitle
+    else repoMeta.prTitle = snapshot.title
+    if (snapshot.author === undefined) delete repoMeta.prAuthor
+    else repoMeta.prAuthor = snapshot.author
+    if (snapshot.authoredByViewer === undefined) delete repoMeta.prAuthoredByViewer
+    else repoMeta.prAuthoredByViewer = snapshot.authoredByViewer
+    if (snapshot.diff === undefined) delete repoMeta.prDiff
+    else repoMeta.prDiff = snapshot.diff
+    if (snapshot.preview === undefined) delete repoMeta.prPreview
+    else repoMeta.prPreview = snapshot.preview
+    if (snapshot.unresolvedThreadCountIncomplete) repoMeta.prUnresolvedThreadCountIncomplete = true
+    else delete repoMeta.prUnresolvedThreadCountIncomplete
     // A successful read clears any previous failure.
     delete repoMeta.prWatchError
 
+    // The session's own status, moved forward by what this read saw happen — see
+    // `status-advance.ts` for what counts as fresh and why it never goes backwards.
+    // Read off the live terminal object (`updateTerminalMetadataFromHook` replaces
+    // its metadata in place), not a copy from the start of the tick: two repos of one
+    // agent can each move it within a single tick.
+    const terminal = terminals.find(t => t.id === terminalId)
+    const plan = planStatusWrite(existing, snapshot, terminal?.metadata?.status)
+
+    // ONE write for both: the status change's history entry is emitted by the
+    // metadata listener (`onMetadataChange` in ipc/terminal-handlers.ts, through
+    // STATUS_TO_ACTION) on this very call, so splitting it in two would only open a
+    // window where the card and the status disagree.
     updateTerminalMetadataFromHook(terminalId, {
       repositoryMetadata: { [repoPath]: repoMeta },
+      ...(plan.status ? { status: plan.status } : {}),
     })
 
     // History entry on transition. The persisted status is the baseline when the
     // in-memory map is empty, otherwise every launch re-logged the verdict of every
     // PR already approved.
+    //
+    // A `changes requested` written to the session just above has ALREADY logged
+    // `review_changes_requested` through the metadata listener; logging it here too
+    // would count one request twice. When the status was held instead (already past
+    // it, or `done`), nothing was logged and this entry is the only record — see
+    // `planStatusWrite`.
     const prevStatus = previous?.status ?? existing.prReviewStatus
     if (prevStatus !== snapshot.status) {
-      if (snapshot.status === 'approved' || snapshot.status === 'changes-requested') {
-        const terminal = terminals.find(t => t.id === terminalId)
+      if (
+        (snapshot.status === 'approved' || snapshot.status === 'changes-requested') &&
+        !plan.suppressHistory.changesRequested
+      ) {
         addHistoryEntry({
           agentId: terminalId,
           agentName: terminal?.metadata?.title || terminal?.name || terminalId,
@@ -524,8 +592,10 @@ export class PRReviewWatcher {
     // even when nobody runs /magic:done. Deliberately OUTSIDE the status
     // transition above: merging an approved PR leaves `status` at 'approved',
     // so gating on a status change would drop this event.
-    if (shouldEmitMerged(previous, snapshot, existing)) {
-      const terminal = terminals.find(t => t.id === terminalId)
+    //
+    // Same suppression as above: a `PR merged` written to the session has already
+    // logged `merged` through STATUS_TO_ACTION.
+    if (shouldEmitMerged(previous, snapshot, existing) && !plan.suppressHistory.merged) {
       addHistoryEntry({
         agentId: terminalId,
         agentName: terminal?.metadata?.title || terminal?.name || terminalId,
@@ -560,7 +630,6 @@ export class PRReviewWatcher {
         // A URL is not a message: this used to read `<pr url>: changes-requested`,
         // untranslated and unreadable at a glance. The agent's ticket (or its title)
         // plus the PR number is how the person thinks about the same object.
-        const terminal = terminals.find(t => t.id === terminalId)
         const { title, body } = prReviewNotification(t, {
           ...(event.kind === 'status'
             ? { status: event.status, reviewers: snapshot.reviewers }

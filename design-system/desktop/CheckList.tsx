@@ -58,6 +58,26 @@ export const CHECK_STATE_MARK: Record<
 }
 
 /**
+ * The mark of a check that is `running` on paper and has not started: waiting for a
+ * runner, behind a concurrency group, held for an approval.
+ *
+ * A FLAG ON THE ENTRY AND NOT A FIFTH STATE. Everything that counts checks — the
+ * header's "3 of 5 done", the worst-first order, the iPhone app decoding the same list —
+ * reads four states, and "queued" changes none of their answers: it is not done, it has
+ * not failed. What it changes is what the reader should expect, which is a mark and a
+ * colour and nothing else.
+ *
+ * YELLOW, the colour this card already spends on "waiting on someone else", where the
+ * blue spinner says "working". Same glyph, so the two still read as one family of
+ * not-finished.
+ */
+export const CHECK_QUEUED_MARK: { icon: IconComponent; tone: PRTone; spin?: boolean } = {
+  icon: Loader2,
+  tone: 'yellow',
+  spin: true,
+}
+
+/**
  * The three rungs, which are `ComponentSize`'s and therefore `Label`'s.
  *
  * `sm` IS WHAT IT ALWAYS DREW — a 10px name beside a 12px tick. The names used to be a
@@ -75,24 +95,31 @@ export const CHECK_STATE_MARK: Record<
  * the gap — so it starts where the NAMES start rather than where their icons do. It is
  * a remark about the list, not another check, which is also why it wears no mark. Every
  * rung's `indent` is that arithmetic and must be redone if either number moves.
+ *
+ * `duration` IS A HAIR UNDER THE NAME — 11px beside the 12px name at `md`, which is the
+ * pull request card's row — and never above it. It is a figure about the check, read
+ * after its name, and mono digits run wider than the sans face at the same size.
  */
-const SIZES: Record<ComponentSize, { text: TextSize; icon: IconSize; gap: string; rows: string; indent: string }> = {
+const SIZES: Record<
+  ComponentSize,
+  { text: TextSize; icon: IconSize; gap: string; rows: string; indent: string; duration: string }
+> = {
   // 10px mark + 4px gap. The mark is at the floor of what a tick and a cross can be
   // told apart at, which is the rung's own warning: below `sm` the states stop being
   // four and start being "coloured" and "not".
-  '2xs': { text: '2xs', icon: '2xs', gap: 'gap-1', rows: 'space-y-0.5', indent: 'pl-[14px]' },
+  '2xs': { text: '2xs', icon: '2xs', gap: 'gap-1', rows: 'space-y-0.5', indent: 'pl-[14px]', duration: 'text-[10px]' },
   // 12px mark + 4px gap
-  xs: { text: '2xs', icon: 'xs', gap: 'gap-1', rows: 'space-y-0.5', indent: 'pl-[16px]' },
+  xs: { text: '2xs', icon: 'xs', gap: 'gap-1', rows: 'space-y-0.5', indent: 'pl-[16px]', duration: 'text-[10px]' },
   // 12px mark + 6px gap
-  sm: { text: '2xs', icon: 'xs', gap: 'gap-1.5', rows: 'space-y-1', indent: 'pl-[18px]' },
+  sm: { text: '2xs', icon: 'xs', gap: 'gap-1.5', rows: 'space-y-1', indent: 'pl-[18px]', duration: 'text-[10px]' },
   // 14px mark + 6px gap
-  md: { text: 'xs', icon: 'sm', gap: 'gap-1.5', rows: 'space-y-1', indent: 'pl-[20px]' },
+  md: { text: 'xs', icon: 'sm', gap: 'gap-1.5', rows: 'space-y-1', indent: 'pl-[20px]', duration: 'text-[11px]' },
   // 14px mark + 8px gap
-  lg: { text: 'sm', icon: 'sm', gap: 'gap-2', rows: 'space-y-1.5', indent: 'pl-[22px]' },
+  lg: { text: 'sm', icon: 'sm', gap: 'gap-2', rows: 'space-y-1.5', indent: 'pl-[22px]', duration: 'text-xs' },
   // 16px mark + 8px gap
-  xl: { text: 'md', icon: 'md', gap: 'gap-2', rows: 'space-y-1.5', indent: 'pl-[24px]' },
+  xl: { text: 'md', icon: 'md', gap: 'gap-2', rows: 'space-y-1.5', indent: 'pl-[24px]', duration: 'text-sm' },
   // 20px mark + 10px gap
-  '2xl': { text: 'lg', icon: 'lg', gap: 'gap-2.5', rows: 'space-y-2', indent: 'pl-[30px]' },
+  '2xl': { text: 'lg', icon: 'lg', gap: 'gap-2.5', rows: 'space-y-2', indent: 'pl-[30px]', duration: 'text-base' },
 }
 
 export interface CheckListEntry {
@@ -107,6 +134,24 @@ export interface CheckListEntry {
    * so a list with no `stateLabel` is quieter than it should be but never wrong.
    */
   stateLabel?: string
+  /**
+   * How long it ran, or has been running — "0:48", "1:12" — already formatted (see
+   * `checkDurationLabel`). Drawn mono, right-aligned and muted, at the end of the row.
+   *
+   * FOR A QUEUED CHECK, THE WHOLE PHRASE — "queued 4:10", already translated: the word
+   * needs a catalogue and this folder has none, and the clock alone beside a spinner
+   * would read as run time.
+   *
+   * ABSENT IS FINE and common: a status context that finished has no honest duration,
+   * and a blank is better than a wrong one.
+   */
+  duration?: string
+  /**
+   * The check is `running` on paper but has not started — waiting for a runner. Swaps
+   * the blue spinner for the yellow one (`CHECK_QUEUED_MARK`). Ignored on any state
+   * other than `running`: a check that has passed is not waiting for anything.
+   */
+  queued?: boolean
 }
 
 export interface CheckListProps {
@@ -144,7 +189,8 @@ export function CheckList({ checks, more, size = 'sm', className = '' }: CheckLi
   return (
     <ul className={`${rung.rows} ${className}`.trim()}>
       {checks.map((check) => {
-        const mark = CHECK_STATE_MARK[check.state]
+        const mark =
+          check.queued && check.state === 'running' ? CHECK_QUEUED_MARK : CHECK_STATE_MARK[check.state]
         return (
           /* Keyed on the state as well as the name: a check that is re-run appears
              twice in a capped list — once as it was, once as it is — and two rows with
@@ -180,6 +226,17 @@ export function CheckList({ checks, more, size = 'sm', className = '' }: CheckLi
             >
               {check.name}
             </Text>
+            {/* MONO, and a plain span rather than a `Text`: `Text` names the sans face
+                outright, and a figure that changes every second needs digits of one
+                width or the column shivers. `ml-auto` pushes it to the row's right
+                edge, `flex-shrink-0` keeps the name the one that truncates. */}
+            {check.duration && (
+              <span
+                className={`ml-auto pl-2 flex-shrink-0 font-mono tabular-nums ${rung.duration} text-text-secondary/60`}
+              >
+                {check.duration}
+              </span>
+            )}
           </li>
         )
       })}
