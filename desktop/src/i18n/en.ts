@@ -2489,6 +2489,8 @@ export const en = {
   'settings.defaultAgentType.description': 'What a new session is, before any skill says otherwise. You can still switch it from the title bar until the session reports a status.',
   'agentInfo.spec.open': 'Open the spec full screen',
   'agentInfo.spec.scrollToTop': 'Back to top',
+  'agentInfo.toVerify.title': 'To test by you',
+  'agentInfo.toVerify.helper': 'The agent could not verify these points. They will be carried into the PR for the reviewer.',
   'toast.commandSent': 'Sent {command} to the session',
   'toast.commandCopied': 'Auto-launch disabled — {command} copied to clipboard',
   'toast.commandFailed': 'Failed to launch command',

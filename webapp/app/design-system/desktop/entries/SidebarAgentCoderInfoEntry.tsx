@@ -40,6 +40,12 @@ const PROPS: PropRow[] = [
     description: 'What it is working on — the ticket badge, the status picker, the two editable fields. TitleAgentCard’s own arguments.',
   },
   {
+    name: 'toVerify',
+    type: 'ToVerifyCardProps',
+    description:
+      'What the agent could not verify itself, for you to test by hand. ToVerifyCard’s own arguments, drawn right under the ticket, and only when there are items: an empty list draws no card and does not count against the empty line.',
+  },
+  {
     name: 'repositories',
     type: 'CoderRepository[]',
     description:
@@ -94,6 +100,16 @@ const TICKET = {
   description: FIELD('Per-line rounding drifts by a cent on long invoices.'),
 }
 
+const TO_VERIFY = {
+  title: 'To test by you',
+  helper: 'The agent could not verify these points. They will be carried into the PR for the reviewer.',
+  items: [
+    { text: 'Invoices over 50 lines round to the same total as the accounting export', kind: 'Real data', checked: true },
+    { text: 'The PDF shows the VAT line once, under the total', kind: 'Visual rendering', checked: false },
+  ],
+  onToggle: noop,
+}
+
 const REPOSITORIES = [
   {
     id: '/Users/dev/magic-pay',
@@ -139,11 +155,12 @@ export function SidebarAgentCoderInfoEntry({
       >
         <Stage theme={theme} className="flex gap-6 overflow-x-auto">
           <Specimen label="an agent mid-task">
-            <div className="h-[420px]">
+            <div className="h-[560px]">
               <SidebarAgentCoderInfo
                 width={300}
                 usage={USAGE}
                 ticket={TICKET}
+                toVerify={TO_VERIFY}
                 repositories={REPOSITORIES}
                 addRepository={{ label: 'Add a repository', onClick: noop }}
               />
@@ -185,6 +202,7 @@ export function SidebarAgentCoderInfoEntry({
   emptyLabel={activeTerminal ? undefined : t('agentInfo.noActiveAgent')}
   usage={useUsageCard({ terminalId, usage, minimized, onMinimizedChange })}
   ticket={useTicketCard({ metadata, agentId, taskSelection, identity })}
+  toVerify={useToVerifyCard({ terminalId, items: metadata?.toVerify })}
   repositories={paths.map(path => toCoderRepository({ path, gitData, t, … }))}
   addRepository={{ label: t('agentInfo.addRepository'), onClick: openRepoPicker }}
 />`}</Snippet>

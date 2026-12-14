@@ -2,6 +2,7 @@ import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
 import { TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
+import { ToVerifyCard, type ToVerifyCardProps } from './ToVerifyCard'
 import { TEXT_FACE } from './Text'
 
 /**
@@ -105,6 +106,8 @@ export interface SidebarAgentCoderInfoProps {
   usage?: ContextAgentCardProps
   /** What it is working on — the ticket, the status, the two fields. `TitleAgentCard`'s. */
   ticket?: TitleAgentCardProps
+  /** What the agent could not verify itself, for the person to test. `ToVerifyCard`'s. Drawn only with items. */
+  toVerify?: ToVerifyCardProps
   /** One per attached repository, in the order they should be read. */
   repositories?: CoderRepository[]
   /**
@@ -152,12 +155,13 @@ export function SidebarAgentCoderInfo({
   emptyLabel,
   usage,
   ticket,
+  toVerify,
   repositories,
   addRepository,
   repositorySelector,
   className = '',
 }: SidebarAgentCoderInfoProps) {
-  const empty = !usage && !ticket && !repositories?.length && !addRepository
+  const empty = !usage && !ticket && !toVerify?.items.length && !repositories?.length && !addRepository
 
   return (
     <>
@@ -187,6 +191,7 @@ export function SidebarAgentCoderInfo({
             <div className="px-2 pb-2 space-y-4">
               {usage && <ContextAgentCard {...usage} />}
               {ticket && <TitleAgentCard {...ticket} />}
+              {toVerify && <ToVerifyCard {...toVerify} />}
               {/* `space-y-3` and not the column's own `space-y-4`: the repository cards are
                   one subject stacked, not four peers, and they read as a group at one rung
                   tighter than the gap between the regions above them. */}

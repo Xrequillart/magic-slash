@@ -48,6 +48,7 @@ export type EntryId =
   | 'tally'
   | 'pullrequestcard'
   | 'checklistcard'
+  | 'toverifycard'
   | 'fieldtable'
   | 'factlist'
   | 'languagecard'
@@ -198,6 +199,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   tally: 'Tally',
   pullrequestcard: 'PullRequestCard',
   checklistcard: 'ChecklistCard',
+  toverifycard: 'ToVerifyCard',
   fieldtable: 'FieldTable',
   factlist: 'FactList',
   languagecard: 'LanguageCard',
@@ -387,6 +389,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   tally: ['text'],
   pullrequestcard: ['buttonicon', 'collapsibleline', 'icon', 'text'],
   checklistcard: ['collapsibleline', 'icon', 'text'],
+  toverifycard: ['card', 'icon', 'text'],
   fieldtable: ['button', 'text'],
   factlist: ['status', 'text'],
   languagecard: ['card', 'settingrow', 'text'],
@@ -437,7 +440,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   repositorylist: ['button', 'icon', 'repositoryitem', 'sectionheader'],
   repopageheader: ['buttonicon', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
-  sidebaragentcoderinfo: ['contextagentcard', 'titleagentcard', 'repositorycard', 'repositoryselector'],
+  sidebaragentcoderinfo: ['contextagentcard', 'titleagentcard', 'toverifycard', 'repositorycard', 'repositoryselector'],
   sidebaragentplannerinfo: ['contextagentcard', 'speccard'],
   modal: [],
   repositoryselector: ['modal', 'card', 'label', 'buttonicon'],
@@ -623,6 +626,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   tally: 'A total, broken into the parts it is made of',
   pullrequestcard: 'A pull request, as the sidebar watches it',
   checklistcard: 'What is left to do, and how far through you are',
+  toverifycard: 'What the agent could not check, for you to test. Nothing without items',
   fieldtable: 'A list of settings, as a table',
   factlist: 'A list of facts, nothing to press',
   languagecard: 'Which language the product speaks to you in',
