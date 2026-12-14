@@ -1,5 +1,11 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
-import { SidebarAgentCoderInfo, SidebarAgentPlannerInfo, type CoderRepository } from '@ds/desktop'
+import {
+  SidebarAgentCoderInfo,
+  SidebarAgentPlannerInfo,
+  SIDEBAR_COMPACT_WIDTH,
+  SIDEBAR_WIDTH,
+  type CoderRepository,
+} from '@ds/desktop'
 import { useStore, selectInfoSidebarOpen, selectInspectedTerminalId } from '../store'
 import { useTerminals } from '../hooks/useTerminals'
 import { useTicketCard } from './agent-info-sidebar/ticketCard'
@@ -20,45 +26,34 @@ import { resolveTaskSelection } from '../utils/taskSelection'
 const MIN_WIDTH = 288 // w-72
 
 /**
- * The right sidebar is fixed, and sized by the KIND of agent being inspected rather
- * than by a drag handle.
+ * The right sidebar is fixed, with no drag handle: it takes HALF of what the left
+ * sidebar leaves, and the chat takes the other half.
  *
- * The trade-off genuinely differs between the two. During `/magic:plan` the sidebar
- * holds long-form prose being written live and the terminal is mostly a place to
- * reply, so column width is what makes the spec readable; during implementation the
- * terminal IS the work. A single user-chosen width could not serve both, and letting
- * an agent switch move a width the user had set was worse still — so the width is
- * derived, and the handle is gone.
+ * The left sidebar keeps its own width (full, compact, or none once folded away), and
+ * the rest of the window is split evenly between the chat and this column. That is the
+ * same for every kind of agent: a planner's spec and a coder's cards get the same room,
+ * so switching agents never moves the line between the chat and the panel.
  */
-const DEFAULT_WIDTH = 500
-const PLANNING_WIDTH = 720
-const MAX_WIDTH_RATIO = 0.4
-const PLANNING_MAX_WIDTH_RATIO = 0.55
-
 /** How long the panel takes to open or to close. */
 const OPEN_MS = 300
 
-/** Never wider than its share of the window, never narrower than MIN_WIDTH. */
-function sidebarWidth(viewportWidth: number, planning: boolean) {
-  const cap = Math.floor(viewportWidth * (planning ? PLANNING_MAX_WIDTH_RATIO : MAX_WIDTH_RATIO))
-  return Math.max(MIN_WIDTH, Math.min(cap, planning ? PLANNING_WIDTH : DEFAULT_WIDTH))
+/** Half of what the left sidebar leaves, never narrower than MIN_WIDTH. */
+function sidebarWidth(viewportWidth: number, leftSidebarWidth: number) {
+  return Math.max(MIN_WIDTH, Math.floor((viewportWidth - leftSidebarWidth) / 2))
 }
 
 export function AgentInfoSidebar() {
-  const { terminals, config, setConfig } = useStore()
+  const { terminals, config, setConfig, leftSidebarVisible } = useStore()
   const isOpen = useStore(selectInfoSidebarOpen)
   const { updateTerminalMetadata, updateTerminalRepositories } = useTerminals()
   const t = useT()
 
-  // Derived before the width state on purpose: the sidebar's default width depends
-  // on whether the inspected agent is a planning one.
   // Named `inspected` rather than `focused` because it is what the panel DESCRIBES, which
   // is the same thing now that a script terminal is never selected.
   const inspectedTerminalId = useStore(selectInspectedTerminalId)
   const activeTerminal = terminals.find(t => t.id === inspectedTerminalId)
   const metadata = activeTerminal?.metadata
   const specMode = getSpecPanelMode(metadata?.type)
-  const isPlanningAgent = specMode !== 'hidden'
 
   // Only the viewport is tracked: the width itself is derived, so there is no
   // resize state, no drag handle and nothing an agent switch can overwrite.
@@ -68,7 +63,10 @@ export function AgentInfoSidebar() {
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
-  const width = sidebarWidth(viewportWidth, isPlanningAgent)
+  const leftSidebarWidth = !leftSidebarVisible
+    ? 0
+    : config?.sidebarCompact === true ? SIDEBAR_COMPACT_WIDTH : SIDEBAR_WIDTH
+  const width = sidebarWidth(viewportWidth, leftSidebarWidth)
 
   // Git data per repository
   const [repoGitData, setRepoGitData] = useState<Record<string, RepoGitData>>({})
