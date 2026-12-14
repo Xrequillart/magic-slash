@@ -344,6 +344,9 @@ export function AppTitleBar({
       // bar cannot drift apart: it lays itself out against exactly this value.
       style={{ height: TITLE_BAR_HEIGHT, WebkitAppRegion: 'drag' } as CSSProperties}
     >
+      {/* THE BOTTOM EDGE, laid over the bar rather than a border on it, so the bar keeps
+          its whole TITLE_BAR_HEIGHT and its controls stay centred on it. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-line" />
       <div className="flex items-center gap-2">
         {trafficLightGutter && <div className="flex-shrink-0" style={{ width: TRAFFIC_LIGHT_GUTTER }} />}
 
