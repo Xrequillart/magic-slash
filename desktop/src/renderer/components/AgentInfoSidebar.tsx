@@ -10,6 +10,7 @@ import { useStore, selectInfoSidebarOpen, selectInspectedTerminalId } from '../s
 import { useTerminals } from '../hooks/useTerminals'
 import { useTicketCard } from './agent-info-sidebar/ticketCard'
 import { useSpecCard } from './agent-info-sidebar/specCard'
+import { useToVerifyCard } from './agent-info-sidebar/toVerifyCard'
 import { useUsageCard } from './agent-info-sidebar/usageCard'
 import { toCoderRepository } from './agent-info-sidebar/coderRepository'
 import { useRepoColors } from './agent-info-sidebar/RepoMark'
@@ -423,6 +424,11 @@ export function AgentInfoSidebar() {
     identity,
     onStatusChange: handleStatusChange,
   })
+  const toVerifyCard = useToVerifyCard({
+    terminalId: inspectedTerminalId ?? '',
+    items: metadata?.toVerify,
+    updateTerminalMetadata,
+  })
 
   /* `repoPath`/`filePath` are '' when there is no spec, which no card ever sees: the
      planner column below is only rendered when `spec` is there. */
@@ -539,6 +545,7 @@ export function AgentInfoSidebar() {
          glitch. */
       usage={activeTerminal && config?.agentContextEnabled !== false ? usageCard : undefined}
       ticket={activeTerminal ? ticketCard : undefined}
+      toVerify={activeTerminal ? toVerifyCard : undefined}
       repositories={repositories}
       addRepository={
         activeTerminal

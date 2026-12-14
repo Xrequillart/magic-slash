@@ -1,0 +1,208 @@
+import { describe, it, expect, beforeEach, afterAll } from 'vitest'
+import * as fs from 'fs'
+import * as os from 'os'
+import * as path from 'path'
+import {
+  collectToVerify,
+  MAX_TO_VERIFY_BYTES,
+  MAX_TO_VERIFY_ITEMS,
+  MAX_TO_VERIFY_KIND,
+  MAX_TO_VERIFY_TEXT,
+  mergeToVerify,
+  readToVerifyFile,
+} from './to-verify-file'
+
+/**
+ * The "to verify" list /magic:start leaves in `.magic/to-verify.json`. Real files in a
+ * temp directory, because the rules are about the filesystem: a symlink, a size, bytes.
+ */
+const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'magic-slash-to-verify-')))
+const REPO = path.join(TMP, 'repo')
+const REPO_B = path.join(TMP, 'repo-b')
+const OUTSIDE = path.join(TMP, 'outside')
+
+function writeList(repo: string, content: unknown) {
+  fs.mkdirSync(path.join(repo, '.magic'), { recursive: true })
+  fs.writeFileSync(
+    path.join(repo, '.magic', 'to-verify.json'),
+    typeof content === 'string' ? content : JSON.stringify(content),
+  )
+}
+
+beforeEach(() => {
+  fs.rmSync(TMP, { recursive: true, force: true })
+  fs.mkdirSync(REPO, { recursive: true })
+  fs.mkdirSync(REPO_B, { recursive: true })
+  fs.mkdirSync(OUTSIDE, { recursive: true })
+})
+
+afterAll(() => {
+  fs.rmSync(TMP, { recursive: true, force: true })
+})
+
+describe('readToVerifyFile', () => {
+  it('reads a valid list', () => {
+    writeList(REPO, [
+      { text: 'The card renders in dark mode', kind: 'visual' },
+      { text: 'The tick syncs to another Mac', kind: 'sync' },
+    ])
+    expect(readToVerifyFile(REPO)).toEqual([
+      { text: 'The card renders in dark mode', kind: 'visual' },
+      { text: 'The tick syncs to another Mac', kind: 'sync' },
+    ])
+  })
+
+  it('reads an empty list as an empty array: the agent verified everything', () => {
+    writeList(REPO, [])
+    expect(readToVerifyFile(REPO)).toEqual([])
+  })
+
+  it('is null when the file is missing', () => {
+    expect(readToVerifyFile(REPO)).toBeNull()
+  })
+
+  it('is null when the repository does not exist', () => {
+    expect(readToVerifyFile(path.join(TMP, 'nowhere'))).toBeNull()
+  })
+
+  it('is null on invalid JSON', () => {
+    writeList(REPO, '[{"text": "half')
+    expect(readToVerifyFile(REPO)).toBeNull()
+  })
+
+  it('is null when the JSON is not an array', () => {
+    writeList(REPO, { text: 'one item, not a list', kind: 'visual' })
+    expect(readToVerifyFile(REPO)).toBeNull()
+  })
+
+  it('is null past the size ceiling', () => {
+    writeList(REPO, `[${' '.repeat(MAX_TO_VERIFY_BYTES)}]`)
+    expect(readToVerifyFile(REPO)).toBeNull()
+  })
+
+  it('refuses a file symlinked out of .magic', () => {
+    const secret = path.join(OUTSIDE, 'secret.json')
+    fs.writeFileSync(secret, JSON.stringify([{ text: 'leaked', kind: '' }]))
+    fs.mkdirSync(path.join(REPO, '.magic'))
+    fs.symlinkSync(secret, path.join(REPO, '.magic', 'to-verify.json'))
+    expect(readToVerifyFile(REPO)).toBeNull()
+  })
+
+  it('refuses a .magic directory symlinked elsewhere', () => {
+    writeList(OUTSIDE, [{ text: 'leaked', kind: '' }])
+    fs.symlinkSync(path.join(OUTSIDE, '.magic'), path.join(REPO, '.magic'))
+    expect(readToVerifyFile(REPO)).toBeNull()
+  })
+
+  it('follows a symlinked repository path, whose list is its own', () => {
+    writeList(REPO, [{ text: 'ok', kind: '' }])
+    const link = path.join(TMP, 'repo-link')
+    fs.symlinkSync(REPO, link)
+    expect(readToVerifyFile(link)).toEqual([{ text: 'ok', kind: '' }])
+  })
+
+  it('drops entries without a non-empty text, trims, defaults kind and truncates', () => {
+    writeList(REPO, [
+      null,
+      'a bare string',
+      { kind: 'visual' },
+      { text: 42 },
+      { text: '   ' },
+      { text: '  padded  ', kind: '  visual  ' },
+      { text: 'no kind' },
+      { text: 'numeric kind', kind: 3 },
+      { text: 'x'.repeat(MAX_TO_VERIFY_TEXT + 50), kind: 'k'.repeat(MAX_TO_VERIFY_KIND + 50) },
+    ])
+    expect(readToVerifyFile(REPO)).toEqual([
+      { text: 'padded', kind: 'visual' },
+      { text: 'no kind', kind: '' },
+      { text: 'numeric kind', kind: '' },
+      { text: 'x'.repeat(MAX_TO_VERIFY_TEXT), kind: 'k'.repeat(MAX_TO_VERIFY_KIND) },
+    ])
+  })
+
+  it(`keeps at most ${MAX_TO_VERIFY_ITEMS} items`, () => {
+    writeList(REPO, Array.from({ length: MAX_TO_VERIFY_ITEMS + 5 }, (_, i) => ({ text: `item ${i}`, kind: '' })))
+    const list = readToVerifyFile(REPO)
+    expect(list).toHaveLength(MAX_TO_VERIFY_ITEMS)
+    expect(list?.[0].text).toBe('item 0')
+  })
+})
+
+describe('mergeToVerify', () => {
+  it('keeps the tick of an item whose text is unchanged and starts new ones unticked', () => {
+    const merged = mergeToVerify(
+      [
+        { text: 'kept', kind: 'visual', checked: true },
+        { text: 'unticked', kind: '', checked: false },
+        { text: 'gone', kind: '', checked: true },
+      ],
+      [
+        { text: 'kept', kind: 'sync' },
+        { text: 'unticked', kind: '' },
+        { text: 'new', kind: 'account' },
+      ],
+    )
+    expect(merged).toEqual([
+      { text: 'kept', kind: 'sync', checked: true },
+      { text: 'unticked', kind: '', checked: false },
+      { text: 'new', kind: 'account', checked: false },
+    ])
+  })
+
+  it('keeps a tick on the row it was given when one worktree repeats a sentence', () => {
+    const merged = mergeToVerify(
+      [
+        { text: 'twin', kind: '', source: '/w', checked: false },
+        { text: 'twin', kind: '', source: '/w', checked: true },
+      ],
+      [
+        { text: 'twin', kind: '', source: '/w' },
+        { text: 'twin', kind: '', source: '/w' },
+      ],
+    )
+    expect(merged.map((item) => item.checked)).toEqual([false, true])
+  })
+
+  it('starts everything unticked when there was no previous list', () => {
+    expect(mergeToVerify(undefined, [{ text: 'a', kind: '' }])).toEqual([{ text: 'a', kind: '', checked: false }])
+  })
+})
+
+describe('collectToVerify', () => {
+  it('is null with no repositories', () => {
+    expect(collectToVerify(undefined, undefined)).toBeNull()
+    expect(collectToVerify([], [{ text: 'a', kind: '', checked: true }])).toBeNull()
+  })
+
+  it('is null when no repository has a usable file', () => {
+    writeList(REPO_B, 'not json')
+    expect(collectToVerify([REPO, REPO_B], undefined)).toBeNull()
+  })
+
+  it('is an empty array when the file holds an empty list', () => {
+    writeList(REPO, [])
+    expect(collectToVerify([REPO], [{ text: 'old', kind: '', checked: true }])).toEqual([])
+  })
+
+  it('concatenates every worktree in order, keeps ticks, and caps the total', () => {
+    writeList(REPO, Array.from({ length: 15 }, (_, i) => ({ text: `front ${i}`, kind: 'visual' })))
+    writeList(REPO_B, Array.from({ length: 15 }, (_, i) => ({ text: `back ${i}`, kind: 'sync' })))
+    const list = collectToVerify([REPO, path.join(TMP, 'missing'), REPO_B], [
+      { text: 'front 0', kind: 'visual', source: REPO, checked: true },
+    ])
+    expect(list).toHaveLength(MAX_TO_VERIFY_ITEMS)
+    expect(list?.[0]).toEqual({ text: 'front 0', kind: 'visual', source: REPO, checked: true })
+    expect(list?.[15]).toEqual({ text: 'back 0', kind: 'sync', source: REPO_B, checked: false })
+    expect(list?.[MAX_TO_VERIFY_ITEMS - 1].text).toBe('back 4')
+  })
+
+  it('keeps a tick on its own worktree when two worktrees send the same text', () => {
+    writeList(REPO, [{ text: 'Check the layout on a phone.', kind: 'visual' }])
+    writeList(REPO_B, [{ text: 'Check the layout on a phone.', kind: 'visual' }])
+    const first = collectToVerify([REPO, REPO_B], undefined) ?? []
+    const ticked = first.map((item, i) => (i === 0 ? { ...item, checked: true } : item))
+    const again = collectToVerify([REPO, REPO_B], ticked)
+    expect(again?.map((item) => item.checked)).toEqual([true, false])
+  })
+})

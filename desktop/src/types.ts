@@ -1085,6 +1085,26 @@ export interface PlanSessionRef {
   number?: number
 }
 
+/**
+ * One thing the agent could not check on its own at the end of `/magic:start` — a visual
+ * rendering, a cloud sync, a real account — for the user to verify by hand.
+ */
+export interface ToVerifyItem {
+  text: string
+  /** A short free-form category (`visual`, `sync`, `account`…); '' when the agent gave none. */
+  kind: string
+  /**
+   * The worktree the item came from. Part of the item's identity, with its text: a fullstack
+   * agent's two worktrees can send the same sentence, and ticking one must not tick the other.
+   */
+  source?: string
+  /**
+   * Ticked by the user in the card. Kept across a re-send for an item whose worktree and text
+   * are unchanged.
+   */
+  checked: boolean
+}
+
 export interface TerminalMetadata {
   title?: string
   branchName?: string
@@ -1143,6 +1163,15 @@ export interface TerminalMetadata {
    * Absent means off. Sent by /magic:start only, read back by every skill through `/agent`.
    */
   autoMode?: boolean
+  /**
+   * What the agent could not verify itself, for the user to check by hand. Sent by
+   * /magic:start at its end: the skill writes `<worktree>/.magic/to-verify.json` and pings
+   * `/start/to-verify`, and the app reads the file (see `main/store/to-verify-file.ts`) —
+   * no text travels over a command line. `checked` is written by the renderer as the user
+   * ticks items, so ticks survive a restart with the agent. Absent means the skill never
+   * sent a list; an EMPTY array means the agent verified everything, and the card is hidden.
+   */
+  toVerify?: ToVerifyItem[]
   fullStackTaskId?: string
   relatedWorktrees?: string[]
   repositoryMetadata?: Record<string, RepositoryMetadata>

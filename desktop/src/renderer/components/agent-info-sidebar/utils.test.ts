@@ -12,6 +12,7 @@ import {
   SPEC_SCROLL_TOLERANCE_PX,
   STATUSES_BY_TYPE,
   resolveAgentType,
+  toggleToVerify,
 } from './utils'
 import { t as translate, type MessageKey } from '../../../i18n'
 
@@ -336,5 +337,35 @@ describe('canCloseAgent', () => {
   it('treats a missing kind as a coder', () => {
     expect(canCloseAgent('PR merged', undefined)).toBe(true)
     expect(canCloseAgent('planned', undefined)).toBe(false)
+  })
+})
+
+describe('toggleToVerify', () => {
+  const items = [
+    { text: 'Renders in Daylight', kind: 'Visual rendering', checked: false },
+    { text: 'Ticks survive a restart', kind: 'Cloud sync', checked: true },
+  ]
+
+  it('ticks and unticks the point at the index', () => {
+    expect(toggleToVerify(items, 0, true)[0].checked).toBe(true)
+    expect(toggleToVerify(items, 1, false)[1].checked).toBe(false)
+  })
+
+  it('leaves the other points as they were', () => {
+    const next = toggleToVerify(items, 0, true)
+    expect(next[1]).toBe(items[1])
+    expect(next).toHaveLength(2)
+  })
+
+  it('is a no-op for an index out of range', () => {
+    expect(toggleToVerify(items, -1, true)).toBe(items)
+    expect(toggleToVerify(items, 2, true)).toBe(items)
+  })
+
+  it('never mutates the list it is given', () => {
+    const snapshot = structuredClone(items)
+    const next = toggleToVerify(items, 0, true)
+    expect(next).not.toBe(items)
+    expect(items).toEqual(snapshot)
   })
 })

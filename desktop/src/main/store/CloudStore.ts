@@ -1173,7 +1173,7 @@ export class CloudStore implements Store {
       type: type ?? null,
       repositories: agent.repositories ?? [],
       // What is left has no column of its own: title, fullStackTaskId,
-      // relatedWorktrees, repositoryMetadata, usage, specPath — plus __app, which carries
+      // relatedWorktrees, repositoryMetadata, usage, specPath, toVerify — plus __app, which carries
       // tsCreate and splitPane, neither of which has anywhere else to live. Its
       // `id` is the one field now duplicated, and only for compatibility: a build
       // older than 20260814090000 reads the app id from here and nowhere else.

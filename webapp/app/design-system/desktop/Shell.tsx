@@ -84,6 +84,7 @@ import { TabStripEntry } from './entries/TabStripEntry'
 import { TallyEntry } from './entries/TallyEntry'
 import { ReviewThreadLineEntry } from './entries/ReviewThreadLineEntry'
 import { ChecklistCardEntry } from './entries/ChecklistCardEntry'
+import { ToVerifyCardEntry } from './entries/ToVerifyCardEntry'
 import { FieldTableEntry } from './entries/FieldTableEntry'
 import { SectionHeaderEntry } from './entries/SectionHeaderEntry'
 import { ProfileCardEntry } from './entries/ProfileCardEntry'
@@ -278,6 +279,7 @@ const ENTRIES: Record<
   reviewthreadline: ReviewThreadLineEntry,
   pullrequestcard: PullRequestCardEntry,
   checklistcard: ChecklistCardEntry,
+  toverifycard: ToVerifyCardEntry,
   fieldtable: FieldTableEntry,
   sectionheader: SectionHeaderEntry,
   profilecard: ProfileCardEntry,

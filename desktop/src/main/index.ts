@@ -6,7 +6,7 @@ import { setupTerminalHandlers, cleanupTerminals, submitToTerminal, interruptTer
 import { setChatListener, setInterruptListener, watchTranscript } from './chat/transcript-watcher'
 import { chatPush } from './chat/chat-push'
 import { commandEnded, commandStarting } from './chat/command-diff'
-import { startStatusServer, stopStatusServer, setStateCallback, setMetadataCallback, setCommandStartCallback, setCommandEndCallback, setCommandDiffCallback, setRepositoriesCallback, setUsageCallback, setSkillCallback, setQuestionCallback, setAskCallback, setClearQuestionCallback, setConfigProvider, setAgentProvider, setWorkflowProvider, setWorkflowNextProvider, setWorkflowActionProvider, setCustomSkillContextProvider, setUserPromptListener, setWorktreeFilesWriter, setPRUrlCallback, setSpecPathCallback, setPlanSpecCallback, setPlanTicketsCallback, setReporterCheck } from './hooks/status-server'
+import { startStatusServer, stopStatusServer, setStateCallback, setMetadataCallback, setCommandStartCallback, setCommandEndCallback, setCommandDiffCallback, setRepositoriesCallback, setUsageCallback, setSkillCallback, setQuestionCallback, setAskCallback, setClearQuestionCallback, setConfigProvider, setAgentProvider, setWorkflowProvider, setWorkflowNextProvider, setWorkflowActionProvider, setCustomSkillContextProvider, setUserPromptListener, setWorktreeFilesWriter, setPRUrlCallback, setSpecPathCallback, setPlanSpecCallback, setToVerifyCallback, setPlanTicketsCallback, setReporterCheck } from './hooks/status-server'
 import { ingestQuestionPayload, getPendingQuestion, clearPendingQuestion, setPendingQuestionListener, holdAsk, answerHeld } from './questions/pending-questions'
 import { answerPendingQuestion } from './questions/answer-question'
 import { recordSkillInvocation } from './usage/skill-invocations'
@@ -37,6 +37,7 @@ import { resolveWorkflowSettings } from '../types'
 import * as os from 'os'
 import { workflowForRepo } from './workflow/workflows'
 import { readAgents } from './config/agents'
+import { collectToVerify } from './store/to-verify-file'
 import { TrayManager } from './tray/tray-manager'
 import { AgentStateAggregator } from './tray/agent-state-aggregator'
 import { destroyPopover, hidePopover, resizePopover } from './windows/popover-window'
@@ -985,6 +986,17 @@ async function initializeHooksAndSessions() {
         mainWindow.webContents.send('plan:specChanged', { id: terminalId, specPath })
       }
       if (specPath) schedulePlanSpecUpload(terminalId, specPath)
+    })
+
+    // /magic:start wrote what it could not verify itself to `.magic/to-verify.json` in
+    // its worktree(s). Read from every worktree the agent holds, the user's ticks carried
+    // over by text, and stored on the agent's metadata so the card survives a restart.
+    // No worktree, or no usable file anywhere: nothing changes.
+    setToVerifyCallback((terminalId: string) => {
+      const agent = readAgents().find((a) => a.id === terminalId)
+      if (!agent) return
+      const toVerify = collectToVerify(agent.repositories?.map(expandPath), agent.metadata?.toVerify)
+      if (toVerify) applyMetadata(terminalId, { toVerify })
     })
 
     // The tickets that session created. The spec path is read from the agent for the

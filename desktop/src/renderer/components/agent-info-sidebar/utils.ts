@@ -1,5 +1,5 @@
 import type { Translate } from '../../i18n'
-import type { AgentType, TerminalMetadata } from '../../../types'
+import type { AgentType, TerminalMetadata, ToVerifyItem } from '../../../types'
 import { JIRA_KEY, normalizeTicketId } from '../../utils/taskAgents'
 
 // Format a timestamp (ms) to compact relative time (now, 5min, 2h, 3d, 1w, 2mo, 1y).
@@ -264,4 +264,17 @@ export const SPEC_SCROLL_TOLERANCE_PX = 32
 
 export function hasScrolledFromTop(metrics: { scrollTop: number }): boolean {
   return metrics.scrollTop > SPEC_SCROLL_TOLERANCE_PX
+}
+
+/**
+ * The agent's "to test by you" list with one point ticked or unticked.
+ *
+ * A NEW ARRAY, and the untouched items kept by reference: the store compares by identity,
+ * and the list is written back whole to the agent's metadata. An index past either end
+ * changes nothing (the same array comes back), so a click that raced a re-send from the
+ * agent cannot tick a point that is no longer there.
+ */
+export function toggleToVerify(items: ToVerifyItem[], index: number, checked: boolean): ToVerifyItem[] {
+  if (!Number.isInteger(index) || index < 0 || index >= items.length) return items
+  return items.map((item, i) => (i === index ? { ...item, checked } : item))
 }

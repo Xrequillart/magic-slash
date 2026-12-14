@@ -137,6 +137,11 @@ type SpecPathCallback = (terminalId: string, specPath: string) => void
  * spec's text never travels over a command line.
  */
 type PlanSpecCallback = (terminalId: string) => void
+/**
+ * /magic:start wrote its "to verify" list to `<worktree>/.magic/to-verify.json`. A ping
+ * like `PlanSpecCallback`, for the same reason: the app reads the file itself.
+ */
+type ToVerifyCallback = (terminalId: string) => void
 /** The planning session created its tickets. Parsed from the request's JSON array. */
 type PlanTicketsCallback = (terminalId: string, tickets: PlanTicket[]) => void
 /**
@@ -180,6 +185,7 @@ let worktreeFilesWriter: WorktreeFilesWriter | null = null
 let prUrlCallback: PRUrlCallback | null = null
 let specPathCallback: SpecPathCallback | null = null
 let planSpecCallback: PlanSpecCallback | null = null
+let toVerifyCallback: ToVerifyCallback | null = null
 let planTicketsCallback: PlanTicketsCallback | null = null
 let jiraCallbackHandler: JiraCallbackHandler | null = null
 /**
@@ -241,6 +247,10 @@ export function setSpecPathCallback(callback: SpecPathCallback) {
 
 export function setPlanSpecCallback(callback: PlanSpecCallback) {
   planSpecCallback = callback
+}
+
+export function setToVerifyCallback(callback: ToVerifyCallback) {
+  toVerifyCallback = callback
 }
 
 export function setPlanTicketsCallback(callback: PlanTicketsCallback) {
@@ -1041,6 +1051,32 @@ export function startStatusServer(): Promise<number> {
               planSpecCallback(terminalId)
             } catch (e) {
               console.error('[Plan] spec callback failed:', e)
+            }
+          }
+
+          res.writeHead(200)
+          res.end('OK')
+        } else if (url.pathname === '/start/to-verify') {
+          // /magic:start wrote what it could not verify itself to
+          // `<worktree>/.magic/to-verify.json`. A PING, like /plan/spec: the app reads the
+          // file from the agent's worktrees (main/store/to-verify-file.ts), so the list's
+          // text never goes through a shell.
+          const terminalId = url.searchParams.get('id')
+
+          // Ignore sidebar terminals (VS Code extension)
+          if (terminalId?.startsWith('sidebar-')) {
+            res.writeHead(200)
+            res.end('OK')
+            return
+          }
+
+          // An unknown agent, no worktree, a missing or invalid file: no-ops behind this
+          // callback, never an error the skill would have to spend its turn on.
+          if (terminalId && toVerifyCallback) {
+            try {
+              toVerifyCallback(terminalId)
+            } catch (e) {
+              console.error('[Start] to-verify callback failed:', e)
             }
           }
 
