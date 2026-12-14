@@ -1,4 +1,4 @@
-import type { PRChecksSummary, PRCommentCounts, PRState } from '../../types'
+import type { PRChecksSummary, PRCommentCounts, PRDiffSize, PRPreview, PRState } from '../../types'
 
 /**
  * Pure scheduling decisions for the PR review watcher.
@@ -130,6 +130,15 @@ export function nextBackoff(attempt: number, retryAtMs?: number, now: number = D
  *    the one that broke.
  *  - `latestFeedbackAt` is what the review notification fires on, so a new comment
  *    that happened to leave every count above unchanged must still get through.
+ *  - `reviewerVerdicts` covers a reviewer's own verdict moving while the PR-wide one
+ *    stays put (a second approval, a request withdrawn): the card draws one pill per
+ *    reviewer, and the status advance reads that list as its baseline.
+ *  - `diff`, `preview` and `unresolvedThreads` are drawn as they are. The preview in
+ *    particular moves on its own clock — a deployment finishing touches neither the
+ *    PR nor its checks — so without it "deploying" would stay on the card for good.
+ *  - `checkStates` carries the queued flag and the start of each check as well: a
+ *    check leaving the queue stays `running`, and the card's "queued 4:10" must turn
+ *    into a running duration from the right moment.
  *
  * The rule this encodes: everything derived from the snapshot and shown to the
  * user belongs in the key, or it can be silently withheld from them.
@@ -149,6 +158,18 @@ export function snapshotKey(
     checkStates?: string[]
     /** Epoch ms of the newest feedback by someone else — it drives the notification. */
     latestFeedbackAt?: number
+    /** One `login:verdict` per reviewer, pending requests included. */
+    reviewerVerdicts?: string[]
+    /** The PR's title — a rename is news the header has to show. */
+    title?: string
+    /** The PR author, and whether it is the viewer — the meta line's "by …". */
+    author?: string
+    authoredByViewer?: boolean
+    diff?: PRDiffSize
+    preview?: PRPreview
+    /** One `path:line` per listed thread; the count rides beside it. */
+    unresolvedThreads?: string[]
+    unresolvedThreadCount?: number
   },
 ): string {
   const c = checks ? `${checks.total}/${checks.passed}/${checks.failed}/${checks.running}/${checks.skipped}` : ''
@@ -161,6 +182,14 @@ export function snapshotKey(
       (extras.reviewers ?? []).join(','),
       (extras.checkStates ?? []).join(','),
       String(extras.latestFeedbackAt ?? ''),
+      (extras.reviewerVerdicts ?? []).join(','),
+      extras.diff ? `${extras.diff.additions}+${extras.diff.deletions}-${extras.diff.changedFiles}` : '',
+      extras.preview ? `${extras.preview.state}@${extras.preview.url ?? ''}` : '',
+      (extras.unresolvedThreads ?? []).join(','),
+      String(extras.unresolvedThreadCount ?? ''),
+      extras.title ?? '',
+      extras.author ?? '',
+      String(extras.authoredByViewer ?? ''),
     ].join('/')
     : ''
   return `${headSha}|${updatedAt}|${rollupState ?? ''}|${c}|${m}|${e}`

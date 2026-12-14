@@ -123,6 +123,32 @@ interface GitHubPullRequest {
 const IGNORED_REVIEW_STATES = new Set(['DISMISSED', 'PENDING'])
 
 /**
+ * The latest MEANINGFUL review of each reviewer, the author excluded, in the order
+ * each reviewer first appears.
+ *
+ * Shared by the PR-wide verdict below and by the per-reviewer list the card draws
+ * (`reviewerList` in the GraphQL mapping), so "what does this reviewer currently
+ * say" has one answer: the same DISMISSED / PENDING / self-review rules apply to
+ * both, and a reviewer can never read `approved` on their avatar while the PR-wide
+ * verdict ignores that very review.
+ */
+export function latestReviewByReviewer(
+  reviews: GitHubReview[],
+  authorLogin?: string,
+): Map<string, GitHubReview> {
+  const latestByReviewer = new Map<string, GitHubReview>()
+  for (const review of reviews) {
+    const login = review.user?.login
+    if (!login) continue
+    if (authorLogin && login === authorLogin) continue
+    if (IGNORED_REVIEW_STATES.has((review.state || '').toUpperCase())) continue
+    // reviews come chronological; overwriting preserves the last one
+    latestByReviewer.set(login, review)
+  }
+  return latestByReviewer
+}
+
+/**
  * Reduces a PR + its reviews + review comments into a single status snapshot.
  * Rule: keep the latest MEANINGFUL review per reviewer; changes_requested > approved
  * > commented > pending.
@@ -141,15 +167,7 @@ export function aggregatePRStatus(
   comments: GitHubReviewComment[],
   authorLogin?: string,
 ): AggregatedPRStatus {
-  const latestByReviewer = new Map<string, GitHubReview>()
-  for (const review of reviews) {
-    const login = review.user?.login
-    if (!login) continue
-    if (authorLogin && login === authorLogin) continue
-    if (IGNORED_REVIEW_STATES.has((review.state || '').toUpperCase())) continue
-    // reviews come chronological; overwriting preserves the last one
-    latestByReviewer.set(login, review)
-  }
+  const latestByReviewer = latestReviewByReviewer(reviews, authorLogin)
 
   const latestStates = Array.from(latestByReviewer.values()).map(r => (r.state || '').toUpperCase())
 

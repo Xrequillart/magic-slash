@@ -12,6 +12,7 @@ import {
   fetchPRStatusGraphQL,
   PR_COMMENTS_QUERY,
   PR_STATUS_QUERY,
+  THREADS_READ_CAP,
   type GQLPullRequest,
 } from './github-graphql'
 import { isPRStatusError } from '../types'
@@ -385,6 +386,44 @@ describe('fetchPRStatusGraphQL', () => {
     expect(snapshot.latestFeedback).toBeUndefined()
   })
 
+  it('dates the latest human review apart from bots and conversation comments', async () => {
+    mockFetch.mockResolvedValue(
+      graphQLResponse(
+        payload({
+          reviews: {
+            nodes: [
+              { author: { __typename: 'User', login: 'alice' }, state: 'COMMENTED', submittedAt: '2025-01-01T09:00:00Z', body: '' },
+              { author: { __typename: 'Bot', login: 'copilot' }, state: 'COMMENTED', submittedAt: '2025-01-01T13:00:00Z', body: '' },
+            ],
+          },
+          reviewThreads: {
+            nodes: [
+              {
+                comments: { totalCount: 1, nodes: [{ author: { login: 'bob' } }] },
+                latestComment: { nodes: [{ author: { __typename: 'User', login: 'bob' }, createdAt: '2025-01-01T10:00:00Z' }] },
+              },
+              {
+                comments: { totalCount: 1, nodes: [{ author: { login: 'sonar[bot]' } }] },
+                latestComment: { nodes: [{ author: { login: 'sonar[bot]' }, createdAt: '2025-01-01T14:00:00Z' }] },
+              },
+            ],
+          },
+          comments: {
+            totalCount: 1,
+            // A deploy bot's conversation comment, and the newest of all.
+            nodes: [{ author: { login: 'vercel' }, createdAt: '2025-01-01T15:00:00Z' }],
+          },
+        }),
+      ),
+    )
+
+    const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+    expect(snapshot.latestReview).toEqual({ at: Date.parse('2025-01-01T10:00:00Z'), author: 'bob' })
+    // The notification stamp still sees everyone.
+    expect(snapshot.latestFeedback).toEqual({ at: Date.parse('2025-01-01T15:00:00Z'), author: 'vercel' })
+  })
+
   it('keeps only the newest run of a job, per workflow and event, as GitHub lists them', async () => {
     const mep = (databaseId: number, event: string, conclusion: string) => ({
       databaseId,
@@ -612,6 +651,300 @@ describe('fetchPRStatusGraphQL', () => {
     await fetchPRStatusGraphQL('acme', 'web', 42)
 
     expect(mockExec).toHaveBeenCalledTimes(2)
+  })
+
+  describe('what the card draws beyond the verdict', () => {
+    it('asks for it in the same single query', () => {
+      expect(PR_STATUS_QUERY).toContain('title state isDraft')
+      expect(PR_STATUS_QUERY).toContain('additions deletions changedFiles')
+      expect(PR_STATUS_QUERY).toContain('startedAt completedAt')
+      expect(PR_STATUS_QUERY).toContain('checkSuite { createdAt')
+      expect(PR_STATUS_QUERY).toContain('context state targetUrl createdAt')
+      expect(PR_STATUS_QUERY).toContain('deployments(last:5)')
+      expect(PR_STATUS_QUERY).toContain('latestStatus { state environmentUrl }')
+      expect(PR_STATUS_QUERY).toContain('reviewRequests(first:20)')
+      expect(PR_STATUS_QUERY).toContain('... on Bot { login avatarUrl }')
+      // A team's members or avatar would need more scope than the request itself.
+      expect(PR_STATUS_QUERY).toContain('... on Team { slug name }')
+      expect(PR_STATUS_QUERY).toContain('author{__typename login avatarUrl}')
+      expect(PR_STATUS_QUERY).toContain('isResolved path line originalLine')
+    })
+
+    it('times each check, and flags the queued ones', async () => {
+      mockFetch.mockResolvedValue(
+        graphQLResponse(
+          payload({
+            commits: {
+              nodes: [{
+                commit: {
+                  statusCheckRollup: {
+                    state: 'PENDING',
+                    contexts: {
+                      nodes: [
+                        {
+                          name: 'lint', status: 'COMPLETED', conclusion: 'FAILURE',
+                          startedAt: '2025-01-01T10:00:00Z', completedAt: '2025-01-01T10:00:48Z',
+                          checkSuite: { createdAt: '2025-01-01T09:59:00Z' },
+                        },
+                        {
+                          name: 'test (macos)', status: 'QUEUED', conclusion: null, startedAt: null,
+                          checkSuite: { createdAt: '2025-01-01T09:59:00Z' },
+                        },
+                        {
+                          name: 'typecheck', status: 'IN_PROGRESS', conclusion: null,
+                          startedAt: '2025-01-01T10:01:00Z', completedAt: null,
+                        },
+                        { context: 'ci/legacy', state: 'PENDING', createdAt: '2025-01-01T10:02:00Z' },
+                        { context: 'ci/done', state: 'SUCCESS', createdAt: '2025-01-01T10:03:00Z' },
+                      ],
+                    },
+                  },
+                },
+              }],
+            },
+          }),
+        ),
+      )
+
+      const { checks, checksSummary } = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+      expect(checks).toEqual([
+        { name: 'lint', state: 'failed', startedAt: '2025-01-01T10:00:00Z', completedAt: '2025-01-01T10:00:48Z' },
+        // Queued is still `running` to every bucket; the flag and the queue time are extra.
+        { name: 'test (macos)', state: 'running', queued: true, startedAt: '2025-01-01T09:59:00Z' },
+        { name: 'typecheck', state: 'running', startedAt: '2025-01-01T10:01:00Z' },
+        { name: 'ci/legacy', state: 'running', startedAt: '2025-01-01T10:02:00Z' },
+        // A finished commit status is dated by its finish only: no duration at all.
+        { name: 'ci/done', state: 'passed' },
+      ])
+      expect(checksSummary).toEqual({ total: 5, passed: 1, failed: 1, running: 3, skipped: 0 })
+    })
+
+    it('maps the diff size', async () => {
+      mockFetch.mockResolvedValue(graphQLResponse(payload({ additions: 214, deletions: 51, changedFiles: 9 })))
+
+      expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).diff).toEqual({
+        additions: 214,
+        deletions: 51,
+        changedFiles: 9,
+      })
+    })
+
+    it('maps the title, trimmed', async () => {
+      mockFetch.mockResolvedValue(graphQLResponse(payload({ title: '  feat(desktop): the PR card  ' })))
+
+      expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).title).toBe('feat(desktop): the PR card')
+    })
+
+    it('asks who the viewer is, and reads the newest THREADS_READ_CAP threads', () => {
+      expect(PR_STATUS_QUERY).toContain('viewer { login }')
+      expect(PR_STATUS_QUERY).toContain(`reviewThreads(last:${THREADS_READ_CAP})`)
+      expect(THREADS_READ_CAP).toBe(50)
+    })
+
+    it('maps the author, and says the viewer opened it when the logins match', async () => {
+      mockFetch.mockResolvedValue(graphQLResponse({ ...payload(), data: { ...payload().data, viewer: { login: 'Xavier' } } }))
+      const mine = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+      expect(mine.author).toBe('xavier')
+      // Logins are case-insensitive on GitHub.
+      expect(mine.authoredByViewer).toBe(true)
+    })
+
+    it('says someone else opened it when the viewer is another login', async () => {
+      mockFetch.mockResolvedValue(graphQLResponse({ ...payload(), data: { ...payload().data, viewer: { login: 'alice' } } }))
+      const theirs = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+      expect(theirs.author).toBe('xavier')
+      expect(theirs.authoredByViewer).toBe(false)
+    })
+
+    it('claims nothing about the viewer when either login is unknown', async () => {
+      mockFetch.mockResolvedValue(graphQLResponse(payload()))
+      const noViewer = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+      expect(noViewer.author).toBe('xavier')
+      expect(noViewer.authoredByViewer).toBeUndefined()
+
+      mockFetch.mockResolvedValue(
+        graphQLResponse({ ...payload({ author: null }), data: { ...payload({ author: null }).data, viewer: { login: 'xavier' } } }),
+      )
+      const noAuthor = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+      expect(noAuthor.author).toBeUndefined()
+      expect(noAuthor.authoredByViewer).toBeUndefined()
+    })
+
+    it('leaves the title absent when GitHub gave none or an empty one', async () => {
+      mockFetch.mockResolvedValue(graphQLResponse(payload({ title: null })))
+      expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).title).toBeUndefined()
+
+      mockFetch.mockResolvedValue(graphQLResponse(payload({ title: '   ' })))
+      expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).title).toBeUndefined()
+    })
+
+    it('leaves the diff absent when GitHub did not give it', async () => {
+      mockFetch.mockResolvedValue(graphQLResponse(payload()))
+
+      expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).diff).toBeUndefined()
+    })
+
+    it('lists each reviewer with their avatar and verdict, pending requests included', async () => {
+      mockFetch.mockResolvedValue(
+        graphQLResponse(
+          payload({
+            reviews: {
+              nodes: [
+                { author: { login: 'alice', avatarUrl: 'https://a/alice' }, state: 'APPROVED', submittedAt: '2025-01-01T09:00:00Z', body: '' },
+                { author: { login: 'bob', avatarUrl: 'https://a/bob' }, state: 'CHANGES_REQUESTED', submittedAt: '2025-01-01T09:10:00Z', body: 'no' },
+                { author: { login: 'carol', avatarUrl: 'https://a/carol' }, state: 'COMMENTED', submittedAt: '2025-01-01T09:20:00Z', body: 'hm' },
+                // The author's own review is not a verdict.
+                { author: { login: 'xavier', avatarUrl: 'https://a/xavier' }, state: 'COMMENTED', submittedAt: '2025-01-01T09:30:00Z', body: 'reply' },
+              ],
+            },
+            reviewRequests: {
+              nodes: [
+                // Re-requested after commenting: the request is newer than the comment.
+                { requestedReviewer: { __typename: 'User', login: 'carol', avatarUrl: 'https://a/carol' } },
+                { requestedReviewer: { __typename: 'User', login: 'dave', avatarUrl: 'https://a/dave' } },
+                { requestedReviewer: { __typename: 'Team', slug: 'frontend', name: 'Frontend' } },
+                { requestedReviewer: null },
+              ],
+            },
+          }),
+        ),
+      )
+
+      const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+      expect(snapshot.reviewerList).toEqual([
+        { login: 'alice', avatarUrl: 'https://a/alice', verdict: 'approved' },
+        { login: 'bob', avatarUrl: 'https://a/bob', verdict: 'changes_requested' },
+        { login: 'carol', avatarUrl: 'https://a/carol', verdict: 'pending' },
+        { login: 'dave', avatarUrl: 'https://a/dave', verdict: 'pending' },
+        { login: 'frontend', verdict: 'pending' },
+      ])
+      expect(snapshot.reviewRequestsUnavailable).toBeUndefined()
+      // The PR-wide verdict is untouched by the re-request.
+      expect(snapshot.status).toBe('changes-requested')
+    })
+
+    it('counts and locates the unresolved threads', async () => {
+      mockFetch.mockResolvedValue(
+        graphQLResponse(
+          payload({
+            reviewThreads: {
+              nodes: [
+                { isResolved: false, path: 'src/a.ts', line: 12, comments: { totalCount: 1, nodes: [] } },
+                { isResolved: true, path: 'src/b.ts', line: 3, comments: { totalCount: 1, nodes: [] } },
+                // Outdated: `line` is gone, the original line is what survives.
+                { isResolved: false, path: 'src/c.ts', line: null, originalLine: 40, comments: { totalCount: 1, nodes: [] } },
+                // A file-level comment has no line at all.
+                { isResolved: false, path: 'README.md', line: null, originalLine: null, comments: { totalCount: 1, nodes: [] } },
+              ],
+            },
+          }),
+        ),
+      )
+
+      const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+      expect(snapshot.unresolvedThreadCount).toBe(3)
+      expect(snapshot.unresolvedThreads).toEqual([
+        { path: 'src/a.ts', line: 12 },
+        { path: 'src/c.ts', line: 40 },
+        { path: 'README.md' },
+      ])
+    })
+
+    it('caps the listed threads at 20 but counts them all', async () => {
+      const nodes = Array.from({ length: 30 }, (_, i) => ({
+        isResolved: false, path: `f${i}.ts`, line: i + 1, comments: { totalCount: 1, nodes: [] },
+      }))
+      mockFetch.mockResolvedValue(graphQLResponse(payload({ reviewThreads: { nodes } })))
+
+      const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+      expect(snapshot.unresolvedThreads).toHaveLength(20)
+      expect(snapshot.unresolvedThreadCount).toBe(30)
+    })
+
+    it('links the preview of the head commit', async () => {
+      mockFetch.mockResolvedValue(
+        graphQLResponse(
+          payload({
+            commits: {
+              nodes: [{
+                commit: {
+                  statusCheckRollup: null,
+                  deployments: {
+                    nodes: [{ environment: 'Preview', latestStatus: { state: 'SUCCESS', environmentUrl: 'https://web-abc.vercel.app' } }],
+                  },
+                },
+              }],
+            },
+          }),
+        ),
+      )
+
+      expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).preview).toEqual({
+        state: 'ready',
+        url: 'https://web-abc.vercel.app',
+      })
+    })
+
+    it('serves the rest of the card when GitHub refuses the review requests', async () => {
+      // A token without `read:org` asking for a team request: data AND an error, and
+      // the error is FORBIDDEN — which, anywhere else, blanks the card.
+      const body = payload({
+        reviews: { nodes: [{ author: { login: 'alice' }, state: 'APPROVED', submittedAt: '2025-01-01T09:00:00Z', body: '' }] },
+        reviewRequests: { nodes: [{ requestedReviewer: null }] },
+      })
+      mockFetch.mockResolvedValue(
+        graphQLResponse({
+          ...body,
+          errors: [{
+            type: 'FORBIDDEN',
+            message: 'Resource not accessible by integration',
+            path: ['repository', 'pullRequest', 'reviewRequests', 'nodes', 0, 'requestedReviewer'],
+          }],
+        }),
+      )
+
+      const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+      expect(snapshot.state).toBe('open')
+      expect(snapshot.status).toBe('approved')
+      expect(snapshot.reviewerList).toEqual([{ login: 'alice', verdict: 'approved' }])
+      // Unknown, not "nobody is awaited".
+      expect(snapshot.reviewRequestsUnavailable).toBe(true)
+    })
+
+    it('serves the rest of the card when GitHub refuses the deployments', async () => {
+      const body = payload({ additions: 1, deletions: 2, changedFiles: 3 })
+      mockFetch.mockResolvedValue(
+        graphQLResponse({
+          ...body,
+          errors: [{
+            type: 'FORBIDDEN',
+            message: 'Resource not accessible by integration',
+            path: ['repository', 'pullRequest', 'commits', 'nodes', 0, 'commit', 'deployments'],
+          }],
+        }),
+      )
+
+      const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+      expect(snapshot.preview).toBeUndefined()
+      expect(snapshot.diff).toEqual({ additions: 1, deletions: 2, changedFiles: 3 })
+    })
+
+    it('still names a FORBIDDEN that is not confined to an optional part', async () => {
+      mockFetch.mockResolvedValue(
+        graphQLResponse({
+          ...payload(),
+          errors: [{ type: 'FORBIDDEN', message: 'nope', path: ['repository', 'pullRequest', 'reviews'] }],
+        }),
+      )
+
+      expect(await fetchPRStatusGraphQL('acme', 'web', 42)).toMatchObject({ error: 'forbidden' })
+    })
   })
 })
 

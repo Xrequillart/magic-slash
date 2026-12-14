@@ -155,6 +155,20 @@ describe('snapshotKey', () => {
     expect(after).not.toBe(before)
   })
 
+  it('changes when the PR is renamed', () => {
+    const before = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, { title: 'feat: one' })
+    const after = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, { title: 'feat: two' })
+    expect(after).not.toBe(before)
+  })
+
+  it('changes when the author, or whether the viewer is the author, becomes known', () => {
+    const bare = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {})
+    const author = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, { author: 'alice' })
+    const mine = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, { author: 'alice', authoredByViewer: true })
+    expect(author).not.toBe(bare)
+    expect(mine).not.toBe(author)
+  })
+
   it('is stable when checks and comments are unchanged', () => {
     const checks = { total: 2, passed: 1, failed: 0, running: 1, skipped: 0 }
     const comments = { inline: 3, conversation: 2, reviewSummaries: 1 }
@@ -216,6 +230,61 @@ describe('snapshotKey', () => {
     const extras = { checkStates: ['lint:passed', 'test:passed'] }
     expect(snapshotKey('abc123', 42, 'SUCCESS', checks, undefined, extras))
       .toBe(snapshotKey('abc123', 42, 'SUCCESS', checks, undefined, extras))
+  })
+
+  /**
+   * A second approval, or a re-requested review, leaves the PR-wide verdict and the
+   * reviewer logins exactly where they were: only the per-reviewer verdict moves.
+   */
+  it('changes when only one reviewer verdict moves', () => {
+    const base = { status: 'approved', reviewers: ['alice', 'bob'] }
+    const before = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {
+      ...base,
+      reviewerVerdicts: ['alice:approved', 'bob:commented'],
+    })
+    const after = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {
+      ...base,
+      reviewerVerdicts: ['alice:approved', 'bob:pending'],
+    })
+    expect(after).not.toBe(before)
+  })
+
+  /** A deployment finishing touches neither the PR nor its checks. */
+  it('changes when only the preview state moves', () => {
+    const before = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, { preview: { state: 'deploying' } })
+    const after = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {
+      preview: { state: 'ready', url: 'https://web-abc.vercel.app' },
+    })
+    expect(after).not.toBe(before)
+  })
+
+  it('changes when a check leaves the queue, still running', () => {
+    const before = snapshotKey('abc123', 42, 'PENDING', undefined, undefined, {
+      checkStates: ['test:running:queued:2025-01-01T10:00:00Z'],
+    })
+    const after = snapshotKey('abc123', 42, 'PENDING', undefined, undefined, {
+      checkStates: ['test:running:2025-01-01T10:04:10Z'],
+    })
+    expect(after).not.toBe(before)
+  })
+
+  it('changes when the diff or the unresolved threads move', () => {
+    const diff = { additions: 214, deletions: 51, changedFiles: 9 }
+    const before = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {
+      diff,
+      unresolvedThreads: ['src/a.ts:12'],
+      unresolvedThreadCount: 1,
+    })
+    expect(snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {
+      diff: { ...diff, changedFiles: 10 },
+      unresolvedThreads: ['src/a.ts:12'],
+      unresolvedThreadCount: 1,
+    })).not.toBe(before)
+    expect(snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {
+      diff,
+      unresolvedThreads: [],
+      unresolvedThreadCount: 0,
+    })).not.toBe(before)
   })
 })
 
