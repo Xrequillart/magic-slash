@@ -1093,7 +1093,15 @@ export interface ToVerifyItem {
   text: string
   /** A short free-form category (`visual`, `sync`, `account`…); '' when the agent gave none. */
   kind: string
-  /** Ticked by the user in the card. Kept across a re-send for an item whose text is unchanged. */
+  /**
+   * The worktree the item came from. Part of the item's identity, with its text: a fullstack
+   * agent's two worktrees can send the same sentence, and ticking one must not tick the other.
+   */
+  source?: string
+  /**
+   * Ticked by the user in the card. Kept across a re-send for an item whose worktree and text
+   * are unchanged.
+   */
   checked: boolean
 }
 

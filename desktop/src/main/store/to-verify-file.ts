@@ -62,14 +62,33 @@ export function readToVerifyFile(repoPath: string): ToVerifyEntry[] | null {
   }
 }
 
+type SourcedEntry = ToVerifyEntry & Pick<ToVerifyItem, 'source'>
+
 /**
- * The incoming list, with the user's ticks carried over: an item whose text equals one
- * already shown keeps its `checked`, anything new starts unticked. Items no longer sent
+ * One key per row: its worktree, its text, and which occurrence of that pair it is. The
+ * occurrence keeps two identical sentences of the same worktree apart, so a tick lands on
+ * the row the user clicked and never spreads to its twin.
+ */
+function rowKeys(items: SourcedEntry[]): string[] {
+  const seen = new Map<string, number>()
+  return items.map((item) => {
+    const base = `${item.source ?? ''}\u0000${item.text}`
+    const n = seen.get(base) ?? 0
+    seen.set(base, n + 1)
+    return `${base}\u0000${n}`
+  })
+}
+
+/**
+ * The incoming list, with the user's ticks carried over: a row whose worktree and text match
+ * one already shown keeps its `checked`, anything new starts unticked. Items no longer sent
  * are dropped — the list is replaced whole, like every array in the metadata.
  */
-export function mergeToVerify(previous: ToVerifyItem[] | undefined, incoming: ToVerifyEntry[]): ToVerifyItem[] {
-  const ticked = new Set((previous ?? []).filter((item) => item.checked).map((item) => item.text))
-  return incoming.map((entry) => ({ ...entry, checked: ticked.has(entry.text) }))
+export function mergeToVerify(previous: ToVerifyItem[] | undefined, incoming: SourcedEntry[]): ToVerifyItem[] {
+  const before = previous ?? []
+  const previousKeys = rowKeys(before)
+  const ticked = new Set(previousKeys.filter((_, i) => before[i].checked))
+  return rowKeys(incoming).map((key, i) => ({ ...incoming[i], checked: ticked.has(key) }))
 }
 
 /**
@@ -82,7 +101,9 @@ export function collectToVerify(
   repositories: string[] | undefined,
   previous: ToVerifyItem[] | undefined,
 ): ToVerifyItem[] | null {
-  const lists = (repositories ?? []).map(readToVerifyFile).filter((l): l is ToVerifyEntry[] => l !== null)
+  const lists = (repositories ?? [])
+    .map((source): SourcedEntry[] | null => readToVerifyFile(source)?.map((entry) => ({ ...entry, source })) ?? null)
+    .filter((l): l is SourcedEntry[] => l !== null)
   if (lists.length === 0) return null
   return mergeToVerify(previous, lists.flat().slice(0, MAX_TO_VERIFY_ITEMS))
 }

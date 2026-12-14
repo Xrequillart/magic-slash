@@ -150,6 +150,20 @@ describe('mergeToVerify', () => {
     ])
   })
 
+  it('keeps a tick on the row it was given when one worktree repeats a sentence', () => {
+    const merged = mergeToVerify(
+      [
+        { text: 'twin', kind: '', source: '/w', checked: false },
+        { text: 'twin', kind: '', source: '/w', checked: true },
+      ],
+      [
+        { text: 'twin', kind: '', source: '/w' },
+        { text: 'twin', kind: '', source: '/w' },
+      ],
+    )
+    expect(merged.map((item) => item.checked)).toEqual([false, true])
+  })
+
   it('starts everything unticked when there was no previous list', () => {
     expect(mergeToVerify(undefined, [{ text: 'a', kind: '' }])).toEqual([{ text: 'a', kind: '', checked: false }])
   })
@@ -175,11 +189,20 @@ describe('collectToVerify', () => {
     writeList(REPO, Array.from({ length: 15 }, (_, i) => ({ text: `front ${i}`, kind: 'visual' })))
     writeList(REPO_B, Array.from({ length: 15 }, (_, i) => ({ text: `back ${i}`, kind: 'sync' })))
     const list = collectToVerify([REPO, path.join(TMP, 'missing'), REPO_B], [
-      { text: 'front 0', kind: 'visual', checked: true },
+      { text: 'front 0', kind: 'visual', source: REPO, checked: true },
     ])
     expect(list).toHaveLength(MAX_TO_VERIFY_ITEMS)
-    expect(list?.[0]).toEqual({ text: 'front 0', kind: 'visual', checked: true })
-    expect(list?.[15]).toEqual({ text: 'back 0', kind: 'sync', checked: false })
+    expect(list?.[0]).toEqual({ text: 'front 0', kind: 'visual', source: REPO, checked: true })
+    expect(list?.[15]).toEqual({ text: 'back 0', kind: 'sync', source: REPO_B, checked: false })
     expect(list?.[MAX_TO_VERIFY_ITEMS - 1].text).toBe('back 4')
+  })
+
+  it('keeps a tick on its own worktree when two worktrees send the same text', () => {
+    writeList(REPO, [{ text: 'Check the layout on a phone.', kind: 'visual' }])
+    writeList(REPO_B, [{ text: 'Check the layout on a phone.', kind: 'visual' }])
+    const first = collectToVerify([REPO, REPO_B], undefined) ?? []
+    const ticked = first.map((item, i) => (i === 0 ? { ...item, checked: true } : item))
+    const again = collectToVerify([REPO, REPO_B], ticked)
+    expect(again?.map((item) => item.checked)).toEqual([true, false])
   })
 })
