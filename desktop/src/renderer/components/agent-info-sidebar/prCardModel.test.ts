@@ -14,6 +14,7 @@ import {
   reviewTally,
   showsChecksDetail,
   showsStaleNote,
+  staleNoteReadAt,
   threadPlace,
   unresolvedFigures,
 } from './prCardModel'
@@ -253,14 +254,20 @@ describe('unresolvedFigures', () => {
     expect(THREADS_READ_CAP).toBe(50)
     expect(unresolvedFigures(50, 20)).toEqual({ total: '50+', one: false, hidden: 30 })
     expect(unresolvedFigures(49, 20).total).toBe('49')
-    expect(unresolvedFigures(3, 3, 3)).toEqual({ total: '3+', one: false })
+    expect(unresolvedFigures(3, 3, false, 3)).toEqual({ total: '3+', one: false })
+  })
+
+  it('says "N+" whenever GitHub has older threads than the ones read', () => {
+    expect(unresolvedFigures(3, 3, true)).toEqual({ total: '3+', one: false })
+    expect(unresolvedFigures(1, 1, true)).toEqual({ total: '1+', one: false })
+    // None among the newest is not none at all.
+    expect(unresolvedFigures(0, 0, true)).toEqual({ total: '0+', one: false })
   })
 })
 
 describe('showsStaleNote', () => {
-  it('shows when the read failed over a snapshot with data and a date', () => {
+  it('shows when the read failed over a snapshot with data', () => {
     expect(showsStaleNote({ prWatchError: 'network', prLastCheckedAt: 1_000, prState: 'open' })).toBe(true)
-    // A legacy row dates it by the review timestamp.
     expect(showsStaleNote({ prWatchError: 'network', prReviewUpdatedAt: 1_000, prTitle: 'feat: x' })).toBe(true)
   })
 
@@ -272,10 +279,25 @@ describe('showsStaleNote', () => {
   it('stays hidden when the failure is all the card holds', () => {
     expect(showsStaleNote({ prWatchError: 'forbidden', prLastCheckedAt: 1_000 })).toBe(false)
     expect(showsStaleNote({ prUrl: 'https://github.com/a/b/pull/1', prWatchError: 'forbidden' })).toBe(false)
+    // The success stamp dates data; it is not data.
+    expect(showsStaleNote({ prWatchError: 'forbidden', prLastCheckedAt: 2_000, prLastSuccessAt: 1_000 })).toBe(false)
   })
 
-  it('stays hidden with nothing to date the data by', () => {
-    expect(showsStaleNote({ prWatchError: 'network', prState: 'open' })).toBe(false)
+  it('shows, undated, with nothing to date the data by', () => {
+    expect(showsStaleNote({ prWatchError: 'network', prState: 'open' })).toBe(true)
+    expect(staleNoteReadAt({ prWatchError: 'network', prState: 'open' })).toBeUndefined()
+  })
+})
+
+describe('staleNoteReadAt', () => {
+  it('dates the data by the last successful read, not by the failed one', () => {
+    // A failed read at 9 000 stamped `prLastCheckedAt`; the data is from 1 000.
+    expect(staleNoteReadAt({ prWatchError: 'network', prLastCheckedAt: 9_000, prLastSuccessAt: 1_000, prState: 'open' })).toBe(1_000)
+  })
+
+  it('has no date on a row that never recorded a successful read', () => {
+    expect(staleNoteReadAt({ prWatchError: 'network', prLastCheckedAt: 9_000, prReviewUpdatedAt: 500, prState: 'open' })).toBeUndefined()
+    expect(staleNoteReadAt(undefined)).toBeUndefined()
   })
 })
 
@@ -289,5 +311,7 @@ describe('hasWatcherSnapshot', () => {
     expect(hasWatcherSnapshot({ prWatchError: 'network' })).toBe(true)
     expect(hasWatcherSnapshot({ prAuthor: 'alice' })).toBe(true)
     expect(hasWatcherSnapshot({ prAuthoredByViewer: false })).toBe(true)
+    expect(hasWatcherSnapshot({ prLastSuccessAt: 1_000 })).toBe(true)
+    expect(hasWatcherSnapshot({ prUnresolvedThreadCountIncomplete: true })).toBe(true)
   })
 })

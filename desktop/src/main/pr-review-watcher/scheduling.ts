@@ -170,6 +170,7 @@ export function snapshotKey(
     /** One `path:line` per listed thread; the count rides beside it. */
     unresolvedThreads?: string[]
     unresolvedThreadCount?: number
+    unresolvedThreadCountIncomplete?: boolean
   },
 ): string {
   const c = checks ? `${checks.total}/${checks.passed}/${checks.failed}/${checks.running}/${checks.skipped}` : ''
@@ -187,6 +188,7 @@ export function snapshotKey(
       extras.preview ? `${extras.preview.state}@${extras.preview.url ?? ''}` : '',
       (extras.unresolvedThreads ?? []).join(','),
       String(extras.unresolvedThreadCount ?? ''),
+      extras.unresolvedThreadCountIncomplete ? 'incomplete' : '',
       extras.title ?? '',
       extras.author ?? '',
       String(extras.authoredByViewer ?? ''),

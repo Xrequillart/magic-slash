@@ -286,6 +286,19 @@ describe('snapshotKey', () => {
       unresolvedThreadCount: 0,
     })).not.toBe(before)
   })
+
+  it('changes when the unresolved count turns out to be a floor', () => {
+    const extras = { unresolvedThreads: ['src/a.ts:12'], unresolvedThreadCount: 1 }
+    const before = snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, extras)
+    expect(snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {
+      ...extras,
+      unresolvedThreadCountIncomplete: true,
+    })).not.toBe(before)
+    expect(snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, {
+      ...extras,
+      unresolvedThreadCountIncomplete: false,
+    })).toBe(before)
+  })
 })
 
 describe('clampPollInterval', () => {

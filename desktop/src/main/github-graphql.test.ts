@@ -814,8 +814,8 @@ describe('fetchPRStatusGraphQL', () => {
       const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
 
       expect(snapshot.reviewerList).toEqual([
-        { login: 'alice', avatarUrl: 'https://a/alice', verdict: 'approved' },
-        { login: 'bob', avatarUrl: 'https://a/bob', verdict: 'changes_requested' },
+        { login: 'alice', avatarUrl: 'https://a/alice', verdict: 'approved', submittedAt: '2025-01-01T09:00:00Z' },
+        { login: 'bob', avatarUrl: 'https://a/bob', verdict: 'changes_requested', submittedAt: '2025-01-01T09:10:00Z' },
         { login: 'carol', avatarUrl: 'https://a/carol', verdict: 'pending' },
         { login: 'dave', avatarUrl: 'https://a/dave', verdict: 'pending' },
         { login: 'frontend', verdict: 'pending' },
@@ -863,6 +863,31 @@ describe('fetchPRStatusGraphQL', () => {
 
       expect(snapshot.unresolvedThreads).toHaveLength(20)
       expect(snapshot.unresolvedThreadCount).toBe(30)
+      expect(snapshot.unresolvedThreadCountIncomplete).toBeUndefined()
+    })
+
+    it('asks whether older threads exist than the ones read', () => {
+      expect(PR_STATUS_QUERY).toContain(`reviewThreads(last:${THREADS_READ_CAP}){ pageInfo { hasPreviousPage } nodes {`)
+    })
+
+    it('flags the unresolved count as a floor when older threads were not read', async () => {
+      const nodes = [{ isResolved: false, path: 'a.ts', line: 1, comments: { totalCount: 1, nodes: [] } }]
+      mockFetch.mockResolvedValue(
+        graphQLResponse(payload({ reviewThreads: { pageInfo: { hasPreviousPage: true }, nodes } })),
+      )
+
+      const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+      expect(snapshot.unresolvedThreadCount).toBe(1)
+      expect(snapshot.unresolvedThreadCountIncomplete).toBe(true)
+    })
+
+    it('does not flag the count when every thread was read', async () => {
+      mockFetch.mockResolvedValue(
+        graphQLResponse(payload({ reviewThreads: { pageInfo: { hasPreviousPage: false }, nodes: [] } })),
+      )
+
+      expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).unresolvedThreadCountIncomplete).toBeUndefined()
     })
 
     it('links the preview of the head commit', async () => {
@@ -911,7 +936,7 @@ describe('fetchPRStatusGraphQL', () => {
 
       expect(snapshot.state).toBe('open')
       expect(snapshot.status).toBe('approved')
-      expect(snapshot.reviewerList).toEqual([{ login: 'alice', verdict: 'approved' }])
+      expect(snapshot.reviewerList).toEqual([{ login: 'alice', verdict: 'approved', submittedAt: '2025-01-01T09:00:00Z' }])
       // Unknown, not "nobody is awaited".
       expect(snapshot.reviewRequestsUnavailable).toBe(true)
     })

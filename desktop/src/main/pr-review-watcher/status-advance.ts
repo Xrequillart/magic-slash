@@ -62,6 +62,16 @@ function pendingLogins(list: readonly PRReviewer[]): Set<string> {
   return new Set(list.filter(r => r.verdict === 'pending').map(r => r.login))
 }
 
+/**
+ * Whether `reviewer`'s verdict comes from a review submitted after `baseline` (epoch
+ * ms). No timestamp on either side proves nothing, and announces nothing.
+ */
+function submittedSince(reviewer: PRReviewer, baseline: number | undefined): boolean {
+  if (baseline === undefined || !reviewer.submittedAt) return false
+  const at = Date.parse(reviewer.submittedAt)
+  return Number.isFinite(at) && at > baseline
+}
+
 /** The persisted fields `detectPRStatusEvent` reads. */
 export type StatusBaseline = Pick<
   RepositoryMetadata,
@@ -111,8 +121,9 @@ export function isFirstRead(existing: StatusBaseline): boolean {
  *  - `PR merged`: the PR is merged now and the last read saw it open. `prState` is
  *    the baseline — every successful read has written it since it exists.
  *  - `changes requested`: the PR-wide verdict turned to `changes-requested`, or a
- *    reviewer's own verdict did (a second reviewer asking for changes on a PR that
- *    already had a request reads the same PR-wide, and is still a fresh request).
+ *    reviewer's own verdict did through a review submitted since the last read (a
+ *    second reviewer asking for changes on a PR that already had a request reads the
+ *    same PR-wide, and is still a fresh request).
  *  - `in review`: a review was requested of somebody who was not awaited before, or
  *    a human other than the author submitted a review or wrote in a review thread
  *    since the last read (`latestReview`). Bots and conversation comments never
@@ -138,9 +149,19 @@ export function detectPRStatusEvent(existing: StatusBaseline, snapshot: StatusRe
     existing.prReviewStatus !== undefined &&
     existing.prReviewStatus !== 'changes-requested' &&
     snapshot.status === 'changes-requested'
+  // Only a review SUBMITTED since the last read: a reviewer re-requested after asking
+  // for changes reads `pending`, and when that request is withdrawn — or GitHub
+  // withholds the requests — their old `changes_requested` shows again without
+  // anybody having submitted anything. `prLastFeedbackAt` is the newest feedback the
+  // last read saw, so a review newer than it is one that read could not have seen.
   const reviewerAskedForChanges =
     before !== undefined &&
-    snapshot.reviewerList.some(r => r.verdict === 'changes_requested' && previousVerdicts.get(r.login) !== 'changes_requested')
+    snapshot.reviewerList.some(
+      r =>
+        r.verdict === 'changes_requested' &&
+        previousVerdicts.get(r.login) !== 'changes_requested' &&
+        submittedSince(r, existing.prLastFeedbackAt),
+    )
   if (verdictTurnedToChanges || reviewerAskedForChanges) return 'changes requested'
 
   const awaitedBefore = before ?? (isFirstRead(existing) ? [] : undefined)

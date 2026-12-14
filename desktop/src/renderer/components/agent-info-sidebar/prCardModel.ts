@@ -228,6 +228,7 @@ export const WATCHER_WRITTEN_FIELDS = [
   'prReviewUpdatedAt',
   'prWatchError',
   'prLastCheckedAt',
+  'prLastSuccessAt',
   'prReviewerList',
   'prTitle',
   'prAuthor',
@@ -236,6 +237,7 @@ export const WATCHER_WRITTEN_FIELDS = [
   'prPreview',
   'prUnresolvedThreads',
   'prUnresolvedThreadCount',
+  'prUnresolvedThreadCountIncomplete',
 ] as const satisfies readonly Exclude<keyof RepositoryMetadata, 'prUrl'>[]
 
 /** Whether a read has ever landed on this PR. A card built from `prUrl` alone knows nothing. */
@@ -244,23 +246,30 @@ export function hasWatcherSnapshot(metadata: RepositoryMetadata | undefined): bo
 }
 
 /**
- * Whether the card shows the "Last known data, read …" note under the error band.
+ * Whether the card shows the "Last known data" note under the error band.
  *
- * Only when the last read FAILED (`prWatchError`), there is something on screen to vouch
- * for — a failed read writes `prWatchError` and `prLastCheckedAt` alone, and a card
- * holding only those has no "last known data" — and there is a time to date it with:
- * `prLastCheckedAt`, or on a legacy row the review timestamp.
+ * Only when the last read FAILED (`prWatchError`) and there is something on screen to
+ * vouch for — a failed read writes `prWatchError` and `prLastCheckedAt` alone, and a
+ * card holding only those has no "last known data".
  */
 export function showsStaleNote(metadata: RepositoryMetadata | undefined): boolean {
   if (!metadata?.prWatchError) return false
-  const checkedAt = metadata.prLastCheckedAt ?? metadata.prReviewUpdatedAt
-  if (typeof checkedAt !== 'number') return false
   return WATCHER_WRITTEN_FIELDS.some(
     (field) =>
       field !== 'prWatchError' &&
       field !== 'prLastCheckedAt' &&
+      field !== 'prLastSuccessAt' &&
       metadata[field] !== undefined,
   )
+}
+
+/**
+ * When the data under the stale note was read: the last SUCCESSFUL read. Never
+ * `prLastCheckedAt`, which every failed read stamps too and would make old data look
+ * freshly read. Absent on a row that never recorded it; the note then goes undated.
+ */
+export function staleNoteReadAt(metadata: RepositoryMetadata | undefined): number | undefined {
+  return typeof metadata?.prLastSuccessAt === 'number' ? metadata.prLastSuccessAt : undefined
 }
 
 /**
@@ -312,21 +321,28 @@ export function prMetaParts(variant: PRCardVariant, input: PRMetaInput, words: P
  * The unresolved count as the card prints it.
  *
  * The watcher reads the newest `THREADS_READ_CAP` threads and counts the unresolved
- * among them, so a count that REACHES the cap may be short of the real one: it reads
- * "50+" then. What the listed rows leave out stays a plain number — "+30+ more" reads as
+ * among them, so when GitHub has older ones (`incomplete`, from
+ * `prUnresolvedThreadCountIncomplete`) the count is a floor: it reads "N+" then, "0+"
+ * included. A row from an older version carries no flag, and a count that REACHES the
+ * cap is the only sign there: it reads "50+". What the listed rows leave out stays a plain number — "+30+ more" reads as
  * a typo, and the "50+" beside it already says the total is open-ended. `one` picks the
  * singular key; a capped count is never one.
  */
 export interface UnresolvedFigures {
-  /** "3", or "50+" at the cap. */
+  /** "3", or "N+" when the count is a floor. */
   total: string
   one: boolean
   /** How many the listed rows leave out; absent when none. */
   hidden?: number
 }
 
-export function unresolvedFigures(count: number, listed: number, cap: number = THREADS_READ_CAP): UnresolvedFigures {
-  const capped = count >= cap
+export function unresolvedFigures(
+  count: number,
+  listed: number,
+  incomplete = false,
+  cap: number = THREADS_READ_CAP,
+): UnresolvedFigures {
+  const capped = incomplete || count >= cap
   const hidden = Math.max(0, count - listed)
   return {
     total: capped ? `${count}+` : String(count),

@@ -53,6 +53,7 @@ import {
   reviewTally,
   showsChecksDetail,
   showsStaleNote,
+  staleNoteReadAt,
   threadPlace,
   unresolvedFigures,
   type CISummary,
@@ -559,20 +560,25 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
   // ago" is not a sentence — the "ago" wrapper is for ages, so it is skipped inside the
   // first minute. A stamp written this second can sit slightly ahead of `now`: that
   // lands here too, rather than in a negative age.
-  const checkedTime =
-    typeof checkedAt !== 'number'
+  const relativeTime = (at: number | undefined): string | undefined =>
+    typeof at !== 'number'
       ? undefined
-      : now - checkedAt < 60_000
+      : now - at < 60_000
         ? t('relative.now')
-        : t('relative.ago', { time: formatTimestamp(checkedAt, now, t) })
+        : t('relative.ago', { time: formatTimestamp(at, now, t) })
+  const checkedTime = relativeTime(checkedAt)
   const checkedLabel = checkedTime ? t('agentInfo.pr.lastChecked', { time: checkedTime }) : t('agentInfo.pr.neverChecked')
 
   // GitHub refused or could not be reached, and what is on screen is the last snapshot.
-  // Said under the error band, dated, so the figures below are read as a memory rather
-  // than as the state of the PR. The stamp freezes at the first failed read (the watcher
-  // only persists when the error changes), which is within one poll of the last good one.
-  // When it shows is `showsStaleNote`'s call.
-  const staleLabel = showsStaleNote(metadata) && checkedTime ? t('agentInfo.pr.staleData', { time: checkedTime }) : undefined
+  // Said under the error band, dated by the last SUCCESSFUL read, so the figures below
+  // are read as a memory rather than as the state of the PR. Undated on a row that never
+  // recorded one. When it shows is `showsStaleNote`'s call.
+  const staleReadTime = relativeTime(staleNoteReadAt(metadata))
+  const staleLabel = showsStaleNote(metadata)
+    ? staleReadTime
+      ? t('agentInfo.pr.staleData', { time: staleReadTime })
+      : t('agentInfo.pr.staleDataUndated')
+    : undefined
 
   // Counters are only worth a row once one of them is non-zero. The pre-split
   // total is the fallback for rows written before the buckets existed.
@@ -647,8 +653,11 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
   const preview = previewLink(metadata?.prPreview)
   const unresolvedList = metadata?.prUnresolvedThreads ?? []
   const unresolvedCount = metadata?.prUnresolvedThreadCount ?? unresolvedList.length
-  // "50+" once the count reaches what the watcher reads: past it, the real number is unknown.
-  const unresolved = unresolvedFigures(unresolvedCount, unresolvedList.length)
+  // Older threads than the ones read: the count is a floor, even at 0 ("0+").
+  const unresolvedIncomplete = metadata?.prUnresolvedThreadCountIncomplete === true
+  // "N+" when the count is a floor: past the threads read, the real number is unknown.
+  const unresolved = unresolvedFigures(unresolvedCount, unresolvedList.length, unresolvedIncomplete)
+  const showUnresolved = unresolvedCount > 0 || unresolvedIncomplete
   // The compact list stands in for the threads until the fold has read them: once the
   // full list is on screen it carries the same threads, with their authors and state.
   const showUnresolvedList = unresolvedList.length > 0 && !(commentsOpen && comments !== null)
@@ -747,7 +756,7 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
   // itself on having something to say. `PullRequestCard` draws a rule over each child
   // it is given, so a line that renders `false` costs nothing — there is no wrapper
   // left that could come out empty.
-  const showComments = commentRows.length > 0 || authors.length > 0 || unresolvedCount > 0
+  const showComments = commentRows.length > 0 || authors.length > 0 || showUnresolved
 
   const handleEnableWatcher = async () => {
     setEnabling(true)
@@ -947,7 +956,7 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
                 // Not a box to tick, so it wears the settled reading from the start: it
                 // reports, it does not gate.
                 muted
-                detail={commentTotal > 0 || unresolvedCount > 0 ? (
+                detail={commentTotal > 0 || showUnresolved ? (
                   // The bare number needed the label beside it to be read as a count of
                   // comments rather than of whatever the line happened to be about. Two
                   // keys rather than one: the catalogue interpolates but does not
@@ -957,7 +966,7 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
                     total={commentTotal > 0
                       ? t(commentTotal === 1 ? 'agentInfo.pr.commentCount' : 'agentInfo.pr.commentsCount', { count: commentTotal })
                       : undefined}
-                    unresolved={unresolvedCount > 0
+                    unresolved={showUnresolved
                       ? t(unresolved.one ? 'agentInfo.pr.unresolvedOne' : 'agentInfo.pr.unresolvedMany', { count: unresolved.total })
                       : undefined}
                   />

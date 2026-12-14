@@ -454,6 +454,7 @@ export class PRReviewWatcher {
         preview: snapshot.preview,
         unresolvedThreads: snapshot.unresolvedThreads.map((thread) => `${thread.path}:${thread.line ?? ''}`),
         unresolvedThreadCount: snapshot.unresolvedThreadCount,
+        unresolvedThreadCountIncomplete: snapshot.unresolvedThreadCountIncomplete === true,
       },
     )
     // Keyed by TARGET, not by URL: one PR can feed several cards, and a URL-wide
@@ -514,6 +515,8 @@ export class PRReviewWatcher {
       // Already deduped and capped by `mapPullRequestToSnapshot`.
       prCommentAuthors: snapshot.commentAuthors,
       prLastCheckedAt: now,
+      // Success only: `noteFailure` never writes it, so the card can date its data.
+      prLastSuccessAt: now,
       // 0, not absent, when nobody else has spoken: absent means "never recorded"
       // and would keep the next first comment from being announced.
       prLastFeedbackAt: snapshot.latestFeedback?.at ?? 0,
@@ -537,6 +540,8 @@ export class PRReviewWatcher {
     else repoMeta.prDiff = snapshot.diff
     if (snapshot.preview === undefined) delete repoMeta.prPreview
     else repoMeta.prPreview = snapshot.preview
+    if (snapshot.unresolvedThreadCountIncomplete) repoMeta.prUnresolvedThreadCountIncomplete = true
+    else delete repoMeta.prUnresolvedThreadCountIncomplete
     // A successful read clears any previous failure.
     delete repoMeta.prWatchError
 

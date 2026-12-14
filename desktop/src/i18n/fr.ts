@@ -2429,6 +2429,7 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.pr.unresolvedMore': '+{count} autres non résolus',
   'agentInfo.pr.showComments': 'Afficher les commentaires',
   'agentInfo.pr.staleData': 'Dernières données connues, lues {time}',
+  'agentInfo.pr.staleDataUndated': 'Dernières données connues',
   'agentInfo.pr.commentsLabel': 'Commentaires',
   'agentInfo.pr.comments': 'commentaires',
   'agentInfo.pr.commentsInline': 'sur le diff',

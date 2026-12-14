@@ -93,9 +93,57 @@ describe('detectPRStatusEvent', () => {
     expect(
       detectPRStatusEvent(
         seen({ prReviewStatus: 'changes-requested', prReviewerList: [alice('changes_requested')] }),
-        read({ status: 'changes-requested', reviewerList: [alice('changes_requested'), bob('changes_requested')] }),
+        read({
+          status: 'changes-requested',
+          reviewerList: [alice('changes_requested'), { ...bob('changes_requested'), submittedAt: '2026-01-01T00:00:00Z' }],
+        }),
       ),
     ).toBe('changes requested')
+  })
+
+  describe('a request for changes that only re-surfaces', () => {
+    // Alice asked for changes at 100, the author re-requested her review, and the
+    // persisted list reads her `pending`. Nothing she submitted is newer than 1000.
+    const old = '1970-01-01T00:00:00.100Z'
+    const reRequested = seen({
+      prReviewStatus: 'changes-requested',
+      prReviewerList: [alice('pending')],
+      prLastFeedbackAt: 1000,
+    })
+
+    it('does not fire when the re-request is withdrawn', () => {
+      expect(
+        detectPRStatusEvent(
+          reRequested,
+          read({ status: 'changes-requested', reviewerList: [{ ...alice('changes_requested'), submittedAt: old }] }),
+        ),
+      ).toBeNull()
+    })
+
+    it('does not fire when GitHub withholds the requests', () => {
+      expect(
+        detectPRStatusEvent(
+          reRequested,
+          read({
+            status: 'changes-requested',
+            reviewerList: [{ ...alice('changes_requested'), submittedAt: old }],
+            reviewRequestsUnavailable: true,
+          }),
+        ),
+      ).toBeNull()
+    })
+
+    it('fires on a request for changes submitted since the last read', () => {
+      expect(
+        detectPRStatusEvent(
+          reRequested,
+          read({
+            status: 'changes-requested',
+            reviewerList: [{ ...alice('changes_requested'), submittedAt: '1970-01-01T00:00:02Z' }],
+          }),
+        ),
+      ).toBe('changes requested')
+    })
   })
 
   it('reads a new review request as in review', () => {

@@ -146,7 +146,7 @@ export const PR_STATUS_QUERY = `query($owner:String!,$repo:String!,$number:Int!)
         ... on Team { slug name }
       } } }
       reviews(last:100){ pageInfo { hasPreviousPage startCursor } nodes { author{__typename login avatarUrl} state submittedAt body } }
-      reviewThreads(last:${THREADS_READ_CAP}){ nodes {
+      reviewThreads(last:${THREADS_READ_CAP}){ pageInfo { hasPreviousPage } nodes {
         isResolved path line originalLine
         comments(first:1){ totalCount nodes { author{login} } }
         latestComment: comments(last:1){ nodes { author{__typename login} createdAt } }
@@ -322,6 +322,8 @@ export interface GQLPullRequest {
   } | null
   reviews?: GQLReviewConnection | null
   reviewThreads?: {
+    /** Status query only: whether older threads exist than the ones read. */
+    pageInfo?: { hasPreviousPage?: boolean | null } | null
     nodes?: ({
       /** Comments query only — the status query has no use for the thread itself. */
       id?: string | null
@@ -674,14 +676,19 @@ function buildReviewerList(
 
   const byLogin = new Map<string, PRReviewer>()
   const latest = latestReviewByReviewer(
-    reviews.map(r => ({ user: { login: r.author?.login || undefined }, state: r.state || undefined })),
+    reviews.map(r => ({
+      user: { login: r.author?.login || undefined },
+      state: r.state || undefined,
+      submitted_at: r.submittedAt || undefined,
+    })),
     authorLogin,
   )
   for (const [login, review] of latest) {
     const verdict = REVIEW_VERDICTS[(review.state || '').toUpperCase()]
     if (!verdict) continue
     const avatarUrl = avatars.get(login)
-    byLogin.set(login, { login, ...(avatarUrl ? { avatarUrl } : {}), verdict })
+    const submittedAt = review.submitted_at
+    byLogin.set(login, { login, ...(avatarUrl ? { avatarUrl } : {}), verdict, ...(submittedAt ? { submittedAt } : {}) })
   }
 
   for (const node of requests?.nodes ?? []) {
@@ -848,6 +855,8 @@ export function mapPullRequestToSnapshot(
     ...(preview ? { preview } : {}),
     unresolvedThreads,
     unresolvedThreadCount: unresolved.length,
+    // Older threads than the newest THREADS_READ_CAP were never read: the count is a floor.
+    ...(pr.reviewThreads?.pageInfo?.hasPreviousPage === true ? { unresolvedThreadCountIncomplete: true as const } : {}),
   }
 }
 

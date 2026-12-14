@@ -2557,6 +2557,8 @@ export const en = {
   'agentInfo.pr.showComments': 'Show the comments',
   // GitHub could not be read: what the card shows is the last snapshot, dated.
   'agentInfo.pr.staleData': 'Last known data, read {time}',
+  // Same, on a row that never recorded when its last good read landed.
+  'agentInfo.pr.staleDataUndated': 'Last known data',
   // The checklist line; the total rides beside it and the breakdown below it.
   'agentInfo.pr.commentsLabel': 'Comments',
   'agentInfo.pr.comments': 'comments',

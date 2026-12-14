@@ -229,7 +229,13 @@ export interface RepositoryMetadata {
   /** Absent while GitHub still reports UNKNOWN — render "unknown", never "conflicts". */
   prMergeable?: boolean
   prWatchError?: PRWatchError
+  /** Epoch ms of the last read, successful or not: a failed read stamps it too. */
   prLastCheckedAt?: number
+  /**
+   * Epoch ms of the last SUCCESSFUL read — what the data on the card dates from. Never
+   * written by a failed read, unlike `prLastCheckedAt`. Absent on rows from older versions.
+   */
+  prLastSuccessAt?: number
   /**
    * Epoch ms of the newest review or comment by someone other than the author, as
    * of the last persisted read; 0 when there was none. The watcher's durable
@@ -258,6 +264,12 @@ export interface RepositoryMetadata {
   /** Unresolved review threads, `file:line`, capped at 20 — `prUnresolvedThreadCount` is the real count. */
   prUnresolvedThreads?: PRUnresolvedThread[]
   prUnresolvedThreadCount?: number
+  /**
+   * Set when the PR has older review threads than the ones read: `prUnresolvedThreadCount`
+   * is then a floor, not the count, and the card says "N+". Absent when every thread was
+   * read, and on rows from older versions (which fall back on the count reaching the cap).
+   */
+  prUnresolvedThreadCountIncomplete?: true
 }
 
 /**
@@ -294,6 +306,13 @@ export interface PRReviewer {
   /** Absent for a team, and for a payload that did not carry it. */
   avatarUrl?: string
   verdict: PRReviewerVerdict
+  /**
+   * ISO-8601 of the review `verdict` comes from. Absent on a `pending` entry (nothing
+   * submitted since the request) and on rows written by older versions. What tells a
+   * verdict submitted since the last read from an old one that only re-surfaced because
+   * the pending request hiding it went away (see `status-advance.ts`).
+   */
+  submittedAt?: string
 }
 
 export interface PRDiffSize {
@@ -372,6 +391,8 @@ export interface PRStatusSnapshot extends AggregatedPRStatus {
   unresolvedThreads: PRUnresolvedThread[]
   /** Unresolved among the threads read (the newest 50), which is the real count on any PR short of 50 threads. */
   unresolvedThreadCount: number
+  /** Set when GitHub has older threads than the ones read: `unresolvedThreadCount` is a floor then. */
+  unresolvedThreadCountIncomplete?: true
 }
 
 /**
