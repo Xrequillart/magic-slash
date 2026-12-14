@@ -48,7 +48,7 @@ unactionable and say so rather than inventing a change for it.
 - `references/plan-template-{type}-{lang}.md` — Implementation plan template. Read the matching file (`single`/`fullstack` + `en`/`fr`) in Step 5.2.
 - `references/design-context.md` — Design reference detection, resolution and the `.magic/design-brief.md` artifact. Read in Step 5.0, only when a UI signal is detected.
 - `references/glossary.md` — EN/FR terminology for git concepts. When communicating in French, use the FR terms from this glossary for consistency.
-- `references/api.md` — Magic Slash Desktop API reference (endpoints `/metadata` and `/repositories`).
+- `references/api.md` — Magic Slash Desktop API reference (endpoints `/metadata`, `/repositories` and `/start/to-verify`).
 - `references/test-accounts.md` — Test-account modes, discovery cascade, and the credential guardrails. Read in Step 5.5.1, only when `pullRequest.testAccounts` is not `off`.
 - `references/jira-custom-fields.md` — Jira custom-field discovery: the `*all` re-read, its volume guards, and the empty-ticket options. Read in Step 2A, only when the ticket description carries no usable spec.
 - `references/dependencies.md` — Dependency detection, blocker resolution, the decision matrix and the per-verdict behaviour. Read in Step 2.4, only when the ticket declares at least one blocker.
@@ -515,6 +515,8 @@ Generate 2-5 concrete manual testing steps based on:
 
 Each step must be actionable: describe what the user should do and what they should expect to see. Include specific URLs, commands, or UI paths when possible.
 
+**What you could not verify.** While writing these steps, also draft the list of what you could not check yourself: a visual rendering, a real account, a third-party service, a phone or another device. Each item is one short thing for the human to test, with its kind, never a step you already ran. Keep it per worktree. Step 5.5.3 writes it out once the critic loop is done, since an auto-fix can change what was verified.
+
 **Test account.** Run this paragraph **once per worktree, from inside that worktree**, using that repo's own mode and source (Step 0.5) — look them up by that repo's config key, never reuse a sibling's. If a repo's mode is `off` — the default — or any value other than `reference` / `inline`: skip this paragraph for that repo entirely. Do not run the cascade, do not call `gh`, and do not mention its test accounts anywhere in `{test_steps}` or in the chat.
 
 Otherwise, read `references/test-accounts.md` (the copy inside **this** skill's `references/` directory) and follow it: modes, the four-tier discovery cascade seeded with that repo's source, the source guardrails (`.env*` / `secrets/` / keychain / git-ignored blacklist plus the `git check-ignore` check), the public-repo guard, and the exact shape of the line. Then prefix that repo's `{test_steps}` with the resulting single line, as (or folded into) the setup line that already carries env vars, seed data and services.
@@ -532,7 +534,32 @@ Read `references/confidence-evaluation.md` and follow it. It holds what the crit
 
 #### 5.5.3: Display final summary
 
-Display `MSG_FINAL_SUMMARY` (or `MSG_FINAL_SUMMARY_FULLSTACK` for multi-repo). Populate **all** placeholders, reading `references/final-summary-placeholders.md` for the source of each one, including the fullstack-only ones. When Step 2.4 ended on a blocker the user chose to start anyway, or on an unresolvable one, prepend that blocker to `{attention_points}`: the critic never saw it.
+**First, record what is left for the human to test.** Revise the list drafted in Step 5.5.1 against the code as it stands after the critic loop, then, in each worktree, from inside that worktree:
+
+1. Make sure `.magic/` is excluded from git with the snippet in `references/design-context.md` §4.1 (idempotent, so a worktree that already has the brief is a no-op).
+2. Write `.magic/to-verify.json`: a JSON array of `{ "text": string, "kind": string }`, overwritten wholesale, holding **this worktree's own items only** (a sibling's items stay in the sibling).
+   - `text`: what to test, in `languages.discussion` of that repo, one short sentence (at most 300 characters).
+   - `kind`: a short label (at most 60 characters), e.g. `Visual rendering`, `Cloud sync`, `Real account`, `Third-party service`, `Device`.
+   - Only what you genuinely could not check, never something you tested. At most 20 items.
+   - `[]` when you verified everything. Still write it: it also clears a list left in a reused worktree.
+3. Build the file with `jq`, so quotes in an item stay valid JSON:
+
+```bash
+mkdir -p .magic
+jq -n --arg t1 "Check the new banner renders on a narrow window" --arg k1 "Visual rendering" \
+  '[{text: $t1, kind: $k1}]' > .magic/to-verify.json
+# Nothing left to test: echo '[]' > .magic/to-verify.json
+```
+
+Once every worktree is written, ping the app **once**, so it reads the files and shows the card (`references/api.md`, `GET /start/to-verify`):
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/start/to-verify?id=$MAGIC_SLASH_TERMINAL_ID" > /dev/null 2>&1 || true
+```
+
+This never blocks the workflow: if a write or the ping fails, carry on with the summary.
+
+Then display `MSG_FINAL_SUMMARY` (or `MSG_FINAL_SUMMARY_FULLSTACK` for multi-repo). Populate **all** placeholders, reading `references/final-summary-placeholders.md` for the source of each one, including the fullstack-only ones. When Step 2.4 ended on a blocker the user chose to start anyway, or on an unresolvable one, prepend that blocker to `{attention_points}`: the critic never saw it.
 
 `{next_steps}` comes from the workflow: pick the outcome with this table, then ask the app what follows, as `references/workflow.md` §2 says (the worktree resolves to its repository, so either directory will do):
 

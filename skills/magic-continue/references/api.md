@@ -44,7 +44,7 @@ curl -sf "http://127.0.0.1:$MS_PORT/agent?id=$MAGIC_SLASH_TERMINAL_ID"
 
 ## Write endpoints
 
-These endpoints update the Magic Slash Desktop UI / cloud store. They are silent (`|| true`) and never block the workflow. All require `$MS_PORT`; the terminal-scoped ones (`/metadata`, `/repositories`) additionally require `$MAGIC_SLASH_TERMINAL_ID`, while `/config/worktree-files` identifies the repository by `path=` and needs only the port.
+These endpoints update the Magic Slash Desktop UI / cloud store. They are silent (`|| true`) and never block the workflow. All require `$MS_PORT`; the terminal-scoped ones (`/metadata`, `/repositories`, `/start/to-verify`) additionally require `$MAGIC_SLASH_TERMINAL_ID`, while `/config/worktree-files` identifies the repository by `path=` and needs only the port.
 
 ### `GET /config/worktree-files?path=<working directory>&files=<json array>`
 
@@ -119,4 +119,40 @@ Attaches repositories to the agent for grouping in the sidebar.
 ```bash
 MS_PORT="${MAGIC_SLASH_PORT:-$(cat ~/.config/magic-slash/port 2>/dev/null)}"
 curl -s "http://127.0.0.1:$MS_PORT/repositories?id=$MAGIC_SLASH_TERMINAL_ID&repos=%5B%22%2Fpath%2Fto%2Frepo%22%5D"
+```
+
+## Endpoint `/start/to-verify`
+
+Tells the app that `/magic:start` has written the list of what the agent could not verify itself,
+so it shows that list as a "to test by you" card the user can tick.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | string | Yes | Terminal ID (`$MAGIC_SLASH_TERMINAL_ID`) |
+
+**What the app reads**: the file `.magic/to-verify.json` at the root of every repository attached
+to the agent (its worktrees, see `/repositories`). Each file is a JSON array of
+`{ "text": string, "kind": string }`:
+
+```json
+[
+  { "text": "Check the new banner on a narrow window", "kind": "Visual rendering" },
+  { "text": "Sign in with a real Google account", "kind": "Real account" }
+]
+```
+
+- At most 20 items, `text` at most 300 characters, `kind` at most 60 characters.
+- `[]` means the agent verified everything: no card, and a list left from an earlier run is cleared.
+- The app stores the items with their checked state in the agent metadata, under `toVerify`. The
+  ticks live only in the app: `/magic:pr` adds every item to the PR as an empty box, ticked or not.
+
+**Behaviour**: always answers 200, whether the files are missing, invalid or
+read. Silent (`|| true`) and never blocks the workflow.
+
+**When to call**: once, at the end of `/magic:start` Step 5.5.3, after the file is written in every
+worktree.
+
+**Example**:
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/start/to-verify?id=$MAGIC_SLASH_TERMINAL_ID" > /dev/null 2>&1 || true
 ```

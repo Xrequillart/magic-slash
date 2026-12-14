@@ -8,6 +8,8 @@ Read by `SKILL.md` Step 5.5.3, to populate every placeholder of `MSG_FINAL_SUMMA
 - `{positive_points}` — strengths identified during confidence evaluation (5.5.2)
 - `{attention_points}` — remaining concerns after auto-fix iterations (5.5.2). When Step 2.4 ended on a blocker the user chose to start anyway, or on an unresolvable one, prepend that blocker (id, title, PR state) here: the critic never saw it, so nothing else would carry it into the summary.
 
+Not a placeholder: the `.magic/to-verify.json` list written at the start of Step 5.5.3 is what the app shows as the "to test by you" card, next to this summary.
+
 **Data available from prior steps / context:**
 - `{TICKET-ID}` — ticket identifier (available since step 1)
 - `{modified_files}` — list files changed during implementation (`git diff --name-only HEAD` in the worktree, from step 5.4.5)
