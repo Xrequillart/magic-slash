@@ -92,7 +92,7 @@ export function JiraMark({ className }: { className?: string }) {
  * THE STATUSES, `STATUS_OPTIONS` in `StatusPill.tsx` — every one the pill can wear, in the
  * order the app offers them, each in its own pair of tints. Listed under the card as a
  * table, because a reader who has just seen "in review" on the pill wants to know what
- * else it can say, and eleven pills in a paragraph is eleven things nobody maps back.
+ * else it can say, and twelve pills in a paragraph is twelve things nobody maps back.
  * `none` is left out: it is the pill's empty state, not a status.
  */
 const STATUSES: readonly {
@@ -113,6 +113,7 @@ const STATUSES: readonly {
   { id: 'changesRequested', tone: 'red', name: 'site.status.changesRequested', description: 'site.status.changesRequestedDesc' },
   { id: 'reviewAddressed', tone: 'teal', name: 'site.status.reviewAddressed', description: 'site.status.reviewAddressedDesc' },
   { id: 'prMerged', tone: 'purple', name: 'site.status.prMerged', description: 'site.status.prMergedDesc' },
+  { id: 'done', tone: 'green', strength: 'soft', name: 'site.status.done', description: 'site.status.doneDesc' },
 ]
 
 /** The pill, as the card above draws it — `px-2.5 py-1 rounded-full text-xs font-medium`. */

@@ -254,7 +254,7 @@ describe('STATUSES_BY_TYPE', () => {
     const ALL_STATUSES = [
       '', 'planning', 'planned', 'in progress', 'committed', 'ready for PR',
       'PR created', 'CI green', 'in review', 'changes requested',
-      'Review addressed', 'PR merged',
+      'Review addressed', 'PR merged', 'done',
     ]
     const covered = new Set([...STATUSES_BY_TYPE.planner, ...STATUSES_BY_TYPE.coder])
     expect([...covered].sort()).toEqual([...ALL_STATUSES].sort())
@@ -320,11 +320,19 @@ describe('canCloseAgent', () => {
     expect(canCloseAgent('planned', 'planner')).toBe(true)
   })
 
+  it('closes a coder on `done`, and still on the `PR merged` older sessions carry', () => {
+    expect(canCloseAgent('done', 'coder')).toBe(true)
+    // Sessions that finished before magic-done sent `done` keep `PR merged` for good:
+    // nothing rewrites them, so it must stay an ending.
+    expect(canCloseAgent('PR merged', 'coder')).toBe(true)
+  })
+
   it('refuses the other kind\'s terminal status', () => {
     // The pairing is what matters: `planned` on a coder is not an ending, and neither
     // is `PR merged` on a planner — a status the kind never reaches must not close it.
     expect(canCloseAgent('planned', 'coder')).toBe(false)
     expect(canCloseAgent('PR merged', 'planner')).toBe(false)
+    expect(canCloseAgent('done', 'planner')).toBe(false)
   })
 
   it('refuses every status in between', () => {

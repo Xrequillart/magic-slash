@@ -91,7 +91,8 @@ export class DailyDigestScheduler {
    * (loadOrgAgents: RLS-scoped to the org, so every member's agents) yields the
    * merged-PR count (metadata.repositoryMetadata.prMerged, synced org-wide by the
    * PR-review watcher → OrgAgent.prReviews[].merged) and the tickets-moved-to-Done
-   * count (the "Done" workflow column is agent status 'PR merged'). Org usage
+   * count (the "Done" workflow column is agent status 'done', or 'PR merged' for
+   * sessions that finished before magic-done sent 'done'). Org usage
    * stats (loadOrgUsageStats, already org-wide) yield the sessions count. Only
    * agents touched within the last ~24h are counted, so "Yesterday your team…"
    * stays honest. Returns null when nothing happened (so we never fire an empty
@@ -111,8 +112,8 @@ export class DailyDigestScheduler {
         if (!Number.isFinite(touched) || touched < since) continue
         // Merged PRs: count every repo whose PR was merged across the team.
         mergedPRs += agent.prReviews?.filter((r) => r.merged === true).length ?? 0
-        // Tickets moved to Done: the "Done" workflow column is status 'PR merged'.
-        if (agent.status === 'PR merged') ticketsDone += 1
+        // Tickets moved to Done: 'done', or the 'PR merged' older sessions carry.
+        if (agent.status === 'done' || agent.status === 'PR merged') ticketsDone += 1
       }
     } catch {
       /* org roster is best-effort — a failure just yields 0 merged/done */

@@ -248,11 +248,23 @@ If the ticket is a GitHub issue, add a comment using **MSG_GITHUB_DONE_COMMENT**
 
 This step only applies when the Magic Slash desktop app is running (the environment variables `MAGIC_SLASH_PORT` and `MAGIC_SLASH_TERMINAL_ID` are set). If they are not set, skip this step silently.
 
+**Pick the status from what Steps 3 and 4 actually did.** `done` tells the desktop the work is finished and the agent can be closed, so it is sent only when that is true.
+
+**Every associated PR is merged and the ticket is closed** (the Jira transition to Done succeeded or the ticket was already Done, or the GitHub issue is closed by the merged PR's closing keyword): send `done`.
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(echo -n 'Done - {TICKET_ID}' | jq -sRr @uri)&status=done" > /dev/null 2>&1 || true
+```
+
+**Anything else** (a partial merge in Step 3 with PRs still open, a Jira transition that failed or was skipped, no ticket found): keep `PR merged`.
+
 ```bash
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(echo -n 'Done - {TICKET_ID}' | jq -sRr @uri)&status=PR%20merged" > /dev/null 2>&1 || true
 ```
 
-Replace `{TICKET_ID}` with the actual ticket ID.
+When in doubt, send `PR merged`: a session left on it can still be closed, while a session marked `done` on an open ticket hides unfinished work.
+
+Replace `{TICKET_ID}` with the actual ticket ID. Run exactly one of the two calls.
 
 ## Step 5.5: Clean up worktrees and branches
 

@@ -2467,6 +2467,7 @@ export const fr: Record<keyof typeof en, string> = {
   'statusPill.changesRequested': 'modifications demandées',
   'statusPill.reviewAddressed': 'revue traitée',
   'statusPill.prMerged': 'PR mergée',
+  'statusPill.done': 'terminé',
 
   // ── Scripts d'un dépôt ───────────────────────────────────────────────────
   'scripts.dev': 'Dev',

@@ -2641,6 +2641,7 @@ export const en = {
   'statusPill.changesRequested': 'changes requested',
   'statusPill.reviewAddressed': 'review addressed',
   'statusPill.prMerged': 'PR merged',
+  'statusPill.done': 'done',
 
   // ── Repository scripts ───────────────────────────────────────────────────
   'scripts.dev': 'Dev',

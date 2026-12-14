@@ -49,6 +49,7 @@ struct StatusStyle: Sendable {
     "changes requested": .init(label: String(localized: "changes requested"), tone: .red, strength: .regular),
     "Review addressed": .init(label: String(localized: "review addressed"), tone: .teal, strength: .regular),
     "PR merged": .init(label: String(localized: "PR merged"), tone: .purple, strength: .regular),
+    "done": .init(label: String(localized: "done"), tone: .green, strength: .soft),
   ]
 
   /// An unknown status keeps its own text and wears neutral.

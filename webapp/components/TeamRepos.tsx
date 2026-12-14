@@ -28,6 +28,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   'changes requested': 'red',
   'Review addressed': 'green',
   'PR merged': 'green',
+  done: 'green',
 }
 
 /**
@@ -45,6 +46,7 @@ const STATUS_LABELS: Record<string, MessageKey> = {
   'changes requested': 'team.status.changesRequested',
   'Review addressed': 'team.status.reviewAddressed',
   'PR merged': 'team.status.prMerged',
+  done: 'team.status.done',
 }
 
 /**

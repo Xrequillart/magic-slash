@@ -2429,6 +2429,16 @@
         }
       }
     },
+    "done" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "terminé"
+          }
+        }
+      }
+    },
     "from %@" : {
       "localizations" : {
         "fr" : {
