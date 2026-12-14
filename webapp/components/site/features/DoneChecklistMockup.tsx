@@ -18,7 +18,7 @@ import { useT } from '@/lib/i18n/useLanguage'
  *   • the ticket gets a final comment (§Step 3, unless `issues.commentOnPR` is false).
  *
  * THE FIFTH LINE IS NOT "AGENT DELETED", and that is a correction rather than a choice.
- * The skill does not delete anything in the app: it POSTs `status=PR merged` and a
+ * The skill does not delete anything in the app: it POSTs `status=done` and a
  * `Done - {TICKET_ID}` title to `/metadata` (§Step 4). The agent stays in the sidebar
  * with its history, which is the point — you can still read what it did. Writing
  * "deleted" here would have been the page claiming a cleanup the product deliberately

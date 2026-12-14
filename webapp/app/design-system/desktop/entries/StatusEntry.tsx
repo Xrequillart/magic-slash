@@ -7,7 +7,7 @@ import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
 
-/** The app's own twelve, which is what the tone table has to survive. */
+/** The app's own thirteen, which is what the tone table has to survive. */
 const WORKFLOW: StatusOption[] = [
   { value: '', label: 'no status', tone: 'neutral' },
   { value: 'planning', label: 'planning', tone: 'orange', strength: 'soft' },
@@ -21,6 +21,7 @@ const WORKFLOW: StatusOption[] = [
   { value: 'changes requested', label: 'changes requested', tone: 'red' },
   { value: 'Review addressed', label: 'Review addressed', tone: 'teal' },
   { value: 'PR merged', label: 'PR merged', tone: 'purple' },
+  { value: 'done', label: 'done', tone: 'green', strength: 'soft' },
 ]
 
 /** A planner's three, as the sidebar filters them. */
@@ -39,14 +40,14 @@ const PROPS: PropRow[] = [
     type: "'neutral' | 'accent' | 'green' | 'yellow' | 'orange' | 'red' | 'blue' | 'purple' | 'cyan' | 'teal'",
     fallback: "'neutral'",
     description:
-      'The palette’s roles, not semantic names. A workflow has no direction — there is nothing “success” about committed — and twelve states need twelve hues long before they need twelve meanings.',
+      'The palette’s roles, not semantic names. A workflow has no direction — there is nothing “success” about committed — and thirteen states need thirteen hues long before they need thirteen meanings.',
   },
   {
     name: 'strength',
     type: "'soft' | 'strong'",
     fallback: "'strong'",
     description:
-      '10% or 20% of the hue. Ten roles against twelve states means two pairs share a colour, and the alpha is the only thing holding each pair apart. Reach for soft when you have run out of hues, never for emphasis.',
+      '10% or 20% of the hue. Ten roles against thirteen states means three pairs share a colour, and the alpha is the only thing holding each pair apart. Reach for soft when you have run out of hues, never for emphasis.',
   },
   {
     name: 'size',
@@ -171,7 +172,7 @@ export function StatusEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (
 
       <EntrySection
         title="The catalogue belongs to the caller"
-        note="The twelve workflow statuses are Magic Slash's vocabulary, not a design language, and a plan's two are not agent statuses at all. Hardcoding one list here would lock the plans list out of the component whose shape it was already copying by hand. The same split ProgressBar makes with its thresholds: this folder owns how a state looks, the app owns which states there are."
+        note="The thirteen workflow statuses are Magic Slash's vocabulary, not a design language, and a plan's two are not agent statuses at all. Hardcoding one list here would lock the plans list out of the component whose shape it was already copying by hand. The same split ProgressBar makes with its thresholds: this folder owns how a state looks, the app owns which states there are."
       >
         <Stage theme={theme} className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2">
@@ -182,7 +183,7 @@ export function StatusEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (
           <div className="flex items-center gap-4">
             <Picker options={PLANNER} initial="planning" />
             <span className="font-mono text-[10px] text-text-secondary">
-              a planner is offered three of the twelve — one list of all of them made two
+              a planner is offered three of the thirteen — one list of all of them made two
               workflows read as branches of a single longer one
             </span>
           </div>
@@ -191,13 +192,14 @@ export function StatusEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (
 
       <EntrySection
         title="Two alphas, and why"
-        note="Ten palette roles against twelve states means two pairs have to share a hue. The fill alpha is the only thing holding each pair apart — they wore a ring for a while instead, and no other plate in this app has one."
+        note="Ten palette roles against thirteen states means three pairs have to share a hue. The fill alpha is the only thing holding each pair apart — they wore a ring for a while instead, and no other plate in this app has one."
       >
         <Stage theme={theme} className="flex flex-col gap-4">
           {(
             [
               ['orange', 'planning', 'ready for PR'],
               ['cyan', 'planned', 'committed'],
+              ['green', 'done', 'PR created'],
             ] as [StatusTone, string, string][]
           ).map(([tone, soft, strong]) => (
             <div key={tone} className="flex items-center gap-4">

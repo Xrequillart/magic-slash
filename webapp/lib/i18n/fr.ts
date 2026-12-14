@@ -136,6 +136,7 @@ export const fr: Record<keyof typeof en, string> = {
   'team.status.changesRequested': 'modifications demandées',
   'team.status.reviewAddressed': 'revue traitée',
   'team.status.prMerged': 'PR mergée',
+  'team.status.done': 'terminé',
   'team.unmatched.one': '1 agent sur un dépôt que cette vue ne peut pas rattacher',
   'team.unmatched.many': '{count} agents sur des dépôts que cette vue ne peut pas rattacher',
 

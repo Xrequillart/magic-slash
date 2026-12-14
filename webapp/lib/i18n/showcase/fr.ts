@@ -1212,6 +1212,8 @@ export const showcaseFr: Record<keyof typeof showcaseEn, string> = {
   'site.status.reviewAddressedDesc': 'Les changements demandés sont poussés ; la revue peut reprendre.',
   'site.status.prMerged': 'PR mergée',
   'site.status.prMergedDesc': 'La pull request est mergée ; /magic:done ferme le ticket.',
+  'site.status.done': 'terminé',
+  'site.status.doneDesc': 'Le ticket est clos ; /magic:done l’a passé à Done et a nettoyé la branche.',
   // ── La fenêtre Skills — `SkillsModalMockup` ─────────────────────────────
   //
   // Voir la note côté anglais : le titre de la ligne est « Skills », le mot de la barre

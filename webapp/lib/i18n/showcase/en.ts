@@ -1518,7 +1518,7 @@ export const showcaseEn = {
   // ── The /features done card ───────────────────────────────────────────────
   // The five things `/magic:done` closes out, all checked against its SKILL.md.
   // The last one says MARKED DONE and not "deleted": the skill POSTs
-  // `status=PR merged` to the app and leaves the agent in place with its history.
+  // `status=done` to the app and leaves the agent in place with its history.
   'site.doneCard.merged': 'Pull request merged',
   'site.doneCard.branch': 'Branch deleted, locally and on the remote',
   'site.doneCard.worktree': 'Local worktree removed',
@@ -2065,6 +2065,8 @@ export const showcaseEn = {
   'site.status.reviewAddressedDesc': 'The requested changes are pushed; the review can resume.',
   'site.status.prMerged': 'PR merged',
   'site.status.prMergedDesc': 'The pull request is merged; /magic:done closes the ticket.',
+  'site.status.done': 'done',
+  'site.status.doneDesc': 'The ticket is closed; /magic:done moved it to Done and cleaned up the branch.',
   // ── The Skills window — `SkillsModalMockup` ─────────────────────────────
   //
   // The row's own copy first, then the drawing's. The heading is not here: the row is
