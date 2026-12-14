@@ -1,7 +1,7 @@
 # PR body rules
 
-Rules for writing the PR body in Step 6.1 of `/magic:pr`, and for placing the test-account line in
-Step 6.1.1. Read the sections named by the step you are on.
+Rules for writing the PR body in Step 6.1 of `/magic:pr`, for placing the test-account line in
+Step 6.1.1, and for the unverified items of Step 6.1.2. Read the sections named by the step you are on.
 
 ## Template checkbox modes (Step 6.1)
 
@@ -15,6 +15,7 @@ or `* [ ]`):
 - `all`: tick the boxes genuinely verified, and only those
 - Every mode wins over the template's own instruction comments (`<!-- Mark the appropriate option with an "x" -->` and the like), and is inert on a repo with no template of its own: **`MSG_PR_TEMPLATE_EN`** / **`MSG_PR_TEMPLATE_FR`** ship no checkboxes of their own, and no mode invents one to have something to tick
 - The test-step boxes you write in the testing section (`- [ ] 1. …`) are outside every mode: they belong to the reviewer and ship empty even at `all`, because nobody has run the scenario yet
+- The same goes for the unverified-item lines of Step 6.1.2 (`- [ ] {text} ({kind})`): they are the agent's own boxes, not the template's, and always ship empty, whatever the mode and whatever was ticked in the app
 
 ## Sections that do not apply (Step 6.1)
 
@@ -81,6 +82,8 @@ So the body is **bullets, not paragraphs**, and it is capped. Read `pullRequest.
 
 **The cap counts only the text you wrote.** A project template's own boilerplate — its headings, its HTML comments, the checkbox lines it ships — and the Linked Issues section are outside it, so a repo with a twelve-section template is not punished for having one.
 
+**The unverified-item lines of Step 6.1.2 are outside every cap too**: they count neither toward the testing section's number of steps or characters, nor toward the total. They come from `/magic:start`, not from this body, and dropping one to fit would hide something nobody has tested.
+
 These rules hold at every level, `detailed` included:
 
 - **One bullet, one idea, one line.** A bullet may carry a short *why* clause when the change does not explain itself — `**Guard.** Step 6.2.1 rejects a body over the caps, because a rule nothing enforces drifts back` — and that stays a clause. Never a second sentence bolted on, never a paragraph nested under it, never sub-bullets.
@@ -141,3 +144,24 @@ Read only when `pullRequest.testAccounts` is `reference` or `inline`.
 4. If neither header form is present (a project template with no testing section at all), emit nothing into the body and say so in one line. Never add a heading the template does not have.
 
 This step **must not** be implemented by editing the two default templates only: a repo with its own `.github/PULL_REQUEST_TEMPLATE.md` never renders `MSG_PR_TEMPLATE_EN`/`MSG_PR_TEMPLATE_FR` at all (Step 6.1), so template-only injection would make `reference` and `inline` silently no-ops on exactly the repos most likely to use them.
+
+## Where the unverified items go (Step 6.1.2)
+
+Read only when Step 4.1 kept a non-empty list from `.magic/to-verify.json`.
+
+1. Locate the testing section exactly as "Where the test-account line goes" does: the default header (`## How to test` / `## Comment tester`), or the project-template heading recorded in Step 5.
+2. Append one line per item, in the file's order, **right after** the last numbered step. The test-account line of Step 6.1.1 stays where it is, in the prerequisites line above the steps:
+
+   ```markdown
+   - [ ] 1. Open `/settings` and switch the theme: the page turns dark
+   - [ ] 2. Reload: the dark theme stays
+   - [ ] Check the dark theme on an iPhone (Device)
+   - [ ] Sign in with a real Google account (Real account)
+   ```
+
+   Un-numbered, so they never shift the run order of the steps, and never renumbered or merged into them.
+3. **Always an empty box.** The ticks the user set in the app stay in the app: never copy them, never ask about them, never say which are ticked or unticked.
+4. **Nothing when the list is empty or missing**: no line, no heading, no "everything was verified" note.
+5. If the template has no testing section at all, emit nothing into the body and say so in one line, as for the test-account line. Never add a heading the template does not have.
+
+Multi-repo: each PR takes only the items of its own worktree's file.

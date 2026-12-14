@@ -184,6 +184,8 @@ Use `mcp__github__list_pull_requests` with the `head` parameter (format: `{owner
   2. Continue (push new commits to the existing PR)
 - **If no PR exists**: Proceed to Step 2.
 
+The unverified items of `/magic:start` (Step 6.1.2) go into a body this skill writes, and only there. Continuing on an existing PR adds them only if this run (re)writes its body; a body it does not write is left untouched.
+
 ## Step 2: Pre-push validation
 
 Before pushing, run a quick validation to catch issues that would cause push hooks to fail.
@@ -240,6 +242,15 @@ Then selectively read the **key files** (business logic, API routes, components)
 4. Use this understanding to write a meaningful summary and concrete testing instructions in Step 6
 
 Only use `git diff origin/$DEV_BRANCH..HEAD` for small changes (< 10 files, < 200 lines total). For anything larger, the selective approach above produces better PR descriptions while consuming far less context.
+
+Then read what `/magic:start` could not verify itself, from this worktree only (Step 6.1 places it):
+
+```bash
+TO_VERIFY="$(jq -c 'if type == "array" then [.[] | select(type == "object" and (.text | type) == "string" and .text != "")] else empty end' .magic/to-verify.json 2>/dev/null || true)"
+echo "${TO_VERIFY:-[]}"
+```
+
+Keep the items when this prints a non-empty array. A missing or invalid file, no `jq`, or `[]` all mean no items: carry on without them and say nothing about it.
 
 ## Step 5: Retrieve the project's PR template
 
@@ -316,6 +327,21 @@ If `references/test-accounts.md` is missing on disk, treat the mode as `off`, sa
 **Where the line goes**: read `references/pr-body.md`, section "Where the test-account line goes". The injection target is *whichever testing section the PR body actually has* (the default header, or the project-template heading recorded in Step 5), never the two default templates only.
 
 **For multi-repo**: re-execute this sub-step in each worktree cycle. `testAccounts` is per-repo config and two repos rarely share a login — see the multi-repo section of `references/test-accounts.md`.
+
+### 6.1.2: Add what `/magic:start` could not verify
+
+Only when Step 4.1 kept a non-empty list. Append each item to the testing section recorded in Step 5 (or the default one), **right after** the last numbered step (the test-account line of Step 6.1.1 stays in the prerequisites line above the steps), as one un-numbered line:
+
+```markdown
+- [ ] {text} ({kind})
+```
+
+- The box is **always empty**, whether or not the user ticked the item in the app. Never ask about it, and never mention which items are ticked.
+- Write `text` and `kind` as the file holds them; leave `({kind})` out when `kind` is empty.
+- No list, `[]`, or no file: add nothing at all, no heading and no line.
+- **For multi-repo**: each PR takes only the items of its own worktree's file.
+
+Placement when the template has no testing section, and how these lines sit with the caps: `references/pr-body.md`, section "Where the unverified items go".
 
 ### Linked Issues section (by default, unless autoLinkTickets: false)
 
@@ -542,7 +568,7 @@ printf '{"type":"end","skill":"magic-pr","agentId":"%s","outcome":"success","occ
 - `references/config-parameters.md`: Parameter tables (languages, pull request, issues) with repo paths and defaults, the branch confirmation answers, the ticket ID extraction from a branch name, and the base-branch fallback. Read once after Step 0.0; the Step 0.1 and Step 6.0 sections only when those fallbacks apply.
 - `references/multi-repo.md`: Worktree search, unpushed-commit check, per-worktree cycle, partial-failure rules, and the multi-repo watch order. Read in Step 0.2, only when you are in a worktree with a `$TICKET_ID`; re-read in Step 8.
 - `references/push-validation.md`: Verification-command detection, the push commands, and the push hook error classification and auto-fix process. Read in Step 2.1 and Step 3; the Step 3.1 section only when the push fails.
-- `references/pr-body.md`: Template checkbox modes, the body length caps and shape rules, the Linked Issues markdown, and where the test-account line goes. Read in Step 6.1 on every run; the checkbox section only when a project template exists, the test-account section only in Step 6.1.1 when `pullRequest.testAccounts` is not `off`.
+- `references/pr-body.md`: Template checkbox modes, the body length caps and shape rules, the Linked Issues markdown, where the test-account line goes, and where the unverified items go. Read in Step 6.1 on every run; the checkbox section only when a project template exists, the test-account section only in Step 6.1.1 when `pullRequest.testAccounts` is not `off`, the unverified-items section only in Step 6.1.2 when there are items.
 - `references/pr-body-checks.md`: The seven body checks and the failure procedure. Read in Step 6.2.1 on every run.
 - `references/ticket-update.md`: The MCP calls for the Jira transition and comment, and for the GitHub issue comment and labels. Read in Step 7.1 or Step 7.2, only when a ticket is linked.
 - `references/watch-actions.md`: The main-session side of the watch phase: the watcher prompt, the auto-fix rounds, the failures never auto-fixed, and the chain into `/magic:resolve`. Read in Step 7.4.2, and again in Step 7.4.4 or 7.4.5 when they apply.
