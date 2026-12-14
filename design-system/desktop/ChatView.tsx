@@ -743,7 +743,7 @@ export function ChatView({
         className={`h-full overflow-y-auto ${loading ? 'invisible' : ''}`}
         style={{ maskImage: threadFade, WebkitMaskImage: threadFade }}
       >
-        <div className="px-6 pt-6 flex flex-col gap-3" style={{ paddingBottom: dockHeight + DOCK_GAP_PX }}>
+        <div className="px-5 pt-5 flex flex-col gap-3" style={{ paddingBottom: dockHeight + DOCK_GAP_PX }}>
           {/* THE CONVERSATION OPENS ON WHO IS IN IT, once there is one: the empty view says
               it larger, in the middle, instead. */}
           {entries.length > 0 && (
@@ -803,7 +803,7 @@ export function ChatView({
           of the pane, not in the pane itself. */}
       {loading && (
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center justify-center gap-3 px-6 text-center"
+          className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center justify-center gap-3 px-5 text-center"
           style={{ bottom: dockHeight }}
         >
           <Loader variant="wave" size="md" tone="accent" label={labels.loading} />
@@ -812,7 +812,7 @@ export function ChatView({
       )}
       {!loading && entries.length === 0 && !working && !question && (
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center justify-center gap-5 px-6 text-center"
+          className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center justify-center gap-5 px-5 text-center"
           style={{ bottom: dockHeight }}
         >
           <ClaudeCodeMascot greeting={labels.greeting} className="h-24 w-24" />
@@ -841,7 +841,7 @@ export function ChatView({
 
       {/* The dock lets clicks through everywhere but on what it holds, so the thread under
           its empty margins stays scrollable and selectable. */}
-      <div ref={dockRef} className="pointer-events-none absolute inset-x-0 bottom-0 px-6 pb-5">
+      <div ref={dockRef} className="pointer-events-none absolute inset-x-0 bottom-0 px-5 pb-5">
         <div className="pointer-events-auto relative mx-auto flex max-w-3xl flex-col gap-2">
           {waiting && !question && (
             <div className={`overflow-hidden rounded-xl ${RAISED_PLATE} animate-fade-in motion-reduce:animate-none`}>
@@ -1092,7 +1092,7 @@ function ChatTurn({ prompt, scrollRef, stamp, children }: { prompt: ChatUserEntr
       <div
         ref={pinRef}
         aria-hidden={!pinned}
-        className={`pointer-events-none sticky top-0 z-10 flex justify-end pt-6 pb-4 transition-opacity duration-150 motion-reduce:transition-none ${pinned ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none sticky top-0 z-10 flex justify-end pt-5 pb-4 transition-opacity duration-150 motion-reduce:transition-none ${pinned ? 'opacity-100' : 'opacity-0'}`}
       >
         {/* The thread blurs under it, fading out below, as it does under the composer. */}
         <div
