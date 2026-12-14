@@ -1,13 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Banner,
-  CheckList,
   CollapsibleLine,
+  PRCardBody,
+  PRCardNote,
+  PRChecksPanel,
+  PRCommentCounts,
+  PRFactRow,
+  PRPreview,
+  PRStatTiles,
   PullRequestCard,
+  REVIEWER_VERDICT_TONE,
+  ReviewerVerdicts,
   ReviewThreadLine,
   Tally,
+  UnresolvedThreadList,
+  type PRFactProps,
+  type PRPreviewProps,
+  type PRStatTile,
   type PRTone,
   type PullRequestState,
+  type ReviewerVerdict,
 } from '@ds/desktop'
 import {
   AlertTriangle,
@@ -15,6 +28,7 @@ import {
   CheckCircle2,
   Circle,
   EyeOff,
+  GitMerge,
   Loader2,
   MessagesSquare,
   MinusCircle,
@@ -22,13 +36,33 @@ import {
   Users,
   XCircle,
 } from '@ds/desktop/icons'
+import type { IconComponent } from '@ds/desktop/types'
 import { formatTimestamp } from './utils'
+import {
+  checkTiming,
+  checksProgress,
+  ciSummary,
+  conflictState,
+  diffFigure,
+  hasLiveCheck,
+  hasWatcherSnapshot,
+  headerPill,
+  prCardVariant,
+  prMetaParts,
+  previewLink,
+  reviewTally,
+  showsChecksDetail,
+  showsStaleNote,
+  threadPlace,
+  unresolvedFigures,
+  type CISummary,
+} from './prCardModel'
 import { useStore } from '../../store'
 import { bracketedPaste, resolveAgentTarget } from '../../utils/agentTerminals'
 import { formatThreadsContext, selectUnresolvedThreads } from '../../utils/prThreadContext'
 import { useT, type MessageKey, type Translate } from '../../i18n'
 import { showToast } from '../Toast'
-import type { PRCheck, PRChecksSummary, PRReviewThread, PRState, PRWatchError, RepositoryMetadata } from '../../../types'
+import type { PRCheck, PRReviewThread, PRState, PRWatchError, RepositoryMetadata } from '../../../types'
 import { isPRStatusError } from '../../../types'
 
 interface PRWatchCardProps {
@@ -46,22 +80,6 @@ interface PRWatchCardProps {
    * `prUrl` and little else. Every branch here has to survive that.
    */
   metadata: RepositoryMetadata | undefined
-}
-
-/**
- * One line of the card's checklist — "is this box ticked, and if not, why".
- *
- * `done` drives the styling rather than the icon: a ticked line steps back to a
- * muted grey, an open one keeps its own tone, so scanning the card means landing
- * on what still needs doing rather than on what is already fine.
- */
-interface ChecklistItem {
-  Icon: typeof CheckCircle2
-  tone: PRTone
-  label: string
-  done: boolean
-  /** For the one state that is genuinely in motion: checks still running. */
-  spin?: boolean
 }
 
 /**
@@ -84,6 +102,20 @@ export const REVIEW_BADGE: Record<
   'changes-requested': { label: 'prReview.changesRequested', tone: 'red' },
   commented: { label: 'prReview.commented', tone: 'blue' },
   pending: { label: 'prReview.pending', tone: 'yellow' },
+}
+
+/**
+ * The header pill's tint for a verdict, as board 8 draws it: the same tints as the
+ * reviewers' own pills below (`REVIEWER_VERDICT_TONE`), so "Changes requested" is yellow
+ * in the header and on the reviewer who asked for them. Card-local on purpose:
+ * `REVIEW_BADGE` keeps its tones for the comments panel and the thread rows, which mark
+ * a review summary rather than the PR's standing.
+ */
+const HEADER_VERDICT_TONE: Record<NonNullable<RepositoryMetadata['prReviewStatus']>, PRTone> = {
+  approved: REVIEWER_VERDICT_TONE.approved,
+  'changes-requested': REVIEWER_VERDICT_TONE.changes_requested,
+  commented: REVIEWER_VERDICT_TONE.commented,
+  pending: REVIEWER_VERDICT_TONE.pending,
 }
 
 const STATE_LABELS: Record<PRState, MessageKey> = {
@@ -128,40 +160,27 @@ const CHECK_STATE_LABELS = {
   skipped: 'agentInfo.pr.checkSkipped',
 } as const satisfies Record<PRCheck['state'], MessageKey>
 
-// `undefined` is its own entry, not a missing one: GitHub answers UNKNOWN while it
-// computes mergeability, and that must never render as "conflicts" — nor as a tick,
-// which is why the unknown line gets an empty box rather than a check.
-const MERGEABLE_ITEMS = {
-  true: { Icon: CheckCircle2, tone: 'green', label: 'agentInfo.pr.mergeable', done: true },
-  false: { Icon: AlertTriangle, tone: 'red', label: 'agentInfo.pr.conflicts', done: false },
-  unknown: { Icon: Circle, tone: 'muted', label: 'agentInfo.pr.mergeableUnknown', done: false },
-} as const satisfies Record<string, Omit<ChecklistItem, 'label'> & { label: MessageKey }>
+// The fields only the watcher ever writes, and what they prove, are `prCardModel`'s:
+// see `WATCHER_WRITTEN_FIELDS` there.
 
 /**
- * The fields only the watcher ever writes.
- *
- * `/magic:pr` posts `prUrl` and nothing else (`status-server.ts`), so a single one
- * of these being present is the proof that a read actually landed. Their total
- * absence means the card has never been anything but a link — and rows that state
- * a fact ("mergeability unknown") must stay out of that state rather than
- * describe a snapshot nobody ever took.
+ * The compact card's CI verdict (board 8): a mark and a sentence. The sentence needs the
+ * counts, so only its key is here; `ciLabel` below fills it.
  */
-const WATCHER_WRITTEN_FIELDS = [
-  'prState',
-  'prMerged',
-  'prClosed',
-  'prChecks',
-  'prCheckList',
-  'prMergeable',
-  'prReviewStatus',
-  'prReviewCommentCount',
-  'prCommentCounts',
-  'prReviewers',
-  'prCommentAuthors',
-  'prReviewUpdatedAt',
-  'prWatchError',
-  'prLastCheckedAt',
-] as const satisfies readonly Exclude<keyof RepositoryMetadata, 'prUrl'>[]
+const CI_FACT: Record<CISummary, { icon: IconComponent; tone: PRTone; spin?: boolean }> = {
+  passing: { icon: CheckCircle2, tone: 'green' },
+  running: { icon: Loader2, tone: 'blue', spin: true },
+  failing: { icon: XCircle, tone: 'red' },
+  none: { icon: MinusCircle, tone: 'muted' },
+}
+
+/** The word on each reviewer's pill — board 8's "Approuvé", "Changements", "En attente". */
+const VERDICT_LABELS: Record<ReviewerVerdict, MessageKey> = {
+  approved: 'agentInfo.pr.verdict.approved',
+  changes_requested: 'agentInfo.pr.verdict.changesRequested',
+  commented: 'agentInfo.pr.verdict.commented',
+  pending: 'agentInfo.pr.verdict.pending',
+}
 
 interface CommentRow {
   label: MessageKey
@@ -179,99 +198,6 @@ async function runSlashCommand(terminalId: string, command: string, t: Translate
   } catch (err) {
     showToast(err instanceof Error ? err.message : t('toast.commandFailed'), 'error')
   }
-}
-
-/**
- * The four check states as arcs of one ring, in the order a reader cares about them.
- *
- * WHY A RING AND NOT A BAR. "9/12" says how far along; what it cannot say is what the
- * other three are — three failures and three skips are the same fraction and not
- * remotely the same pull request. The proportion is the whole point, and a proportion
- * of a fixed whole is the one thing a donut is actually good at. At 14px it is read as
- * a colour and a rough share, which is all that is wanted beside a count: the names and
- * the exact numbers are one click away, behind the fold this sits on.
- *
- * The palette is `CHECK_STATES`', arc for arc — the same green, red and blue the list
- * inside draws its icons in, so the ring is a legend for the thing it opens. Skipped
- * takes `icon-muted` rather than that map's `text-secondary/60`: a 3px arc at 60%
- * disappears on the light themes, where a glyph of the same colour does not.
- *
- * ORDER IS FIXED, worst last. Passed, then skipped, then running, then failed, so the
- * eye lands on red at the end of the sweep wherever it falls. Any check the summary
- * counts but does not classify — `total` is the authority, the four states are what
- * GitHub answered — stays as bare track, which is honest: something is there and we do
- * not know what.
- */
-const CHECK_RING_ARCS = [
-  { key: 'passed', stroke: 'stroke-green', label: 'agentInfo.pr.checkPassed' },
-  { key: 'skipped', stroke: 'stroke-icon-muted', label: 'agentInfo.pr.checkSkipped' },
-  { key: 'running', stroke: 'stroke-blue', label: 'agentInfo.pr.checkRunning' },
-  { key: 'failed', stroke: 'stroke-red', label: 'agentInfo.pr.checkFailed' },
-] as const satisfies readonly { key: keyof Omit<PRChecksSummary, 'total'>; stroke: string; label: MessageKey }[]
-
-/** Geometry of the ring: a 16px box, a 6px radius and a 3px stroke. */
-const RING_RADIUS = 6
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
-
-function ChecksRing({ checks, t }: { checks: PRChecksSummary; t: Translate }) {
-  // `total` and not the sum of the four: the summary is what the count beside the ring
-  // is drawn from, and a ring that closed while the count read 9/12 would be the two
-  // halves of one detail disagreeing in front of the reader.
-  const total = Math.max(checks.total, 1)
-
-  const segments: { key: string; stroke: string; length: number; offset: number }[] = []
-  let consumed = 0
-  for (const arc of CHECK_RING_ARCS) {
-    const count = checks[arc.key]
-    if (count <= 0) continue
-    segments.push({
-      key: arc.key,
-      stroke: arc.stroke,
-      length: (count / total) * RING_CIRCUMFERENCE,
-      offset: -(consumed / total) * RING_CIRCUMFERENCE,
-    })
-    consumed += count
-  }
-
-  // Read out as "9 passed · 2 failed", from the same keys the list inside uses — the
-  // ring is a picture of a sentence the card can already say.
-  const label = CHECK_RING_ARCS
-    .filter((arc) => checks[arc.key] > 0)
-    .map((arc) => `${checks[arc.key]} ${t(arc.label).toLowerCase()}`)
-    .join(' · ')
-
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      className="w-3.5 h-3.5 flex-shrink-0 -rotate-90"
-      role="img"
-      aria-label={label}
-    >
-      <title>{label}</title>
-      {/* The track, so a partly-classified ring still reads as a whole. */}
-      <circle
-        cx="8"
-        cy="8"
-        r={RING_RADIUS}
-        fill="none"
-        strokeWidth="3"
-        className="stroke-line-subtle"
-      />
-      {segments.map((segment) => (
-        <circle
-          key={segment.key}
-          cx="8"
-          cy="8"
-          r={RING_RADIUS}
-          fill="none"
-          strokeWidth="3"
-          strokeDasharray={`${segment.length} ${RING_CIRCUMFERENCE - segment.length}`}
-          strokeDashoffset={segment.offset}
-          className={segment.stroke}
-        />
-      ))}
-    </svg>
-  )
 }
 
 /**
@@ -451,10 +377,6 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
   const t = useT()
   const [refreshing, setRefreshing] = useState(false)
   const [enabling, setEnabling] = useState(false)
-  // `null` means nobody has touched it: until then the checks list follows the data
-  // — a run with something failing or still moving opens itself, a clean one stays
-  // folded — and after a click the reader's choice wins for the life of the card.
-  const [checksExpanded, setChecksExpanded] = useState<boolean | null>(null)
   // Comments start folded, always: the count is the answer most of the time, and who
   // said it is the follow-up question.
   const [commentsOpen, setCommentsOpen] = useState(false)
@@ -554,13 +476,9 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
   // construction rather than by anything GitHub tracks.
   const unresolvedThreads = comments ? selectUnresolvedThreads(comments) : []
 
-  // The "checked X ago" label goes stale on its own; re-render every 30s like the
-  // usage card does, rather than only when a poll happens to land.
+  // The clock every relative label and every live duration is drawn against. It ticks
+  // in the effect below, once the check list is known.
   const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(id)
-  }, [])
 
   const { repoSlug, prNumber } = prUrlParts(prUrl)
 
@@ -572,20 +490,18 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
     metadata?.prState ??
     (metadata?.prMerged === true ? 'merged' : metadata?.prClosed === true ? 'closed' : undefined)
 
-  // What goes in the header badge. `open` is the one state worth giving up the slot
-  // for: the card being there already says the PR is open, whereas the review
-  // verdict is what someone opens the sidebar to learn. Draft, merged and closed
-  // keep the slot — those say something the verdict cannot — and the state icon on
-  // the left carries the state in every case.
+  // What goes in the header badge, as boards 7 and 8 draw it: an open PR wears its
+  // state ("Open") until a reviewer has actually spoken, then the verdict ("Changes
+  // requested"). Draft, merged and closed keep the slot — those say something the
+  // verdict cannot. See `headerPill` for the whole rule.
   const reviewStatus = metadata?.prReviewStatus
+  const pill = headerPill(state, reviewStatus)
   const badge =
-    state === 'open' && reviewStatus
-      ? { label: t(REVIEW_BADGE[reviewStatus].label), tone: REVIEW_BADGE[reviewStatus].tone }
-      : state
+    pill === 'verdict' && reviewStatus
+      ? { label: t(REVIEW_BADGE[reviewStatus].label), tone: HEADER_VERDICT_TONE[reviewStatus] }
+      : pill === 'state' && state
         ? { label: t(STATE_LABELS[state]), tone: STATE_TONE[state] }
-        : reviewStatus
-          ? { label: t(REVIEW_BADGE[reviewStatus].label), tone: REVIEW_BADGE[reviewStatus].tone }
-          : undefined
+        : undefined
 
   const checks = metadata?.prChecks
   // The named checks behind the counts. Rows written before `prCheckList` existed
@@ -600,13 +516,31 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
   // Said out loud rather than silently dropped: the watcher caps the list, and a
   // card that shows 20 of 34 checks while saying "12/34" invites the wrong count.
   const hiddenChecks = Math.max(0, (checks?.total ?? 0) - checkList.length)
+
+  // The "checked X ago" label goes stale on its own, so the card re-renders every 30 s
+  // like the usage card does, rather than only when a poll happens to land. While a
+  // check runs or waits its duration counts up to `now`, and a clock that moves by
+  // thirty seconds at a time is not a clock: the tick drops to one second for exactly
+  // as long as something is live, and goes back to 30 s once nothing is. The durations
+  // are drawn whenever the checks are listed — always on the full card, and on the
+  // compact one while something runs or failed (`showsChecksDetail`).
+  const variant = prCardVariant(metadata)
+  const progress = checksProgress(checks, checkList)
+  const ci = ciSummary(progress)
+  const checksDetail = showsChecksDetail(variant, ci)
+  const liveChecks = checksDetail && hasLiveCheck(checkList)
+  useEffect(() => {
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), liveChecks ? 1_000 : 30_000)
+    return () => clearInterval(id)
+  }, [liveChecks])
   const counts = metadata?.prCommentCounts
   const authors = metadata?.prCommentAuthors ?? metadata?.prReviewers ?? []
   const watchError = metadata?.prWatchError
 
   // Whether a read has ever landed on this PR. A card built from `prUrl` alone
   // knows nothing, and must say nothing.
-  const hasSnapshot = metadata !== undefined && WATCHER_WRITTEN_FIELDS.some((field) => metadata[field] !== undefined)
+  const hasSnapshot = hasWatcherSnapshot(metadata)
 
   // A PR that is finished has nothing left to merge: the row would only ever say
   // "unknown" on the old rows and "no conflicts" on the new ones. Gated on
@@ -621,17 +555,24 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
   // Legacy rows have no `prLastCheckedAt`; the review timestamp is the closest
   // honest answer, and "never" is better than a blank when neither exists.
   const checkedAt = metadata?.prLastCheckedAt ?? metadata?.prReviewUpdatedAt
-  const checkedLabel = (() => {
-    if (typeof checkedAt !== 'number') return t('agentInfo.pr.neverChecked')
-    // A read that just landed is the normal outcome of pressing refresh, and
-    // "checked now ago" is not a sentence — the "ago" wrapper is for ages, so it
-    // is skipped inside the first minute. `now` ticks every 30 s, so a stamp
-    // written this second can sit slightly ahead of it: that lands here too,
-    // rather than in a negative age.
-    const age = now - checkedAt
-    const time = age < 60_000 ? t('relative.now') : t('relative.ago', { time: formatTimestamp(checkedAt, now, t) })
-    return t('agentInfo.pr.lastChecked', { time })
-  })()
+  // A read that just landed is the normal outcome of pressing refresh, and "checked now
+  // ago" is not a sentence — the "ago" wrapper is for ages, so it is skipped inside the
+  // first minute. A stamp written this second can sit slightly ahead of `now`: that
+  // lands here too, rather than in a negative age.
+  const checkedTime =
+    typeof checkedAt !== 'number'
+      ? undefined
+      : now - checkedAt < 60_000
+        ? t('relative.now')
+        : t('relative.ago', { time: formatTimestamp(checkedAt, now, t) })
+  const checkedLabel = checkedTime ? t('agentInfo.pr.lastChecked', { time: checkedTime }) : t('agentInfo.pr.neverChecked')
+
+  // GitHub refused or could not be reached, and what is on screen is the last snapshot.
+  // Said under the error band, dated, so the figures below are read as a memory rather
+  // than as the state of the PR. The stamp freezes at the first failed read (the watcher
+  // only persists when the error changes), which is within one poll of the last good one.
+  // When it shows is `showsStaleNote`'s call.
+  const staleLabel = showsStaleNote(metadata) && checkedTime ? t('agentInfo.pr.staleData', { time: checkedTime }) : undefined
 
   // Counters are only worth a row once one of them is non-zero. The pre-split
   // total is the fallback for rows written before the buckets existed.
@@ -697,27 +638,116 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
     return () => { cancelled = true }
   }, [commentsOpen, commentsSignature, prUrl])
 
-  // The checks line of the checklist: ticked only once the run is over AND nothing
-  // in it failed — a run that is 9/10 green is still a red PR. A repo with no CI at
-  // all gets an empty box rather than a tick: there is nothing to have passed.
-  const checksItem: ChecklistItem | undefined =
-    checks === undefined
-      ? undefined
-      : checks.total === 0
-        ? { Icon: MinusCircle, tone: 'muted', label: t('agentInfo.pr.noChecks'), done: false }
-        : checks.failed > 0
-          ? { Icon: XCircle, tone: 'red', label: t('agentInfo.pr.checksLabel'), done: false }
-          : checks.running > 0
-            ? { Icon: Loader2, tone: 'blue', label: t('agentInfo.pr.checksLabel'), done: false, spin: true }
-            : { Icon: CheckCircle2, tone: 'green', label: t('agentInfo.pr.checksLabel'), done: true }
+  const diff = metadata?.prDiff
+  const filesLabel = diff
+    ? t(diff.changedFiles === 1 ? 'agentInfo.pr.fileCount' : 'agentInfo.pr.filesCount', { count: diff.changedFiles })
+    : undefined
+  const reviewerList = metadata?.prReviewerList
+  const conflict = conflictState(metadata?.prMergeable)
+  const preview = previewLink(metadata?.prPreview)
+  const unresolvedList = metadata?.prUnresolvedThreads ?? []
+  const unresolvedCount = metadata?.prUnresolvedThreadCount ?? unresolvedList.length
+  // "50+" once the count reaches what the watcher reads: past it, the real number is unknown.
+  const unresolved = unresolvedFigures(unresolvedCount, unresolvedList.length)
+  // The compact list stands in for the threads until the fold has read them: once the
+  // full list is on screen it carries the same threads, with their authors and state.
+  const showUnresolvedList = unresolvedList.length > 0 && !(commentsOpen && comments !== null)
 
-  const checksOpen = checksExpanded ?? (checks !== undefined && (checks.failed > 0 || checks.running > 0))
+  // Board 7's three tiles. Each one only when the watcher has said something about it:
+  // a tile of zeroes on a legacy row would be a verdict nobody reached.
+  const tiles: PRStatTile[] = []
+  if (diff && filesLabel) tiles.push({ value: diffFigure(diff), label: filesLabel, mono: true })
+  if (showMergeable) {
+    const label = t('agentInfo.pr.conflictLabel')
+    tiles.push(
+      conflict === 'none'
+        ? { value: t('agentInfo.pr.conflictNone'), label, tone: 'green' }
+        : conflict === 'conflict'
+          ? { value: t('agentInfo.pr.conflictFound'), label, tone: 'red', title: t('agentInfo.pr.conflicts') }
+          : { value: t('agentInfo.pr.conflictUnknown'), label, title: t('agentInfo.pr.mergeableUnknown') },
+    )
+  }
+  if (reviewerList) {
+    const tally = reviewTally(reviewerList)
+    tiles.push({ value: `${tally.approved} / ${tally.total}`, label: t('agentInfo.pr.reviewsLabel') })
+  }
+
+  // Board 7's checks panel: one row per check, its state, and how long it ran — or, for a
+  // queued one, how long it has waited, said as such.
+  const showChecksPanel = checks !== undefined || checkList.length > 0
+  const checkRows = checkList.map((check) => {
+    const timing = checkTiming(check, now)
+    return {
+      name: check.name,
+      state: check.state,
+      stateLabel: t(CHECK_STATE_LABELS[check.state]),
+      queued: timing.queued,
+      duration: timing.queued
+        ? timing.time
+          ? t('agentInfo.pr.checkQueued', { time: timing.time })
+          : t('agentInfo.pr.checkQueuedNoTime')
+        : timing.time,
+    }
+  })
+  const progressLabel =
+    progress.total === 0
+      ? t('agentInfo.pr.noChecks')
+      : t('agentInfo.pr.checksDone', { done: progress.done, total: progress.total })
+
+  // Board 8's CI fact: one sentence for the whole run.
+  const ciLabel =
+    ci === 'none'
+      ? t('agentInfo.pr.ciNone')
+      : ci === 'failing'
+        ? t('agentInfo.pr.ciFailing', { failed: progress.failed, total: progress.total })
+        : ci === 'running'
+          ? t('agentInfo.pr.ciRunning', { done: progress.done, total: progress.total })
+          : t(progress.total === 1 ? 'agentInfo.pr.ciPassingOne' : 'agentInfo.pr.ciPassing', { count: progress.total })
+
+  const verdictLabels = Object.fromEntries(
+    (Object.keys(VERDICT_LABELS) as ReviewerVerdict[]).map((verdict) => [verdict, t(VERDICT_LABELS[verdict])]),
+  ) as Record<ReviewerVerdict, string>
+
+  // The preview, as board 7 draws it under the checks and board 8 at the end of its row.
+  // The words are picked here; which shape it takes — a link, a turning mark, a failure
+  // said once and never linked — is `PRPreview`'s.
+  const previewProps: PRPreviewProps | undefined = preview
+    ? preview.state === 'failed'
+      ? { state: 'failed', label: t('agentInfo.pr.previewFailed') }
+      : {
+        state: preview.state,
+        label: t(preview.state === 'ready' ? 'agentInfo.pr.preview' : 'agentInfo.pr.previewDeploying'),
+        url: preview.url,
+        onOpen: (url) => void window.electronAPI.shell.openExternal(url),
+      }
+    : undefined
+
+  // Board 8's line of facts. The CI sentence only when the checks are folded into it:
+  // once they are listed below, the list says it better. Unknown mergeability is left
+  // out rather than said: on one line of facts, "unknown" reads as a problem, and GitHub
+  // settles it within a poll.
+  const facts: PRFactProps[] = []
+  if (showChecksPanel && !checksDetail) {
+    facts.push({ icon: CI_FACT[ci].icon, tone: CI_FACT[ci].tone, spin: CI_FACT[ci].spin, label: ciLabel })
+  }
+  if (showMergeable && conflict === 'none') facts.push({ icon: GitMerge, tone: 'green', label: t('agentInfo.pr.mergeable') })
+  if (showMergeable && conflict === 'conflict') facts.push({ icon: AlertTriangle, tone: 'red', label: t('agentInfo.pr.conflicts') })
+
+  const hasReviewers = (reviewerList?.length ?? 0) > 0
+
+  const fullHasContent = tiles.length > 0 || showChecksPanel || preview !== undefined || hasReviewers
+  const compactHasContent =
+    showChecksPanel ||
+    (showMergeable && conflict !== 'unknown') ||
+    diff !== undefined ||
+    preview !== undefined ||
+    hasReviewers
 
   // An empty band under a hairline reads as a rendering bug, so every line gates
   // itself on having something to say. `PullRequestCard` draws a rule over each child
   // it is given, so a line that renders `false` costs nothing — there is no wrapper
   // left that could come out empty.
-  const showComments = commentRows.length > 0 || authors.length > 0
+  const showComments = commentRows.length > 0 || authors.length > 0 || unresolvedCount > 0
 
   const handleEnableWatcher = async () => {
     setEnabling(true)
@@ -758,9 +788,30 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
        refresh button would be a control that cannot do what it says: nothing above it
        will move again until the watcher is back on. */
     <PullRequestCard
+      /* The boards' own section — the card surface, 16px of padding, air between the
+         parts rather than rules. */
+      surface="raised"
       state={state as PullRequestState | undefined}
-      title={prNumber ? t('agentInfo.pr.number', { number: prNumber }) : t('agentInfo.pr.title')}
-      subtitle={repoSlug}
+      /* The PR's own title, as both boards name it. Before the watcher has read one
+         (or on a row from an older version), "Pull request #N". */
+      title={metadata?.prTitle ?? (prNumber ? t('agentInfo.pr.number', { number: prNumber }) : t('agentInfo.pr.title'))}
+      /* The boards' quiet line: "#418 · magic-slash · by you" on board 7, "#418 · 9 files"
+         on board 8. Each part only once it is known — see `prMetaParts`. */
+      meta={prMetaParts(
+        variant,
+        {
+          prNumber,
+          repoSlug,
+          author: metadata?.prAuthor,
+          authoredByViewer: metadata?.prAuthoredByViewer,
+          changedFiles: diff?.changedFiles,
+        },
+        {
+          byYou: t('agentInfo.pr.byYou'),
+          byAuthor: (author) => t('agentInfo.pr.byAuthor', { author }),
+          files: (count) => t(count === 1 ? 'agentInfo.pr.fileCount' : 'agentInfo.pr.filesCount', { count }),
+        },
+      )}
       badge={badge}
       open={{ label: t('agentInfo.viewPullRequest'), onOpen: () => window.electronAPI.shell.openExternal(prUrl) }}
       footer={
@@ -838,153 +889,176 @@ export function PRWatchCard({ prUrl, agentId, metadata }: PRWatchCardProps) {
             </Banner>
           )}
 
-          {/* No review line here: the verdict is the header badge now, and stating
-              it twice on one card made the checklist look longer than it is. */}
+          {/* The last snapshot, dated, under the reason it is the last one. */}
+          {staleLabel && <PRCardNote label={staleLabel} />}
+
+          {/* What the PR looks like, as boards 7 and 8 draw it. Board 7 while nobody has
+              reviewed yet — the diff, the conflict verdict and the review tally as three
+              tiles, then every check with its duration, then the preview — because until
+              someone reads it, the run is what the author is watching. Board 8 once a
+              review is in: the run folds to one sentence beside the conflict, the diff and
+              the preview — unless a check still runs, waits or failed, in which case the
+              list stays, durations and all. The reviewers close the band on both cards.
+              ONE band either way: the card rules a hairline over each child, and the
+              board's panels sit in one block, separated by air. */}
+          {((variant === 'full' && fullHasContent) || (variant === 'compact' && compactHasContent)) && (
+            <PRCardBody>
+              {variant === 'full' ? (
+                <PRStatTiles tiles={tiles} />
+              ) : (
+                <PRFactRow
+                  facts={facts}
+                  diff={diff ? { additions: diff.additions, deletions: diff.deletions } : undefined}
+                  preview={previewProps}
+                />
+              )}
+              {showChecksPanel && checksDetail && (
+                /* Worst first and capped, both by the watcher: `more` says what the cap
+                   left out rather than letting the count above disagree with the rows. */
+                <PRChecksPanel
+                  title={t('agentInfo.pr.checksTitle')}
+                  progressLabel={progressLabel}
+                  checks={checkRows}
+                  more={hiddenChecks > 0 ? t('agentInfo.pr.checksMore', { count: hiddenChecks }) : undefined}
+                />
+              )}
+              {variant === 'full' && previewProps && <PRPreview {...previewProps} className="self-start" />}
+              {/* Who was asked and what each said, on both cards: before the first review
+                  the faces and their "pending" are who the author is waiting on. */}
+              {reviewerList && hasReviewers && (
+                <ReviewerVerdicts reviewers={reviewerList} labels={verdictLabels} />
+              )}
+            </PRCardBody>
+          )}
 
           {/* Comments — the count on the line, who wrote them behind the fold. Not a
               box to tick, so no `done` styling: it reports, it does not gate. First of
               the list because it is the one line that is about people rather than
               machinery, and the reason anyone opens this card mid-review. */}
           {showComments && (
-            <CollapsibleLine
-              icon={MessagesSquare}
-              tone="blue"
-              label={t('agentInfo.pr.commentsLabel')}
-              // Not a box to tick, so it wears the settled reading from the start: it
-              // reports, it does not gate.
-              muted
-              detail={commentTotal > 0 ? (
-                // The bare number needed the label beside it to be read as a count of
-                // comments rather than of whatever the line happened to be about. Two
-                // keys rather than one: the catalogue interpolates but does not
-                // pluralise, and "1 comments" is the kind of thing nobody unsees.
-                <span className="text-[10px] text-text-secondary/60 tabular-nums">
-                  {t(commentTotal === 1 ? 'agentInfo.pr.commentCount' : 'agentInfo.pr.commentsCount', { count: commentTotal })}
-                </span>
-              ) : undefined}
-              toggle={{ open: commentsOpen, onToggle: () => setCommentsOpen(!commentsOpen) }}
-            >
-              <div className="space-y-1">
-                {/* Where they were left, then who left them. Allowed to wrap here —
-                    the fold is open because somebody asked for the detail. */}
-                {commentRows.length > 0 && (
-                  <Tally counts={commentRows.map((row) => ({ label: t(row.label), value: row.value }))} />
-                )}
-                {/* Who spoke, until we know what they said. The list below names its
-                    own authors line by line, so keeping both would say it twice. */}
-                {authors.length > 0 && comments === null && (
-                  <div className="flex items-start gap-1.5 text-[10px] text-text-secondary/70">
-                    <Users className="w-3 h-3 flex-shrink-0 mt-0.5 text-icon" />
-                    <span className="min-w-0">{authors.join(', ')}</span>
-                  </div>
-                )}
-                {commentsLoading && (
-                  <div className="flex items-center gap-1.5 text-[10px] text-icon">
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                    {t('agentInfo.pr.commentsLoading')}
-                  </div>
-                )}
-                {commentsError && !commentsLoading && (
-                  <div className="text-[10px] text-red">
-                    {t(WATCH_ERROR_LABELS[commentsError].label)}
-                    <span className="block text-text-secondary/70">{t(WATCH_ERROR_LABELS[commentsError].fix)}</span>
-                  </div>
-                )}
-                {comments !== null && comments.length > 0 && (
-                  <ul className="space-y-1 pt-1">
-                    {comments.map((thread) => (
-                      <ThreadEntry
-                        key={thread.id}
-                        thread={thread}
-                        onOpen={openComments}
-                        now={now}
-                        t={t}
-                      />
-                    ))}
-                  </ul>
-                )}
-                {/* The same hand-off over the whole list. In CHILDREN, beside the `<ul>`, and
-                    not in `detail`: this fold is a `CollapsibleLine` with a `toggle`, and
-                    that component renders `detail` inside the header `<button>` — a button in
-                    a button, and a click on it would also fold the list away under the paste.
+            /* One band: the fold, and under it the unresolved threads as the watcher
+               left them, file and line. A wrapper so the card rules one hairline over
+               both rather than one between them. */
+            <div>
+              <CollapsibleLine
+                icon={MessagesSquare}
+                tone="blue"
+                label={t('agentInfo.pr.commentsLabel')}
+                // Not a box to tick, so it wears the settled reading from the start: it
+                // reports, it does not gate.
+                muted
+                detail={commentTotal > 0 || unresolvedCount > 0 ? (
+                  // The bare number needed the label beside it to be read as a count of
+                  // comments rather than of whatever the line happened to be about. Two
+                  // keys rather than one: the catalogue interpolates but does not
+                  // pluralise, and "1 comments" is the kind of thing nobody unsees. The
+                  // threads still open are the count that asks for work.
+                  <PRCommentCounts
+                    total={commentTotal > 0
+                      ? t(commentTotal === 1 ? 'agentInfo.pr.commentCount' : 'agentInfo.pr.commentsCount', { count: commentTotal })
+                      : undefined}
+                    unresolved={unresolvedCount > 0
+                      ? t(unresolved.one ? 'agentInfo.pr.unresolvedOne' : 'agentInfo.pr.unresolvedMany', { count: unresolved.total })
+                      : undefined}
+                  />
+                ) : undefined}
+                toggle={{ open: commentsOpen, onToggle: () => setCommentsOpen(!commentsOpen) }}
+              >
+                <div className="space-y-1">
+                  {/* Where they were left, then who left them. Allowed to wrap here —
+                      the fold is open because somebody asked for the detail. */}
+                  {commentRows.length > 0 && (
+                    <Tally counts={commentRows.map((row) => ({ label: t(row.label), value: row.value }))} />
+                  )}
+                  {/* Who spoke, until we know what they said. The list below names its
+                      own authors line by line, so keeping both would say it twice. */}
+                  {authors.length > 0 && comments === null && (
+                    <div className="flex items-start gap-1.5 text-[10px] text-text-secondary/70">
+                      <Users className="w-3 h-3 flex-shrink-0 mt-0.5 text-icon" />
+                      <span className="min-w-0">{authors.join(', ')}</span>
+                    </div>
+                  )}
+                  {commentsLoading && (
+                    <div className="flex items-center gap-1.5 text-[10px] text-icon">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      {t('agentInfo.pr.commentsLoading')}
+                    </div>
+                  )}
+                  {commentsError && !commentsLoading && (
+                    <div className="text-[10px] text-red">
+                      {t(WATCH_ERROR_LABELS[commentsError].label)}
+                      <span className="block text-text-secondary/70">{t(WATCH_ERROR_LABELS[commentsError].fix)}</span>
+                    </div>
+                  )}
+                  {comments !== null && comments.length > 0 && (
+                    <ul className="space-y-1 pt-1">
+                      {comments.map((thread) => (
+                        <ThreadEntry
+                          key={thread.id}
+                          thread={thread}
+                          onOpen={openComments}
+                          now={now}
+                          t={t}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                  {/* The same hand-off over the whole list. In CHILDREN, beside the `<ul>`, and
+                      not in `detail`: this fold is a `CollapsibleLine` with a `toggle`, and
+                      that component renders `detail` inside the header `<button>` — a button in
+                      a button, and a click on it would also fold the list away under the paste.
 
-                    Rendered only when there is something to send. A permanently dead bulk
-                    control on a fully resolved PR teaches nothing, where its absence is
-                    already the whole message — the same reading as Send in the review's
-                    footer bar. Disabled, though, when the agent is gone: that state is worth
-                    naming, and the tooltip is what names it. */}
-                {unresolvedThreads.length > 0 && (
-                  <div className="flex pt-1">
-                    <button
-                      type="button"
-                      onClick={() => void sendToAgent(formatThreadsContext(unresolvedThreads))}
-                      disabled={!canSendToAgent}
-                      /* No tooltip while it works: this button carries its label in the open,
-                         two lines below, and a `title` repeating it is a hover that says what
-                         is already on screen. The disabled reason is not on screen anywhere,
-                         which is the case a tooltip is actually for. */
-                      title={canSendToAgent ? undefined : t('agentInfo.pr.prepareThreadNoAgent')}
-                      className={THREADS_SEND}
-                    >
-                      <SendHorizontal className="w-3 h-3" />
-                      {t('agentInfo.pr.prepareAllThreads')}
-                    </button>
-                  </div>
-                )}
-                {/* Counted but unreadable: every body came back empty, which on a PR
-                    with a count means bare approvals and nothing written. */}
-                {comments !== null && comments.length === 0 && !commentsLoading && (
-                  <div className="text-[10px] text-text-secondary/50">{t('agentInfo.pr.commentsEmpty')}</div>
-                )}
-              </div>
-            </CollapsibleLine>
-          )}
-
-          {/* Checks — the count beside the label, and the checks themselves folded
-              behind it, one line each with the icon of its own state. No progress
-              bar: on a checklist the box already says whether this one is settled,
-              "9/12" says how far along, and the names say which. The header is only
-              a button when there is a list to unfold. */}
-          {checksItem && (
-            <CollapsibleLine
-              icon={checksItem.Icon}
-              tone={checksItem.tone}
-              spin={checksItem.spin}
-              label={checksItem.label}
-              muted={checksItem.done}
-              detail={checks && checks.total > 0 ? (
-                <span className="flex items-center gap-1.5">
-                  <ChecksRing checks={checks} t={t} />
-                  <span className="text-[10px] text-text-secondary/60 tabular-nums">
-                    {t('agentInfo.pr.checksPassed', { passed: checks.passed, total: checks.total })}
-                  </span>
-                </span>
-              ) : undefined}
-              toggle={checkList.length > 0
-                ? { open: checksOpen, onToggle: () => setChecksExpanded(!checksOpen) }
-                : undefined}
-            >
-              {checkList.length > 0 && (
-                /* The names as the watcher ordered them — worst first, and capped by it
-                   too, which is what `more` says out loud. Every check goes over as a
-                   state and a word: the glyph and the colour are the design system's. */
-                <CheckList
-                  checks={checkList.map((check) => ({
-                    name: check.name,
-                    state: check.state,
-                    stateLabel: t(CHECK_STATE_LABELS[check.state]),
-                  }))}
-                  more={hiddenChecks > 0 ? t('agentInfo.pr.checksMore', { count: hiddenChecks }) : undefined}
+                      Rendered only when there is something to send. A permanently dead bulk
+                      control on a fully resolved PR teaches nothing, where its absence is
+                      already the whole message — the same reading as Send in the review's
+                      footer bar. Disabled, though, when the agent is gone: that state is worth
+                      naming, and the tooltip is what names it. */}
+                  {unresolvedThreads.length > 0 && (
+                    <div className="flex pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void sendToAgent(formatThreadsContext(unresolvedThreads))}
+                        disabled={!canSendToAgent}
+                        /* No tooltip while it works: this button carries its label in the open,
+                           two lines below, and a `title` repeating it is a hover that says what
+                           is already on screen. The disabled reason is not on screen anywhere,
+                           which is the case a tooltip is actually for. */
+                        title={canSendToAgent ? undefined : t('agentInfo.pr.prepareThreadNoAgent')}
+                        className={THREADS_SEND}
+                      >
+                        <SendHorizontal className="w-3 h-3" />
+                        {t('agentInfo.pr.prepareAllThreads')}
+                      </button>
+                    </div>
+                  )}
+                  {/* Counted but unreadable: every body came back empty, which on a PR
+                      with a count means bare approvals and nothing written. */}
+                  {comments !== null && comments.length === 0 && !commentsLoading && (
+                    <div className="text-[10px] text-text-secondary/50">{t('agentInfo.pr.commentsEmpty')}</div>
+                  )}
+                </div>
+              </CollapsibleLine>
+              {/* Where the open threads are, from the snapshot alone — no read. A row
+                  opens the fold above, which reads the threads and lists them in full;
+                  acting on one is the comments panel's job, not this list's. */}
+              {showUnresolvedList && (
+                <UnresolvedThreadList
+                  rows={unresolvedList.map((thread) => {
+                    const place = threadPlace(thread.path, thread.line)
+                    return {
+                      place: place.file,
+                      location: place.dir,
+                      locationTitle: place.full,
+                      onOpen: () => setCommentsOpen(true),
+                    }
+                  })}
+                  stateLabel={t(THREAD_STATE.open.label)}
+                  openLabel={t('agentInfo.pr.showComments')}
+                  more={unresolved.hidden ? t('agentInfo.pr.unresolvedMore', { count: unresolved.hidden }) : undefined}
                 />
               )}
-            </CollapsibleLine>
+            </div>
           )}
-
-          {/* Conflicts — absent means unknown, never a conflict */}
-          {showMergeable && (() => {
-            const { Icon, tone, label, done } = MERGEABLE_ITEMS[String(metadata?.prMergeable ?? 'unknown') as keyof typeof MERGEABLE_ITEMS]
-            return <CollapsibleLine icon={Icon} tone={tone} label={t(label)} muted={done} />
-          })()}
 
           {/* The last box, and the only one with a command attached: merged, so all
               that is left is closing the ticket out. Never on the same list as the

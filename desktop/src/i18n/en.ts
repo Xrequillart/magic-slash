@@ -2504,9 +2504,6 @@ export const en = {
   'agentInfo.pr.state.draft': 'Draft',
   'agentInfo.pr.state.merged': 'Merged',
   'agentInfo.pr.state.closed': 'Closed',
-  // The checklist line; the count rides beside it as '{passed}/{total} passed'.
-  'agentInfo.pr.checksLabel': 'CI checks',
-  'agentInfo.pr.checksPassed': '{passed}/{total} passed',
   'agentInfo.pr.noChecks': 'no checks',
   'agentInfo.pr.checkPassed': 'Passed',
   'agentInfo.pr.checkFailed': 'Failed',
@@ -2520,6 +2517,46 @@ export const en = {
   'agentInfo.pr.mergeable': 'No conflicts',
   'agentInfo.pr.conflicts': 'Conflicts to resolve',
   'agentInfo.pr.mergeableUnknown': 'Mergeability unknown',
+  // Boards 7 and 8 of the pull request card. The meta line under the title, then the
+  // three tiles: the diff, the conflict verdict, the review tally. Two keys per count
+  // because the catalogue interpolates but does not pluralise.
+  'agentInfo.pr.fileCount': '{count} file',
+  'agentInfo.pr.filesCount': '{count} files',
+  'agentInfo.pr.byYou': 'by you',
+  'agentInfo.pr.byAuthor': 'by {author}',
+  'agentInfo.pr.conflictNone': 'None',
+  'agentInfo.pr.conflictFound': 'Conflict',
+  'agentInfo.pr.conflictUnknown': 'Unknown',
+  'agentInfo.pr.conflictLabel': 'conflicts',
+  'agentInfo.pr.reviewsLabel': 'reviews',
+  // The checks panel: its header, how far the run is, and a queued check's waiting time
+  // in the duration column (the clock is mono, the word is ours).
+  'agentInfo.pr.checksTitle': 'Checks',
+  'agentInfo.pr.checksDone': '{done} of {total} done',
+  'agentInfo.pr.checkQueued': 'queued {time}',
+  'agentInfo.pr.checkQueuedNoTime': 'queued',
+  // The compact card's one-line CI verdict.
+  'agentInfo.pr.ciPassingOne': 'CI green, 1 check',
+  'agentInfo.pr.ciPassing': 'CI green, {count} checks',
+  'agentInfo.pr.ciRunning': 'CI running, {done} of {total} done',
+  'agentInfo.pr.ciFailing': 'CI red, {failed} failed of {total}',
+  'agentInfo.pr.ciNone': 'No CI checks',
+  // The preview deployment of the head commit.
+  'agentInfo.pr.preview': 'Preview',
+  'agentInfo.pr.previewDeploying': 'Preview deploying',
+  'agentInfo.pr.previewFailed': 'Preview deployment failed',
+  // Each reviewer's latest word, on a pill beside their avatar. Short: four share a row.
+  'agentInfo.pr.verdict.approved': 'Approved',
+  'agentInfo.pr.verdict.changesRequested': 'Changes',
+  'agentInfo.pr.verdict.commented': 'Commented',
+  'agentInfo.pr.verdict.pending': 'Pending',
+  // Unresolved review threads, counted on the comments line and listed file:line below it.
+  'agentInfo.pr.unresolvedOne': '{count} unresolved',
+  'agentInfo.pr.unresolvedMany': '{count} unresolved',
+  'agentInfo.pr.unresolvedMore': '+{count} more unresolved',
+  'agentInfo.pr.showComments': 'Show the comments',
+  // GitHub could not be read: what the card shows is the last snapshot, dated.
+  'agentInfo.pr.staleData': 'Last known data, read {time}',
   // The checklist line; the total rides beside it and the breakdown below it.
   'agentInfo.pr.commentsLabel': 'Comments',
   'agentInfo.pr.comments': 'comments',
