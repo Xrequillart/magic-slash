@@ -789,11 +789,12 @@ export function ChatView({
             />
           )}
           {(waking || (working && !waiting && !question)) && (
-            // A tool line's own box (px-2 py-1, a 14px mark first), so the wave stands in
-            // the column of the marks above it and at their height.
-            <div className="flex items-center gap-2 px-2 py-1 text-xs text-text-secondary/70 animate-fade-in motion-reduce:animate-none">
-              <Loader variant="wave" size="sm" tone="accent" className="flex-shrink-0" />
-              <span>{waking ? labels.waking ?? labels.working : labels.working}</span>
+            // The robot thinking out loud, in the column of the marks above it. The top
+            // padding is the room its bubble floats up into; the words stay for screen
+            // readers only, the bubble says it to everyone else.
+            <div role="status" className="px-2 pb-1 pt-7 animate-fade-in motion-reduce:animate-none">
+              <ClaudeCodeMascot greeting={labels.greeting} thinking className="h-8 w-8" />
+              <span className="sr-only">{waking ? labels.waking ?? labels.working : labels.working}</span>
             </div>
           )}
         </div>
