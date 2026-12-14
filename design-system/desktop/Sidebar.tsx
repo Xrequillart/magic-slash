@@ -221,7 +221,7 @@ export function Sidebar({
           the order the work happens in — you plan something, then you pick it up, and
           the reference material is for doing so. This column would have no way to know
           that, so it does not try. */}
-      <MenuSidebar ariaLabel={menuAriaLabel} className="px-2" items={menu} compact={compact} />
+      <MenuSidebar ariaLabel={menuAriaLabel} className="px-2 pt-2" items={menu} compact={compact} />
 
       <nav
         aria-label={listsAriaLabel}
