@@ -3,7 +3,7 @@ import { STATUSES_BY_TYPE, resolveAgentType } from './utils'
 import { useT, type MessageKey } from '../../i18n'
 
 /**
- * The workflow's twelve states, and what each one wears.
+ * The workflow's thirteen states, and what each one wears.
  *
  * WHAT IS LEFT IN THIS FILE is the catalogue — which states exist, what they are
  * called, and which hue each takes. The plate, the chevron, the picker and the
@@ -15,10 +15,11 @@ import { useT, type MessageKey } from '../../i18n'
  * straight from Tailwind's palette once — fixed colours that do not follow the theme,
  * so on any of the four light themes the pill was pale blue on white and unreadable.
  *
- * TEN ROLES, TWELVE STATES, so two pairs share a hue and are held apart by the fill
- * alpha alone: `planning` against `ready for PR` in orange, `planned` against
- * `committed` in cyan. That is what `strength: 'soft'` is for, and it is the only
- * reason the design system carries a second alpha at all.
+ * TEN ROLES, THIRTEEN STATES, so three pairs share a hue and are held apart by the
+ * fill alpha alone: `planning` against `ready for PR` in orange, `planned` against
+ * `committed` in cyan, `done` against `PR created` in green. That is what
+ * `strength: 'soft'` is for, and it is the only reason the design system carries a
+ * second alpha at all.
  *
  * NEUTRAL IS RESERVED. It is what an empty status wears, and what a status this build
  * does not recognise wears — so no known state may be given it. A known state
@@ -45,6 +46,9 @@ const STATUS_CATALOGUE: readonly {
   { value: 'changes requested', labelKey: 'statusPill.changesRequested', tone: 'red' },
   { value: 'Review addressed', labelKey: 'statusPill.reviewAddressed', tone: 'teal' },
   { value: 'PR merged', labelKey: 'statusPill.prMerged', tone: 'purple' },
+  // Green because green is what "finished" wears across the whole closing screen; soft
+  // so it stays apart from `PR created`, the other green.
+  { value: 'done', labelKey: 'statusPill.done', tone: 'green', strength: 'soft' },
 ]
 
 interface StatusPillProps {
@@ -52,7 +56,7 @@ interface StatusPillProps {
   /**
    * The agent's kind. The picker offers only that kind's statuses — a coder has no
    * use for `planning` and a planner never reaches `PR merged`, and one list of
-   * twelve made both workflows read as branches of a single longer one.
+   * thirteen made both workflows read as branches of a single longer one.
    */
   agentType: string | undefined
   onStatusChange?: (status: string) => void

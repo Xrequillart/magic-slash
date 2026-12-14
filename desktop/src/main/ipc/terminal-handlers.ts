@@ -238,6 +238,9 @@ export const STATUS_TO_ACTION: Record<NonNullable<TerminalMetadata['status']>, H
   'changes requested': 'review_changes_requested',
   'Review addressed': 'review_addressed',
   'PR merged': 'merged',
+  // What magic-done sends now. Same event as `PR merged`, which older sessions still
+  // carry: one merge, whichever status recorded it.
+  'done': 'merged',
 }
 
 /**

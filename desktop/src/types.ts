@@ -1123,8 +1123,13 @@ export interface TerminalMetadata {
    * being turned into a spec, then a spec ready to become a ticket. They are declared
    * here BEFORE anything sends them, on purpose — the union is closed, so the contract
    * has to exist before a skill can honour it.
+   *
+   * `done` is what magic-done sends once the PR is merged and the ticket closed: the
+   * coder's own ending, the counterpart of a planner's `planned`. `PR merged` stays a
+   * member because sessions that finished before `done` existed still carry it, and
+   * nothing rewrites them.
    */
-  status?: '' | 'planning' | 'planned' | 'in progress' | 'committed' | 'ready for PR' | 'PR created' | 'CI green' | 'in review' | 'changes requested' | 'Review addressed' | 'PR merged'
+  status?: '' | 'planning' | 'planned' | 'in progress' | 'committed' | 'ready for PR' | 'PR created' | 'CI green' | 'in review' | 'changes requested' | 'Review addressed' | 'PR merged' | 'done'
   baseBranch?: string
   /**
    * Path to the spec file the planning phase writes. ABSOLUTE: an agent can hold
@@ -3764,8 +3769,9 @@ export type HistoryAction =
   | 'agent_closed'
   | 'agent_renamed'
   | 'agent_errored'
-  // `done` was removed: nothing ever emitted it. magic-done reports 'PR merged',
-  // which maps to `merged`, so the value only ever widened the type.
+  // There is no `done` action, though there is a `done` STATUS: magic-done now reports
+  // status 'done', which maps to `merged` exactly like the 'PR merged' it replaced,
+  // so the flow metrics count one merge whichever of the two a session carries.
 
 /**
  * One activity event on its way to `activity_events`. Write-only: nothing reads

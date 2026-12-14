@@ -181,18 +181,24 @@ export const STATUSES_BY_TYPE: Record<AgentType, readonly NonNullable<TerminalMe
     'changes requested',
     'Review addressed',
     'PR merged',
+    'done',
   ],
 }
 
 /**
- * The status that ENDS each workflow — where the agent has nothing left to do.
+ * The statuses that END each workflow — where the agent has nothing left to do.
  *
  * A planner stops at `planned`: it produces a spec and a ticket, never a branch or a
- * PR, so waiting for `PR merged` would leave it uncloseable forever.
+ * PR, so waiting for `done` would leave it uncloseable forever.
+ *
+ * A coder has TWO endings, and both must keep closing it: `done` is what magic-done
+ * sends now, and `PR merged` is what it sent before. Sessions that finished under the
+ * old skill still carry `PR merged` and nothing migrates them, so dropping it here
+ * would strand every one of them open.
  */
-const TERMINAL_STATUS: Record<AgentType, NonNullable<TerminalMetadata['status']>> = {
-  planner: 'planned',
-  coder: 'PR merged',
+const TERMINAL_STATUSES: Record<AgentType, readonly NonNullable<TerminalMetadata['status']>[]> = {
+  planner: ['planned'],
+  coder: ['PR merged', 'done'],
 }
 
 /**
@@ -206,7 +212,7 @@ const TERMINAL_STATUS: Record<AgentType, NonNullable<TerminalMetadata['status']>
  * them disagreeing about whether the button should be there.
  */
 export function canCloseAgent(status: string | undefined, type: string | undefined): boolean {
-  return !status || status === TERMINAL_STATUS[resolveAgentType(type)]
+  return !status || (TERMINAL_STATUSES[resolveAgentType(type)] as readonly string[]).includes(status)
 }
 
 /**
