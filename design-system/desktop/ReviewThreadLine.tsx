@@ -33,8 +33,21 @@ import type { IconComponent } from './types'
  */
 
 export interface ReviewThreadLineProps {
-  /** Who opened the thread. Truncates: a shortened login is still readable. */
-  author: string
+  /**
+   * Who opened the thread. Truncates: a shortened login is still readable.
+   *
+   * OPTIONAL, for the one list that does not know: the pull request card's unresolved
+   * threads come from the snapshot, which carries a place and no author. That row leads
+   * with `place` instead — see below.
+   */
+  author?: string
+  /**
+   * The thread's file and line — `watcher.ts:184` — when the row LEADS with where it is
+   * rather than who opened it. Drawn in the author's slot, at the author's weight, in the
+   * mono face a file and a line number are read in. `location` still follows it, for the
+   * folder. Meant for rows without an `author`; given both, the author comes first.
+   */
+  place?: string
   /**
    * The review verdict, when this thread is one — "Approved", "Changes requested".
    * Already translated, and its tone already decided: a mapping from a GraphQL enum
@@ -91,6 +104,7 @@ export interface ReviewThreadLineProps {
 
 export function ReviewThreadLine({
   author,
+  place,
   badge,
   location,
   locationTitle,
@@ -112,9 +126,17 @@ export function ReviewThreadLine({
       >
         {/* The author gives way to the location: on an inline thread "which file" is
             the part that places the row, and a truncated login is still readable. */}
-        <Text tone="inherit" className={`truncate ${resolved ? 'text-ink/50' : 'text-ink/80'}`}>
-          {author}
-        </Text>
+        {author && (
+          <Text tone="inherit" className={`truncate ${resolved ? 'text-ink/50' : 'text-ink/80'}`}>
+            {author}
+          </Text>
+        )}
+        {place && (
+          /* A plain span in the mono face, for the same reason as `location` below. */
+          <span className={`font-mono truncate ${resolved ? 'text-ink/50' : 'text-ink/80'}`}>
+            {place}
+          </span>
+        )}
         {badge && (
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold flex-shrink-0 ${PR_BADGE[badge.tone]}`}>
             {badge.label}
