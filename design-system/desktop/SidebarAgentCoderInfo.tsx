@@ -175,7 +175,7 @@ export function SidebarAgentCoderInfo({
           border would eat into the box whose child is pinned at the full width below, and
           cut 1px off its right side. Absolute and inside `overflow-hidden`, it folds away
           with the width instead of jumping in or out at either end of the transition. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 w-px bg-line" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 w-px bg-line-subtle" />
       {/* Pinned at the full width so nothing inside reflows while the box above it
           collapses. See the note on the two boxes. */}
       <div className={`flex flex-col h-full ${TEXT_FACE}`} style={{ width }}>

@@ -216,7 +216,7 @@ export function Sidebar({
       {/* THE INNER EDGE, as a 1px line laid OVER the column rather than a border on it: a
           border would take its pixel out of the width, and the compact width is measured to
           hold a 40px row exactly. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-px bg-line" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-px bg-line-subtle" />
       {/* THE MENU IS FIRST and the order inside it is the caller's: in the app it is
           the order the work happens in — you plan something, then you pick it up, and
           the reference material is for doing so. This column would have no way to know
