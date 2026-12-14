@@ -35,6 +35,7 @@ import {
   setMetadataCallback,
   setSpecPathCallback,
   setPlanSpecCallback,
+  setToVerifyCallback,
   setPlanTicketsCallback,
   setJiraCallbackHandler,
   setReporterCheck,
@@ -698,6 +699,42 @@ describe('read-back endpoints', () => {
         throw new Error('boom')
       })
       const { status } = await httpGet('/plan/spec?id=term-1')
+      expect(status).toBe(200)
+    })
+  })
+
+  describe('GET /start/to-verify', () => {
+    let pinged: string[] = []
+
+    beforeEach(() => {
+      pinged = []
+      setToVerifyCallback((id) => pinged.push(id))
+    })
+
+    it('forwards the agent id and nothing else — the app reads the file itself', async () => {
+      const { status } = await httpGet('/start/to-verify?id=term-1')
+      expect(status).toBe(200)
+      expect(pinged).toEqual(['term-1'])
+    })
+
+    it('ignores sidebar terminals', async () => {
+      const { status } = await httpGet('/start/to-verify?id=sidebar-1')
+      expect(status).toBe(200)
+      expect(pinged).toEqual([])
+    })
+
+    it('answers 200 with no id, and never an error the skill has to handle', async () => {
+      const { status, body } = await httpGet('/start/to-verify')
+      expect(status).toBe(200)
+      expect(body).toBe('OK')
+      expect(pinged).toEqual([])
+    })
+
+    it('answers 200 even when the callback throws', async () => {
+      setToVerifyCallback(() => {
+        throw new Error('boom')
+      })
+      const { status } = await httpGet('/start/to-verify?id=term-1')
       expect(status).toBe(200)
     })
   })
