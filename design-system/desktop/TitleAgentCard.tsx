@@ -8,6 +8,7 @@ import { FolderGit2, X } from './icons'
 import { Icon } from './Icon'
 import { Label, type LabelProps } from './Label'
 import { RAISED_PLATE } from './plate'
+import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import { Status, type StatusProps, type StatusTone } from './Status'
 import { TicketCard, type TicketCardProps } from './TicketCard'
 
@@ -51,6 +52,8 @@ export interface TitleAgentCardRepo {
   color?: string
   /** The checked-out branch, as the chip (with its copy control) `RepositoryCard` draws. */
   branch?: BranchCardProps
+  /** The scripts menu (run a test, a build, a dev server), `HeaderRepoCard`'s. */
+  scripts?: Omit<SelectIconProps, 'size' | 'tone'>
   /** "Open in VS Code". Its mark is the caller's, as on `HeaderRepoCard`. */
   editor?: HeaderRepoAction
   /** "Open on GitHub". */
@@ -194,8 +197,9 @@ function IdentityHeader({
         <div className="flex items-center gap-2.5 min-w-0">
           <RepoTile color={repo.color} />
           <span className="text-sm font-semibold text-ink truncate min-w-0 flex-1" title={repo.name}>{name}</span>
-          {(repo.editor || repo.remote || repo.remove) && (
+          {(repo.scripts || repo.editor || repo.remote || repo.remove) && (
             <div className="flex items-center gap-1.5 flex-shrink-0">
+              {repo.scripts && <SelectIcon {...repo.scripts} tone="purple" />}
               {repo.editor && (
                 <ButtonIcon icon={repo.editor.icon} title={repo.editor.title} onClick={repo.editor.onClick} tone="vscode" />
               )}

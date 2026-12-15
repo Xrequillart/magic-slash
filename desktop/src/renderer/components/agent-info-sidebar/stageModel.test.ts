@@ -10,6 +10,12 @@ const input = (status: WorkflowStatus, over: Partial<StageModelInput> = {}): Sta
 })
 
 describe('resolveStage', () => {
+  it('reads an unknown runtime status as Prep instead of crashing', () => {
+    const model = resolveStage(input('some future status' as unknown as WorkflowStatus))
+    expect(model.stage).toBe('prep')
+    expect(model.titleKey).toBe('agentInfo.stage.prep.title')
+  })
+
   it('maps every status to its step and index', () => {
     const table: [WorkflowStatus, string, number | undefined][] = [
       ['', 'prep', 1],

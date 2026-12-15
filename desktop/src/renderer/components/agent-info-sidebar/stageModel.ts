@@ -260,8 +260,11 @@ function base({ status, state, uncommitted, ciFailed, failedCheck, unresolved }:
       }
 
     default: {
-      const unreachable: never = status
-      return unreachable
+      // Exhaustive at compile time, but `/status` takes raw strings at runtime (a newer skill,
+      // a typo): an unknown status reads as Prep rather than handing the column `undefined`.
+      const unknown: never = status
+      void unknown
+      return base({ status: '', state, uncommitted, ciFailed, failedCheck, unresolved })
     }
   }
 }

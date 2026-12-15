@@ -199,7 +199,9 @@ export function useStageColumn({
   // Every hook runs, whatever the agent: React's rule. Their results are dropped below
   // when there is nothing for them to describe.
   const pullRequestCard = usePRWatchCard({ prUrl: prUrl ?? '', agentId, metadata: prMetadata })
-  const scripts = useRunningScripts({ repoPath: primaryPath ?? '', agentId })
+  // Every attached repository's scripts: the secondary ones are compact cards with no
+  // running-scripts list of their own, so the footer is where theirs stay reachable.
+  const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
   const ticketHeader = useTicketHeader({ taskSelection, status, enabled: enabled && Boolean(primary) })
   const trackerStatus = ticketHeader.trackerStatus
 
@@ -327,6 +329,7 @@ export function useStageColumn({
       name: primary.header.name,
       color: primary.header.color,
       branch: primary.branch,
+      scripts: primary.header.scripts,
       editor: primary.header.editor,
       remote: primary.header.remote,
       remove: primary.header.remove,
@@ -367,7 +370,7 @@ export function useStageColumn({
     toVerify,
     ticketLabel,
     trackerLabel: trackerStatus?.label,
-    trackerDone: trackerStatus?.tone === 'green' || trackerStatus?.tone === 'purple',
+    trackerDone: ticketHeader.finished === true,
     locale,
     t,
   })

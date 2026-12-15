@@ -6,8 +6,8 @@ import { serverUrlLabel } from '../../../server-url'
 import { scriptLabel } from '../../utils/scriptTerminals'
 
 export interface UseRunningScriptsInput {
-  /** Only the scripts launched against this repo are this card's business. */
-  repoPath: string
+  /** Only the scripts launched against this repo (or these repos) are this card's business. */
+  repoPath: string | string[]
   /** …and only the ones this agent launched: the same repo can be open under several. */
   agentId: string
 }
@@ -34,7 +34,8 @@ export function useRunningScripts({ repoPath, agentId }: UseRunningScriptsInput)
 
   // Same predicate `ScriptsDropdown` uses to grey out an already-running entry, minus the
   // script name: here every script of the pair is wanted, whatever its state.
-  const scripts = scriptTerminals.filter(s => s.projectPath === repoPath && s.agentId === agentId)
+  const paths = Array.isArray(repoPath) ? repoPath : [repoPath]
+  const scripts = scriptTerminals.filter(s => paths.includes(s.projectPath) && s.agentId === agentId)
 
   return {
     scripts: scripts.map(script => ({

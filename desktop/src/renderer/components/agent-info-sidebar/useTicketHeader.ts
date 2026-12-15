@@ -25,6 +25,12 @@ export interface TicketHeaderView {
   title?: string
   /** Who it is assigned to. Absent when nobody is, or not read yet. */
   assignee?: string
+  /**
+   * Whether the TRACKER counts the ticket as finished: a closed GitHub issue, a Jira status
+   * in the done category. Read from the state, never from the pill's colour (an open GitHub
+   * issue is green too).
+   */
+  finished?: boolean
 }
 
 /**
@@ -75,5 +81,6 @@ export function useTicketHeader({ taskSelection, status, enabled }: TicketHeader
     trackerStatus,
     title: header.title || undefined,
     assignee: header.assignee,
+    finished: state.tracker === 'github' ? state.state === 'CLOSED' : state.category === 'done',
   }
 }
