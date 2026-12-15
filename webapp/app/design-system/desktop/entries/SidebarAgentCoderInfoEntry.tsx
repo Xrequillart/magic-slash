@@ -83,6 +83,12 @@ const PROPS: PropRow[] = [
   { name: 'commitsPending', type: 'StepStatusItem[]', description: 'What is still to come after the commits being written (“Push to origin”), drawn under them in the commits card. It also draws that card before the first commit lands.' },
   { name: 'contentOverride', type: 'CoderStageContent[]', description: 'The cards to draw instead of the step’s own, for a moment the step alone cannot say: Commit in progress is the commits and the test list, where Code done (the same Commit step) is the test list and the changes.' },
   { name: 'pullRequest', type: 'PRWatchCardProps', description: 'The pull request, on PR and Review.' },
+  {
+    name: 'reviewComments',
+    type: 'ReviewCommentsSectionProps',
+    description:
+      'The review threads as a section of their own, on Review: out of the pull request card’s fold and above it, since on that step the comments are the work. Absent, no section, and the pull request card stands alone.',
+  },
   { name: 'changes', type: 'CoderChangesProps', description: 'The uncommitted changes, as a card: a heading over UnCommittedChangesCard’s own arguments.' },
   { name: 'summary', type: 'TicketSummaryCardProps', description: '“Ticket at a glance” on Merged, “What was done” on Done.' },
   { name: 'footer', type: 'FoldedFooterProps', description: 'What is folded at the bottom: usage, scripts, the ticket, commits. On PR with no pull request yet, the commits are drawn as a step card under the test list instead.' },
@@ -228,7 +234,7 @@ export function SidebarAgentCoderInfoEntry({
         <Stage theme={theme} className="flex gap-6 overflow-x-auto">
           {BOARDS.map((board) => (
             <Specimen key={board.id} label={board.title}>
-              <div className="h-[1100px]">
+              <div className="h-[1500px]">
                 <SidebarAgentCoderInfo
                   width={560}
                   stage={board.stage}
@@ -237,6 +243,7 @@ export function SidebarAgentCoderInfoEntry({
                   toVerify={board.toVerify}
                   changes={board.changes}
                   pullRequest={board.pullRequest}
+                  reviewComments={board.reviewComments}
                   summary={board.summary}
                   setup={board.setup}
                   plan={board.plan}

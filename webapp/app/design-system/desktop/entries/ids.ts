@@ -44,6 +44,8 @@ export type EntryId =
   | 'sizingcard'
   | 'specheadercard'
   | 'reviewthreadline'
+  | 'reviewcommentcard'
+  | 'reviewcommentssection'
   | 'tabstrip'
   | 'tally'
   | 'pullrequestcard'
@@ -209,6 +211,8 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   sizingcard: 'SizingCard',
   specheadercard: 'SpecHeaderCard',
   reviewthreadline: 'ReviewThreadLine',
+  reviewcommentcard: 'ReviewCommentCard',
+  reviewcommentssection: 'ReviewCommentsSection',
   tabstrip: 'TabStrip',
   tally: 'Tally',
   pullrequestcard: 'PullRequestCard',
@@ -414,6 +418,8 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   sizingcard: ['icon'],
   specheadercard: ['icon', 'label', 'text'],
   reviewthreadline: ['icon', 'label', 'text'],
+  reviewcommentcard: ['avatar', 'banner', 'button', 'icon', 'input', 'text'],
+  reviewcommentssection: ['card', 'banner', 'icon', 'loader', 'reviewcommentcard', 'tabstrip', 'text'],
   tally: ['text'],
   pullrequestcard: ['buttonicon', 'collapsibleline', 'icon', 'text'],
   prstattiles: ['text'],
@@ -483,6 +489,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'plancard',
     'stepstatuslist',
     'prwatchcard',
+    'reviewcommentssection',
     'uncommittedchangescard',
     'ticketsummarycard',
     'foldedfooter',
@@ -683,6 +690,8 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   sizingcard: 'How big a plan was judged to be, and why',
   specheadercard: 'Where a spec lives, and where it stands',
   reviewthreadline: 'One review thread, scanned rather than read',
+  reviewcommentcard: 'One review thread, read, with what can be done about it',
+  reviewcommentssection: 'The review comments, out of the fold, under three tabs',
   tabstrip: 'A pill rail that slides to the tab you pick',
   tally: 'A total, broken into the parts it is made of',
   pullrequestcard: 'A pull request, as the sidebar watches it',

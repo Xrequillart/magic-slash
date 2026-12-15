@@ -15,6 +15,8 @@ import type {
   FoldedFooterProps,
   PlanCardProps,
   PRWatchCardProps,
+  ReviewCommentCardProps,
+  ReviewCommentsSectionProps,
   RunningScriptsProps,
   SetupChecklistCardProps,
   StageId,
@@ -208,6 +210,82 @@ export const PR_REVIEW: PRWatchCardProps = {
   },
 }
 
+/**
+ * Board 8's comments: alice's three threads, the first one blocking, the second answered by
+ * bob. Shared with the `ReviewCommentsSection` and `ReviewCommentCard` entries.
+ */
+export const REVIEW_THREADS: (ReviewCommentCardProps & { id: string })[] = [
+  {
+    id: 'PRRT_checklist_label',
+    author: 'alice',
+    age: '2 h ago',
+    badge: { label: 'Blocking', tone: 'red' },
+    location: 'TestChecklist.tsx:42',
+    locationHref: 'https://github.com',
+    excerpt: [
+      { number: 41, text: '  <li key={item.id}>', kind: 'add' },
+      { number: 42, text: '    <label>{item.text}</label>', kind: 'add', commented: true },
+      { number: 43, text: '    <input type="checkbox" checked={item.done} />', kind: 'add' },
+    ],
+    body: 'The label needs the right `htmlFor`, otherwise clicking the text does not tick the box.',
+    actions: {
+      fix: { label: 'Fix with the agent', onClick: noop },
+      reply: { label: 'Reply', onClick: noop },
+      resolve: { label: 'Resolve', onClick: noop },
+    },
+  },
+  {
+    id: 'PRRT_checklist_length',
+    author: 'alice',
+    age: '2 h ago',
+    location: 'status-server.ts:810',
+    locationHref: 'https://github.com',
+    excerpt: [
+      { number: 809, text: '  const items = JSON.parse(body)', kind: 'add' },
+      { number: 810, text: '  metadata.checklist = items', kind: 'add', commented: true },
+      { number: 811, text: '  save(terminalId, metadata)', kind: 'context' },
+    ],
+    body: 'Check the length of the list before storing it: a skill stuck in a loop can send anything.',
+    replies: [{ id: 'bob-1', author: 'bob', age: '1 h ago', body: '+1, a cap at 20 items is enough.' }],
+    actions: {
+      fix: { label: 'Fix with the agent', onClick: noop },
+      reply: { label: 'Reply', onClick: noop },
+      resolve: { label: 'Resolve', onClick: noop },
+    },
+  },
+  {
+    id: 'PRRT_checklist_copy',
+    author: 'alice',
+    age: '2 h ago',
+    location: 'fr.ts:233',
+    locationHref: 'https://github.com',
+    excerpt: [{ number: 233, text: "  'checklist.title': 'À tester par toi',", kind: 'add', commented: true }],
+    body: '“À tester par toi” or “À tester par vous”? The rest of the app says *tu*, I think.',
+    actions: {
+      fix: { label: 'Fix with the agent', onClick: noop },
+      reply: { label: 'Reply', onClick: noop },
+      resolve: { label: 'Resolve', onClick: noop },
+    },
+  },
+]
+
+/** Board 8's section: the three threads still to handle, under the three tabs. */
+export const REVIEW_COMMENTS: ReviewCommentsSectionProps = {
+  title: 'Review comments',
+  count: '3 to handle',
+  tabs: [
+    { key: 'toHandle', label: 'To handle 3' },
+    { key: 'resolved', label: 'Resolved 2' },
+    { key: 'general', label: 'General 1' },
+  ],
+  activeTab: 'toHandle',
+  onSelectTab: noop,
+  tabsLabel: 'Review comment lists',
+  threads: REVIEW_THREADS,
+  empty: 'Nothing left to handle',
+  codeCopyLabels: { copy: 'Copy', copied: 'Copied' },
+}
+
 /** Board 1's checklist: what the agent has set up before it plans. */
 export const SETUP: SetupChecklistCardProps = {
   title: 'Setup',
@@ -258,6 +336,7 @@ export interface StageBoard {
   toVerify?: ToVerifyCardProps
   changes?: CoderChangesProps
   pullRequest?: PRWatchCardProps
+  reviewComments?: ReviewCommentsSectionProps
   summary?: TicketSummaryCardProps
   setup?: SetupChecklistCardProps
   plan?: PlanCardProps
@@ -457,6 +536,7 @@ export const BOARDS: StageBoard[] = [
       hint: HINT,
     },
     pullRequest: PR_REVIEW,
+    reviewComments: REVIEW_COMMENTS,
     toVerify: toVerify(4),
     footer: { toVerifyValue: '4 of 4', commits: commits('3'), usage: usage(64) },
   },

@@ -241,6 +241,12 @@ export { ScriptCard } from './ScriptCard'
 export type { ScriptCardProps, ScriptCardUrl } from './ScriptCard'
 export { ReviewThreadLine } from './ReviewThreadLine'
 export type { ReviewThreadLineProps } from './ReviewThreadLine'
+// The Review step's comments, read rather than scanned (#396): a card per thread, and the
+// section that lists them under tabs.
+export { ReviewCommentCard } from './ReviewCommentCard'
+export type { ReviewCommentCardProps, ReviewCommentExcerptLine, ReviewCommentReply } from './ReviewCommentCard'
+export { ReviewCommentsSection } from './ReviewCommentsSection'
+export type { ReviewCommentsSectionProps, ReviewCommentsTab } from './ReviewCommentsSection'
 export { UnresolvedThreadList } from './UnresolvedThreadList'
 export type { UnresolvedThreadListProps, UnresolvedThreadRow } from './UnresolvedThreadList'
 export { PRCommentCounts } from './PRCommentCounts'
