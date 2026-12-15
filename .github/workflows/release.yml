@@ -56,6 +56,9 @@ jobs:
           draft: false
           prerelease: ${{ contains(github.ref, '-') }}
           generate_release_notes: true
+          # Not "latest" yet: there is no app to download until build-desktop is done.
+          # `promote` marks it so once the download answers.
+          make_latest: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -142,3 +145,34 @@ jobs:
           BASE=https://github.com/xrequillart/magic-slash/releases/download
           curl -fsSLI -o /dev/null -w '%{http_code}\n' "$BASE/v${VERSION}/$ASSET" \
             | tail -1 | grep -q '^200$'
+
+  # `main` is production: every push to it deploys the site, whose download button points
+  # at this version. Releases are tagged on `develop`, and `main` only moves here, once the
+  # app can actually be downloaded.
+  promote:
+    name: Promote to main
+    runs-on: ubuntu-latest
+    needs: notify
+    if: ${{ !contains(github.ref, '-') }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Mark the release as latest
+        run: gh release edit "$GITHUB_REF_NAME" --latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Fast-forward only, never forced: a commit made on main and never brought back to
+      # develop has to be merged by someone. GITHUB_TOKEN may also be refused when the
+      # release changes a workflow file. Either way the app is out, and main is one push away.
+      - name: Fast-forward main
+        run: |
+          COMMIT="$(git rev-parse "$GITHUB_REF_NAME^{commit}")"
+          if ! git push origin "$COMMIT:refs/heads/main"; then
+            echo "::error::main was not moved. Push it by hand: git push origin $GITHUB_REF_NAME^{commit}:main"
+            exit 1
+          fi
