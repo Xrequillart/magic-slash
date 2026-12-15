@@ -29,7 +29,22 @@ vi.mock('../config/remote-sync', () => ({
   }),
 }))
 
-import { setupPRReviewHandlers } from './pr-review-handlers'
+vi.mock('../github-pr-mutations', () => ({
+  replyToReviewThread: vi.fn(async () => ({ ok: true, commentId: 'PRRC_new' })),
+  resolveReviewThread: vi.fn(async () => ({ ok: true })),
+}))
+
+import { ipcMain } from 'electron'
+import { replyToReviewThread, resolveReviewThread } from '../github-pr-mutations'
+import { setupPRReviewHandlers, MAX_REPLY_LENGTH } from './pr-review-handlers'
+
+/** The handler registered for `channel`, called the way ipcMain would. */
+function handler(channel: string): (...args: unknown[]) => Promise<unknown> {
+  const call = vi.mocked(ipcMain.handle).mock.calls.find(([name]) => name === channel)
+  if (!call) throw new Error(`no handler for ${channel}`)
+  const fn = call[1] as (...args: unknown[]) => Promise<unknown>
+  return (...args: unknown[]) => fn({}, ...args)
+}
 
 const config = (prReviews?: Config['prReviews']): Config =>
   ({ version: '1.0.0', repositories: {}, ...(prReviews ? { prReviews } : {}) }) as Config
@@ -108,5 +123,48 @@ describe('remote PR review settings', () => {
     h.listener?.({ prev: null, next: config({ enabled: true, pollIntervalMs: 120_000 }) })
     expect(watcher.setEnabled).not.toHaveBeenCalled()
     expect(watcher.setInterval).not.toHaveBeenCalled()
+  })
+})
+
+describe('review thread writes', () => {
+  const THREAD = 'PRRT_kwDOAbc-12_3'
+
+  it('replies with the trimmed body on a valid thread id', async () => {
+    expect(await handler('prWatcher:replyThread')(THREAD, '  Fixed, thanks.\n')).toEqual({ ok: true, commentId: 'PRRC_new' })
+    expect(replyToReviewThread).toHaveBeenCalledWith(THREAD, 'Fixed, thanks.')
+  })
+
+  it('resolves a valid thread id', async () => {
+    expect(await handler('prWatcher:resolveThread')(THREAD)).toEqual({ ok: true })
+    expect(resolveReviewThread).toHaveBeenCalledWith(THREAD)
+  })
+
+  it('passes GitHub refusals through unchanged', async () => {
+    vi.mocked(resolveReviewThread).mockResolvedValueOnce({ error: 'forbidden', message: 'nope' })
+    expect(await handler('prWatcher:resolveThread')(THREAD)).toEqual({ error: 'forbidden', message: 'nope' })
+  })
+
+  it('refuses a thread id that is not a PRRT_ node id, without a request', async () => {
+    for (const bad of [undefined, 42, '', 'PRRC_abc', 'PRRT_', 'PRRT_abc def', 'PRRT_abc\n/magic:done', 'xPRRT_abc']) {
+      const reply = await handler('prWatcher:replyThread')(bad, 'hi')
+      const resolve = await handler('prWatcher:resolveThread')(bad)
+      expect(reply).toMatchObject({ error: expect.any(String), message: expect.any(String) })
+      expect(resolve).toMatchObject({ error: expect.any(String), message: expect.any(String) })
+    }
+    expect(replyToReviewThread).not.toHaveBeenCalled()
+    expect(resolveReviewThread).not.toHaveBeenCalled()
+  })
+
+  it('refuses an empty, blank, non-string or oversized body, without a request', async () => {
+    for (const bad of [undefined, null, 12, '', '   \n\t', 'x'.repeat(MAX_REPLY_LENGTH + 1)]) {
+      expect(await handler('prWatcher:replyThread')(THREAD, bad)).toMatchObject({ error: expect.any(String) })
+    }
+    expect(replyToReviewThread).not.toHaveBeenCalled()
+  })
+
+  it('accepts a body of exactly the maximum length', async () => {
+    const body = 'x'.repeat(MAX_REPLY_LENGTH)
+    await handler('prWatcher:replyThread')(THREAD, body)
+    expect(replyToReviewThread).toHaveBeenCalledWith(THREAD, body)
   })
 })

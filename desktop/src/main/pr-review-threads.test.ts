@@ -126,6 +126,33 @@ describe('groupPullRequestThreads', () => {
     expect(threads.find((thread) => thread.kind === 'inline')?.root.reviewId).toBe('rev-c1')
   })
 
+  it('carries the author avatar when GitHub sends one, and omits it otherwise', () => {
+    const pr: ThreadablePullRequest = {
+      reviewThreads: {
+        nodes: [
+          {
+            id: 't1',
+            comments: {
+              nodes: [
+                { ...comment('c1', 'greptile', '2025-01-01T10:00:00Z', 'Off by one.'), author: { login: 'greptile', avatarUrl: 'https://avatars/g' } },
+                comment('c2', 'xavier', '2025-01-01T10:05:00Z', 'Good catch.', 'c1'),
+              ],
+            },
+          },
+        ],
+      },
+      reviews: {
+        nodes: [{ id: 'r1', author: { login: 'alice', avatarUrl: 'https://avatars/a' }, state: 'COMMENTED', submittedAt: '2025-01-01T09:00:00Z', url: 'https://gh/r1', body: 'Overall fine.' }],
+      },
+    }
+    const threads = groupPullRequestThreads(pr)
+    const inline = threads.find((thread) => thread.kind === 'inline')
+
+    expect(inline?.root.avatarUrl).toBe('https://avatars/g')
+    expect(inline?.replies[0]).not.toHaveProperty('avatarUrl')
+    expect(threads.find((thread) => thread.kind === 'review')?.root.avatarUrl).toBe('https://avatars/a')
+  })
+
   it('drops bodyless reviews rather than listing a verdict as a comment', () => {
     // The header badge already says "approved"; a blank row would only push a real
     // exchange further down the fold.

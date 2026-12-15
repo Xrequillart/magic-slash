@@ -1,5 +1,5 @@
 import { ipcMain, clipboard } from 'electron'
-import type { Config } from '../../types'
+import { REVIEW_THREAD_ID, type Config, type PRThreadMutationResult } from '../../types'
 import { readConfig, writeConfig } from '../config/config'
 import { addConfigChangeListener } from '../config/remote-sync'
 import { writeToTerminal, getTerminal } from '../pty/terminal-manager'
@@ -9,6 +9,7 @@ import type { PRReviewWatcher } from '../pr-review-watcher/watcher'
 import { MIN_POLL_INTERVAL_MS, MAX_POLL_INTERVAL_MS } from '../pr-review-watcher/scheduling'
 import { parsePRUrl } from '../github'
 import { fetchPRCommentsGraphQL } from '../github-graphql'
+import { replyToReviewThread, resolveReviewThread } from '../github-pr-mutations'
 
 /** Whether a poll interval is one the watcher may actually be driven with. */
 function isValidPollInterval(ms: unknown): ms is number {
@@ -39,6 +40,29 @@ function applyRemotePRReviewSettings(watcher: PRReviewWatcher, prev: Config, nex
   if (interval !== prev.prReviews?.pollIntervalMs && isValidPollInterval(interval)) {
     watcher.setInterval(interval)
   }
+}
+
+/** GitHub's own ceiling on a comment body, in characters. */
+export const MAX_REPLY_LENGTH = 65536
+
+/**
+ * The renderer-supplied arguments of a thread write, checked here rather than
+ * trusted. A refusal is a `PRStatusError` like GitHub's, not a throw, so the card
+ * shows it in the same place as a refused write — and no request is ever made.
+ */
+function invalidThreadId(threadId: unknown): PRThreadMutationResult | null {
+  if (typeof threadId === 'string' && REVIEW_THREAD_ID.test(threadId)) return null
+  return { error: 'not-found', message: 'Invalid review thread id.' }
+}
+
+function invalidReplyBody(body: unknown): PRThreadMutationResult | null {
+  if (typeof body !== 'string' || !body.trim()) {
+    return { error: 'network', message: 'A reply cannot be empty.' }
+  }
+  if (body.length > MAX_REPLY_LENGTH) {
+    return { error: 'network', message: `A reply cannot exceed ${MAX_REPLY_LENGTH} characters.` }
+  }
+  return null
 }
 
 export function setupPRReviewHandlers(watcher: PRReviewWatcher) {
@@ -104,6 +128,26 @@ export function setupPRReviewHandlers(watcher: PRReviewWatcher) {
     const parsed = parsePRUrl(prUrl)
     if (!parsed) throw new Error(`Invalid pull request URL: ${prUrl}`)
     return fetchPRCommentsGraphQL(parsed.owner, parsed.repo, parsed.number)
+  })
+
+  /**
+   * Answer a review thread, from its card, without an agent. The body is sent as
+   * typed (trimmed at its ends); GitHub renders it as markdown.
+   *
+   * Never throws: invalid input and a refused write both come back as a
+   * `PRStatusError`, and the renderer leaves the thread as it was.
+   */
+  ipcMain.handle('prWatcher:replyThread', async (_event, threadId: unknown, body: unknown): Promise<PRThreadMutationResult> => {
+    const refused = invalidThreadId(threadId) ?? invalidReplyBody(body)
+    if (refused) return refused
+    return replyToReviewThread(threadId as string, (body as string).trim())
+  })
+
+  /** Resolve a review thread from its card. Same contract as `prWatcher:replyThread`. */
+  ipcMain.handle('prWatcher:resolveThread', async (_event, threadId: unknown): Promise<PRThreadMutationResult> => {
+    const refused = invalidThreadId(threadId)
+    if (refused) return refused
+    return resolveReviewThread(threadId as string)
   })
 
   ipcMain.handle('prWatcher:setInterval', async (_event, ms: number) => {

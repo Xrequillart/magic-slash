@@ -48,6 +48,8 @@ export const MAX_COMMENTS_PER_THREAD = 20
 
 interface ThreadActor {
   login?: string | null
+  /** The author's avatar, asked for on every author by `PR_COMMENTS_QUERY`. */
+  avatarUrl?: string | null
 }
 
 interface ThreadCommentNode {
@@ -158,6 +160,9 @@ function toComment(
     id: node.id || fallbackId,
     kind,
     author: node.author?.login || 'ghost',
+    // Absent rather than empty when GitHub sends none (a deleted "ghost" account), so
+    // the card falls back to its initials instead of an <img> with no source.
+    ...(node.author?.avatarUrl ? { avatarUrl: node.author.avatarUrl } : {}),
     body,
     createdAt: createdAt || '',
     url: node.url || '',
