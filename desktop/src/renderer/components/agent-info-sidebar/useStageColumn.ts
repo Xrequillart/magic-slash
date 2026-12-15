@@ -460,6 +460,7 @@ export function useStageColumn({
       name: primary.header.name,
       color: primary.header.color,
       branch: primary.branch,
+      branchLoading: !primary.branch && !primaryGit,
       scripts: primary.header.scripts,
       editor: primary.header.editor,
       remote: primary.header.remote,

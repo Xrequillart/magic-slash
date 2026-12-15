@@ -52,6 +52,8 @@ export interface TitleAgentCardRepo {
   color?: string
   /** The checked-out branch, as the chip (with its copy control) `RepositoryCard` draws. */
   branch?: BranchCardProps
+  /** The branch is not read yet: a placeholder of the chip's size holds its place. */
+  branchLoading?: boolean
   /** The scripts menu (run a test, a build, a dev server), `HeaderRepoCard`'s. */
   scripts?: Omit<SelectIconProps, 'size' | 'tone'>
   /** "Open in VS Code". Its mark is the caller's, as on `HeaderRepoCard`. */
@@ -190,7 +192,15 @@ function IdentityHeader({
             <BranchCard {...repo.branch} className="flex-1 min-w-0" />
           </>
         )}
-        {!repo.branch && <span className="flex-1" />}
+        {!repo.branch && repo.branchLoading && (
+          <>
+            <span aria-hidden="true" className="text-sm text-text-secondary/40 flex-shrink-0">/</span>
+            {/* The chip's own 32px and ground, pulsing: the row does not jump when the
+                branch lands. */}
+            <span aria-hidden="true" className="flex-1 min-w-0 h-8 rounded-lg bg-ink/5 animate-pulse" />
+          </>
+        )}
+        {!repo.branch && !repo.branchLoading && <span className="flex-1" />}
         {(tools || membership) && (
           <div className="flex items-center gap-1 flex-shrink-0">
             {repo.scripts && <SelectIcon {...repo.scripts} tone="purple" size="lg" />}
