@@ -296,11 +296,12 @@ export function ReviewCommentCard({
       </div>
 
       {replies && replies.length > 0 && (
-        // Indented by the avatar's width plus the gap, so a reply's face sits under the note's
-        // words rather than under the note's author.
-        <ul className={`flex flex-col gap-2.5 pl-8 ${dim}`.trim()}>
+        // On a ground of their own, as GitHub draws a thread's replies: the note reads as the
+        // question, the band under it as the conversation it started. A hairline between two
+        // replies, so each keeps its author.
+        <ul className={`flex flex-col rounded-lg bg-ink/5 px-3 divide-y divide-line-subtle ${dim}`.trim()}>
           {replies.map((reply) => (
-            <li key={reply.id} className="flex gap-2 min-w-0">
+            <li key={reply.id} className="flex gap-2 min-w-0 py-2.5">
               <Avatar src={reply.avatarUrl ?? null} alt="" size="md" fallback="initials" name={reply.author} />
               <div className="flex flex-col gap-0.5 min-w-0 flex-1">
                 <span className="flex items-center gap-1 min-w-0 text-[11px] text-text-secondary/60">
