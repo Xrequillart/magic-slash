@@ -390,6 +390,7 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(1, 'Prep', 'for 40 s', 'Plan'),
+      moreLabel: 'then 6 more',
       tone: 'accent',
       icon: Loader2,
       eyebrow: 'Right now',
@@ -407,6 +408,8 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(2, 'Plan', 'waiting for 2 min', 'Code'),
+      doneSteps: 'Prep',
+      moreLabel: 'then 5 more',
       tone: 'warning',
       icon: ClipboardCheck,
       eyebrow: 'Your go-ahead',
@@ -427,6 +430,8 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(3, 'Code', 'for 42 min', 'Commit'),
+      doneSteps: 'Prep, Plan',
+      moreLabel: 'then 4 more',
       tone: 'accent',
       icon: Bot,
       eyebrow: 'Right now',
@@ -446,6 +451,8 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(4, 'Commit', 'code done 2 min ago', 'PR'),
+      doneSteps: 'Prep, Plan, Code',
+      moreLabel: 'then 3 more',
       tone: 'accent',
       icon: Sparkles,
       eyebrow: 'Code done',
@@ -465,6 +472,8 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(4, 'Commit', 'for 30 s', 'PR'),
+      doneSteps: 'Prep, Plan, Code',
+      moreLabel: 'then 3 more',
       tone: 'accent',
       icon: GitCommitHorizontal,
       eyebrow: 'Right now',
@@ -490,6 +499,8 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(5, 'PR', 'committed 5 min ago', 'Review'),
+      doneSteps: 'Prep, Plan, Code, Commit',
+      moreLabel: 'then 2 more',
       tone: 'accent',
       icon: GitPullRequest,
       eyebrow: 'Next action',
@@ -509,6 +520,8 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(5, 'PR', 'for 12 min', 'Review'),
+      doneSteps: 'Prep, Plan, Code, Commit',
+      moreLabel: 'then 2 more',
       tone: 'danger',
       icon: TriangleAlert,
       eyebrow: 'Next action',
@@ -528,6 +541,8 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(6, 'Review', 'for 2 h', 'Merged'),
+      doneSteps: 'Prep, Plan, Code, Commit, PR',
+      moreLabel: 'then 1 more',
       tone: 'review',
       icon: Bot,
       eyebrow: 'Next action',
@@ -549,6 +564,7 @@ export const BOARDS: StageBoard[] = [
     currentStep: {
       label: 'Current step',
       stepper: step(7, 'Merged', 'merged 3 min ago', 'Done'),
+      doneSteps: 'Prep, Plan, Code, Commit, PR, Review',
       tone: 'merged',
       icon: Archive,
       eyebrow: 'Next action',

@@ -21,7 +21,7 @@ import type {
   StepStatusItem,
 } from '@ds/desktop'
 import { useState } from 'react'
-import { STAGE_IDS, STAGE_TOTAL, nextStageIndex } from '@ds/desktop'
+import { STAGE_IDS, STAGE_TOTAL, nextStageIndex, remainingAfterNext } from '@ds/desktop'
 import {
   Archive,
   Bot,
@@ -403,6 +403,18 @@ export function useStageColumn({
     title: t(model.titleKey, titleParams),
     body,
     progress: model.progress,
+    doneSteps:
+      index !== undefined && index > 1
+        ? STAGE_IDS.slice(0, index - 1)
+            .map((id) => t(NAME_KEYS[id]))
+            .join(', ')
+        : undefined,
+    moreLabel:
+      index !== undefined && remainingAfterNext(index, STAGE_TOTAL) > 0
+        ? t(remainingAfterNext(index, STAGE_TOTAL) === 1 ? 'agentInfo.stage.thenMore.one' : 'agentInfo.stage.thenMore.other', {
+            count: remainingAfterNext(index, STAGE_TOTAL),
+          })
+        : undefined,
     primary: model.approval
       ? {
           label: t('agentInfo.stage.action.approvePlan'),

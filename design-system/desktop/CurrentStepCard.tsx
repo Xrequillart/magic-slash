@@ -1,30 +1,31 @@
+import { useInsertionEffect, type CSSProperties } from 'react'
 import { Button } from './Button'
 import { Icon } from './Icon'
-import { Zap } from './icons'
+import { Check, Zap } from './icons'
 import { ProgressBar, type ProgressTone } from './ProgressBar'
-import { StageStepper, type StageStepperProps } from './StageStepper'
-import type { StageTone } from './stage'
+import type { StageStepperProps } from './StageStepper'
+import { STAGE_TOTAL, type StageTone } from './stage'
 import type { IconComponent } from './types'
 
 /**
- * The step a session is on, FUSED with what to do about it.
+ * The step a session is on, FUSED with what to do about it, as a vertical rail (board S1).
  *
- * TWO HALVES IN ONE CARD, and the fusion is the point of the redesign. On top, the
- * `StageStepper`: which step, how far along the eight. Under it, a panel tinted in the step's
- * own tone that says what is happening now or what the reader should do next — an eyebrow
- * ("Next action"), a title that is the sentence to read, an optional line of context, an
- * optional progress bar, and the buttons. The step and its action used to live in two places;
- * a reader had to connect them. Now the colour does.
+ * ONE BLOCK, NOT TWO. The steps behind fold into one green line; the current step opens with
+ * its number, its name, the sentence to read (what the agent is doing, or what the reader
+ * should do), an optional progress bar and the buttons; the next step follows, greyed. The
+ * step and its action used to be a stepper above a tinted panel, and a reader had to connect
+ * them: now they are the same block, on the same rail.
+ *
+ * IT MOVES WHEN THE STEP DOES: the block rises in, the green tick pops as a step joins those
+ * behind, and the badge breathes while the agent is the one working. All of it is off under
+ * the system's reduced motion.
  *
  * THE PRIMARY BUTTON RUNS A SKILL IN THE AGENT. It prints the skill beside its label in the
  * mono face (`Commit  /magic:commit`) so the reader sees exactly what will be typed, and the
- * hint under it says nothing has to be copied. What `onClick` does is the caller's; the card
- * only promises the reader what it will look like.
+ * hint under it says nothing has to be copied.
  *
- * ONE PRIMARY AT MOST, in the step's tone, full width at 36px. Everything else is a secondary:
- * 32px, neutral, stacked under it. With `pair` — the Plan board's "Approve the plan / Edit" —
- * the primary and the one secondary stand side by side at the same height, because they are
- * then two answers to one question rather than an action and its footnotes.
+ * ONE PRIMARY AT MOST, in the step's tone. Everything else is a secondary. With `pair` (the
+ * Plan board's "Approve the plan / Edit") the two stand side by side as two answers.
  *
  * A `<section>` NAMED BY `label` ("Current step"), so a screen reader can jump to it.
  */
@@ -49,7 +50,7 @@ export interface CurrentStepCardProps {
   stepper: Omit<StageStepperProps, 'tone'>
   /** The step's colour: the badge, the current segment and the whole panel. */
   tone: StageTone
-  /** The mark in the panel's tile. */
+  /** Kept for callers; the rail draws no tile. */
   icon?: IconComponent
   /** The small uppercase line above the title: "Right now", "Next action", "Done". */
   eyebrow: string
@@ -70,18 +71,13 @@ export interface CurrentStepCardProps {
    * question. The hint and any further secondary are not drawn in this form.
    */
   pair?: boolean
+  /** The steps behind, already joined: "Prep, Plan". Absent on the first step. */
+  doneSteps?: string
+  /** After the next step, how many more, already worded: "then 4 more". */
+  moreLabel?: string
   className?: string
 }
 
-/** The panel, per tone: its tint, the hairline on top, the tile and the eyebrow. Literals. */
-const PANEL: Record<StageTone, { ground: string; tile: string; eyebrow: string }> = {
-  accent: { ground: 'bg-accent/10 border-accent/25', tile: 'bg-accent/15 text-accent', eyebrow: 'text-accent' },
-  success: { ground: 'bg-green/10 border-green/25', tile: 'bg-green/15 text-green', eyebrow: 'text-green' },
-  danger: { ground: 'bg-red/10 border-red/25', tile: 'bg-red/15 text-red', eyebrow: 'text-red' },
-  warning: { ground: 'bg-yellow/10 border-yellow/25', tile: 'bg-yellow/15 text-yellow', eyebrow: 'text-yellow' },
-  review: { ground: 'bg-orange/10 border-orange/25', tile: 'bg-orange/15 text-orange', eyebrow: 'text-orange' },
-  merged: { ground: 'bg-purple/10 border-purple/25', tile: 'bg-purple/15 text-purple', eyebrow: 'text-purple' },
-}
 
 /**
  * The primary button's plate. `accent` is `Button`'s own tone; the others are `fill` with the
@@ -129,11 +125,76 @@ function PrimaryButton({ action, tone }: { action: StageAction; tone: StageTone 
   )
 }
 
+const STYLE_ID = 'ds-current-step-styles'
+
+/**
+ * The card's three movements, put in the document once (`ToVerifyCard`'s arrangement). The
+ * step's block rises into place when the step changes (it is keyed on the step, so React
+ * mounts a new one), the green tick of the steps behind pops as one more joins them, and
+ * the badge breathes while the agent is the one working.
+ */
+const STEP_CSS = `
+@keyframes ds-csc-in {
+  from { opacity: 0; transform: translateY(10px) }
+  to { opacity: 1; transform: none }
+}
+@keyframes ds-csc-pop {
+  0% { transform: scale(.6) }
+  55% { transform: scale(1.18) }
+  100% { transform: none }
+}
+@keyframes ds-csc-pulse {
+  0% { box-shadow: 0 0 0 0 var(--csc-glow) }
+  70% { box-shadow: 0 0 0 8px transparent }
+  100% { box-shadow: 0 0 0 0 transparent }
+}
+.ds-csc-in { animation: ds-csc-in .48s cubic-bezier(.2, .8, .2, 1) both }
+.ds-csc-pop { animation: ds-csc-pop .42s cubic-bezier(.3, 0, .2, 1) both }
+.ds-csc-pulse { animation: ds-csc-pulse 1.8s ease-out infinite }
+@media (prefers-reduced-motion: reduce) {
+  .ds-csc-in, .ds-csc-pop, .ds-csc-pulse { animation: none !important }
+}
+`
+
+function useStepStyles() {
+  useInsertionEffect(() => {
+    if (document.getElementById(STYLE_ID)) return
+    const style = document.createElement('style')
+    style.id = STYLE_ID
+    style.textContent = STEP_CSS
+    document.head.appendChild(style)
+  }, [])
+}
+
+/** The tone's solid fill, its ink and its glow, for the badge and the rail under it. */
+const TONE: Record<StageTone, { badge: string; text: string; rail: string; glow: string }> = {
+  accent: { badge: 'bg-accent', text: 'text-accent', rail: 'from-accent', glow: 'rgb(var(--c-accent) / .35)' },
+  success: { badge: 'bg-green', text: 'text-green', rail: 'from-green', glow: 'rgb(var(--c-green) / .35)' },
+  danger: { badge: 'bg-red', text: 'text-red', rail: 'from-red', glow: 'rgb(var(--c-red) / .35)' },
+  warning: { badge: 'bg-yellow', text: 'text-yellow', rail: 'from-yellow', glow: 'rgb(var(--c-yellow) / .35)' },
+  review: { badge: 'bg-orange', text: 'text-orange', rail: 'from-orange', glow: 'rgb(var(--c-orange) / .35)' },
+  merged: { badge: 'bg-purple', text: 'text-purple', rail: 'from-purple', glow: 'rgb(var(--c-purple) / .35)' },
+}
+
+/** The 18px green disc with its tick: a step behind. */
+function DoneDot({ animate = false }: { animate?: boolean }) {
+  return (
+    <span className={`w-[18px] h-[18px] rounded-full bg-green flex items-center justify-center text-on-brand ${animate ? 'ds-csc-pop' : ''}`}>
+      <Icon glyph={Check} size="xs" tone="inherit" />
+    </span>
+  )
+}
+
+/**
+ * THE RAIL (board S1). A vertical timeline, top to bottom: the steps behind folded into one
+ * green line, the current step open (its number, its name, what is happening or what to do,
+ * the progress and the buttons), then the next step greyed with how many follow it. The step
+ * and its action are one block: no second panel.
+ */
 export function CurrentStepCard({
   label,
   stepper,
   tone,
-  icon,
   eyebrow,
   title,
   body,
@@ -142,88 +203,145 @@ export function CurrentStepCard({
   secondary = [],
   hint,
   pair = false,
+  doneSteps,
+  moreLabel,
   className = '',
 }: CurrentStepCardProps) {
-  const panel = PANEL[tone]
+  useStepStyles()
+  const colors = TONE[tone]
+  const { index, total = STAGE_TOTAL, name, subline, nextLabel, nextName, doneTitle } = stepper
+  const finished = doneTitle !== undefined || index === undefined
+  const next = !finished && index < total ? index + 1 : undefined
+  // The agent is the one at work: nothing to press, the badge breathes.
+  const working = !finished && !primary && secondary.length === 0
+  // Keyed on the step AND its sentence: a new step, or a new moment inside one ("Commit in
+  // progress"), mounts a new block and plays its entrance.
+  const stepKey = `${index ?? 'done'}:${title}`
+
+  const buttons =
+    pair && primary && secondary.length > 0 ? (
+      <div className="grid grid-cols-2 gap-2">
+        <PrimaryButton action={primary} tone={tone} />
+        <Button
+          size="lg"
+          tone="neutral"
+          icon={secondary[0].icon}
+          onClick={secondary[0].onClick}
+          disabled={secondary[0].disabled}
+          busy={secondary[0].busy}
+          title={secondary[0].title}
+          className="w-full"
+        >
+          {secondary[0].label}
+        </Button>
+      </div>
+    ) : (
+      (primary || secondary.length > 0) && (
+        <div className="flex flex-col gap-2">
+          {primary && <PrimaryButton action={primary} tone={tone} />}
+          {primary && hint && (
+            <span className="flex items-center gap-1.5 text-[10px] text-text-secondary/60">
+              <Icon glyph={Zap} size="xs" tone="inherit" />
+              {hint}
+            </span>
+          )}
+          {secondary.map((action) => (
+            <Button
+              key={action.label}
+              size="md"
+              tone="neutral"
+              icon={action.icon}
+              detail={action.skill}
+              onClick={action.onClick}
+              disabled={action.disabled}
+              busy={action.busy}
+              title={action.title}
+              className="w-full"
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      )
+    )
 
   return (
     <section aria-label={label} className={className}>
       {/* Edge to edge across the column, on the column's own ground (the chat's), closed by
           a hairline: a band under the identity header, not a card. */}
-      <div className="flex flex-col border-b border-line-subtle">
-        <div className="px-4 pt-3.5 pb-3">
-          <StageStepper {...stepper} tone={tone} />
-        </div>
+      <div className="p-4 flex flex-col border-b border-line-subtle">
+        {/* The steps behind, folded into one line on a green rail. */}
+        {doneSteps && !finished && (
+          <>
+            <div className="flex items-center gap-2.5 min-h-[28px] min-w-0">
+              <span className="w-6 flex justify-center flex-shrink-0">
+                <DoneDot key={index} animate />
+              </span>
+              <span className="text-xs text-text-secondary/70 truncate" title={doneSteps}>
+                {doneSteps}
+              </span>
+            </div>
+            <span aria-hidden="true" className="ml-[11px] w-0.5 h-3 bg-green" />
+          </>
+        )}
 
-        <div className={`border-t p-4 flex flex-col gap-3 ${panel.ground}`}>
-          <div className="flex items-start gap-2.5">
-            {icon && (
-              <span className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${panel.tile}`}>
-                <Icon glyph={icon} size="md" tone="inherit" />
+        <div key={stepKey} className="ds-csc-in flex gap-2.5">
+          <div className="flex flex-col items-center w-6 flex-shrink-0">
+            {finished ? (
+              <DoneDot animate />
+            ) : (
+              <span
+                style={{ '--csc-glow': colors.glow } as CSSProperties}
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-on-brand ${colors.badge} ${
+                  working ? 'ds-csc-pulse' : ''
+                }`}
+              >
+                {index}
               </span>
             )}
-            <div className="flex flex-col gap-1 min-w-0">
-              <span className={`text-[10px] font-semibold uppercase tracking-[0.06em] ${panel.eyebrow}`}>{eyebrow}</span>
-              <h1 className="m-0 text-[15px] font-semibold leading-[1.3] text-ink">{title}</h1>
-              {body && <p className="m-0 text-xs leading-relaxed text-ink/70">{body}</p>}
-            </div>
+            {next !== undefined && (
+              <span aria-hidden="true" className={`flex-1 w-0.5 mt-1 bg-gradient-to-b ${colors.rail} to-ink/10`} />
+            )}
           </div>
 
-          {progress !== undefined && (
-            <ProgressBar
-              value={Math.min(100, Math.max(0, progress * 100))}
-              tone={PROGRESS[tone]}
-              size="xs"
-              track="strong"
-            />
-          )}
-
-          {pair && primary && secondary.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2">
-              <PrimaryButton action={primary} tone={tone} />
-              <Button
-                size="lg"
-                tone="neutral"
-                icon={secondary[0].icon}
-                onClick={secondary[0].onClick}
-                disabled={secondary[0].disabled}
-                busy={secondary[0].busy}
-                title={secondary[0].title}
-                className="w-full"
-              >
-                {secondary[0].label}
-              </Button>
+          <div className={`flex-1 min-w-0 flex flex-col gap-1.5 ${next !== undefined ? 'pb-3.5' : ''}`}>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-base font-semibold leading-tight text-ink truncate">{finished ? doneTitle ?? name : name}</span>
+              {!finished && subline && <span className="text-[11px] text-text-secondary/70 truncate">{subline}</span>}
+              <span className={`ml-auto flex-shrink-0 text-[10px] font-semibold uppercase tracking-[0.05em] ${colors.text}`}>
+                {eyebrow}
+              </span>
             </div>
-          ) : (
-            (primary || secondary.length > 0) && (
-              <div className="flex flex-col gap-2">
-                {primary && <PrimaryButton action={primary} tone={tone} />}
-                {primary && hint && (
-                  <span className="flex items-center gap-1.5 text-[10px] text-text-secondary/60">
-                    <Icon glyph={Zap} size="xs" tone="inherit" />
-                    {hint}
-                  </span>
-                )}
-                {secondary.map((action) => (
-                  <Button
-                    key={action.label}
-                    size="md"
-                    tone="neutral"
-                    icon={action.icon}
-                    detail={action.skill}
-                    onClick={action.onClick}
-                    disabled={action.disabled}
-                    busy={action.busy}
-                    title={action.title}
-                    className="w-full"
-                  >
-                    {action.label}
-                  </Button>
-                ))}
-              </div>
-            )
-          )}
+            <h1 className="m-0 text-sm font-medium leading-[1.35] text-ink">{title}</h1>
+            {body && <p className="m-0 text-xs leading-relaxed text-ink/65">{body}</p>}
+            {progress !== undefined && (
+              <ProgressBar
+                value={Math.min(100, Math.max(0, progress * 100))}
+                tone={PROGRESS[tone]}
+                size="xs"
+                track="strong"
+                className="mt-1"
+              />
+            )}
+            {buttons && <div className="mt-1.5">{buttons}</div>}
+          </div>
         </div>
+
+        {/* The next step, greyed, and how many come after it. */}
+        {next !== undefined && nextName && (
+          <div className="flex items-center gap-2.5 opacity-55 min-w-0">
+            <span className="w-6 flex justify-center flex-shrink-0">
+              <span className="w-[18px] h-[18px] rounded-full border-[1.5px] border-ink/30 flex items-center justify-center text-[10px] text-ink">
+                {next}
+              </span>
+            </span>
+            <span className="flex items-baseline gap-1.5 min-w-0 text-xs text-ink">
+              {nextLabel && <span className="text-text-secondary flex-shrink-0">{nextLabel}</span>}
+              <span className="font-medium truncate">{nextName}</span>
+            </span>
+            {moreLabel && <span className="text-[11px] text-text-secondary/70 flex-shrink-0">{moreLabel}</span>}
+          </div>
+        )}
       </div>
     </section>
   )

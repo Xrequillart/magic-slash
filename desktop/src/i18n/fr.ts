@@ -2394,6 +2394,8 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.stage.subline': 'Étape {n} sur {total}',
   'agentInfo.stage.sublineCommitted': 'Étape {n} sur {total} · commité il y a {ago}',
   'agentInfo.stage.next': 'Ensuite',
+  'agentInfo.stage.thenMore.one': 'puis 1 autre',
+  'agentInfo.stage.thenMore.other': 'puis {count} autres',
   'agentInfo.stage.allDone': 'Toutes les étapes sont faites',
   'agentInfo.stage.name.prep': 'Prépa',
   'agentInfo.stage.name.plan': 'Plan',

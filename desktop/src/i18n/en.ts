@@ -2506,6 +2506,8 @@ export const en = {
   'agentInfo.stage.subline': 'Step {n} of {total}',
   'agentInfo.stage.sublineCommitted': 'Step {n} of {total} · committed {ago} ago',
   'agentInfo.stage.next': 'Next',
+  'agentInfo.stage.thenMore.one': 'then 1 more',
+  'agentInfo.stage.thenMore.other': 'then {count} more',
   'agentInfo.stage.allDone': 'All steps are done',
   'agentInfo.stage.name.prep': 'Prep',
   'agentInfo.stage.name.plan': 'Plan',
