@@ -34,8 +34,9 @@ curl -sf "http://127.0.0.1:$MS_PORT/config"
 
 ### `GET /agent?id=<terminalId>`
 
-Returns the agent/task metadata (title, ticketId, description, status, baseBranch, branchName,
-repositories, prUrl, …) for the given terminal, or `null` if unknown. `id` is `$MAGIC_SLASH_TERMINAL_ID`.
+Returns the agent for the given terminal, or `null` if unknown: its `repositories` and, under
+`metadata`, the task fields (title, ticketId, description, status, phase, baseBranch, branchName,
+prUrl, …). `id` is `$MAGIC_SLASH_TERMINAL_ID`. The current status is `.metadata.status`.
 
 ```bash
 MS_PORT="${MAGIC_SLASH_PORT:-$(cat ~/.config/magic-slash/port 2>/dev/null)}"
@@ -70,7 +71,10 @@ Updates the agent metadata in the sidebar.
 | `title` | string | No | Sidebar title (URL-encoded) |
 | `ticketId` | string | No | Ticket ID, canonical shape only — `PROJ-123` or `456`/`#456`. See the note below |
 | `description` | string | No | Short description (URL-encoded) |
-| `status` | string | No | `"in progress"`, `"committed"`, `"PR created"` |
+| `status` | string | No | `"in progress"`, `"committed"`, `"PR created"`, … A status other than `in progress` sent without `phase` clears the phase |
+| `phase` | string | No | Where a coder agent is under `in progress`, one of `prep`, `plan`, `code`, `code-done`, `committing`. Any other value is refused (ignored, the rest of the call applies) |
+| `planPath` | string | No | Absolute path (URL-encoded) to the agent's plan, exactly `<one of the agent's worktrees>/.magic/plan.json`; any other path is refused. Every call makes the app re-read the file. See the note below |
+| `autoMode` | boolean | No | `true` or `false`, the user's answer to the auto mode question of `/magic:start` (Step 0.4) |
 | `type` | string | No | `"coder"` or `"planner"`. Sent once, by the skill that establishes what the agent is; an unknown value is ignored |
 | `branchName` | string | No | Task branch actually checked out. Report it only from inside the worktree, once the branch exists — see the note below |
 | `baseBranch` | string | No | Dev branch (e.g.: `main`, `develop`) |
@@ -105,6 +109,34 @@ receives into the existing metadata, so a call may carry this one alone. Two tra
 * Strip the trailing newline: `git branch --show-current | jq -sRr @uri` slurps it and
   encodes it as `%0A`, which lands in the database as part of the name. Use
   `echo -n "$(git branch --show-current)" | jq -sRr @uri`.
+
+**Note on `phase` and `planPath`** — `/magic:start` writes `.magic/plan.json` in its primary
+worktree (one plan per agent, even across several repositories) and pings `planPath` after every
+write, ticks included. The file is a JSON object:
+
+```json
+{
+  "strategy": "multi",
+  "agents": 2,
+  "reviewNotes": ["Cover the empty-list case"],
+  "steps": [
+    { "id": "1", "title": "Add the endpoint", "files": ["api/src/routes/login.ts"], "status": "done" },
+    { "id": "2", "title": "Wire the form", "files": ["web/src/LoginForm.tsx"], "status": "running" }
+  ]
+}
+```
+
+- `strategy` is `"solo"` or `"multi"`; `agents` only with `"multi"`.
+- `status` of a step is `pending`, `running` or `done`.
+- At most 20 steps, 20 files per step and 10 review notes; a title is cut at 200 characters, a
+  file or a note at 300.
+- Write it to a temporary file renamed over the real one (`jq … > plan.json.tmp && mv
+  plan.json.tmp plan.json`): the app may read it at any moment. The plan itself never goes into
+  the metadata, only its path.
+
+The phases, in order: `prep` (Step 2.5.2 of `/magic:start`), `plan` (plan written, approval
+pending), `code`, `code-done` (summary shown, commit next), `committing` (`/magic:commit` at work;
+its `status=committed` call, after the push, clears it).
 
 ## Endpoint `/repositories`
 

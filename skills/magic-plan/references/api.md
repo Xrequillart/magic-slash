@@ -34,8 +34,9 @@ curl -sf "http://127.0.0.1:$MS_PORT/config"
 
 ### `GET /agent?id=<terminalId>`
 
-Returns the agent/task metadata (title, ticketId, description, status, baseBranch, branchName,
-repositories, prUrl, …) for the given terminal, or `null` if unknown. `id` is `$MAGIC_SLASH_TERMINAL_ID`.
+Returns the agent for the given terminal, or `null` if unknown: its `repositories` and, under
+`metadata`, the task fields (title, ticketId, description, status, phase, baseBranch, branchName,
+prUrl, …). `id` is `$MAGIC_SLASH_TERMINAL_ID`. The current status is `.metadata.status`.
 
 ```bash
 MS_PORT="${MAGIC_SLASH_PORT:-$(cat ~/.config/magic-slash/port 2>/dev/null)}"
@@ -70,7 +71,10 @@ Updates the agent metadata in the sidebar.
 | `title` | string | No | Sidebar title (URL-encoded) |
 | `ticketId` | string | No | Ticket ID, canonical shape only — `PROJ-123` or `456`/`#456`. See the note below |
 | `description` | string | No | Short description (URL-encoded). **Not for this skill** — a planning agent's card renders the spec, not this field, so `/magic:plan` never sends it |
-| `status` | string | No | `"in progress"`, `"committed"`, `"PR created"` |
+| `status` | string | No | `"in progress"`, `"committed"`, `"PR created"`, … A status other than `in progress` sent without `phase` clears the phase |
+| `phase` | string | No | Where a coder agent is under `in progress`, one of `prep`, `plan`, `code`, `code-done`, `committing`. Any other value is refused (ignored, the rest of the call applies). **Not for this skill**: sent by `/magic:start`, `/magic:continue` and `/magic:commit` |
+| `planPath` | string | No | Absolute path (URL-encoded) to `/magic:start`'s `.magic/plan.json`. **Not for this skill** |
+| `autoMode` | boolean | No | `true` or `false`, the user's answer to the auto mode question of `/magic:start` (Step 0.4) |
 | `type` | string | No | `"coder"` or `"planner"`. Sent once, by the skill that establishes what the agent is; an unknown value is ignored |
 | `branchName` | string | No | Task branch actually checked out. Report it only from inside the worktree, once the branch exists — see the note below |
 | `baseBranch` | string | No | Dev branch (e.g.: `main`, `develop`) |

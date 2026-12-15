@@ -178,8 +178,18 @@ Generate a concise description (2-3 sentences max) in the configured language, b
 
 ### 2.5.2: Send metadata
 
+First read the status and phase the app already holds for this agent, and keep them as `$AGENT_STATUS` and `$AGENT_PHASE` (empty when the app has none, or is not running):
+
 ```bash
-[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(echo -n '{TICKET_ID}: {TICKET_TITLE}' | jq -sRr @uri)&ticketId={TICKET_ID}&description=$(echo -n '{DESCRIPTION}' | jq -sRr @uri)&status=in%20progress&type=coder&baseBranch={DEV_BRANCH}" > /dev/null 2>&1 || true
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -sf "http://127.0.0.1:$MAGIC_SLASH_PORT/agent?id=$MAGIC_SLASH_TERMINAL_ID" | jq -r '"\(.metadata.status // "")\t\(.metadata.phase // "")"' 2>/dev/null || true
+```
+
+The first field is `$AGENT_STATUS`, the second `$AGENT_PHASE`.
+
+Then send the task context. **No `status` here**: resuming a task does not move it back to `in progress`. A task already committed, or with its PR open, keeps what it reached; Step 7.5 restores the status only when the app has none.
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(echo -n '{TICKET_ID}: {TICKET_TITLE}' | jq -sRr @uri)&ticketId={TICKET_ID}&description=$(echo -n '{DESCRIPTION}' | jq -sRr @uri)&type=coder&baseBranch={DEV_BRANCH}" > /dev/null 2>&1 || true
 ```
 
 Replace `{TICKET_ID}`, `{TICKET_TITLE}` (max 30 chars), `{DESCRIPTION}`, `{DEV_BRANCH}`.
@@ -435,6 +445,44 @@ Update Desktop metadata with PR info:
 ### 7.4: If no PR found
 
 Continue without PR info.
+
+## Step 7.5: Restore the agent status
+
+Uses `$AGENT_STATUS` (Step 2.5.2), from the first worktree.
+
+**`$AGENT_STATUS` is set**: keep it, send no `status`. When it is `in progress` and `$AGENT_PHASE` is not `code-done`, the work is being coded again, so tell the app that phase. A `code-done` phase is kept: the code is finished and waits for `/magic:commit`.
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=code" > /dev/null 2>&1 || true
+```
+
+**`$AGENT_STATUS` is empty** (a new terminal, or an agent the app lost): derive it from the branch, first match wins, and send the one line that matches, as written:
+
+1. A merged PR for the branch (Step 7.2 again with `state: "closed"`, keeping a PR whose `merged_at` is set):
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=PR%20merged" > /dev/null 2>&1 || true
+```
+
+2. An open PR (Step 7.3 found one):
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=PR%20created" > /dev/null 2>&1 || true
+```
+
+3. Commits ahead of the base (`git rev-list --count origin/$DEV_BRANCH..HEAD` is above 0):
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=committed" > /dev/null 2>&1 || true
+```
+
+4. Otherwise, nothing committed yet:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=in%20progress&phase=code" > /dev/null 2>&1 || true
+```
+
+Never build the status from a variable: each line carries its literal value, the one the app maps to an activity event.
 
 ## Step 8: Quick status summary
 
