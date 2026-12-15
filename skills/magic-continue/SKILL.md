@@ -470,13 +470,13 @@ Uses `$AGENT_STATUS` (Step 2.5.2), from the first worktree.
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=PR%20created" > /dev/null 2>&1 || true
 ```
 
-3. Commits ahead of the base (`git rev-list --count origin/$DEV_BRANCH..HEAD` is above 0):
+3. Commits ahead of the base (`git rev-list --count origin/$DEV_BRANCH..HEAD` is above 0) **and** a clean working tree (`git status --porcelain` prints nothing). With changes still to commit, staged, modified or untracked, go to 4 instead: the next step is `/magic:commit`, not `/magic:pr`.
 
 ```bash
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=committed" > /dev/null 2>&1 || true
 ```
 
-4. Otherwise, nothing committed yet:
+4. Otherwise (nothing committed yet, or changes still to commit):
 
 ```bash
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=in%20progress&phase=code" > /dev/null 2>&1 || true
