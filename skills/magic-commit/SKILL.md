@@ -141,6 +141,14 @@ git status
 
 If no modifications are detected, inform the user and stop.
 
+Otherwise, tell Magic Slash Desktop the commit work has started, so it shows the agent committing (once per run, before the first commit, even in multi-repo mode):
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=committing" > /dev/null 2>&1 || true
+```
+
+The status does not change here; the `status=committed` call of Step 6.3 ends this phase.
+
 ---
 
 ## Step 2: Stage files safely
@@ -363,19 +371,13 @@ If the commit fails, classify the error and act accordingly. The goal is to unbl
 
 ## Step 6: Confirm
 
+### 6.1: Show the commit
+
 ```bash
 git log -1 --oneline
 ```
 
 Display the commit confirmation (see `references/messages.md` MSG_COMMIT_SUCCESS).
-
-### 6.1: Update Magic Slash status
-
-This curl notifies Magic Slash Desktop so it can update its UI. Without it, the user sees a stale status in the desktop app, which is confusing.
-
-```bash
-[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=committed&type=coder" > /dev/null 2>&1 || true
-```
 
 ### 6.2: Push (only when `pushAfterCommit` is `true`)
 
@@ -405,6 +407,16 @@ Prepend `$NODE_PREFIX` if set: a pre-push hook runs with it. A detached HEAD (em
 
 In a multi-repo run, push each worktree after its own commits, and list each push in
 `MSG_MULTI_REPO_FINAL`.
+
+### 6.3: Update Magic Slash status
+
+This curl notifies Magic Slash Desktop so it can update its UI. Without it, the user sees a stale status in the desktop app, which is confusing. It runs after the push (Step 6.2, skipped or not, failed or not), so the app keeps showing the commit work until the push is over; in a multi-repo run, once, after the last repository's push.
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=committed&type=coder" > /dev/null 2>&1 || true
+```
+
+The server clears the `committing` phase on this status: no `phase` to send.
 
 ---
 

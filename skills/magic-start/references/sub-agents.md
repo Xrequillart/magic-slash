@@ -1,6 +1,6 @@
 # Sub-agents for Step 5
 
-Read by `SKILL.md` at the step that needs each section: Step 5.1 (exploration), Step 5.2.3 (plan review), Step 5.4B (multi-agent implementation) and Step 5.4.5 (simplify pass).
+Read by `SKILL.md` at the step that needs each section: Step 5.1 (exploration), Step 5.2.3 (plan review), Step 5.4A (solo implementation), Step 5.4B (multi-agent implementation) and Step 5.4.5 (simplify pass).
 
 ## 5.1: Codebase exploration
 
@@ -44,6 +44,15 @@ The agent returns a short list of actionable suggestions, or explicitly states t
 2. **Multi-agent if**: Single repo with > 8 files to modify/create AND steps are parallelizable (no dependency between them)
 3. **Solo otherwise**: Steps are sequential, few files, or tightly coupled changes
 
+## 5.4A: Solo implementation, ticking the plan
+
+When `.magic/plan.json` exists (a plan was written in Step 5.2.5), the solo agent's prompt also carries:
+- The plan file's absolute path (`references/plan-file.md` §1).
+- The tick snippet of `references/plan-file.md` §4, copied verbatim with that path filled in, and the instruction: before starting a plan step, run it with that step's `id` and `running`; once the step is finished, run it again with `done`. One step `running` at a time, in the plan's order; a step skipped on purpose is still set to `done` once the agent has settled it.
+- That a failed tick never stops the work.
+
+Without a plan (`$START_PLAN` false), none of this: there is no file to tick.
+
 ## 5.4B: Multi-agent implementation
 
 Each subagent prompt includes (keep it concise — summary, not the full ticket dump):
@@ -54,6 +63,9 @@ Each subagent prompt includes (keep it concise — summary, not the full ticket 
 - If `.magic/design-brief.md` exists: its absolute path in that worktree, with the instruction to read it before writing any UI code and to follow its `Mandatory rule` section
 - Constraints: no commits, follow project patterns, use `Edit`/`Write`
 - Note: subagents have access to Bash, Read, Write, Edit, Glob, Grep only (no MCP tools)
+- That they must not touch `.magic/plan.json`: the orchestrator ticks it for them
+
+The orchestrator ticks the plan file (`references/plan-file.md` §4, absolute path of the primary worktree's file): right before launching a sub-agent, each of its assigned steps goes `running`; when that sub-agent returns, each of them goes `done`. One tick and one ping per change, so the app's to-do list follows the sub-agents as they finish.
 
 After all subagents complete:
 1. Review changes from each subagent

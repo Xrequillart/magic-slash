@@ -49,6 +49,7 @@ unactionable and say so rather than inventing a change for it.
 - `references/design-context.md` — Design reference detection, resolution and the `.magic/design-brief.md` artifact. Read in Step 5.0, only when a UI signal is detected.
 - `references/glossary.md` — EN/FR terminology for git concepts. When communicating in French, use the FR terms from this glossary for consistency.
 - `references/api.md` — Magic Slash Desktop API reference (endpoints `/metadata`, `/repositories` and `/start/to-verify`).
+- `references/plan-file.md`: Where `.magic/plan.json` lives, its format, and the snippets that write it, tick its steps and ping the app. Read in Steps 5.2 to 5.4.
 - `references/test-accounts.md` — Test-account modes, discovery cascade, and the credential guardrails. Read in Step 5.5.1, only when `pullRequest.testAccounts` is not `off`.
 - `references/jira-custom-fields.md` — Jira custom-field discovery: the `*all` re-read, its volume guards, and the empty-ticket options. Read in Step 2A, only when the ticket description carries no usable spec.
 - `references/dependencies.md` — Dependency detection, blocker resolution, the decision matrix and the per-verdict behaviour. Read in Step 2.4, only when the ticket declares at least one blocker.
@@ -242,10 +243,12 @@ Custom-field text discovered in Step 2A feeds this summarisation but must never 
 ### 2.5.2: Send metadata
 
 ```bash
-[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(echo -n '{TICKET_ID}: {TICKET_TITLE}' | jq -sRr @uri)&ticketId={TICKET_ID}&description=$(echo -n '{DESCRIPTION}' | jq -sRr @uri)&status=in%20progress&type=coder&baseBranch={DEV_BRANCH}" > /dev/null 2>&1 || true
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(echo -n '{TICKET_ID}: {TICKET_TITLE}' | jq -sRr @uri)&ticketId={TICKET_ID}&description=$(echo -n '{DESCRIPTION}' | jq -sRr @uri)&status=in%20progress&phase=prep&type=coder&baseBranch={DEV_BRANCH}" > /dev/null 2>&1 || true
 ```
 
 Replace `{TICKET_ID}`, `{TICKET_TITLE}` (max 30 chars), `{DESCRIPTION}`, `{DEV_BRANCH}`.
+
+`phase=prep` tells the app the agent is setting up (worktree, dependencies, exploration). The status stays `in progress` for the whole of this skill; only the phase moves: `plan` (Step 5.2.5), `code` (Step 5.3), `code-done` (Step 5.5.3). `references/api.md` lists the phases.
 
 `ticketId` carries `$TICKET_ID` in its canonical Step 1 shape and nothing else. Sanity-check the value before sending it: a GitHub id that is not `^\d+$` means a repo prefix leaked in, so strip it back to the number (`references/ticket-id.md`).
 
@@ -443,7 +446,11 @@ Decide whether codebase exploration is needed with `references/sub-agents.md` §
 
 ### 5.2: Create implementation plan
 
-**When `$START_PLAN` is `false`** (Step 0.6), there is no plan: skip steps 5.2, 5.2.3, 5.2.5 and 5.3, display `MSG_NO_PLAN`, and go to step 5.4A (solo mode, the only one without a plan to split). The solo agent receives, in place of the plan, the ticket's goal and its acceptance criteria as the list of what to do.
+**When `$START_PLAN` is `false`** (Step 0.6), there is no plan: skip steps 5.2, 5.2.3, 5.2.5 and 5.3, display `MSG_NO_PLAN`, and go to step 5.4A (solo mode, the only one without a plan to split). The solo agent receives, in place of the plan, the ticket's goal and its acceptance criteria as the list of what to do. Write no plan file and remove a stale one (`references/plan-file.md` §3), then tell the app the agent is coding:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=code" > /dev/null 2>&1 || true
+```
 
 Read the matching plan template from `references/plan-template-{type}-{lang}.md`:
 - `{type}`: `single` or `fullstack`
@@ -469,6 +476,8 @@ Analyze the plan to choose between **Solo** and **Multi-agent**, applying the de
 
 Display `MSG_STRATEGY_SOLO` or `MSG_STRATEGY_MULTI` as part of the plan output.
 
+**Write the plan file.** Once the plan and the strategy are settled, and before Step 5.3, write `.magic/plan.json` in the primary worktree and ping the app with `phase=plan` and its absolute path, as `references/plan-file.md` §3 says (it holds the exclusion from git, the `jq` snippet, the format and the ping). `reviewNotes` are the Step 5.2.3 suggestions you integrated, short; `[]` when the review was skipped.
+
 ### 5.3: Request approval
 
 Use `AskUserQuestion` with `MSG_APPROVAL` as the question text and the following options:
@@ -480,8 +489,14 @@ Never start implementation without explicit user approval, unless the repository
 
 The same goes for auto mode: when `$AUTO_MODE` is `true` (Step 0.4), do not ask either. Display the plan and the strategy as usual, then `MSG_PLAN_AUTO_MODE`, and go to step 5.4. The user chose that for this ticket; the plan review, the simplify pass and the critic still run.
 
-- **Approve** → Step 5.4
-- **Modifications** → Adjust plan based on feedback, present again, re-request approval
+Once the plan is approved, auto-approved (`$START_PLAN_APPROVAL` false) or skipped by auto mode, tell the app the agent is coding, before Step 5.4:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=code" > /dev/null 2>&1 || true
+```
+
+- **Approve** → the `phase=code` ping above, then Step 5.4
+- **Modifications** → Adjust plan based on feedback, rewrite `.magic/plan.json` and ping `phase=plan` again (`references/plan-file.md` §3), present again, re-request approval
 - **Reject** → Stop
 
 ### 5.4: Implementation
@@ -490,11 +505,13 @@ The same goes for auto mode: when `$AUTO_MODE` is `true` (Step 0.4), do not ask 
 
 Display `MSG_PROGRESS_SOLO` (with step 1/1 since the sub-agent handles all steps).
 
-Launch an `Agent` with: ticket summary (ID, title, 2-3 sentence goal), acceptance criteria, full plan (verbatim), worktree path, constraints (no commits, use `Edit`/`Write`, follow patterns). For full-stack: list all paths, implement backend first. If `.magic/design-brief.md` exists, instruct the agent to read it first at its absolute path and to follow its `Mandatory rule` section (reuse the mockup's markup and classes). Review sub-agent output after completion.
+Launch an `Agent` with: ticket summary (ID, title, 2-3 sentence goal), acceptance criteria, full plan (verbatim), worktree path, constraints (no commits, use `Edit`/`Write`, follow patterns). For full-stack: list all paths, implement backend first. If `.magic/design-brief.md` exists, instruct the agent to read it first at its absolute path and to follow its `Mandatory rule` section (reuse the mockup's markup and classes). When a plan file exists, give the agent its absolute path and the tick instructions of `references/sub-agents.md` §5.4A: it marks each step `running` when it starts it and `done` when it finishes it. Review sub-agent output after completion.
 
 #### 5.4B: Multi-agent mode
 
 Display `MSG_PROGRESS_MULTI`. Use the `Agent` tool to launch subagents in parallel, building each prompt from `references/sub-agents.md` §5.4B (ticket summary, acceptance criteria, assigned plan steps, worktree path, design brief when it exists, constraints: no commits). After all subagents complete, review each one's changes, check for conflicts and fix integration issues, as that section lists.
+
+The orchestrator alone ticks the plan file (`references/plan-file.md` §4): each sub-agent's assigned steps go `running` when it is launched, and `done` when it returns, one tick and one ping each time.
 
 ### 5.4.5: Simplify pass (via sub-agent)
 
@@ -558,6 +575,12 @@ Once every worktree is written, ping the app **once**, so it reads the files and
 ```
 
 This never blocks the workflow: if a write or the ping fails, carry on with the summary.
+
+Then tell the app the code is done, so it offers the commit:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=code-done" > /dev/null 2>&1 || true
+```
 
 Then display `MSG_FINAL_SUMMARY` (or `MSG_FINAL_SUMMARY_FULLSTACK` for multi-repo). Populate **all** placeholders, reading `references/final-summary-placeholders.md` for the source of each one, including the fullstack-only ones. When Step 2.4 ended on a blocker the user chose to start anyway, or on an unresolvable one, prepend that blocker to `{attention_points}`: the critic never saw it.
 
