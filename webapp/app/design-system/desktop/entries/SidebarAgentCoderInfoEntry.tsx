@@ -78,6 +78,10 @@ const PROPS: PropRow[] = [
       'With identity only: every attached repository but the primary, which the header speaks for (its remove cross included). Drawn after the step’s cards as compact RepositoryCards, a header and a branch each, with the addRepository box closing the group.',
   },
   { name: 'currentStep', type: 'CurrentStepCardProps', description: 'The step fused with its next action.' },
+  { name: 'setup', type: 'SetupChecklistCardProps', description: 'Prep’s setup checklist: what the agent has set up before it plans, each row ticked as the app observes it.' },
+  { name: 'plan', type: 'PlanCardProps', description: 'The agent’s plan: a proposal with its strategy on Plan, the same steps as a to-do on Code, above the changes.' },
+  { name: 'commitsPending', type: 'StepStatusItem[]', description: 'What is still to come after the commits being written (“Push to origin”), drawn under them in the commits card. It also draws that card before the first commit lands.' },
+  { name: 'contentOverride', type: 'CoderStageContent[]', description: 'The cards to draw instead of the step’s own, for a moment the step alone cannot say: Commit in progress is the commits and the test list, where Code done (the same Commit step) is the test list and the changes.' },
   { name: 'pullRequest', type: 'PRWatchCardProps', description: 'The pull request, on PR and Review.' },
   { name: 'changes', type: 'CoderChangesProps', description: 'The uncommitted changes, as a card: a heading over UnCommittedChangesCard’s own arguments.' },
   { name: 'summary', type: 'TicketSummaryCardProps', description: '“Ticket at a glance” on Merged, “What was done” on Done.' },
@@ -234,6 +238,10 @@ export function SidebarAgentCoderInfoEntry({
                   changes={board.changes}
                   pullRequest={board.pullRequest}
                   summary={board.summary}
+                  setup={board.setup}
+                  plan={board.plan}
+                  commitsPending={board.commitsPending}
+                  contentOverride={board.contentOverride}
                   footer={board.footer}
                 />
               </div>

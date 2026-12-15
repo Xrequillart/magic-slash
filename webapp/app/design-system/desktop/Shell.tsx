@@ -142,6 +142,9 @@ import { TitleAgentCardEntry } from './entries/TitleAgentCardEntry'
 import { UsageClaudeCodeCardEntry } from './entries/UsageClaudeCodeCardEntry'
 import { StageStepperEntry } from './entries/StageStepperEntry'
 import { CurrentStepCardEntry } from './entries/CurrentStepCardEntry'
+import { StepStatusListEntry } from './entries/StepStatusListEntry'
+import { SetupChecklistCardEntry } from './entries/SetupChecklistCardEntry'
+import { PlanCardEntry } from './entries/PlanCardEntry'
 import { FoldedFooterEntry } from './entries/FoldedFooterEntry'
 import { TicketSummaryCardEntry } from './entries/TicketSummaryCardEntry'
 import { PRWatchCardEntry } from './entries/PRWatchCardEntry'
@@ -322,6 +325,9 @@ const ENTRIES: Record<
   workfloweditor: WorkflowEditorEntry,
   stagestepper: StageStepperEntry,
   currentstepcard: CurrentStepCardEntry,
+  stepstatuslist: StepStatusListEntry,
+  setupchecklistcard: SetupChecklistCardEntry,
+  plancard: PlanCardEntry,
   foldedfooter: FoldedFooterEntry,
   ticketsummarycard: TicketSummaryCardEntry,
   prwatchcard: PRWatchCardEntry,

@@ -324,7 +324,7 @@ export type {
 export type { LabelProps, LabelSize, LabelTone } from './Label'
 export { Sidebar, SIDEBAR_COMPACT_WIDTH, SIDEBAR_WIDTH } from './Sidebar'
 export { SidebarAgentCoderInfo } from './SidebarAgentCoderInfo'
-export type { CoderChangesProps, CoderRepository, SidebarAgentCoderInfoProps } from './SidebarAgentCoderInfo'
+export type { CoderChangesProps, CoderRepository, CoderStageContent, SidebarAgentCoderInfoProps } from './SidebarAgentCoderInfo'
 // The stage-driven column (#394): the eight steps, the stepper on them, the step fused with
 // its next action, what is folded at the bottom, and the summary of a finished ticket.
 export { STAGE_IDS, STAGE_TONES, STAGE_TOTAL, nextStageIndex, remainingAfterNext, stageIndex, stageSegments } from './stage'
@@ -333,6 +333,14 @@ export { StageStepper } from './StageStepper'
 export type { StageStepperProps } from './StageStepper'
 export { CurrentStepCard } from './CurrentStepCard'
 export type { CurrentStepCardProps, StageAction } from './CurrentStepCard'
+// The step cards of Prep, Plan and Code (#395): the setup checklist, the plan as a proposal
+// then as a to-do, and the rows of steps done, under way and ahead they share.
+export { StepStatusList } from './StepStatusList'
+export type { StepStatus, StepStatusItem, StepStatusListProps } from './StepStatusList'
+export { SetupChecklistCard } from './SetupChecklistCard'
+export type { SetupChecklistCardProps } from './SetupChecklistCard'
+export { PlanCard, planPosition } from './PlanCard'
+export type { PlanCardProps, PlanCardStep } from './PlanCard'
 export { FoldedFooter, hasFoldedFooterRows } from './FoldedFooter'
 export type { FoldedFooterProps, FoldedFooterRow, FoldedFooterTicket } from './FoldedFooter'
 export { TicketSummaryCard } from './TicketSummaryCard'

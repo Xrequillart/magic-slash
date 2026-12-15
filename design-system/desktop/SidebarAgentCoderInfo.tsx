@@ -5,10 +5,13 @@ import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
 import { FoldedFooter, hasFoldedFooterRows, type FoldedFooterProps } from './FoldedFooter'
 import { Icon } from './Icon'
 import { FilePen, GitCommitHorizontal } from './icons'
+import { PlanCard, type PlanCardProps } from './PlanCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
+import { SetupChecklistCard, type SetupChecklistCardProps } from './SetupChecklistCard'
 import type { StageId } from './stage'
+import { StepStatusList, type StepStatusItem } from './StepStatusList'
 import { Text, TEXT_FACE } from './Text'
 import { TicketSummaryCard, type TicketSummaryCardProps } from './TicketSummaryCard'
 import { TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
@@ -98,25 +101,32 @@ export interface CoderChangesProps extends UnCommittedChangesCardProps {
 }
 
 /** A card the stage-driven column can draw under the current step. */
-type StageContent = 'changes' | 'toVerify' | 'pullRequest' | 'commits' | 'summary'
+export type CoderStageContent = 'setup' | 'plan' | 'changes' | 'toVerify' | 'pullRequest' | 'commits' | 'summary'
 
 /**
  * WHICH CARDS EACH STEP SHOWS, AND IN WHAT ORDER — the boards', read once and written down.
  *
- * Code shows the changes being made. Commit adds what to test before committing, above them.
+ * Prep shows the setup checklist (board 1). Plan shows the proposed plan (board 2). Code shows
+ * the plan again, as a to-do, above the changes being made (board 3); an agent whose skills
+ * write no plan simply has no plan card. Commit adds what to test before committing, above them.
  * PR leads with the pull request and keeps the test list under it, since it travels into the
  * PR for the reviewer. Committed with no PR open yet (board 6), the commits come up from the
  * footer as a card of their own, under the test list: they are what the PR is about to carry.
  * Once the PR is open they fold back into the footer. Review is the pull request alone: the test list drops into the footer.
- * Merged and Done are the summary. Prep and Plan draw nothing of their own here yet (#395).
+ * Merged and Done are the summary.
+ *
+ * ONE STEP, TWO MOMENTS, on Commit: "Code done" (board 4) is the test list and the changes,
+ * "Commit in progress" (board 5) is the commits being written and the test list. The bar has
+ * one Commit segment for both, so the step cannot tell them apart: the caller says which with
+ * `contentOverride` (#395).
  *
  * A card listed here and absent from the props is simply skipped: the stage says what MAY
  * show, the data says what can.
  */
-const STAGE_CONTENT: Record<StageId, readonly StageContent[]> = {
-  prep: [],
-  plan: [],
-  code: ['changes'],
+const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
+  prep: ['setup'],
+  plan: ['plan'],
+  code: ['plan', 'changes'],
   commit: ['toVerify', 'changes'],
   pr: ['pullRequest', 'toVerify', 'commits'],
   review: ['pullRequest'],
@@ -217,6 +227,22 @@ export interface SidebarAgentCoderInfoProps {
   pullRequest?: PRWatchCardProps
   /** The uncommitted changes (Code and Commit). */
   changes?: CoderChangesProps
+  /** What the agent has set up before it plans (Prep). */
+  setup?: SetupChecklistCardProps
+  /** The agent's plan: a proposal on Plan, a to-do on Code. */
+  plan?: PlanCardProps
+  /**
+   * What is still to come after the commits being written ("Push to origin"), drawn under them
+   * in the commits card. Read only where that card is drawn, and it is what draws the card
+   * before the first commit lands.
+   */
+  commitsPending?: StepStatusItem[]
+  /**
+   * The cards to draw instead of the step's own (`STAGE_CONTENT`), in this order: for a moment
+   * the step alone cannot say, like "Commit in progress" (`['commits', 'toVerify']`) under the
+   * Commit step "Code done" also uses.
+   */
+  contentOverride?: readonly CoderStageContent[]
   /** "Ticket at a glance" (Merged) or "What was done" (Done). */
   summary?: TicketSummaryCardProps
   /**
@@ -248,10 +274,12 @@ function ChangesCard({ title, className = '', ...changes }: CoderChangesProps & 
 function CommitsCard({
   title,
   commits,
+  pending,
   className = '',
 }: {
   title: string
   commits: NonNullable<FoldedFooterProps['commits']>['content']
+  pending?: StepStatusItem[]
   className?: string
 }) {
   return (
@@ -263,7 +291,10 @@ function CommitsCard({
         </Text>
       </div>
       {/* The heading already says "Commits": the panel leads with the count instead ("3 commits"). */}
-      <CommitCard {...commits} label={commits.summary ?? commits.label} summary={undefined} />
+      {commits.commits.length > 0 && (
+        <CommitCard {...commits} label={commits.summary ?? commits.label} summary={undefined} />
+      )}
+      {pending && <StepStatusList items={pending} />}
     </Card>
   )
 }
@@ -305,6 +336,10 @@ function StageColumn({
   toVerify,
   changes,
   summary,
+  setup,
+  plan,
+  commitsPending,
+  contentOverride,
   footer,
   otherRepositories,
   addRepository,
@@ -316,17 +351,29 @@ function StageColumn({
   | 'toVerify'
   | 'changes'
   | 'summary'
+  | 'setup'
+  | 'plan'
+  | 'commitsPending'
+  | 'contentOverride'
   | 'footer'
   | 'otherRepositories'
   | 'addRepository'
 > & { identity: TitleAgentCardProps }) {
-  const content = STAGE_CONTENT[stage]
-  // The commits are a step card only while the PR is not open yet (committed, board 6), and
-  // only with commits to list; otherwise they stay a footer row (PR, Review, Merged boards).
+  const content = contentOverride ?? STAGE_CONTENT[stage]
+  // The commits are a step card only while the PR is not open yet (committed, board 6; being
+  // written, board 5), and only with commits to list or a step still to come after them;
+  // otherwise they stay a footer row (PR, Review, Merged boards).
   const commitsAsCard =
-    content.includes('commits') && !pullRequest && Boolean(footer?.commits?.content.commits.length)
-  const card = (kind: StageContent) => {
+    content.includes('commits') &&
+    !pullRequest &&
+    Boolean(footer?.commits) &&
+    Boolean(footer?.commits?.content.commits.length || commitsPending?.length)
+  const card = (kind: CoderStageContent) => {
     switch (kind) {
+      case 'setup':
+        return setup && <SetupChecklistCard key={kind} {...setup} className={BAND} />
+      case 'plan':
+        return plan && <PlanCard key={kind} {...plan} className={BAND} />
       case 'changes':
         return changes && <ChangesCard key={kind} {...changes} className={BAND} />
       case 'toVerify':
@@ -335,7 +382,13 @@ function StageColumn({
         return pullRequest && <PRWatchCard key={kind} {...pullRequest} className={BAND} />
       case 'commits':
         return commitsAsCard && footer?.commits && (
-          <CommitsCard key={kind} title={footer.commits.label} commits={footer.commits.content} className={BAND} />
+          <CommitsCard
+            key={kind}
+            title={footer.commits.label}
+            commits={footer.commits.content}
+            pending={commitsPending}
+            className={BAND}
+          />
         )
       case 'summary':
         return summary && <TicketSummaryCard key={kind} {...summary} className={BAND} />
@@ -394,6 +447,10 @@ export function SidebarAgentCoderInfo({
   pullRequest,
   changes,
   summary,
+  setup,
+  plan,
+  commitsPending,
+  contentOverride,
   footer,
   className = '',
 }: SidebarAgentCoderInfoProps) {
@@ -426,6 +483,10 @@ export function SidebarAgentCoderInfo({
               toVerify={toVerify}
               changes={changes}
               summary={summary}
+              setup={setup}
+              plan={plan}
+              commitsPending={commitsPending}
+              contentOverride={contentOverride}
               footer={footer}
               otherRepositories={otherRepositories}
               addRepository={addRepository}
