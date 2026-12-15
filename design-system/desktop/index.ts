@@ -324,7 +324,19 @@ export type {
 export type { LabelProps, LabelSize, LabelTone } from './Label'
 export { Sidebar, SIDEBAR_COMPACT_WIDTH, SIDEBAR_WIDTH } from './Sidebar'
 export { SidebarAgentCoderInfo } from './SidebarAgentCoderInfo'
-export type { CoderRepository, SidebarAgentCoderInfoProps } from './SidebarAgentCoderInfo'
+export type { CoderChangesProps, CoderRepository, SidebarAgentCoderInfoProps } from './SidebarAgentCoderInfo'
+// The stage-driven column (#394): the eight steps, the stepper on them, the step fused with
+// its next action, what is folded at the bottom, and the summary of a finished ticket.
+export { STAGE_IDS, STAGE_TONES, STAGE_TOTAL, nextStageIndex, remainingAfterNext, stageIndex, stageSegments } from './stage'
+export type { StageId, StageSegment, StageTone } from './stage'
+export { StageStepper } from './StageStepper'
+export type { StageStepperProps } from './StageStepper'
+export { CurrentStepCard } from './CurrentStepCard'
+export type { CurrentStepCardProps, StageAction } from './CurrentStepCard'
+export { FoldedFooter, hasFoldedFooterRows } from './FoldedFooter'
+export type { FoldedFooterProps, FoldedFooterRow, FoldedFooterTicket } from './FoldedFooter'
+export { TicketSummaryCard } from './TicketSummaryCard'
+export type { TicketSummaryCardProps, TicketSummaryLine, TicketSummaryStat, TicketSummaryVariant } from './TicketSummaryCard'
 export { SidebarAgentPlannerInfo } from './SidebarAgentPlannerInfo'
 export type { SidebarAgentPlannerInfoProps } from './SidebarAgentPlannerInfo'
 export { Modal } from './Modal'
@@ -371,7 +383,7 @@ export type {
 export { UsageClaudeCodeCard } from './UsageClaudeCodeCard'
 export type { UsageClaudeCodeCardProps, UsageLimit } from './UsageClaudeCodeCard'
 export { TitleAgentCard } from './TitleAgentCard'
-export type { TitleAgentCardProps } from './TitleAgentCard'
+export type { TitleAgentCardPill, TitleAgentCardProps, TitleAgentCardRepo } from './TitleAgentCard'
 export { TicketCard } from './TicketCard'
 export type {
   TicketCardAction,
@@ -461,3 +473,11 @@ export { skillIcon } from './skillIcons'
 // Icons are imported from `@ds/desktop/icons` directly rather than through here: an
 // app pulls dozens of them per file, and routing that through the component barrel
 // would make every icon import drag the components along behind it.
+// The three views that left `agent-info-sidebar/`: the app keeps the hooks
+// (`usePRWatchCard`, `useStatusPicker`, `useRunningScripts`) and hands these data.
+export { PRWatchCard } from './PRWatchCard'
+export type { PRWatchCardBody, PRWatchCardComments, PRWatchCardProps, PRWatchCardThread } from './PRWatchCard'
+export { StatusPill } from './StatusPill'
+export type { StatusPillProps } from './StatusPill'
+export { RunningScripts } from './RunningScripts'
+export type { RunningScriptItem, RunningScriptsProps } from './RunningScripts'

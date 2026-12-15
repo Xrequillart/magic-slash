@@ -5,6 +5,7 @@ import { Github, Play, VSCode } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
+import { BOARDS } from './stageBoards'
 
 const PROPS: PropRow[] = [
   {
@@ -63,6 +64,24 @@ const PROPS: PropRow[] = [
     description:
       'Under the cards: the dashed empty slot that attaches another repository. The box is drawn by the column, the words and the click are not — it has no translator and no idea what attaching one means. It used to be a footer slot, which meant three copies of the same rectangle that had already drifted apart. Omit it and there is no box, which is how a planning agent gets a column without one.',
   },
+  {
+    name: 'identity',
+    type: 'TitleAgentCardProps',
+    description:
+      'The fixed header, TitleAgentCard in its identity form. Given, the column draws the stage-driven arrangement: identity, the current step, the step’s cards, a spacer, the folded footer. Gap 16, padding 8. Without it, the older column above.',
+  },
+  { name: 'stage', type: 'StageId', fallback: "'code'", description: 'The session’s step. The column decides which of the cards below it shows, in the boards’ order: Code the changes; Commit the test list and the changes; PR the pull request and the test list, or, before the PR is open, the test list and the commits; Review the pull request alone, with the test list in the footer; Merged and Done the summary.' },
+  {
+    name: 'otherRepositories',
+    type: 'CoderRepository[]',
+    description:
+      'With identity only: every attached repository but the primary, which the header speaks for (its remove cross included). Drawn after the step’s cards as compact RepositoryCards, a header and a branch each, with the addRepository box closing the group.',
+  },
+  { name: 'currentStep', type: 'CurrentStepCardProps', description: 'The step fused with its next action.' },
+  { name: 'pullRequest', type: 'PRWatchCardProps', description: 'The pull request, on PR and Review.' },
+  { name: 'changes', type: 'CoderChangesProps', description: 'The uncommitted changes, as a card: a heading over UnCommittedChangesCard’s own arguments.' },
+  { name: 'summary', type: 'TicketSummaryCardProps', description: '“Ticket at a glance” on Merged, “What was done” on Done.' },
+  { name: 'footer', type: 'FoldedFooterProps', description: 'What is folded at the bottom: usage, scripts, the ticket, commits. On PR with no pull request yet, the commits are drawn as a step card under the test list instead.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the width, the ground, or the order of the regions.' },
 ]
 
@@ -129,6 +148,25 @@ const REPOSITORIES = [
   },
 ]
 
+/** A second repository, for the multi-repo board: the compact card draws its header and branch. */
+const SECOND_REPOSITORY = {
+  id: '/Users/dev/magic-slash-docs',
+  header: {
+    name: 'magic-slash-docs',
+    color: '#22C55E',
+    editor: { icon: VSCode, title: 'Open in the editor', onClick: noop },
+    remote: { icon: Github, title: 'Open on GitHub', onClick: noop },
+    remove: { title: 'Remove this repository', onClick: noop },
+  },
+  branch: {
+    branch: 'feature/magic-slash-412-test-checklist',
+    base: 'main',
+    copy: { label: 'Copy branch name', onCopy: noop },
+  },
+}
+
+const CODE_BOARD = BOARDS.find((board) => board.stage === 'code') ?? BOARDS[0]
+
 export function SidebarAgentCoderInfoEntry({
   theme,
   onOpen,
@@ -174,6 +212,54 @@ export function SidebarAgentCoderInfoEntry({
           <Specimen label="collapsed — it slides shut by its own width">
             <div className="h-[420px]">
               <SidebarAgentCoderInfo width={220} collapsed usage={USAGE} ticket={TICKET} />
+            </div>
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="Driven by the step: the ten boards"
+        note="One coder session on #412, from Prep to Done. The header never moves; the current step and its next action sit under it; the step’s own cards follow, chosen by the column from the stage; everything else is folded at the bottom. The caller hands every piece of data it has, the stage picks."
+      >
+        <Stage theme={theme} className="flex gap-6 overflow-x-auto">
+          {BOARDS.map((board) => (
+            <Specimen key={board.id} label={board.title}>
+              <div className="h-[1100px]">
+                <SidebarAgentCoderInfo
+                  width={560}
+                  stage={board.stage}
+                  identity={board.identity}
+                  currentStep={board.currentStep}
+                  toVerify={board.toVerify}
+                  changes={board.changes}
+                  pullRequest={board.pullRequest}
+                  summary={board.summary}
+                  footer={board.footer}
+                />
+              </div>
+            </Specimen>
+          ))}
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="More than one repository"
+        note="The header speaks for the primary repository, and its cross detaches it. Every other one follows the step’s cards as a compact card, a header and a branch, and the dashed box to attach one more closes the group."
+      >
+        <Stage theme={theme} className="flex gap-6 overflow-x-auto">
+          <Specimen label="Code, two repositories">
+            <div className="h-[1100px]">
+              <SidebarAgentCoderInfo
+                width={560}
+                stage={CODE_BOARD.stage}
+                identity={CODE_BOARD.identity}
+                currentStep={CODE_BOARD.currentStep}
+                toVerify={CODE_BOARD.toVerify}
+                changes={CODE_BOARD.changes}
+                footer={CODE_BOARD.footer}
+                otherRepositories={[SECOND_REPOSITORY]}
+                addRepository={{ label: 'Add a repository', onClick: noop }}
+              />
             </div>
           </Specimen>
         </Stage>

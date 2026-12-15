@@ -6,6 +6,7 @@ import { TicketPlus } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
+import { identity } from './stageBoards'
 
 /** A coder's own states, as the app offers them. */
 const STATUSES: StatusOption[] = [
@@ -19,6 +20,18 @@ const STATUSES: StatusOption[] = [
 
 const PROPS: PropRow[] = [
   {
+    name: 'repo',
+    type: '{ name, initial?, color?, branch?, editor?, remote? }',
+    description:
+      'The repository. Given, the card draws its identity form, the right column’s fixed header: an initial on the repository’s own hue, the name, the branch in mono, the VS Code and GitHub buttons. Absent, the four-fact card.',
+  },
+  { name: 'sessionLabel', type: 'string', description: 'The kind of session, as a pill at the end of the repository row: “Code session”.' },
+  {
+    name: 'trackerStatus',
+    type: '{ label, tone? }',
+    description: 'Where the ticket stands in its tracker (“In Progress”, “Done”), at the end of the ticket row. Never the workflow status. Absent, no pill.',
+  },
+  {
     name: 'ticket',
     type: 'LabelProps',
     description:
@@ -31,7 +44,7 @@ const PROPS: PropRow[] = [
       'Where the work stands, and the picker that moves it. Absent while an agent has reported nothing — which is not the same as a status of “none”, and the card says so by drawing nothing rather than an empty pill.',
   },
   { name: 'title', type: 'EditableTextProps', required: true, description: 'The agent’s own name. A heading, and the card’s loudest line.' },
-  { name: 'description', type: 'EditableTextProps', required: true, description: 'What it is for, in a line or two.' },
+  { name: 'description', type: 'EditableTextProps', description: 'What it is for, in a line or two. Not drawn in the identity form.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the ground, the radius or the padding — those are the card’s.' },
 ]
 
@@ -129,6 +142,20 @@ export function TitleAgentCardEntry({
           <span className="font-mono text-[10px] text-text-secondary">
             320px — the agent sidebar’s own width
           </span>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="The identity form"
+        note="Given a repo, the card becomes the stage-driven column’s fixed header: the agent’s title with the session’s kind facing it, the description, the linked ticket on one line (id, title, tracker status, assignee), a hairline, then the repository with its buttons and the branch. No workflow status: the stepper under it already shows the step."
+      >
+        <Stage theme={theme} className="flex flex-col gap-6">
+          <div className="w-[544px] max-w-full">
+            <TitleAgentCard {...identity({ label: 'In Progress' })} />
+          </div>
+          <div className="w-[544px] max-w-full">
+            <TitleAgentCard {...identity({ label: 'Done', tone: 'green' })} />
+          </div>
         </Stage>
       </EntrySection>
 

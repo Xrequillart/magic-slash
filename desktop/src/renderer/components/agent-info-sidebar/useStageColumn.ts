@@ -1,0 +1,551 @@
+import type {
+  CoderChangesProps,
+  CoderRepository,
+  CommitCardProps,
+  CurrentStepCardProps,
+  FoldedFooterProps,
+  PRWatchCardProps,
+  StageId,
+  TicketSummaryCardProps,
+  TicketSummaryLine,
+  TicketSummaryStat,
+  TicketCardProps,
+  TitleAgentCardProps,
+  ToVerifyCardProps,
+  ContextAgentCardProps,
+  IconComponent,
+} from '@ds/desktop'
+import { useState } from 'react'
+import { STAGE_IDS, STAGE_TOTAL, nextStageIndex } from '@ds/desktop'
+import {
+  Archive,
+  Bot,
+  CircleCheck,
+  ClipboardCheck,
+  GitCommitHorizontal,
+  GitPullRequest,
+  Loader2,
+  MessageSquare,
+  PartyPopper,
+  Sparkles,
+  TriangleAlert,
+} from '@ds/desktop/icons'
+import { useStore } from '../../store'
+import { useLocale, type MessageKey, type Translate } from '../../i18n'
+import { checkListOf, ciFailure, primaryLock, resolveStage, type StageIcon, type StageModel, type WorkflowStatus } from './stageModel'
+import { runSkill } from './runSkill'
+import { usePRWatchCard } from './usePRWatchCard'
+import { useRunningScripts } from './useRunningScripts'
+import { useTicketHeader, type TicketHeaderView } from './useTicketHeader'
+import { prUrlParts } from './prBadges'
+import { ciSummary, checksProgress, diffFigure } from './prCardModel'
+import { formatRelativeDate } from './utils'
+import type { RepoGitData } from './types'
+import type { RepositoryMetadata, TerminalMetadata, TerminalState } from '../../../types'
+import type { TaskSelection } from '../../utils/taskSelection'
+
+/**
+ * THE DATA OF THE STAGE-DRIVEN COLUMN (#394), for a coder agent: the identity header, the
+ * current step and its next action, the step's own cards and the folded footer — all as
+ * `SidebarAgentCoderInfo`'s props. WHICH cards a step shows, their order and their look are
+ * the design system's; this only answers what each one says.
+ *
+ * A HOOK CALLED ONCE, unconditionally, for the inspected agent. The PR watcher and the
+ * running scripts both need hooks, and hooks cannot run per repository in a `.map()`: so
+ * the column describes the agent's PRIMARY repository — the first one attached for the
+ * identity, the scripts and the commits, the first one with a PR for the pull request.
+ * The others are handed back as `otherRepositories`, drawn as compact cards by the column.
+ *
+ * NOTHING IS MEMOISED. Every prop is rebuilt from the store's metadata on each render, so
+ * a status change moves the step, the card and the buttons in the very next render.
+ *
+ * `undefined` when the agent has no configured repository: the column then keeps its older
+ * arrangement, which is the one with the box that attaches a repository.
+ */
+
+interface StageColumnInput {
+  /** The inspected agent. '' when none, which returns `undefined`. */
+  agentId: string
+  agentName: string
+  metadata: TerminalMetadata | undefined
+  state: TerminalState | undefined
+  /** The agent's configured repositories, the primary first. */
+  repoPaths: string[]
+  /** Each of them as the older column builds it — reused for its header, diff and commits. */
+  repositories: CoderRepository[]
+  repoGitData: Record<string, RepoGitData>
+  /** The four-fact card's arguments: ticket badge, status picker, title. */
+  ticketCard: TitleAgentCardProps
+  taskSelection: TaskSelection | null
+  toVerify: ToVerifyCardProps | undefined
+  /** The usage card's arguments, or undefined when usage is switched off. */
+  usage: ContextAgentCardProps | undefined
+  /** The column is open and describes a coder: off, nothing is read for it. */
+  enabled: boolean
+  t: Translate
+}
+
+export interface StageColumnProps {
+  stage: StageId
+  identity: TitleAgentCardProps
+  /**
+   * Every attached repository BUT the primary, in their order: the identity header speaks for
+   * the primary (and carries its remove button), these are drawn as compact cards under the
+   * step's own, so a multi-repo agent keeps sight of (and can detach) each one.
+   */
+  otherRepositories: CoderRepository[]
+  currentStep: CurrentStepCardProps
+  pullRequest?: PRWatchCardProps
+  changes?: CoderChangesProps
+  summary?: TicketSummaryCardProps
+  footer: FoldedFooterProps
+}
+
+/** The tile's mark, per meaning. */
+const ICONS: Record<StageIcon, IconComponent> = {
+  working: Loader2,
+  plan: ClipboardCheck,
+  implemented: Sparkles,
+  pr: GitPullRequest,
+  alert: TriangleAlert,
+  review: MessageSquare,
+  merged: Archive,
+  done: PartyPopper,
+  success: CircleCheck,
+}
+
+/** The button's mark, per skill. */
+const SKILL_ICONS: Record<NonNullable<StageModel['action']>['skill'], IconComponent> = {
+  '/magic:commit': GitCommitHorizontal,
+  '/magic:pr': GitPullRequest,
+  '/magic:resolve': Bot,
+  '/magic:done': Archive,
+}
+
+const NAME_KEYS: Record<StageId, MessageKey> = {
+  prep: 'agentInfo.stage.name.prep',
+  plan: 'agentInfo.stage.name.plan',
+  code: 'agentInfo.stage.name.code',
+  commit: 'agentInfo.stage.name.commit',
+  pr: 'agentInfo.stage.name.pr',
+  review: 'agentInfo.stage.name.review',
+  merged: 'agentInfo.stage.name.merged',
+  done: 'agentInfo.stage.name.done',
+}
+
+/** Whether the PR is merged, by the watcher's word or the workflow's. */
+/**
+ * The identity header's ticket card: the tracker's mark and the id, the ticket's title as
+ * its tracker spells it, its tracker status and its assignee. Undefined while the agent has
+ * no ticket, which leaves the header its "add a ticket" badge. Before the tracker answers
+ * (or when it cannot), the title falls back to the agent's, its "394: " prefix dropped.
+ */
+function linkedTicketCard(
+  metadata: TerminalMetadata | undefined,
+  taskSelection: TaskSelection | null,
+  header: TicketHeaderView,
+  onOpen: (() => void) | undefined,
+): TicketCardProps | undefined {
+  const id = metadata?.ticketId?.trim().replace(/^#/, '')
+  if (!id || !onOpen) return undefined
+  const tracker = taskSelection?.tracker ?? (/^\d+$/.test(id) ? 'github' : 'jira')
+  const ticketId = tracker === 'github' ? `#${id}` : id.toUpperCase()
+  const fallback = (metadata?.title ?? '').replace(new RegExp(`^#?${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*`, 'i'), '')
+  return {
+    tracker,
+    ticketId,
+    title: header.title ?? (fallback || ticketId),
+    status: header.trackerStatus ? { ...header.trackerStatus, strength: 'soft' } : undefined,
+    assignee: header.assignee ? { name: header.assignee } : undefined,
+    onOpen,
+  }
+}
+
+function isMerged(metadata: RepositoryMetadata | undefined, status: WorkflowStatus): boolean {
+  return metadata?.prState === 'merged' || metadata?.prMerged === true || status === 'PR merged' || status === 'done'
+}
+
+export function useStageColumn({
+  agentId,
+  agentName,
+  metadata,
+  state,
+  repoPaths,
+  repositories,
+  repoGitData,
+  ticketCard,
+  taskSelection,
+  toVerify,
+  usage,
+  enabled,
+  t,
+}: StageColumnInput): StageColumnProps | undefined {
+  const locale = useLocale()
+  const openCloseAgentModal = useStore((s) => s.openCloseAgentModal)
+  // The agents whose primary button has typed something not yet delivered: the button stays
+  // busy (and so disabled) until `runSkill` resolves, so a second press cannot send it twice.
+  const [inFlight, setInFlight] = useState<Record<string, boolean>>({})
+
+  const status: WorkflowStatus = metadata?.status ?? ''
+  const primaryPath = repoPaths[0]
+  const primary = repositories.find((repo) => repo.id === primaryPath)
+  const primaryGit = primaryPath ? repoGitData[primaryPath] : undefined
+
+  // The PR: the first repository that has one.
+  const prPath = repoPaths.find((path) => metadata?.repositoryMetadata?.[path]?.prUrl)
+  const prMetadata = prPath ? metadata?.repositoryMetadata?.[prPath] : undefined
+  const prUrl = prMetadata?.prUrl
+
+  // Every hook runs, whatever the agent: React's rule. Their results are dropped below
+  // when there is nothing for them to describe.
+  const pullRequestCard = usePRWatchCard({ prUrl: prUrl ?? '', agentId, metadata: prMetadata })
+  // Every attached repository's scripts: the secondary ones are compact cards with no
+  // running-scripts list of their own, so the footer is where theirs stay reachable.
+  const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
+  const ticketHeader = useTicketHeader({ taskSelection, status, enabled: enabled && Boolean(primary) })
+  const trackerStatus = ticketHeader.trackerStatus
+
+  if (!agentId || !primary || !primaryPath) return undefined
+
+  // ── The step ──────────────────────────────────────────────────────────────────────
+  const uncommitted = repoPaths.reduce((sum, path) => {
+    const stats = repoGitData[path]?.stats
+    return sum + (stats?.isGitRepo ? stats.filesChanged : 0)
+  }, 0)
+  const ci = ciFailure(prMetadata)
+  const unresolved = prMetadata?.prUnresolvedThreadCount ?? prMetadata?.prUnresolvedThreads?.length
+  const model = resolveStage({
+    status,
+    state,
+    uncommitted,
+    ciFailed: ci.failed,
+    failedCheck: ci.check,
+    unresolved,
+  })
+
+  const ticketLabel = metadata?.ticketId ? ticketCard.ticket?.children : undefined
+  const params = {
+    ticket: ticketLabel ?? t('agentInfo.stage.theTicket'),
+    check: ci.check ?? '',
+    count: unresolved ?? 0,
+  }
+  const titleParams = model.stage === 'done' ? { ...params, ticket: ticketLabel ?? t('agentInfo.stage.theTicketStart') } : params
+
+  const index = model.index
+  const next = index !== undefined ? nextStageIndex(index) : undefined
+  const nextStage = next !== undefined ? STAGE_IDS[next - 1] : undefined
+  const allDone = t('agentInfo.stage.allDone')
+  // THE SUBLINE'S TIME, only where the app holds a date for it. Committed (board 6): the last
+  // commit's date, from the branch's polled git log (newest first). The other boards' times
+  // ("for 42 min", "merged 3 min ago") have no source: nothing records when the workflow
+  // status or the terminal state last changed, and the PR watcher does not keep `mergedAt`.
+  const lastCommit = primaryGit?.commits?.commits[0]
+  const committedAgo =
+    (status === 'committed' || status === 'ready for PR') && lastCommit?.relativeDate
+      ? formatRelativeDate(lastCommit.relativeDate, t)
+      : undefined
+  const subline =
+    index === undefined
+      ? ''
+      : committedAgo
+        ? t('agentInfo.stage.sublineCommitted', { n: index, total: STAGE_TOTAL, ago: committedAgo })
+        : t('agentInfo.stage.subline', { n: index, total: STAGE_TOTAL })
+  const stepper: CurrentStepCardProps['stepper'] =
+    index === undefined
+      ? { total: STAGE_TOTAL, doneTitle: allDone, label: allDone }
+      : {
+          index,
+          total: STAGE_TOTAL,
+          name: t(NAME_KEYS[model.stage]),
+          subline,
+          nextLabel: t('agentInfo.stage.next'),
+          nextName: nextStage ? t(NAME_KEYS[nextStage]) : undefined,
+          label: subline,
+        }
+
+  const action = model.action
+  const promptAction = model.promptAction
+  const busy = Boolean(inFlight[agentId])
+  // Locked while Claude Code waits on an answer in the terminal: the text would answer it.
+  const lockKey = primaryLock(state)
+  const lock = lockKey ? { disabled: true, title: t(lockKey) } : {}
+  /** Types `text` into the agent, the button busy until it is delivered (or has failed). */
+  const send = (text: string, name?: string) => {
+    if (inFlight[agentId]) return
+    setInFlight((current) => ({ ...current, [agentId]: true }))
+    void runSkill(agentId, text, t, name).finally(() =>
+      setInFlight((current) => {
+        const { [agentId]: _done, ...rest } = current
+        return rest
+      }),
+    )
+  }
+  // "Fix the CI" (board 7): no skill does it on demand (`/magic:pr` only fixes CI inside its
+  // own watch loop), so it is a prompt, naming the PR and its failed checks.
+  const failedChecks = checkListOf(prMetadata)
+    .filter((check) => check.state === 'failed')
+    .map((check) => check.name)
+  const fixCiPrompt = failedChecks.length > 0
+    ? t('agentInfo.stage.fixCi.prompt', { pr: prUrl ?? '', checks: failedChecks.join(', ') })
+    : t('agentInfo.stage.fixCi.promptNoCheck', { pr: prUrl ?? '' })
+  const currentStep: CurrentStepCardProps = {
+    label: t('agentInfo.stage.label'),
+    stepper,
+    tone: model.tone,
+    icon: ICONS[model.icon],
+    eyebrow: t(model.eyebrowKey),
+    title: t(model.titleKey, titleParams),
+    body: model.bodyKey ? t(model.bodyKey, params) : undefined,
+    primary: action
+      ? {
+          label: t(action.labelKey),
+          skill: action.skill,
+          icon: SKILL_ICONS[action.skill],
+          busy,
+          ...lock,
+          onClick: () => send(action.skill),
+        }
+      : promptAction && prUrl
+        ? {
+            label: t(promptAction.labelKey),
+            busy,
+            ...lock,
+            onClick: () => send(fixCiPrompt, t(promptAction.labelKey)),
+          }
+        : model.stage === 'done'
+          ? {
+              label: t('agentInfo.stage.action.closeAgent'),
+              onClick: () => openCloseAgentModal({ terminalId: agentId, terminalName: agentName }),
+            }
+          : undefined,
+    // Plan approval (board 2) and "Start #413, next in the epic" (board 10) are not drawn:
+    // approving a plan is #395's, and the app knows of no next ticket in an epic to start.
+    hint: action ? t('agentInfo.stage.hint') : undefined,
+  }
+
+  // ── The header ────────────────────────────────────────────────────────────────────
+  const identity: TitleAgentCardProps = {
+    repo: {
+      name: primary.header.name,
+      color: primary.header.color,
+      branch: primary.branch,
+      scripts: primary.header.scripts,
+      editor: primary.header.editor,
+      remote: primary.header.remote,
+      remove: primary.header.remove,
+    },
+    sessionLabel: t('agentInfo.stage.sessionCode'),
+    ticket: ticketCard.ticket,
+    trackerStatus,
+    linkedTicket: linkedTicketCard(metadata, taskSelection, ticketHeader, ticketCard.ticket?.onClick),
+    title: ticketCard.title,
+    description: ticketCard.description,
+  }
+
+  // ── The step's cards ──────────────────────────────────────────────────────────────
+  const filesChanged = primaryGit?.stats?.isGitRepo ? primaryGit.stats.filesChanged : 0
+  const changes: CoderChangesProps | undefined =
+    primary.changes && filesChanged > 0
+      ? {
+          ...primary.changes,
+          title: t(model.stage === 'commit' ? 'agentInfo.stage.changes.titleCommit' : 'agentInfo.stage.changes.title'),
+          label: t(
+            model.stage === 'commit'
+              ? filesChanged === 1 ? 'agentInfo.stage.changes.uncommitted.one' : 'agentInfo.stage.changes.uncommitted.other'
+              : filesChanged === 1 ? 'agentInfo.stage.changes.files.one' : 'agentInfo.stage.changes.files.other',
+            { count: filesChanged },
+          ),
+          summary: undefined,
+        }
+      : undefined
+
+  const commitCount = primaryGit?.commits?.commits.length ?? 0
+  const summary = buildSummary({
+    stage: model.stage,
+    status,
+    prUrl,
+    prMetadata,
+    baseBranch: primaryGit?.commits?.baseBranch,
+    commitCount,
+    toVerify,
+    ticketLabel,
+    trackerLabel: trackerStatus?.label,
+    trackerDone: ticketHeader.finished === true,
+    locale,
+    t,
+  })
+
+  // ── The footer ────────────────────────────────────────────────────────────────────
+  const commitsCard: CommitCardProps | undefined =
+    primary.commits ??
+    (primaryGit?.commits
+      ? { label: t('agentInfo.commits'), commits: [], onCopyHash: () => undefined }
+      : undefined)
+  const running = scripts.scripts.length
+  const ticketOpen = ticketCard.ticket?.onClick
+  const footer: FoldedFooterProps = {
+    toVerifyValue: toVerify && toVerify.items.length > 0
+      ? t('agentInfo.stage.footer.tally', {
+          checked: toVerify.items.filter((item) => item.checked).length,
+          total: toVerify.items.length,
+        })
+      : undefined,
+    // The ticket, read by its tracker: "Ticket #412 · In Progress". Opens onto its title and
+    // the same Tasks view the header's ticket chip opens.
+    ticket: ticketLabel
+      ? {
+          label: t('agentInfo.stage.footer.ticket', { ticket: ticketLabel }),
+          value: trackerStatus?.label,
+          content: {
+            title: ticketCard.title.value || undefined,
+            open: ticketOpen ? { label: t('agentInfo.stage.footer.openTicket'), onClick: ticketOpen } : undefined,
+          },
+        }
+      : undefined,
+    scripts: running > 0
+      ? {
+          label: t('agentInfo.stage.footer.scripts'),
+          value: t('agentInfo.stage.footer.scriptsRunning', { count: running }),
+          content: scripts,
+        }
+      : undefined,
+    commits: commitsCard
+      ? {
+          label: t('agentInfo.stage.footer.commits'),
+          value: commitCount > 0 ? String(commitCount) : t('agentInfo.stage.footer.none'),
+          content: commitsCard,
+        }
+      : undefined,
+    usage: usage
+      ? {
+          label: t('agentInfo.stage.footer.usage'),
+          value: usageValue(usage, t),
+          content: usage,
+        }
+      : undefined,
+  }
+
+  return {
+    stage: model.stage,
+    identity,
+    otherRepositories: repositories.filter((repo) => repo.id !== primaryPath),
+    currentStep,
+    pullRequest: prUrl ? pullRequestCard : undefined,
+    changes,
+    summary,
+    footer,
+  }
+}
+
+/** "38 % · Opus", or the percentage alone before the model is known. */
+function usageValue(usage: ContextAgentCardProps, t: Translate): string | undefined {
+  const percent = Math.round(usage.contextPercent)
+  if (!Number.isFinite(percent)) return undefined
+  return usage.model
+    ? t('agentInfo.stage.footer.usageValue', { percent, model: usage.model })
+    : t('agentInfo.stage.footer.usagePercent', { percent })
+}
+
+interface SummaryInput {
+  stage: StageId
+  status: WorkflowStatus
+  prUrl: string | undefined
+  prMetadata: RepositoryMetadata | undefined
+  baseBranch: string | undefined
+  commitCount: number
+  toVerify: ToVerifyCardProps | undefined
+  ticketLabel: string | undefined
+  trackerLabel: string | undefined
+  trackerDone: boolean
+  locale: string
+  t: Translate
+}
+
+/**
+ * "Ticket at a glance" (Merged) and "What was done" (Done), FROM WHAT THE APP KNOWS ONLY.
+ * Every figure and line below has a source in the watcher's snapshot, the branch's git data
+ * or the test list; one without is left out rather than guessed. The boards' durations
+ * ("3 h 40 from start to merge") and review rounds have no source yet, so they are not drawn.
+ */
+function buildSummary({
+  stage,
+  status,
+  prUrl,
+  prMetadata,
+  baseBranch,
+  commitCount,
+  toVerify,
+  ticketLabel,
+  trackerLabel,
+  trackerDone,
+  locale,
+  t,
+}: SummaryInput): TicketSummaryCardProps | undefined {
+  if (stage !== 'merged' && stage !== 'done') return undefined
+
+  const prNumber = prUrl ? prUrlParts(prUrl).prNumber : undefined
+  const merged = isMerged(prMetadata, status)
+  const diff = prMetadata?.prDiff
+  const tested = toVerify && toVerify.items.length > 0
+    ? { checked: toVerify.items.filter((item) => item.checked).length, total: toVerify.items.length }
+    : undefined
+  const approvers = (prMetadata?.prReviewerList ?? [])
+    .filter((reviewer) => reviewer.verdict === 'approved')
+    .map((reviewer) => reviewer.login)
+  const checks = prMetadata
+    ? ciSummary(checksProgress(prMetadata.prChecks, prMetadata.prCheckList ?? []))
+    : 'none'
+
+  const lines: TicketSummaryLine[] = []
+  if (stage === 'done' && ticketLabel && trackerLabel && trackerDone) {
+    lines.push({ text: t('agentInfo.stage.summary.ticketMoved', { ticket: ticketLabel, state: trackerLabel }) })
+  }
+  if (prNumber && merged) {
+    lines.push({
+      text: baseBranch
+        ? t('agentInfo.stage.summary.mergedInto', { number: prNumber, base: baseBranch })
+        : t('agentInfo.stage.summary.merged', { number: prNumber }),
+      kind: stage === 'merged' ? 'merge' : 'check',
+    })
+  }
+  if (approvers.length > 0) {
+    const names = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(approvers)
+    lines.push({ text: t('agentInfo.stage.summary.approvedBy', { names }) })
+  }
+  if (stage === 'merged' && checks === 'passing') {
+    lines.push({ text: t('agentInfo.stage.summary.ciGreen') })
+  }
+
+  const stats: TicketSummaryStat[] = []
+  const commitsPhrase = commitCount > 0
+    ? t(commitCount === 1 ? 'agentInfo.stage.summary.commits.one' : 'agentInfo.stage.summary.commits.other', { count: commitCount })
+    : undefined
+  if (stage === 'merged') {
+    if (diff) {
+      const files = t(diff.changedFiles === 1 ? 'agentInfo.pr.fileCount' : 'agentInfo.pr.filesCount', { count: diff.changedFiles })
+      stats.push({
+        value: diffFigure(diff),
+        caption: commitsPhrase ? `${files}, ${commitsPhrase}` : files,
+        mono: true,
+      })
+    }
+    if (tested) {
+      stats.push({ value: t('agentInfo.stage.summary.tested', tested), caption: t('agentInfo.stage.summary.testedCaption') })
+    }
+  } else {
+    if (commitCount > 0) {
+      stats.push({ value: String(commitCount), caption: t('agentInfo.stage.summary.commitsCaption') })
+    }
+    if (tested) {
+      stats.push({ value: t('agentInfo.stage.summary.tested', tested), caption: t('agentInfo.stage.summary.testedShort') })
+    }
+  }
+
+  if (lines.length === 0 && stats.length === 0) return undefined
+  return {
+    variant: stage === 'merged' ? 'brief' : 'recap',
+    title: t(stage === 'merged' ? 'agentInfo.stage.summary.briefTitle' : 'agentInfo.stage.summary.recapTitle'),
+    stats,
+    lines,
+  }
+}

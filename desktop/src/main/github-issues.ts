@@ -545,6 +545,60 @@ export async function fetchIssueDetail(
 
 
 /**
+ * One issue's title, state and first assignee: the coder column's ticket card. Small on
+ * purpose, for the header it feeds, where `ISSUE_DETAIL_QUERY` would bring the body and
+ * fifty comments.
+ */
+export const ISSUE_HEADER_QUERY = `query($owner:String!,$repo:String!,$number:Int!){
+  rateLimit { remaining }
+  repository(owner:$owner,name:$repo){
+    issue(number:$number){
+      title
+      state
+      assignees(first: 1){ nodes { login name } }
+    }
+  }
+}`
+
+interface GQLIssueHeaderNode {
+  title?: string | null
+  state?: string | null
+  assignees?: { nodes?: ({ login?: string | null; name?: string | null } | null)[] | null } | null
+}
+
+interface GQLIssueHeaderResponse extends GQLEnvelope {
+  data?: {
+    rateLimit?: { remaining?: number | null } | null
+    repository?: { issue?: GQLIssueHeaderNode | null } | null
+  } | null
+}
+
+/**
+ * The issue's header, or null on any failure: the card then falls back to what the agent
+ * already knows (its id). Never throws, like everything here.
+ */
+export async function fetchIssueHeader(
+  owner: string,
+  repo: string,
+  number: number,
+): Promise<{ title: string; state: 'OPEN' | 'CLOSED'; assignee?: string } | null> {
+  const node = await readGraphQL(
+    ISSUE_HEADER_QUERY,
+    { owner, repo, number },
+    (b: GQLIssueHeaderResponse | null) => b?.data?.repository?.issue,
+    `Issue ${owner}/${repo}#${number} was not found.`,
+  )
+  if (isPRStatusError(node) || !node) return null
+  const person = node.assignees?.nodes?.find((n) => n && (n.name || n.login))
+  const assignee = person?.name || person?.login || undefined
+  return {
+    title: node.title ?? '',
+    state: node.state === 'CLOSED' ? 'CLOSED' : 'OPEN',
+    ...(assignee ? { assignee } : {}),
+  }
+}
+
+/**
  * How many issues one batched state read will ask about.
  *
  * A plan files an epic and a handful of stories, so this is a ceiling nothing realistic

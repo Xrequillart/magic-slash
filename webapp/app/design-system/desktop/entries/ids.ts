@@ -141,6 +141,13 @@ export type EntryId =
   | 'marktile'
   | 'toolmark'
   | 'toolmarkstack'
+  | 'stagestepper'
+  | 'currentstepcard'
+  | 'foldedfooter'
+  | 'ticketsummarycard'
+  | 'prwatchcard'
+  | 'statuspill'
+  | 'runningscripts'
 
 export const ENTRY_LABELS: Record<EntryId, string> = {
   colors: 'Colours',
@@ -277,6 +284,13 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   marktile: 'MarkTile',
   toolmark: 'ToolMark',
   toolmarkstack: 'ToolMarkStack',
+  stagestepper: 'StageStepper',
+  currentstepcard: 'CurrentStepCard',
+  foldedfooter: 'FoldedFooter',
+  ticketsummarycard: 'TicketSummaryCard',
+  prwatchcard: 'PRWatchCard',
+  statuspill: 'StatusPill',
+  runningscripts: 'RunningScripts',
 }
 
 /**
@@ -356,7 +370,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   headerrepocard: ['label', 'selecticon', 'buttonicon'],
   menusidebar: ['menusidebaritem'],
   usageclaudecodecard: ['card', 'label', 'buttonicon', 'progress'],
-  titleagentcard: ['card', 'label', 'status', 'editabletext'],
+  titleagentcard: ['card', 'label', 'status', 'editabletext', 'buttonicon', 'icon'],
   menusidebaritem: ['avatar', 'icon', 'text'],
   sidebar: ['menusidebar', 'agent', 'buttonicon', 'selecticon', 'usageclaudecodecard'],
   apptitlebar: ['buttonicon', 'label'],
@@ -452,7 +466,21 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   repositorylist: ['button', 'icon', 'repositoryitem', 'sectionheader'],
   repopageheader: ['buttonicon', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
-  sidebaragentcoderinfo: ['contextagentcard', 'titleagentcard', 'toverifycard', 'repositorycard', 'repositoryselector'],
+  sidebaragentcoderinfo: [
+    'contextagentcard',
+    'titleagentcard',
+    'toverifycard',
+    'repositorycard',
+    'repositoryselector',
+    'currentstepcard',
+    'prwatchcard',
+    'uncommittedchangescard',
+    'ticketsummarycard',
+    'foldedfooter',
+    'card',
+    'icon',
+    'text',
+  ],
   sidebaragentplannerinfo: ['contextagentcard', 'speccard'],
   modal: [],
   repositoryselector: ['modal', 'card', 'label', 'buttonicon'],
@@ -480,6 +508,14 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   toolmark: ['marktile'],
   toolmarkstack: ['toolmark'],
   workfloweditor: ['apptitlebar', 'workflowcanvas', 'workflowinspector', 'workflowskillpicker', 'banner', 'timelineline', 'emptystate'],
+  // The stage-driven right column (#394). The stepper draws its badge and bar itself.
+  stagestepper: [],
+  currentstepcard: ['card', 'stagestepper', 'button', 'icon', 'progress'],
+  foldedfooter: ['card', 'button', 'icon', 'text', 'toverifycard', 'runningscripts', 'commitcard', 'contextagentcard'],
+  ticketsummarycard: ['card', 'icon', 'text'],
+  prwatchcard: ['pullrequestcard', 'banner', 'collapsibleline', 'prstattiles', 'prfact', 'prcheckspanel', 'reviewerverdicts', 'reviewthreadline', 'tally', 'icon'],
+  statuspill: ['status'],
+  runningscripts: ['scriptcard'],
 }
 
 /** The graph as `EntryHeader` wants it: an id and the label to print on the chip. */
@@ -581,11 +617,11 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   select: 'The app’s one picker, and the list under it',
   sharebutton: 'Who may see and edit, behind one button',
   selecticon: 'That control, opening a menu',
-  contextagentcard: 'What an agent is spending',
+  contextagentcard: 'What an agent is spending, as a card or folded into a row',
   headerrepocard: 'A repository, and what you can do to it',
   menusidebar: 'A menu, as a landmark',
   usageclaudecodecard: 'What is left of the account',
-  titleagentcard: 'Who an agent is, in four facts',
+  titleagentcard: 'Who an agent is: its repository, its branch, its ticket',
   menusidebaritem: 'One row that takes you somewhere',
   sidebar: 'The whole left column, and it knows nothing',
   updatesplash: 'The app, about to become a newer app',
@@ -686,7 +722,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   invitationwizard: 'From an invitation to your folders',
   scriptcard: 'A process still alive on your machine',
   repositorycard: 'One repository, and everything happening to it',
-  sidebaragentcoderinfo: 'The right column, and the agent in it',
+  sidebaragentcoderinfo: 'The right column, driven by the step the session is on',
   banner: 'States a fact about a surface',
   agent: 'What it is called, and what it is doing',
   livepill: 'Something is happening right now',
@@ -700,4 +736,11 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   workflowskillpicker: 'Which skill a new step runs',
   workflowproblems: 'Why the workflow cannot be saved yet',
   workfloweditor: 'A repository’s workflow, edited full screen',
+  stagestepper: 'Step N of 8, the next one named, the rest counted',
+  currentstepcard: 'The step a session is on, fused with what to do next',
+  foldedfooter: 'What matters less right now, folded at the bottom',
+  ticketsummarycard: 'A finished ticket, in a few figures and a few lines',
+  prwatchcard: 'The pull request an agent works on, watched',
+  statuspill: 'An agent’s workflow status, and its picker',
+  runningscripts: 'The scripts one agent runs on one repository',
 }

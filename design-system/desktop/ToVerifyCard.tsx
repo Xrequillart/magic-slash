@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Card } from './Card'
 import { Icon } from './Icon'
 import { ListChecks } from './icons'
@@ -44,27 +45,34 @@ export interface ToVerifyCardProps {
   items: ToVerifyCardItem[]
   /** Called with the row's index and its new state. Absent, the boxes are read-only. */
   onToggle?: (index: number, checked: boolean) => void
+  /**
+   * The list without its card: no plate, no heading. For `FoldedFooter`'s row, which is
+   * already the plate and already says the title and the count.
+   */
+  folded?: boolean
   className?: string
 }
 
-export function ToVerifyCard({ title, helper, items, onToggle, className = '' }: ToVerifyCardProps) {
+export function ToVerifyCard({ title, helper, items, onToggle, folded = false, className = '' }: ToVerifyCardProps) {
   if (items.length === 0) return null
 
   const checkedCount = items.filter((item) => item.checked).length
 
   return (
-    <Card ground="raised" className={`flex flex-col gap-[10px] ${className}`.trim()}>
-      <div className="flex items-center justify-between h-5">
-        <div className="flex items-center gap-2 text-text-secondary">
-          <Icon glyph={ListChecks} size="md" tone="inherit" className="flex-shrink-0" />
-          <Text size="sm" tone="inherit">
-            {title}
-          </Text>
-          <Text size="sm" tone="inherit" className="opacity-40">
-            {`${checkedCount} / ${items.length}`}
-          </Text>
+    <Shell folded={folded} className={`flex flex-col gap-[10px] ${className}`.trim()}>
+      {!folded && (
+        <div className="flex items-center justify-between h-5">
+          <div className="flex items-center gap-2 text-text-secondary">
+            <Icon glyph={ListChecks} size="md" tone="inherit" className="flex-shrink-0" />
+            <Text size="sm" tone="inherit">
+              {title}
+            </Text>
+            <Text size="sm" tone="inherit" className="opacity-40">
+              {`${checkedCount} / ${items.length}`}
+            </Text>
+          </div>
         </div>
-      </div>
+      )}
       <p className="m-0 text-ink/60">
         {/* The leading on the Text itself: `text-xs` carries a line-height of its own,
             which would beat one inherited from the paragraph. */}
@@ -104,6 +112,17 @@ export function ToVerifyCard({ title, helper, items, onToggle, className = '' }:
           </li>
         ))}
       </ul>
+    </Shell>
+  )
+}
+
+/** The card's plate, or none when it is drawn folded into a row that already has one. */
+function Shell({ folded, className, children }: { folded: boolean; className: string; children: ReactNode }) {
+  return folded ? (
+    <div className={className}>{children}</div>
+  ) : (
+    <Card ground="raised" className={className}>
+      {children}
     </Card>
   )
 }

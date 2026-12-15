@@ -1,0 +1,443 @@
+/**
+ * The ten boards of the stage-driven right column (#394), as data — one coder session on
+ * ticket #412, walked from Prep to Done. The mockups' French copy, in English.
+ *
+ * Shared by the entries that draw a piece of the column (`CurrentStepCard`, `FoldedFooter`,
+ * `TicketSummaryCard`) and by `SidebarAgentCoderInfo`, which draws all of it: one session,
+ * so every page shows the same figures.
+ */
+import type {
+  CoderChangesProps,
+  CommitCardProps,
+  ContextAgentCardProps,
+  CurrentStepCardProps,
+  FoldedFooterProps,
+  PRWatchCardProps,
+  RunningScriptsProps,
+  StageId,
+  TicketSummaryCardProps,
+  TitleAgentCardProps,
+  ToVerifyCardProps,
+} from '@ds/desktop'
+import {
+  Archive,
+  Bot,
+  ClipboardCheck,
+  GitCommitHorizontal,
+  GitPullRequest,
+  Github,
+  Loader2,
+  PartyPopper,
+  Sparkles,
+  TriangleAlert,
+  VSCode,
+} from '@ds/desktop/icons'
+
+const noop = () => undefined
+
+const FIELD = (value: string) => ({
+  value,
+  placeholder: value,
+  editing: false,
+  draft: value,
+  onDraftChange: noop,
+  onStartEditing: noop,
+  onSave: noop,
+  onCancel: noop,
+})
+
+
+/** The fixed header, with the tracker's own reading of the ticket. */
+export function identity(tracker: { label: string; tone?: 'accent' | 'green' | 'purple' }): TitleAgentCardProps {
+  return {
+    repo: {
+      name: 'magic-slash',
+      branch: { branch: 'feature/magic-slash-412-test-checklist', base: 'main', copy: { label: 'Copy the branch name', onCopy: noop } },
+      editor: { icon: VSCode, title: 'Open in VS Code', onClick: noop },
+      remote: { icon: Github, title: 'Open on GitHub', onClick: noop },
+      remove: { title: 'Remove this repository', onClick: noop },
+    },
+    sessionLabel: 'Code session',
+    ticket: { children: '#412', tone: 'github', title: 'Open in Tasks', onClick: noop },
+    title: FIELD('“To test by you” checklist at the end of /magic:start'),
+    description: FIELD('Add a “to test by you” checklist to the final summary of /magic:start, mirrored in the column.'),
+    trackerStatus: tracker,
+    linkedTicket: {
+      tracker: 'github',
+      ticketId: '#412',
+      title: '“To test by you” checklist at the end of /magic:start',
+      status: { ...tracker, strength: 'soft' },
+      assignee: { name: 'Ada Lovelace' },
+      onOpen: noop,
+    },
+  }
+}
+
+const HINT = 'Runs right in the agent, nothing to copy'
+
+/** "Step N of 8 · …", "Next", and the step's name: the stepper's strings. */
+const step = (index: number, name: string, since: string, nextName?: string) => ({
+  index,
+  total: 8,
+  name,
+  subline: `Step ${index} of 8 · ${since}`,
+  nextLabel: 'Next',
+  nextName,
+  label: `Step ${index} of 8`,
+})
+
+const usage = (percent: number): FoldedFooterProps['usage'] => ({
+  label: 'Context usage',
+  value: `${percent}% · Opus`,
+  content: {
+    contextPercent: percent,
+    contextDetail: `${percent * 2}k of 200k tokens`,
+    model: 'claude-opus-5',
+    cost: '$2.10',
+    duration: '42 min',
+    labels: { context: 'Context', minimize: 'Fold', expand: 'Unfold' },
+  } satisfies ContextAgentCardProps,
+})
+
+export const SCRIPTS: RunningScriptsProps = {
+  scripts: [{ id: 'dev', name: 'npm run dev', workspace: 'desktop', state: 'running', stop: { label: 'Stop', title: 'Stop the script', onStop: noop } }],
+}
+
+const COMMITS: CommitCardProps = {
+  label: 'Commits',
+  summary: '3 commits',
+  onCopyHash: noop,
+  commits: [
+    { hash: 'a3f91c2', shortHash: 'a3f91c2', subject: 'feat(desktop): store the test checklist', relativeDate: '4 min', copyLabel: 'Copy hash' },
+    { hash: '7be0d44', shortHash: '7be0d44', subject: 'feat(desktop): draw the checklist card', relativeDate: '9 min', copyLabel: 'Copy hash' },
+    { hash: '19c5e08', shortHash: '19c5e08', subject: 'feat(start): list what could not be verified', relativeDate: '14 min', copyLabel: 'Copy hash' },
+  ],
+}
+
+const commits = (value: string): FoldedFooterProps['commits'] => ({ label: 'Commits', value, content: COMMITS })
+
+/** The footer's ticket row: "Ticket #412", the tracker's reading, the title once open. */
+const ticket = (value: string): FoldedFooterProps['ticket'] => ({
+  label: 'Ticket #412',
+  value,
+  content: {
+    title: '“To test by you” checklist at the end of /magic:start',
+    open: { label: 'Open the ticket', onClick: noop },
+  },
+})
+
+const ITEMS = [
+  { text: 'The checklist shows in the column at the end of a /magic:start', kind: 'Visual rendering' },
+  { text: 'Tick an item, close the app, reopen it: the item is still ticked', kind: 'Cloud sync' },
+  { text: 'The same agent opened on a second Mac shows the same ticks', kind: 'Real account, 2 machines' },
+  { text: 'Readable in the light “Daylight” theme', kind: 'Visual rendering' },
+]
+
+export const toVerify = (checked: number): ToVerifyCardProps => ({
+  title: 'To test by you',
+  helper: 'The agent could not verify these points. They will be carried into the PR for the reviewer.',
+  items: ITEMS.map((item, i) => ({ ...item, checked: i < checked })),
+  onToggle: noop,
+})
+
+export const CHANGES: CoderChangesProps = {
+  title: 'Changes in progress',
+  label: '6 files changed',
+  additions: 142,
+  deletions: 38,
+  files: [
+    { path: 'desktop/src/main/hooks/status-server.ts', name: 'status-server.ts', additions: 64, deletions: 12 },
+    { path: 'design-system/desktop/TestChecklist.tsx', name: 'TestChecklist.tsx', additions: 58, deletions: 0 },
+    { path: 'design-system/desktop/SidebarAgentCoderInfo.tsx', name: 'SidebarAgentCoderInfo.tsx', additions: 20, deletions: 26 },
+  ],
+}
+
+const PR_BASE = {
+  title: 'feat(desktop): add the “to test by you” checklist',
+  open: { label: 'View pull request', onOpen: noop },
+  footer: { label: 'Checked 1 min ago', refresh: { label: 'Refresh', onRefresh: noop } },
+}
+
+export const PR_CI_RED: PRWatchCardProps = {
+  ...PR_BASE,
+  meta: ['#418', 'magic-slash', 'by you'],
+  state: 'open',
+  badge: { label: 'Open', tone: 'green' },
+  body: {
+    variant: 'full',
+    tiles: [
+      { value: '+214 -51', label: '9 files', mono: true },
+      { value: 'None', label: 'conflicts', tone: 'green' },
+      { value: '0 / 2', label: 'reviews' },
+    ],
+    checks: {
+      title: 'Checks',
+      progressLabel: '3 of 5 done',
+      checks: [
+        { name: 'Lint', state: 'failed', stateLabel: 'Failed', duration: '0:48' },
+        { name: 'Typecheck', state: 'passed', stateLabel: 'Passed', duration: '1:12' },
+        { name: 'Test (ubuntu-latest)', state: 'passed', stateLabel: 'Passed', duration: '2:31' },
+        { name: 'Test (macos-latest)', state: 'running', stateLabel: 'Queued', duration: '4:10', queued: true },
+        { name: 'Vercel Preview', state: 'running', stateLabel: 'Running', duration: '1:05' },
+      ],
+    },
+    preview: { state: 'deploying', label: 'Preview deploying' },
+  },
+}
+
+export const PR_REVIEW: PRWatchCardProps = {
+  ...PR_BASE,
+  meta: ['#418', '9 files'],
+  state: 'open',
+  badge: { label: 'Changes requested', tone: 'yellow' },
+  body: {
+    variant: 'compact',
+    diff: { additions: 214, deletions: 51 },
+    reviewers: {
+      reviewers: [
+        { login: 'alice', verdict: 'changes_requested' },
+        { login: 'bob', verdict: 'approved' },
+        { login: 'claire', verdict: 'pending' },
+      ],
+      labels: { approved: 'Approved', changes_requested: 'Changes', commented: 'Commented', pending: 'Pending' },
+    },
+  },
+}
+
+/** One board: the step, the current-step card, and what the column draws for it. */
+export interface StageBoard {
+  id: string
+  title: string
+  stage: StageId
+  identity: TitleAgentCardProps
+  currentStep: CurrentStepCardProps
+  toVerify?: ToVerifyCardProps
+  changes?: CoderChangesProps
+  pullRequest?: PRWatchCardProps
+  summary?: TicketSummaryCardProps
+  footer: FoldedFooterProps
+}
+
+const IN_PROGRESS = { label: 'In Progress' }
+const IN_REVIEW = { label: 'In Review' }
+
+export const BRIEF: TicketSummaryCardProps = {
+  variant: 'brief',
+  title: 'Ticket at a glance',
+  stats: [
+    { value: '3 h 40', caption: 'from start to merge' },
+    { value: '1 round', caption: 'of review' },
+    { value: '+231 -55', caption: '10 files, 5 commits', mono: true },
+    { value: '4 of 4', caption: 'points tested by you' },
+  ],
+  lines: [
+    { text: '#418 merged by bob into main', kind: 'merge' },
+    { text: 'Approved by alice and bob' },
+    { text: 'CI green at merge' },
+  ],
+}
+
+export const RECAP: TicketSummaryCardProps = {
+  variant: 'recap',
+  title: 'What was done',
+  lines: [
+    { text: '#412 moved to Done' },
+    { text: '#418 merged into main by bob' },
+    { text: 'Branch feature/magic-slash-412 deleted' },
+    { text: 'Worktree cleaned up' },
+  ],
+  stats: [
+    { value: '3 h 52', caption: 'in total' },
+    { value: '5', caption: 'commits' },
+    { value: '4 of 4', caption: 'tested' },
+  ],
+}
+
+export const BOARDS: StageBoard[] = [
+  {
+    id: 'prep',
+    title: '1 · Prep: the agent prepares the ground',
+    stage: 'prep',
+    identity: identity(IN_PROGRESS),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(1, 'Prep', 'for 40 s', 'Plan'),
+      tone: 'accent',
+      icon: Loader2,
+      eyebrow: 'Right now',
+      title: 'The agent is preparing the ground',
+      body: 'It is installing the worktree’s dependencies. The plan comes right after.',
+    },
+    footer: { usage: usage(9) },
+  },
+  {
+    id: 'plan',
+    title: '2 · Plan proposed: your go-ahead',
+    stage: 'plan',
+    identity: identity(IN_PROGRESS),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(2, 'Plan', 'waiting for 2 min', 'Code'),
+      tone: 'warning',
+      icon: ClipboardCheck,
+      eyebrow: 'Your go-ahead',
+      title: 'The plan is waiting for your approval',
+      body: 'Reviewed by a sub-agent: 2 remarks folded in. Nothing gets coded before you agree.',
+      primary: { label: 'Approve the plan', onClick: noop },
+      secondary: [{ label: 'Edit', onClick: noop }],
+      pair: true,
+    },
+    footer: { usage: usage(21) },
+  },
+  {
+    id: 'code',
+    title: '3 · Code: the agent implements',
+    stage: 'code',
+    identity: identity(IN_PROGRESS),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(3, 'Code', 'for 42 min', 'Commit'),
+      tone: 'accent',
+      icon: Bot,
+      eyebrow: 'Right now',
+      title: 'The agent is implementing the plan',
+      body: 'Step 3 of 5. Nothing to do on your side for now.',
+      progress: 0.55,
+    },
+    changes: CHANGES,
+    footer: { usage: usage(38), scripts: { label: 'Scripts', value: '1 running', content: SCRIPTS }, commits: { label: 'Commits', value: 'none', content: { ...COMMITS, commits: [] } } },
+  },
+  {
+    id: 'implemented',
+    title: '4 · Code done: to test, to commit',
+    stage: 'commit',
+    identity: identity(IN_PROGRESS),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(4, 'Commit', 'code done 2 min ago', 'PR'),
+      tone: 'accent',
+      icon: Sparkles,
+      eyebrow: 'Code done',
+      title: 'The agent is done. Test what it could not verify, then commit',
+      primary: { label: 'Commit', skill: '/magic:commit', icon: GitCommitHorizontal, onClick: noop },
+      hint: HINT,
+    },
+    toVerify: toVerify(0),
+    changes: { ...CHANGES, title: 'Changes', label: '9 uncommitted files', additions: 214, deletions: 51 },
+    footer: { usage: usage(58) },
+  },
+  {
+    id: 'committing',
+    title: '5 · Commit in progress',
+    stage: 'commit',
+    identity: identity(IN_PROGRESS),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(4, 'Commit', 'for 30 s', 'PR'),
+      tone: 'accent',
+      icon: GitCommitHorizontal,
+      eyebrow: 'Right now',
+      title: 'The agent is splitting the work into atomic commits',
+      body: 'Commit 2 of 3, then a push to the branch.',
+      progress: 0.66,
+    },
+    toVerify: toVerify(1),
+    footer: { ticket: ticket('In Progress'), commits: commits('2'), usage: usage(60) },
+  },
+  {
+    id: 'committed',
+    title: '6 · Committed: PR to open',
+    stage: 'pr',
+    identity: identity(IN_PROGRESS),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(5, 'PR', 'committed 5 min ago', 'Review'),
+      tone: 'accent',
+      icon: GitPullRequest,
+      eyebrow: 'Next action',
+      title: 'Committed and pushed. Finish your tests, then open the PR',
+      primary: { label: 'Open the PR', skill: '/magic:pr', icon: GitPullRequest, onClick: noop },
+      hint: HINT,
+    },
+    toVerify: toVerify(1),
+    // Committed with no PR yet: the commits come up as a step card, under the test list.
+    footer: { ticket: ticket('In Progress'), commits: commits('3'), usage: usage(61) },
+  },
+  {
+    id: 'pr',
+    title: '7 · PR open: CI red',
+    stage: 'pr',
+    identity: identity(IN_REVIEW),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(5, 'PR', 'for 12 min', 'Review'),
+      tone: 'danger',
+      icon: TriangleAlert,
+      eyebrow: 'Next action',
+      title: 'CI fails on Lint',
+      body: '2 ESLint errors in TestChecklist.tsx. The agent can fix them and push again.',
+      primary: { label: 'Fix the CI', onClick: noop },
+    },
+    pullRequest: PR_CI_RED,
+    toVerify: toVerify(2),
+    footer: { ticket: ticket('In Progress'), commits: commits('3'), usage: usage(64) },
+  },
+  {
+    id: 'review',
+    title: '8 · In review: the comments up front',
+    stage: 'review',
+    identity: identity(IN_REVIEW),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(6, 'Review', 'for 2 h', 'Merged'),
+      tone: 'review',
+      icon: Bot,
+      eyebrow: 'Next action',
+      title: '3 review comments to address',
+      body: 'alice requests changes. Address them one by one below, or let the agent take them all.',
+      primary: { label: 'Address all with the agent', skill: '/magic:resolve', icon: Bot, onClick: noop },
+      hint: HINT,
+    },
+    pullRequest: PR_REVIEW,
+    toVerify: toVerify(4),
+    footer: { toVerifyValue: '4 of 4', commits: commits('3'), usage: usage(64) },
+  },
+  {
+    id: 'merged',
+    title: '9 · Merged: to close out',
+    stage: 'merged',
+    identity: identity(IN_REVIEW),
+    currentStep: {
+      label: 'Current step',
+      stepper: step(7, 'Merged', 'merged 3 min ago', 'Done'),
+      tone: 'merged',
+      icon: Archive,
+      eyebrow: 'Next action',
+      title: 'The PR is merged. All that is left is closing the ticket',
+      body: 'Move #412 to Done, delete the branch and the worktree.',
+      primary: { label: 'Close out', skill: '/magic:done', icon: Archive, onClick: noop },
+      hint: HINT,
+    },
+    summary: BRIEF,
+    footer: { ticket: ticket('In Review'), commits: commits('5'), usage: usage(71) },
+  },
+  {
+    id: 'done',
+    title: '10 · Done: after /magic:done',
+    stage: 'done',
+    identity: identity({ label: 'Done', tone: 'green' }),
+    currentStep: {
+      label: 'Current step',
+      stepper: { total: 8, doneTitle: 'All steps are done', label: 'All steps are done' },
+      tone: 'success',
+      icon: PartyPopper,
+      eyebrow: 'Done',
+      title: '#412 is closed',
+      body: 'Ticket moved to Done, branch and worktree deleted. This agent has nothing left to do.',
+      primary: { label: 'Close the agent', onClick: noop },
+      secondary: [{ label: 'Start #413, next in the epic', onClick: noop }],
+    },
+    summary: RECAP,
+    footer: { ticket: ticket('Done'), usage: usage(72) },
+  },
+]

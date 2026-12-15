@@ -1,4 +1,4 @@
-import { Status, type StatusOption, type StatusProps, type StatusStrength, type StatusTone } from '@ds/desktop'
+import type { StatusOption, StatusPillProps, StatusStrength, StatusTone } from '@ds/desktop'
 import { STATUSES_BY_TYPE, resolveAgentType } from './utils'
 import { useT, type MessageKey } from '../../i18n'
 
@@ -7,7 +7,7 @@ import { useT, type MessageKey } from '../../i18n'
  *
  * WHAT IS LEFT IN THIS FILE is the catalogue — which states exist, what they are
  * called, and which hue each takes. The plate, the chevron, the picker and the
- * dismissing all moved to `Status` in the design system, which owns how a state
+ * dismissing all moved to `Status` (and `StatusPill` over it) in the design system, which owns how a state
  * LOOKS and knows nothing about what these ones mean. The split is `ProgressBar`'s:
  * the shape is shared, the vocabulary is the app's.
  *
@@ -51,7 +51,7 @@ const STATUS_CATALOGUE: readonly {
   { value: 'done', labelKey: 'statusPill.done', tone: 'green', strength: 'soft' },
 ]
 
-interface StatusPillProps {
+export interface StatusPickerInput {
   status: string
   /**
    * The agent's kind. The picker offers only that kind's statuses — a coder has no
@@ -63,17 +63,18 @@ interface StatusPillProps {
 }
 
 /**
- * The status, as `Status`'s props.
+ * The status, as the design system's `StatusPill` props (a subset of `Status`'s).
  *
- * A HOOK BESIDE THE COMPONENT for the reason the ticket badge has one: `TitleAgentCard`
- * takes the picker as data and the spec panel renders it itself. Resolving the
- * catalogue once is what keeps the two from disagreeing about a colour.
+ * THE VIEW MOVED to `@ds/desktop` (`StatusPill`); the catalogue and the translation stay
+ * here, because they are the app's vocabulary. `TitleAgentCard` takes the picker as data
+ * and the spec panel renders it itself: resolving the catalogue once is what keeps the
+ * two from disagreeing about a colour.
  */
 export function useStatusPicker({
   status,
   agentType,
   onStatusChange,
-}: StatusPillProps): Omit<StatusProps, 'size' | 'className'> {
+}: StatusPickerInput): StatusPillProps {
   const t = useT()
 
   const current = STATUS_CATALOGUE.find(s => s.value === status)
@@ -98,17 +99,4 @@ export function useStatusPicker({
     options,
     onSelect: onStatusChange,
   }
-}
-
-/**
- * The agent's status, as a pill that opens the picker.
- *
- * Lifted out of TicketHeader because SpecPanel needs it too: while an agent is
- * `planning`, the spec panel REPLACES the ticket header, and TicketHeader was the
- * only place in the app that rendered `metadata.status`. Rendering the panel
- * without re-injecting this would have removed the at-a-glance marker that tells a
- * planning agent from an implementation one — the opposite of the point.
- */
-export function StatusPill(props: StatusPillProps) {
-  return <Status {...useStatusPicker(props)} />
 }

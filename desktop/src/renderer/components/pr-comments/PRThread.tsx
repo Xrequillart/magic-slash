@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from '@ds/desktop/icons'
 import MarkdownView from '../file-preview/MarkdownView'
 import DiffHunkView from './DiffHunkView'
 import { Avatar, PR_BADGE, PR_MARK } from '@ds/desktop'
-import { REVIEW_BADGE, REVIEW_STATE_BADGE, THREAD_STATE } from '../agent-info-sidebar/PRWatchCard'
+import { REVIEW_BADGE, REVIEW_STATE_BADGE, THREAD_STATE } from '../agent-info-sidebar/prBadges'
 import { formatTimestamp } from '../agent-info-sidebar/utils'
 import type { Translate } from '../../i18n'
 import type { PRComment, PRReviewThread } from '../../../types'
@@ -11,14 +11,14 @@ import type { PRComment, PRReviewThread } from '../../../types'
 /**
  * One exchange, read rather than scanned.
  *
- * The counterpart of `ThreadEntry` in `PRWatchCard`, and deliberately its opposite: that
+ * The counterpart of the thread rows in `PRWatchCard` (built by `usePRWatchCard`), and deliberately its opposite: that
  * row answers "what is still open, and where" in a 500 px column, this answers "what was
  * actually said" in a panel 70% of the window wide. Which is why everything the row
  * leaves out is here — the bodies, as markdown; the replies, as replies; and the diff the
  * thread hangs on, above it.
  *
- * `REVIEW_BADGE`, `REVIEW_STATE_BADGE` and `THREAD_STATE` are imported from the card
- * rather than respelled: they are the mappings from GitHub's enums to a word, an icon and
+ * `REVIEW_BADGE`, `REVIEW_STATE_BADGE` and `THREAD_STATE` are imported from `prBadges`,
+ * which the card reads too, rather than respelled: they are the mappings from GitHub's enums to a word, an icon and
  * a tint, and two copies of one is how the row and the panel would come to disagree about
  * what `DISMISSED` or `outdated` looks like. Only the icon SIZE differs between the two
  * surfaces, and that lives at the call site below, not in the map.

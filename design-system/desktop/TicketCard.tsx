@@ -1,4 +1,6 @@
 import { memo, type KeyboardEvent, type MouseEvent } from 'react'
+import { Avatar } from './Avatar'
+import { RAISED_PLATE, RAISED_PLATE_HOVER } from './plate'
 import { ButtonIcon, type ButtonIconTone } from './ButtonIcon'
 import { CopyButton } from './CopyButton'
 import { Icon } from './Icon'
@@ -133,6 +135,18 @@ export interface TicketCardProps {
    * action would be — a statement, not a button, because there is nothing here to press.
    */
   agent?: { icon: IconComponent; label: string }
+  /**
+   * Who the ticket is assigned to, at the end of the meta band: an initial on a plate and
+   * the name. A name, never a picture: the desktop's CSP blocks remote avatars.
+   */
+  assignee?: { name: string; title?: string }
+  /**
+   * Everything on ONE line: the tracker's mark and id, the title (truncated), the status,
+   * and the assignee as an initial alone (the name in its tooltip). For a header, where the
+   * card is a reference to the ticket rather than the ticket itself. `tags`, `notes`,
+   * `mark`, `copy`, `action` and `agent` are not drawn in this form.
+   */
+  inline?: boolean
   onOpen: () => void
   /** Margins and width. Not the plate, the padding or the radius. */
   className?: string
@@ -149,6 +163,8 @@ export const TicketCard = memo(function TicketCard({
   copy,
   action,
   agent,
+  assignee,
+  inline = false,
   onOpen,
   className = '',
 }: TicketCardProps) {
@@ -168,7 +184,34 @@ export const TicketCard = memo(function TicketCard({
   // The third band draws only when it HAS something. Without the guard a GitHub issue
   // with no author, no parent, no children and no labels would draw an empty row and
   // the gap above it.
-  const hasMeta = !!status || tags.length > 0 || notes.length > 0
+  const hasMeta = !!status || tags.length > 0 || notes.length > 0 || !!assignee
+
+  if (inline) {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onOpen}
+        onKeyDown={onKeyDown}
+        // The raised plate, the theme's own ground lifted: `bg-surface` is a white veil that
+        // reads as grey on a tinted theme (midnight).
+        className={`flex items-center gap-2 min-w-0 px-2.5 py-2 rounded-lg cursor-pointer transition-[filter] ${RAISED_PLATE} ${RAISED_PLATE_HOVER} ${className}`.trim()}
+      >
+        <TrackerBadge tracker={tracker} ticketId={ticketId} />
+        <Text size="sm" className="flex-1 min-w-0 truncate" title={title}>
+          {title}
+        </Text>
+        {status && (
+          <Status label={status.label} tone={status.tone ?? 'neutral'} strength={status.strength} size="xs" />
+        )}
+        {assignee && (
+          <span className="flex-shrink-0" title={assignee.title ?? assignee.name}>
+            <Avatar src={null} alt={assignee.name} name={assignee.name} fallback="initials" size="xs" nativeTitle={false} />
+          </span>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div
@@ -264,6 +307,14 @@ export const TicketCard = memo(function TicketCard({
               {note.text}
             </Text>
           ))}
+          {assignee && (
+            <span className="ml-auto flex items-center gap-1.5 min-w-0" title={assignee.title ?? assignee.name}>
+              <Avatar src={null} alt="" name={assignee.name} fallback="initials" size="xs" nativeTitle={false} />
+              <Text tone="secondary" className="truncate max-w-[10rem]">
+                {assignee.name}
+              </Text>
+            </span>
+          )}
         </div>
       )}
     </div>

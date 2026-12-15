@@ -2865,6 +2865,22 @@ export type PlanTicketState =
 export type PlanTicketStates = Record<string, PlanTicketState>
 
 /**
+ * The ticket an agent works on, as the coder column's identity header shows it: its
+ * title, where its tracker says it stands, and who it is assigned to. Read one ticket at a
+ * time by `tasks:ticketHeader`, so three small fields rather than the detail panel's body
+ * and comments.
+ */
+export interface TicketHeader {
+  title: string
+  state: PlanTicketState
+  /**
+   * The assignee's display name (Jira), or name then login (GitHub). Absent when nobody
+   * is assigned. A name only: the renderer's CSP blocks remote avatars.
+   */
+  assignee?: string
+}
+
+/**
  * A spec upload. The store resolves everything else — the slug, the spec key, the
  * repository, the title and the status — from `specPath` and from the agent, so a
  * caller (and the offline spool) only has to carry these.

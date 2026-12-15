@@ -6,6 +6,7 @@ import type {
   JiraTaskRepoGroup,
   JiraTaskStatusError,
   PlanTicketStates,
+  TicketHeader,
   PRStatusError,
   RepositoryConfig,
   TaskBoardColumn,
@@ -18,7 +19,7 @@ import { isPRStatusError } from '../../types'
 import { readsFrom, resolveGitHubIssuesUrl, resolveJiraProject, resolveJiraSite } from '../../tracker'
 import { readConfig } from '../config/config'
 import { getGitHubToken } from '../github'
-import { fetchIssueDetail, fetchIssueStates, fetchOpenIssues } from '../github-issues'
+import { fetchIssueDetail, fetchIssueHeader, fetchIssueStates, fetchOpenIssues } from '../github-issues'
 import {
   fetchJiraFields,
   fetchJiraIssue,
@@ -60,6 +61,7 @@ import {
   STATUS_FIELDS,
   JIRA_MAX_PAGE_SIZE,
   mapTicketStatuses,
+  readStatus,
 } from '../jira/sprint-issues'
 import { blockedStatusNames } from '../../blocked'
 
@@ -1244,6 +1246,63 @@ export function setupTasksHandlers(): void {
       ])
 
       return states
+    },
+  )
+
+  // ONE ticket's title, tracker state and assignee: the coder column's ticket card. Null
+  // on every failure, as `tasks:ticketStatuses` answers "no answer": the card then shows
+  // the id alone.
+  ipcMain.handle(
+    'tasks:ticketHeader',
+    async (_event, args: unknown): Promise<TicketHeader | null> => {
+      if (typeof args !== 'object' || args === null) return null
+      const { configKey, key } = args as { configKey?: unknown; key?: unknown }
+      if (typeof configKey !== 'string' || configKey === '' || typeof key !== 'string') return null
+      const bare = bareKey(key)
+
+      if (/^\d+$/.test(bare)) {
+        if (!getGitHubToken()) return null
+        const repo = githubRepos(readConfig().repositories ?? {})
+          .find((candidate) => candidate.configKey === configKey)
+        if (!repo) return null
+        const read = await fetchIssueHeader(repo.owner, repo.repo, Number(bare))
+        if (!read) return null
+        return {
+          title: read.title,
+          state: { tracker: 'github', state: read.state },
+          ...(read.assignee ? { assignee: read.assignee } : {}),
+        }
+      }
+
+      if (!JIRA_KEY_PATTERN.test(bare)) return null
+      const status = jiraStatus()
+      if (!status.connected || status.unverified) return null
+      const repo = jiraRepos(readConfig().repositories ?? {})
+        .find((candidate) => candidate.configKey === configKey)
+      if (!repo) return null
+      const fresh = await withFreshAccessToken()
+      if (!fresh) return null
+      try {
+        const raw = await fetchJiraIssue(atlassianDeps, {
+          accessToken: fresh.accessToken,
+          cloudId: fresh.cloudId,
+          key: bare.toUpperCase(),
+          fields: ['summary', 'status', 'assignee'],
+        })
+        const fields = (raw.fields && typeof raw.fields === 'object' ? raw.fields : {}) as Record<string, unknown>
+        const person = fields.assignee && typeof fields.assignee === 'object'
+          ? (fields.assignee as { displayName?: unknown }).displayName
+          : undefined
+        const { name, category } = readStatus(fields.status)
+        return {
+          title: typeof fields.summary === 'string' ? fields.summary : '',
+          state: { tracker: 'jira', name, category },
+          ...(typeof person === 'string' && person !== '' ? { assignee: person } : {}),
+        }
+      } catch (error) {
+        if (classifyUnexpected(error).error === 'unauthorized') void reportUnauthorized()
+        return null
+      }
     },
   )
 

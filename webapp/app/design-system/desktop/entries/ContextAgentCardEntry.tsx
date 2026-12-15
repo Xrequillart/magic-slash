@@ -37,7 +37,8 @@ const PROPS: PropRow[] = [
   { name: 'cost', type: 'string', description: 'Already in the reader’s currency format. The card does no arithmetic.' },
   { name: 'duration', type: 'string', description: 'Already formatted.' },
   { name: 'minimized', type: 'boolean', fallback: 'false', description: 'Folded to one line. Owned by the caller — it lives in the config, so it survives an agent switch.' },
-  { name: 'onMinimizedChange', type: '(minimized: boolean) => void', required: true, description: 'Both buttons go through it.' },
+  { name: 'onMinimizedChange', type: '(minimized: boolean) => void', description: 'Both buttons go through it. Absent, there is no fold button.' },
+  { name: 'folded', type: 'boolean', fallback: 'false', description: 'The card without its card: no plate, no padding, no fold button. For FoldedFooter’s usage row, which is already the plate and already what opens and closes. `minimized` is ignored.' },
   { name: 'labels', type: '{ context; minimize; expand }', required: true, description: 'The three translated strings the card cannot build for itself. There is no fourth: “Claude Code” is a product name and does not translate.' },
 ]
 
@@ -79,6 +80,17 @@ export function ContextAgentCardEntry({ theme, onOpen }: { theme: DesktopTheme; 
               />
             </div>
             <span className="font-mono text-[10px] text-text-secondary">press it</span>
+          </div>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="Folded into a row"
+        note="The stage-driven column keeps usage in its footer. There the row is the plate and the fold, so the card drops both and keeps the model, the gauge and the cost."
+      >
+        <Stage theme={theme}>
+          <div className="w-[320px]">
+            <ContextAgentCard {...AGENT} folded labels={LABELS} />
           </div>
         </Stage>
       </EntrySection>

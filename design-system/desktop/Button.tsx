@@ -191,7 +191,7 @@ const COLOR_GROUND: Record<'tint' | 'fill', string> = {
     'hover:bg-[color:color-mix(in_srgb,var(--btn-color)_20%,transparent)] ' +
     'focus-visible:ring-[color:var(--btn-color)] focus-visible:ring-offset-2',
   fill:
-    'bg-[color:var(--btn-color)] text-on-brand ' +
+    'bg-[color:var(--btn-color)] text-[color:var(--btn-ink)] ' +
     'hover:bg-[color:color-mix(in_srgb,var(--btn-color),rgb(var(--c-bg))_12%)] ' +
     'focus-visible:ring-[color:var(--btn-color)] focus-visible:ring-offset-2',
 }
@@ -332,6 +332,12 @@ interface ButtonBase {
    * an arrow on a link out. Both at once is legal and almost always one too many.
    */
   trailing?: IconComponent
+  /**
+   * A second, quieter word after the label, set in the mono face at 11px and 70%: the
+   * `/magic:commit` a next-action button runs. A STRING for `children`'s reason. It is not
+   * a second label — it says HOW the action happens, and reads as a footnote to it.
+   */
+  detail?: string
   disabled?: boolean
   /**
    * THE ACTION IS RUNNING RIGHT NOW. The leading mark becomes a spinner — or one is
@@ -395,6 +401,7 @@ export type ButtonProps = ButtonBase &
          * colour. Only the two treatments that have no colour of their own take it.
          */
         color?: never
+        ink?: never
       }
     | {
         tone: 'tint' | 'fill'
@@ -405,6 +412,12 @@ export type ButtonProps = ButtonBase &
          * does.
          */
         color: string
+        /**
+         * The word's colour on a `fill` plate — `on-brand` when absent. For a fill whose hue
+         * is light (green, yellow) where white text would not read: the caller passes the
+         * ground, `rgb(var(--c-bg))`. Ignored by `tint`, whose word IS the hue.
+         */
+        ink?: string
       }
   )
 
@@ -418,9 +431,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     onClick,
     tone = 'neutral',
     color,
+    ink,
     size = 'sm',
     icon,
     trailing,
+    detail,
     disabled = false,
     busy = false,
     type = 'button',
@@ -437,7 +452,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // The hue reaches the grounds as a variable and not as a class, because Tailwind never
   // saw it — see `COLOR_GROUND`. Posted only by the two tones that read it, so nothing
   // else carries a custom property it has no use for.
-  const style = color ? ({ '--btn-color': color } as CSSProperties) : undefined
+  const style = color
+    ? ({ '--btn-color': color, '--btn-ink': ink ?? 'rgb(var(--c-on-brand))' } as CSSProperties)
+    : undefined
 
   return (
     <button
@@ -467,6 +484,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       <Text size={shape.text} tone="inherit">
         {children}
       </Text>
+
+      {detail && <span className="font-mono text-[11px] opacity-70">{detail}</span>}
 
       {trailing && (
         <Icon glyph={trailing} size={shape.icon} tone="inherit" className="flex-shrink-0" />

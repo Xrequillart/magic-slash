@@ -28,6 +28,13 @@ const PROPS: PropRow[] = [
       'Called with the row and its new state. The card holds no state of its own: the desktop writes the tick into the agent’s metadata, so it survives a restart. Absent, the boxes are read-only.',
   },
   {
+    name: 'folded',
+    type: 'boolean',
+    fallback: 'false',
+    description:
+      'The list without its card: no plate, no heading, only the helper line and the rows. For FoldedFooter’s “To test” row, which is already the plate and already says the title and the count.',
+  },
+  {
     name: 'className',
     type: 'string',
     fallback: "''",
@@ -43,7 +50,7 @@ const ITEMS: ToVerifyCardItem[] = [
 ]
 
 /** A specimen that ticks for real, the way the app does: the state lives outside the card. */
-function Live({ ticked }: { ticked: number[] }) {
+function Live({ ticked, folded = false }: { ticked: number[]; folded?: boolean }) {
   const [items, setItems] = useState(() => ITEMS.map((item, index) => ({ ...item, checked: ticked.includes(index) })))
 
   return (
@@ -51,6 +58,7 @@ function Live({ ticked }: { ticked: number[] }) {
       title="To test by you"
       helper="The agent could not verify these points. They will be carried into the PR for the reviewer."
       items={items}
+      folded={folded}
       onToggle={(index, checked) =>
         setItems((previous) => previous.map((item, i) => (i === index ? { ...item, checked } : item)))
       }
@@ -86,6 +94,17 @@ export function ToVerifyCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOp
           <code>TitleAgentCard</code> and <code>ContextAgentCard</code> stand on, because it
           sits between them in the coder’s column. With no items there is no card at all.
         </p>
+      </EntrySection>
+
+      <EntrySection
+        title="Folded into a row"
+        note="Opened from FoldedFooter’s “To test” row, the list loses its plate and its heading: the row above is already the plate, and already says the title and the tally. The helper line and the tickable rows stay as they are."
+      >
+        <Stage theme={theme} className="flex flex-col gap-5 max-w-sm">
+          <Specimen label="folded, 1 / 4">
+            <Live ticked={[0]} folded />
+          </Specimen>
+        </Stage>
       </EntrySection>
 
       <EntrySection title="Props">

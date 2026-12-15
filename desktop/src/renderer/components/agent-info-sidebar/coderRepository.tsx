@@ -1,7 +1,7 @@
-import type { CoderRepository } from '@ds/desktop'
+import { PRWatchCard, RunningScripts, type CoderRepository } from '@ds/desktop'
 import { Github, VSCode } from '@ds/desktop/icons'
-import { PRWatchCard } from './PRWatchCard'
-import { RunningScripts } from './RunningScripts'
+import { usePRWatchCard, type UsePRWatchCardInput } from './usePRWatchCard'
+import { useRunningScripts, type UseRunningScriptsInput } from './useRunningScripts'
 import { formatRelativeDate } from './utils'
 import type { ScriptsMenu } from './useScriptsMenu'
 import type { Translate } from '../../i18n'
@@ -24,11 +24,22 @@ import type { RepositoryMetadata } from '../../../types'
  * row is supposed to open. Every string arrives translated and every number formatted,
  * because the column has no translator and no locale.
  *
- * TWO SLOTS STAY NODES — the running scripts and the pull-request watcher. Neither is a
- * drawing: one tracks processes, the other polls GitHub and types slash commands into a
- * terminal. They are built here because only the app can build them, and handed over as
- * elements.
+ * TWO SLOTS STAY NODES — the running scripts and the pull-request watcher. Both are
+ * drawn by the design system (`RunningScripts`, `PRWatchCard`), but their data needs
+ * hooks — one tracks processes, the other polls GitHub and types slash commands into a
+ * terminal — and this is a function, where no hook may be called. So each gets a
+ * two-line slot component below that calls its hook and renders the view.
  */
+
+/** Calls `usePRWatchCard` and renders the design system's card. Nothing else. */
+export function PRWatchSlot(props: UsePRWatchCardInput) {
+  return <PRWatchCard {...usePRWatchCard(props)} />
+}
+
+/** Calls `useRunningScripts` and renders the design system's list. Nothing else. */
+export function RunningScriptsSlot(props: UseRunningScriptsInput) {
+  return <RunningScripts {...useRunningScripts(props)} />
+}
 
 /**
  * How many commits the card stands on before the tail takes over.
@@ -135,7 +146,7 @@ export function toCoderRepository({
     },
     /* Renders nothing when this repo/agent pair has no script running — and the slot it
        sits in is what puts it straight under the row that launched them. */
-    activity: <RunningScripts repoPath={repoPath} agentId={agentId} />,
+    activity: <RunningScriptsSlot repoPath={repoPath} agentId={agentId} />,
     /* `resolvedBaseBranch` is already undefined when the base is this very branch, so
        `BranchCard` never has to decide whether `main -> main` is worth a row. */
     branch: gitData?.branch
@@ -222,7 +233,7 @@ export function toCoderRepository({
        It carries the link to GitHub itself — its header is the link — so the accent "View
        pull request" button that used to sit right above it is gone: one PR, one card. */
     pullRequest: prUrl ? (
-      <PRWatchCard prUrl={prUrl} agentId={agentId} metadata={repoMetadata} />
+      <PRWatchSlot prUrl={prUrl} agentId={agentId} metadata={repoMetadata} />
     ) : undefined,
   }
 }
