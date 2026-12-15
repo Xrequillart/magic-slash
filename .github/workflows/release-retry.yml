@@ -1,0 +1,60 @@
+name: Release retry
+
+# GitHub gives up on a job after 15 minutes without a free macOS machine ("The job was not
+# acquired by Runner"), and the release then fails without having run a single step. This
+# reruns it, and ONLY that failure: a build that started and broke needs someone to read it.
+#
+# One job that loops, rather than one run per failure: a rerun started with GITHUB_TOKEN is
+# not relied on to trigger this workflow again.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: release-retry-${{ github.event.workflow_run.id }}
+
+jobs:
+  retry:
+    name: Rerun while no machine is free
+    # `failure` and not `cancelled`: a release someone stopped by hand stays stopped.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+
+    steps:
+      - name: Rerun the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          # Jobs that ended without ever getting a machine: no runner, no step.
+          unacquired() {
+            gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq \
+              '[.jobs[] | select((.conclusion == "cancelled" or .conclusion == "failure") and (.runner_id // 0) == 0 and (.steps | length) == 0)] | length'
+          }
+
+          for try in 1 2 3 4 5; do
+            if [ "$(unacquired)" = 0 ]; then
+              echo "::error::The release failed on its own, not for want of a machine. Not rerunning."
+              exit 1
+            fi
+            echo "No machine was free. Rerun $try of 5."
+            gh run rerun "$RUN_ID" --failed
+            sleep 60
+            until [ "$(gh run view "$RUN_ID" --json status --jq .status)" = completed ]; do
+              sleep 30
+            done
+            case "$(gh run view "$RUN_ID" --json conclusion --jq .conclusion)" in
+              success) echo "Released."; exit 0 ;;
+              cancelled) echo "Stopped by hand."; exit 0 ;;
+            esac
+          done
+          echo "::error::Still no machine after 5 reruns."
+          exit 1
