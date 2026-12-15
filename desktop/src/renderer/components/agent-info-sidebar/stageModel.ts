@@ -1,7 +1,7 @@
 import { stageIndex, type StageId, type StageTone } from '@ds/desktop/stage'
 import { checksProgress } from './prCardModel'
 import type { MessageKey } from '../../i18n'
-import type { PRCheck, RepositoryMetadata, TerminalMetadata, TerminalState } from '../../../types'
+import type { AgentPhase, PRCheck, RepositoryMetadata, TerminalMetadata, TerminalState, TrayQuestion } from '../../../types'
 
 /**
  * WHERE A CODER SESSION STANDS, AS THE RIGHT COLUMN DRAWS IT (#394): the app's workflow
@@ -23,7 +23,7 @@ import type { PRCheck, RepositoryMetadata, TerminalMetadata, TerminalState } fro
 export type WorkflowStatus = NonNullable<TerminalMetadata['status']>
 
 /** The mark in the next-action panel's tile, by meaning. The renderer picks the glyph. */
-export type StageIcon = 'working' | 'plan' | 'implemented' | 'pr' | 'alert' | 'review' | 'merged' | 'done' | 'success'
+export type StageIcon = 'working' | 'plan' | 'implemented' | 'commit' | 'pr' | 'alert' | 'review' | 'merged' | 'done' | 'success'
 
 /** A skill the step card's primary button runs in the agent's terminal. */
 export interface StageSkillAction {
@@ -53,6 +53,21 @@ export interface StageModelInput {
   failedCheck?: string
   /** Review threads still open, when the watcher knows: "3 review comments to address". */
   unresolved?: number
+  /**
+   * Where the agent is inside `in progress`, as its skills announce it (#395). It picks the
+   * step there instead of the guess from the terminal state and the files on disk. Absent or
+   * null (skills that predate phases, or a cleared phase): the guess, unchanged.
+   */
+  phase?: AgentPhase | null
+  /**
+   * The plan is on screen and the agent asks for the go-ahead on it, in a question the column
+   * can answer (see `planQuestionAnswerable`). Read under the `plan` phase only.
+   */
+  planWaiting?: boolean
+  /** The plan's steps, done and in all, once the agent has written one. Read under `code`. */
+  plan?: { done: number; total: number }
+  /** Commits on the branch, from its polled git log. Read under `committing`. */
+  commits?: number
 }
 
 export interface StageModel {
@@ -64,6 +79,17 @@ export interface StageModel {
   eyebrowKey: MessageKey
   titleKey: MessageKey
   bodyKey?: MessageKey
+  /** Figures the body's sentence takes, beside the caller's own `{ ticket, check, count }`. */
+  bodyParams?: Record<string, number>
+  /** The bar under the text, 0 to 1: the plan's steps done while the agent codes. */
+  progress?: number
+  /** The plan waits for the reader: the card offers Approve and Edit side by side. */
+  approval?: boolean
+  /**
+   * "Commit in progress" (board 5) rather than "Code done" (board 4): one Commit step on the
+   * bar, two sets of cards under it.
+   */
+  committing?: boolean
   /** The primary button, when the next step is a skill. */
   action?: StageSkillAction
   /** The primary button, when the next step is a prompt for the agent (CI red). */
@@ -78,8 +104,96 @@ function at(stage: StageId): Pick<StageModel, 'stage' | 'index'> {
   return { stage, index: stageIndex(stage) }
 }
 
+/** "Code done" (board 4): the next step is the commit. */
+const CODE_DONE: StageModel = {
+  ...at('commit'),
+  tone: 'accent',
+  icon: 'implemented',
+  eyebrowKey: 'agentInfo.stage.eyebrow.codeDone',
+  titleKey: 'agentInfo.stage.commit.title',
+  action: { skill: '/magic:commit', labelKey: 'agentInfo.stage.action.commit' },
+}
+
+/**
+ * `in progress` READ FROM THE PHASE the skills announce (#395), or undefined to fall back on
+ * the guess. The phase says which step; the terminal state still says whether the agent is
+ * busy, blocked on a question or at rest.
+ */
+function byPhase(input: StageModelInput): StageModel | undefined {
+  const { phase, state, planWaiting, plan, commits } = input
+  const working = state === 'working'
+  const waiting = state === 'waiting'
+  switch (phase) {
+    case 'prep':
+      return base({ ...input, status: '', phase: undefined })
+    case 'plan':
+      // Waiting on the reader (a question in the pane), the plan is up for approval even when
+      // the column cannot answer it itself: then only the buttons are missing.
+      return base({ ...input, status: planWaiting || waiting ? 'planned' : 'planning', phase: undefined })
+    case 'code': {
+      const steps = plan && plan.total > 0 ? plan : undefined
+      const position = steps ? { n: Math.min(steps.done + 1, steps.total), total: steps.total } : undefined
+      const progress = steps ? Math.min(1, steps.done / steps.total) : undefined
+      const code: Pick<StageModel, 'stage' | 'index' | 'tone' | 'icon'> = { ...at('code'), tone: 'accent', icon: 'working' }
+      // Blocked on a permission prompt or a question: the "waiting" eyebrow, as without a phase.
+      if (waiting) {
+        return {
+          ...code,
+          eyebrowKey: 'agentInfo.stage.eyebrow.waiting',
+          titleKey: 'agentInfo.stage.code.idleTitle',
+          bodyKey: 'agentInfo.stage.code.waitingBody',
+          progress,
+        }
+      }
+      // At rest before `code-done`: it stopped mid-plan, most likely to ask something in text.
+      if (!working) {
+        return {
+          ...code,
+          eyebrowKey: NEXT,
+          titleKey: 'agentInfo.stage.code.idleTitle',
+          bodyKey: 'agentInfo.stage.code.pausedBody',
+          progress,
+        }
+      }
+      return {
+        ...code,
+        eyebrowKey: NOW,
+        titleKey: 'agentInfo.stage.code.title',
+        bodyKey: position ? 'agentInfo.stage.code.planBody' : 'agentInfo.stage.code.body',
+        bodyParams: position,
+        progress,
+      }
+    }
+    case 'code-done':
+      return CODE_DONE
+    case 'committing':
+      // Only while the agent works, or waits on a prompt mid-commit (a permission before the
+      // push): a `committing` left behind (a commit run that stopped before `committed`)
+      // reads as the code done, with the commit still to run.
+      if (!working && !waiting) return CODE_DONE
+      return {
+        ...at('commit'),
+        tone: 'accent',
+        icon: 'commit',
+        eyebrowKey: NOW,
+        titleKey: 'agentInfo.stage.commit.committingTitle',
+        bodyKey:
+          !commits || commits <= 0
+            ? 'agentInfo.stage.commit.committingFirst'
+            : commits === 1
+              ? 'agentInfo.stage.commit.committingCount.one'
+              : 'agentInfo.stage.commit.committingCount.other',
+        bodyParams: { count: commits ?? 0 },
+        committing: true,
+      }
+    default:
+      return undefined
+  }
+}
+
 /** The mapping proper, before the terminal's error state is laid over it. */
-function base({ status, state, uncommitted, ciFailed, failedCheck, unresolved }: StageModelInput): StageModel {
+function base(input: StageModelInput): StageModel {
+  const { status, state, uncommitted, ciFailed, failedCheck, unresolved } = input
   const working = state === 'working'
   const waiting = state === 'waiting'
 
@@ -112,9 +226,12 @@ function base({ status, state, uncommitted, ciFailed, failedCheck, unresolved }:
         eyebrowKey: 'agentInfo.stage.eyebrow.goAhead',
         titleKey: 'agentInfo.stage.plan.title',
         bodyKey: 'agentInfo.stage.plan.body',
+        approval: input.planWaiting === true,
       }
 
-    case 'in progress':
+    case 'in progress': {
+      const phased = byPhase(input)
+      if (phased) return phased
       // Working: the agent codes (or commits, board 5: the status does not tell them apart).
       if (working) {
         return {
@@ -139,16 +256,7 @@ function base({ status, state, uncommitted, ciFailed, failedCheck, unresolved }:
         }
       }
       // At rest with work on disk: the code is done, the next step is the commit.
-      if (uncommitted > 0) {
-        return {
-          ...at('commit'),
-          tone: 'accent',
-          icon: 'implemented',
-          eyebrowKey: 'agentInfo.stage.eyebrow.codeDone',
-          titleKey: 'agentInfo.stage.commit.title',
-          action: { skill: '/magic:commit', labelKey: 'agentInfo.stage.action.commit' },
-        }
-      }
+      if (uncommitted > 0) return CODE_DONE
       // At rest with nothing written yet: still the code step, waiting on the reader.
       return {
         ...at('code'),
@@ -158,6 +266,7 @@ function base({ status, state, uncommitted, ciFailed, failedCheck, unresolved }:
         titleKey: 'agentInfo.stage.code.idleTitle',
         bodyKey: 'agentInfo.stage.code.idleBody',
       }
+    }
 
     case 'committed':
     case 'ready for PR':
@@ -264,7 +373,7 @@ function base({ status, state, uncommitted, ciFailed, failedCheck, unresolved }:
       // a typo): an unknown status reads as Prep rather than handing the column `undefined`.
       const unknown: never = status
       void unknown
-      return base({ status: '', state, uncommitted, ciFailed, failedCheck, unresolved })
+      return base({ ...input, status: '' })
     }
   }
 }
@@ -285,9 +394,23 @@ export function resolveStage(input: StageModelInput): StageModel {
       eyebrowKey: NOW,
       titleKey: 'agentInfo.stage.error.title',
       bodyKey: 'agentInfo.stage.error.body',
+      bodyParams: undefined,
+      approval: false,
     }
   }
   return model
+}
+
+/**
+ * WHETHER THE COLUMN CAN ANSWER THE PLAN'S QUESTION with two buttons (#395): an
+ * `AskUserQuestion` (not a permission prompt), one question only, one choice only, readable by
+ * the app, with at least the two options the buttons stand for (approve first, edit second).
+ * Anything else is answered where it is asked, in the agent's own pane.
+ */
+export function planQuestionAnswerable(question: TrayQuestion | null | undefined): question is TrayQuestion {
+  if (!question || question.kind !== 'ask' || question.unsupported || question.multiSelect) return false
+  if (question.questions && question.questions.length !== 1) return false
+  return question.options.length >= 2
 }
 
 /**

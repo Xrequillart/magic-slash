@@ -1,6 +1,7 @@
 import type {
   CoderChangesProps,
   CoderRepository,
+  CoderStageContent,
   CommitCardProps,
   CurrentStepCardProps,
   FoldedFooterProps,
@@ -14,6 +15,9 @@ import type {
   ToVerifyCardProps,
   ContextAgentCardProps,
   IconComponent,
+  PlanCardProps,
+  SetupChecklistCardProps,
+  StepStatusItem,
 } from '@ds/desktop'
 import { useState } from 'react'
 import { STAGE_IDS, STAGE_TOTAL, nextStageIndex } from '@ds/desktop'
@@ -32,7 +36,19 @@ import {
 } from '@ds/desktop/icons'
 import { useStore } from '../../store'
 import { useLocale, type MessageKey, type Translate } from '../../i18n'
-import { checkListOf, ciFailure, primaryLock, resolveStage, type StageIcon, type StageModel, type WorkflowStatus } from './stageModel'
+import {
+  checkListOf,
+  ciFailure,
+  planQuestionAnswerable,
+  primaryLock,
+  resolveStage,
+  type StageIcon,
+  type StageModel,
+  type WorkflowStatus,
+} from './stageModel'
+import { usePendingQuestion } from '../../hooks/usePendingQuestion'
+import { usePlan } from '../../hooks/usePlan'
+import { showToast } from '../Toast'
 import { runSkill } from './runSkill'
 import { usePRWatchCard } from './usePRWatchCard'
 import { useRunningScripts } from './useRunningScripts'
@@ -41,7 +57,7 @@ import { prUrlParts } from './prBadges'
 import { ciSummary, checksProgress, diffFigure } from './prCardModel'
 import { formatRelativeDate } from './utils'
 import type { RepoGitData } from './types'
-import type { RepositoryMetadata, TerminalMetadata, TerminalState } from '../../../types'
+import type { AgentPlan, RepositoryMetadata, TerminalMetadata, TerminalState } from '../../../types'
 import type { TaskSelection } from '../../utils/taskSelection'
 
 /**
@@ -80,6 +96,11 @@ interface StageColumnInput {
   toVerify: ToVerifyCardProps | undefined
   /** The usage card's arguments, or undefined when usage is switched off. */
   usage: ContextAgentCardProps | undefined
+  /**
+   * The primary repository's `commit.pushAfterCommit`: "Push to origin" is drawn as the step
+   * after the commits only when /magic:commit will actually push (#395).
+   */
+  pushAfterCommit?: boolean
   /** The column is open and describes a coder: off, nothing is read for it. */
   enabled: boolean
   t: Translate
@@ -98,6 +119,14 @@ export interface StageColumnProps {
   pullRequest?: PRWatchCardProps
   changes?: CoderChangesProps
   summary?: TicketSummaryCardProps
+  /** Prep's setup checklist (#395). */
+  setup?: SetupChecklistCardProps
+  /** The plan: a proposal on Plan, a to-do on Code (#395). */
+  plan?: PlanCardProps
+  /** What is still to come after the commits being written: "Push to origin". */
+  commitsPending?: StepStatusItem[]
+  /** "Commit in progress": the commits and the test list, instead of Commit's own cards. */
+  contentOverride?: readonly CoderStageContent[]
   footer: FoldedFooterProps
 }
 
@@ -106,6 +135,7 @@ const ICONS: Record<StageIcon, IconComponent> = {
   working: Loader2,
   plan: ClipboardCheck,
   implemented: Sparkles,
+  commit: GitCommitHorizontal,
   pr: GitPullRequest,
   alert: TriangleAlert,
   review: MessageSquare,
@@ -177,6 +207,7 @@ export function useStageColumn({
   taskSelection,
   toVerify,
   usage,
+  pushAfterCommit,
   enabled,
   t,
 }: StageColumnInput): StageColumnProps | undefined {
@@ -185,6 +216,8 @@ export function useStageColumn({
   // The agents whose primary button has typed something not yet delivered: the button stays
   // busy (and so disabled) until `runSkill` resolves, so a second press cannot send it twice.
   const [inFlight, setInFlight] = useState<Record<string, boolean>>({})
+  // The plan's question being answered, by agent: both buttons stay busy until the answer is in.
+  const [answering, setAnswering] = useState<Record<string, boolean>>({})
 
   const status: WorkflowStatus = metadata?.status ?? ''
   const primaryPath = repoPaths[0]
@@ -204,6 +237,11 @@ export function useStageColumn({
   const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
   const ticketHeader = useTicketHeader({ taskSelection, status, enabled: enabled && Boolean(primary) })
   const trackerStatus = ticketHeader.trackerStatus
+  // The plan /magic:start wrote, and the question the agent may be blocked on (#395).
+  // Read nothing while the column is off: an empty id subscribes to nothing.
+  const liveId = enabled ? agentId : ''
+  const agentPlan = usePlan(liveId)
+  const question = usePendingQuestion(liveId)
 
   if (!agentId || !primary || !primaryPath) return undefined
 
@@ -214,6 +252,13 @@ export function useStageColumn({
   }, 0)
   const ci = ciFailure(prMetadata)
   const unresolved = prMetadata?.prUnresolvedThreadCount ?? prMetadata?.prUnresolvedThreads?.length
+  const phase = metadata?.phase ?? undefined
+  const plan = agentPlan && agentPlan.steps.length > 0 ? agentPlan : undefined
+  // The column answers the plan's question only when it is the plan's: the agent announced
+  // the plan phase, the plan is on screen, and the question is a plain two-way choice.
+  const planWaiting = phase === 'plan' && Boolean(plan) && planQuestionAnswerable(question)
+  const stepsDone = plan ? plan.steps.filter((step) => step.status === 'done').length : 0
+  const branchCommits = primaryGit?.commits?.commits.length ?? 0
   const model = resolveStage({
     status,
     state,
@@ -221,6 +266,10 @@ export function useStageColumn({
     ciFailed: ci.failed,
     failedCheck: ci.check,
     unresolved,
+    phase,
+    planWaiting,
+    plan: plan ? { done: stepsDone, total: plan.steps.length } : undefined,
+    commits: branchCommits,
   })
 
   const ticketLabel = metadata?.ticketId ? ticketCard.ticket?.children : undefined
@@ -230,6 +279,7 @@ export function useStageColumn({
     count: unresolved ?? 0,
   }
   const titleParams = model.stage === 'done' ? { ...params, ticket: ticketLabel ?? t('agentInfo.stage.theTicketStart') } : params
+  const bodyParams = model.bodyParams ? { ...params, ...model.bodyParams } : params
 
   const index = model.index
   const next = index !== undefined ? nextStageIndex(index) : undefined
@@ -288,6 +338,32 @@ export function useStageColumn({
   const fixCiPrompt = failedChecks.length > 0
     ? t('agentInfo.stage.fixCi.prompt', { pr: prUrl ?? '', checks: failedChecks.join(', ') })
     : t('agentInfo.stage.fixCi.promptNoCheck', { pr: prUrl ?? '' })
+  /**
+   * Answers the plan's question with one of its options: 0 approves, 1 asks for changes (the
+   * order /magic:start asks it in). The token makes a stale click harmless: the main process
+   * refuses an answer to a question that is no longer the pending one.
+   */
+  const answerPlan = (index: number) => {
+    if (!question || answering[agentId]) return
+    setAnswering((current) => ({ ...current, [agentId]: true }))
+    window.electronAPI.tray.answerQuestion(agentId, question.token, { kind: 'option', index })
+      .catch(() => ({ ok: false }))
+      .then((result) => {
+        if (!result.ok) showToast(t('agentInfo.stage.plan.answerFailed'), 'error')
+      })
+      .finally(() =>
+        setAnswering((current) => {
+          const { [agentId]: _done, ...rest } = current
+          return rest
+        }),
+      )
+  }
+  const answeringPlan = Boolean(answering[agentId])
+  // The review's remarks, counted as the board words them; the plan's own body without any.
+  const reviewNotes = plan?.reviewNotes.length ?? 0
+  const body = model.approval && reviewNotes > 0
+    ? t(reviewNotes === 1 ? 'agentInfo.stage.plan.reviewedBody.one' : 'agentInfo.stage.plan.reviewedBody.other', { count: reviewNotes })
+    : model.bodyKey ? t(model.bodyKey, bodyParams) : undefined
   const currentStep: CurrentStepCardProps = {
     label: t('agentInfo.stage.label'),
     stepper,
@@ -295,8 +371,15 @@ export function useStageColumn({
     icon: ICONS[model.icon],
     eyebrow: t(model.eyebrowKey),
     title: t(model.titleKey, titleParams),
-    body: model.bodyKey ? t(model.bodyKey, params) : undefined,
-    primary: action
+    body,
+    progress: model.progress,
+    primary: model.approval
+      ? {
+          label: t('agentInfo.stage.action.approvePlan'),
+          busy: answeringPlan,
+          onClick: () => answerPlan(0),
+        }
+      : action
       ? {
           label: t(action.labelKey),
           skill: action.skill,
@@ -318,9 +401,15 @@ export function useStageColumn({
               onClick: () => openCloseAgentModal({ terminalId: agentId, terminalName: agentName }),
             }
           : undefined,
-    // Plan approval (board 2) and "Start #413, next in the epic" (board 10) are not drawn:
-    // approving a plan is #395's, and the app knows of no next ticket in an epic to start.
-    hint: action ? t('agentInfo.stage.hint') : undefined,
+    // Approve / Edit (board 2) answer the question the agent asks about its plan, side by side.
+    // Edit picks the second option: the agent then waits for the changes in its own pane, the
+    // chat or the terminal beside this column, which is where the reader types them.
+    // "Start #413, next in the epic" (board 10) is not drawn: the app knows of no next ticket.
+    secondary: model.approval
+      ? [{ label: t('agentInfo.stage.action.editPlan'), disabled: answeringPlan, onClick: () => answerPlan(1) }]
+      : undefined,
+    pair: model.approval || undefined,
+    hint: action && !model.approval ? t('agentInfo.stage.hint') : undefined,
   }
 
   // ── The header ────────────────────────────────────────────────────────────────────
@@ -359,14 +448,13 @@ export function useStageColumn({
         }
       : undefined
 
-  const commitCount = primaryGit?.commits?.commits.length ?? 0
   const summary = buildSummary({
     stage: model.stage,
     status,
     prUrl,
     prMetadata,
     baseBranch: primaryGit?.commits?.baseBranch,
-    commitCount,
+    commitCount: branchCommits,
     toVerify,
     ticketLabel,
     trackerLabel: trackerStatus?.label,
@@ -412,7 +500,7 @@ export function useStageColumn({
     commits: commitsCard
       ? {
           label: t('agentInfo.stage.footer.commits'),
-          value: commitCount > 0 ? String(commitCount) : t('agentInfo.stage.footer.none'),
+          value: branchCommits > 0 ? String(branchCommits) : t('agentInfo.stage.footer.none'),
           content: commitsCard,
         }
       : undefined,
@@ -425,6 +513,24 @@ export function useStageColumn({
       : undefined,
   }
 
+  // ── The cards of Prep, Plan and Code (#395) ────────────────────────────────────────
+  const setup = model.stage === 'prep' && phase === 'prep'
+    ? buildSetup({
+        metadata,
+        ticketLabel,
+        header: ticketHeader,
+        repoName: primary.header.name,
+        baseBranch: primaryGit?.commits?.baseBranch ?? metadata?.baseBranch,
+        t,
+      })
+    : undefined
+  const planCard = plan && (model.stage === 'plan' || model.stage === 'code')
+    ? buildPlanCard(plan, model.stage === 'plan' ? 'proposal' : 'todo', t)
+    : undefined
+  const commitsPending: StepStatusItem[] | undefined = model.committing && pushAfterCommit
+    ? [{ label: t('agentInfo.stage.commit.push'), state: 'pending' }]
+    : undefined
+
   return {
     stage: model.stage,
     identity,
@@ -433,7 +539,83 @@ export function useStageColumn({
     pullRequest: prUrl ? pullRequestCard : undefined,
     changes,
     summary,
+    setup,
+    plan: planCard,
+    commitsPending,
+    contentOverride: model.committing ? ['commits', 'toVerify'] : undefined,
     footer,
+  }
+}
+
+/**
+ * PREP'S CHECKLIST, FROM WHAT THE APP HAS SEEN (board 1). No skill pings each item, so every
+ * row is derived, and a row the app cannot vouch for is left out rather than ticked: the
+ * ticket read (the agent carries its id), taken (the tracker shows it assigned or started),
+ * the repository chosen, the worktree and its branch (a branch other than the base), then the
+ * analysis and the plan, under way for as long as the phase is `prep`.
+ */
+function buildSetup({
+  metadata,
+  ticketLabel,
+  header,
+  repoName,
+  baseBranch,
+  t,
+}: {
+  metadata: TerminalMetadata | undefined
+  ticketLabel: string | undefined
+  header: TicketHeaderView
+  repoName: string
+  baseBranch: string | undefined
+  t: Translate
+}): SetupChecklistCardProps {
+  const items: StepStatusItem[] = []
+  if (ticketLabel) items.push({ label: t('agentInfo.stage.setup.ticketRead', { ticket: ticketLabel }), state: 'done' })
+  const status = header.trackerStatus?.label
+  if (header.assignee) {
+    items.push({
+      label: status && header.started
+        ? t('agentInfo.stage.setup.assignedIn', { name: header.assignee, status })
+        : t('agentInfo.stage.setup.assigned', { name: header.assignee }),
+      state: 'done',
+    })
+  } else if (header.started && status) {
+    items.push({ label: t('agentInfo.stage.setup.movedTo', { status }), state: 'done' })
+  }
+  items.push({ label: t('agentInfo.stage.setup.repository', { name: repoName }), state: 'done' })
+  const branch = metadata?.branchName
+  items.push({
+    label: t('agentInfo.stage.setup.worktree'),
+    state: branch && branch !== baseBranch ? 'done' : 'pending',
+  })
+  items.push({ label: t('agentInfo.stage.setup.analysis'), state: 'running' })
+  return { title: t('agentInfo.stage.setup.title'), items }
+}
+
+/** The plan card's arguments: the proposal (Plan) or the to-do (Code). */
+function buildPlanCard(plan: AgentPlan, variant: PlanCardProps['variant'], t: Translate): PlanCardProps {
+  const steps = plan.steps.map((step) => ({
+    title: step.title,
+    files: step.files.length > 0 ? step.files.join(', ') : undefined,
+    state: step.status,
+  }))
+  if (variant === 'todo') return { variant, title: t('agentInfo.stage.planCard.todoTitle'), steps }
+  const files = new Set(plan.steps.flatMap((step) => step.files)).size
+  const count = plan.steps.length
+  return {
+    variant,
+    title: t('agentInfo.stage.planCard.title'),
+    count: t(count === 1 ? 'agentInfo.stage.planCard.steps.one' : 'agentInfo.stage.planCard.steps.other', { count }),
+    steps,
+    strategy:
+      plan.strategy === 'multi'
+        ? plan.agents && plan.agents > 1
+          ? t('agentInfo.stage.planCard.strategyAgents', { count: plan.agents })
+          : t('agentInfo.stage.planCard.strategyMulti')
+        : t('agentInfo.stage.planCard.strategySolo'),
+    reach: files > 0
+      ? t(files === 1 ? 'agentInfo.stage.planCard.files.one' : 'agentInfo.stage.planCard.files.other', { count: files })
+      : undefined,
   }
 }
 

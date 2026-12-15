@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { ciFailure, primaryLock, resolveStage, type StageModelInput, type WorkflowStatus } from './stageModel'
+import { ciFailure, planQuestionAnswerable, primaryLock, resolveStage, type StageModelInput, type WorkflowStatus } from './stageModel'
+import type { TrayQuestion } from '../../../types'
 
 const input = (status: WorkflowStatus, over: Partial<StageModelInput> = {}): StageModelInput => ({
   status,
@@ -145,6 +146,118 @@ describe('resolveStage', () => {
 
   it('ignores a terminal error once done', () => {
     expect(resolveStage(input('done', { state: 'error' })).tone).toBe('success')
+  })
+})
+
+describe('resolveStage with a phase (#395)', () => {
+  const phased = (phase: StageModelInput['phase'], over: Partial<StageModelInput> = {}) =>
+    resolveStage(input('in progress', { phase, ...over }))
+
+  it('lets the phase pick the step under in progress', () => {
+    expect(phased('prep', { state: 'working' })).toMatchObject({ stage: 'prep', index: 1, titleKey: 'agentInfo.stage.prep.title' })
+    expect(phased('plan', { state: 'working' })).toMatchObject({ stage: 'plan', index: 2, titleKey: 'agentInfo.stage.plan.writingTitle' })
+    expect(phased('code', { state: 'working' })).toMatchObject({ stage: 'code', index: 3, titleKey: 'agentInfo.stage.code.title' })
+    expect(phased('code-done', { state: 'working' })).toMatchObject({ stage: 'commit', index: 4, eyebrowKey: 'agentInfo.stage.eyebrow.codeDone' })
+    expect(phased('committing', { state: 'working' })).toMatchObject({ stage: 'commit', index: 4, titleKey: 'agentInfo.stage.commit.committingTitle' })
+  })
+
+  it('keeps the guess when there is no phase, or a cleared one', () => {
+    for (const phase of [undefined, null] as const) {
+      expect(phased(phase, { state: 'working', uncommitted: 4 })).toMatchObject({ stage: 'code', titleKey: 'agentInfo.stage.code.title' })
+      expect(phased(phase, { state: 'idle', uncommitted: 4 })).toMatchObject({ stage: 'commit', action: { skill: '/magic:commit' } })
+    }
+  })
+
+  it('ignores the phase outside in progress', () => {
+    expect(resolveStage(input('committed', { phase: 'code' })).stage).toBe('pr')
+  })
+
+  it('asks for the go-ahead, with the two buttons, only when the plan waits on an answerable question', () => {
+    expect(phased('plan', { state: 'waiting', planWaiting: true })).toMatchObject({
+      stage: 'plan',
+      tone: 'warning',
+      eyebrowKey: 'agentInfo.stage.eyebrow.goAhead',
+      titleKey: 'agentInfo.stage.plan.title',
+      approval: true,
+    })
+    // Waiting on a question the column cannot answer: the go-ahead without the buttons.
+    expect(phased('plan', { state: 'waiting' })).toMatchObject({ tone: 'warning', approval: false })
+    expect(phased('plan', { state: 'working' }).approval).toBeFalsy()
+  })
+
+  it('counts the plan on the code step: the step under way and the share done', () => {
+    const model = phased('code', { state: 'working', plan: { done: 2, total: 5 } })
+    expect(model).toMatchObject({ bodyKey: 'agentInfo.stage.code.planBody', bodyParams: { n: 3, total: 5 }, progress: 0.4 })
+    expect(phased('code', { state: 'working', plan: { done: 5, total: 5 } })).toMatchObject({ bodyParams: { n: 5, total: 5 }, progress: 1 })
+    expect(phased('code', { state: 'working' })).toMatchObject({ bodyKey: 'agentInfo.stage.code.body', progress: undefined })
+  })
+
+  it('keeps the waiting eyebrow on the code step while blocked on a prompt', () => {
+    expect(phased('code', { state: 'waiting', plan: { done: 1, total: 4 } })).toMatchObject({
+      stage: 'code',
+      eyebrowKey: 'agentInfo.stage.eyebrow.waiting',
+      bodyKey: 'agentInfo.stage.code.waitingBody',
+      progress: 0.25,
+    })
+  })
+
+  it('offers the commit once the code is done, whatever is on disk', () => {
+    expect(phased('code-done', { state: 'idle', uncommitted: 0 }).action?.skill).toBe('/magic:commit')
+  })
+
+  it('draws the commits being written without a button, counted from the branch', () => {
+    const model = phased('committing', { state: 'working', commits: 2 })
+    expect(model).toMatchObject({ committing: true, bodyKey: 'agentInfo.stage.commit.committingCount.other', bodyParams: { count: 2 } })
+    expect(model.action).toBeUndefined()
+    expect(model.progress).toBeUndefined()
+    expect(phased('committing', { state: 'working', commits: 1 }).bodyKey).toBe('agentInfo.stage.commit.committingCount.one')
+    expect(phased('committing', { state: 'working', commits: 0 }).bodyKey).toBe('agentInfo.stage.commit.committingFirst')
+  })
+
+  it('keeps the committing card while a prompt waits mid-commit', () => {
+    expect(phased('committing', { state: 'waiting' })).toMatchObject({ stage: 'commit', committing: true })
+  })
+
+  it.each(['idle', 'completed', undefined] as const)(
+    'reads a committing left behind (%s) as the code done',
+    (state) => {
+      const model = phased('committing', { state })
+      expect(model).toMatchObject({ stage: 'commit', eyebrowKey: 'agentInfo.stage.eyebrow.codeDone', action: { skill: '/magic:commit' } })
+      expect(model.committing).toBeFalsy()
+    },
+  )
+
+  it('drops the buttons on a terminal error', () => {
+    expect(phased('plan', { state: 'error', planWaiting: true })).toMatchObject({ tone: 'danger', approval: false })
+  })
+})
+
+describe('planQuestionAnswerable', () => {
+  const ask = (over: Partial<TrayQuestion> = {}): TrayQuestion => ({
+    token: 't',
+    kind: 'ask',
+    prompt: 'Approve the plan?',
+    options: [{ label: 'Approve' }, { label: 'Change' }],
+    receivedAt: 0,
+    ...over,
+  })
+
+  it('answers a plain two-way question', () => {
+    expect(planQuestionAnswerable(ask())).toBe(true)
+    expect(planQuestionAnswerable(ask({ questions: [{ prompt: 'Approve the plan?', options: [{ label: 'Approve' }, { label: 'Change' }] }] }))).toBe(true)
+  })
+
+  it('leaves everything else to the agent pane', () => {
+    expect(planQuestionAnswerable(null)).toBe(false)
+    expect(planQuestionAnswerable(ask({ kind: 'permission' }))).toBe(false)
+    expect(planQuestionAnswerable(ask({ multiSelect: true }))).toBe(false)
+    expect(planQuestionAnswerable(ask({ unsupported: true }))).toBe(false)
+    expect(planQuestionAnswerable(ask({ options: [{ label: 'OK' }] }))).toBe(false)
+    expect(
+      planQuestionAnswerable(
+        ask({ questions: [{ prompt: 'a', options: [] }, { prompt: 'b', options: [] }] }),
+      ),
+    ).toBe(false)
   })
 })
 
