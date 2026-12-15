@@ -2497,7 +2497,7 @@ export interface Config {
   defaultDisplayMode?: AgentDisplayMode
   /**
    * Whether the chat view keeps the prompt of the turn being read pinned at its top.
-   * ON by default, so absent = never touched = pinned, and the gate tests `!== false`.
+   * OFF by default, so absent = never touched = not pinned, and the gate tests `=== true`.
    */
   chatStickyPrompt?: boolean
   /** See CHAT_SEND_KEYS and its siblings. Absent = the first value of each list. */

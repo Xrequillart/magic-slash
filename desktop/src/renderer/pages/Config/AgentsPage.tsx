@@ -320,7 +320,8 @@ function ChatSection() {
   const stickyPromptRow = useToggleRow({
     label: t('settings.chat.stickyPrompt.label'),
     help: t('settings.chat.stickyPrompt.help'),
-    value: config?.chatStickyPrompt,
+    // Off by default: an absent setting is an unpinned prompt.
+    value: config?.chatStickyPrompt ?? false,
     onChange: async (next) => {
       const result = await window.electronAPI.config.setChatStickyPrompt(next)
       setConfig(result.config)

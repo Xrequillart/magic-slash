@@ -157,7 +157,7 @@ export interface ChatViewProps {
    */
   restoredDraft?: string | null
   onDraftRestored?: () => void
-  /** Pin the prompt of the turn being read at the top while scrolling. On unless false. */
+  /** Pin the prompt of the turn being read at the top while scrolling. Off unless true. */
   stickyPrompt?: boolean
   /**
    * The size code is set in, in px: the diff cards and the fenced blocks, as the file
@@ -302,7 +302,7 @@ const EARLIER_PX = 400
 export function ChatView({
   entries, working, waking = false, waiting, onSend, onInterrupt, onShowTerminal, labels, autoFocus, highlight,
   question, onAnswer, answering, commands = [], highlightLines, onPickFiles, resolveFile,
-  initialDraft, onDraftChange, restoredDraft, onDraftRestored, stickyPrompt = true, codeFontSize, claudeCodeVersion, startedLabel, queue = [], background = [], loading = false,
+  initialDraft, onDraftChange, restoredDraft, onDraftRestored, stickyPrompt = false, codeFontSize, claudeCodeVersion, startedLabel, queue = [], background = [], loading = false,
   sendKey = 'enter', emojiCompletion = true, toolDetail = 'all', diffs = 'preview', timestamps = 'never', formatTime, contextOffer,
 }: ChatViewProps) {
   // One object for as long as the words hold, so the blocks under it do not redraw with
@@ -481,6 +481,19 @@ export function ChatView({
 
   // The floating dock's height, which the thread is padded by so it scrolls clear of it.
   const dockRef = useRef<HTMLDivElement>(null)
+  // Whether the composer card holds one line: its height is the two 28px buttons and
+  // the 8px inset around them. Re-read whenever the text wraps or a file is attached.
+  const fieldCardRef = useRef<HTMLDivElement>(null)
+  const [composerOneLine, setComposerOneLine] = useState(true)
+  useLayoutEffect(() => {
+    const el = fieldCardRef.current
+    if (!el) return
+    const measure = () => setComposerOneLine(el.offsetHeight <= 48)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   const [dockHeight, setDockHeight] = useState(0)
   useLayoutEffect(() => {
     const el = dockRef.current
@@ -896,7 +909,13 @@ export function ChatView({
               aria-hidden
               className="pointer-events-none absolute -inset-x-2.5 -top-2.5 -bottom-5 backdrop-blur-md [mask-image:linear-gradient(to_bottom,transparent,black_10px)]"
             />
-            <div className={`relative rounded-2xl border border-line ${RAISED_PLATE} p-2 transition-colors focus-within:border-accent`}>
+            {/* ONE LINE IS A PILL, as the prompts it sends are: the card is fully round while
+                it holds a single line, its round buttons at either end, and takes the softer
+                card corners back once the text wraps or a file is attached. */}
+            <div
+              ref={fieldCardRef}
+              className={`relative ${composerOneLine && attachments.length === 0 ? 'rounded-full' : 'rounded-2xl'} border border-line ${RAISED_PLATE} p-2 transition-colors focus-within:border-accent`}
+            >
               {attachments.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 px-1 pb-2 pt-0.5">
                   {attachments.map((a) => (
@@ -1100,15 +1119,17 @@ function ChatTurn({ prompt, scrollRef, stamp, children }: { prompt: ChatUserEntr
           aria-hidden
           className="absolute -inset-x-2.5 inset-y-0 backdrop-blur-md [mask-image:linear-gradient(to_top,transparent,black_16px)]"
         />
-        <button
-          type="button"
+        {/* The prompt's own bubble, the same plate and the same shape as in the thread: no
+            border, no shadow, only clamped to two lines. */}
+        <PromptBubble
+          as="button"
+          clamp
           tabIndex={pinned ? 0 : -1}
           onClick={() => bubbleRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-          className={`relative max-w-[80%] overflow-hidden rounded-2xl border border-line ${RAISED_PLATE} px-3 py-1.5 text-left text-xs text-ink shadow-sm ${pinned ? 'pointer-events-auto' : ''}`}
+          className={`relative text-left ${pinned ? 'pointer-events-auto' : ''}`}
         >
-          <span aria-hidden className="absolute inset-0 bg-accent/10" />
-          <span className="relative line-clamp-2 whitespace-pre-wrap break-words">{reminder}</span>
-        </button>
+          {reminder}
+        </PromptBubble>
       </div>
       {/* The turn's content is pulled up under the reminder, not the reminder given a
           negative margin: sticky is held inside the turn by its margin box, and a margin
@@ -1202,14 +1223,61 @@ function StampLine({ stamp, align }: { stamp: Stamp; align: 'start' | 'end' }) {
   )
 }
 
+/**
+ * A human prompt's bubble. ONE LINE IS A PILL: a prompt that fits on a single line is
+ * fully round, and only a prompt that wraps or breaks keeps the softer card corners,
+ * which a pill's would eat into. Measured rather than guessed from the text, since the
+ * column's width decides where a line wraps: a ResizeObserver re-reads it when the pane
+ * is resized.
+ */
+function PromptBubble({
+  as = 'div',
+  clamp = false,
+  className = '',
+  children,
+  ...rest
+}: {
+  as?: 'div' | 'button'
+  /** Two lines at most, ellipsed: the pinned reminder. */
+  clamp?: boolean
+  className?: string
+  children: ReactNode
+  tabIndex?: number
+  onClick?: () => void
+}) {
+  const ref = useRef<HTMLElement | null>(null)
+  const [oneLine, setOneLine] = useState(true)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => {
+      const style = getComputedStyle(el)
+      const line = parseFloat(style.lineHeight) || 20
+      const inner = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+      setOneLine(inner < line * 1.5)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const classes = `max-w-[80%] break-words bg-accent/20 px-3.5 py-2 text-sm leading-5 text-ink ${
+    oneLine ? 'rounded-full' : 'rounded-2xl'
+  } ${clamp ? 'overflow-hidden' : 'whitespace-pre-wrap'} ${className}`.trim()
+  const content = clamp ? <span className="line-clamp-2 whitespace-pre-wrap">{children}</span> : children
+  return as === 'button' ? (
+    <button type="button" ref={(el) => { ref.current = el }} className={classes} {...rest}>{content}</button>
+  ) : (
+    <div ref={(el) => { ref.current = el }} className={classes}>{content}</div>
+  )
+}
+
 function MessageLine({ entry, highlight, stamp }: { entry: Extract<ChatViewEntry, { kind: 'user' | 'assistant' }>; highlight?: ChatHighlighter; stamp?: Stamp }) {
   if (entry.kind === 'user') {
     return (
       <div className="group flex flex-col gap-1">
         <div className="flex justify-end">
-          <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-accent/20 px-3.5 py-2 text-sm text-ink">
-            {entry.text}
-          </div>
+          <PromptBubble>{entry.text}</PromptBubble>
         </div>
         {stamp && <StampLine stamp={stamp} align="end" />}
       </div>

@@ -96,8 +96,8 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
   const { shikiTheme } = useCodeAppearance()
   // And in the size the person chose for code (Settings → Code & reviews).
   const codeFontSize = useStore((s) => s.config?.codeFontSize) ?? DEFAULT_CODE_FONT_SIZE
-  // On unless turned off (Settings → New sessions).
-  const stickyPrompt = useStore((s) => s.config?.chatStickyPrompt) !== false
+  // Off unless turned on (Settings → Chat).
+  const stickyPrompt = useStore((s) => s.config?.chatStickyPrompt) === true
   // The chat view's settings (Settings → Sessions → Chat view); absent is the first value.
   const sendKey = useStore((s) => s.config?.chatSendKey) ?? 'enter'
   const toolDetail = useStore((s) => s.config?.chatToolDetail) ?? 'all'

@@ -143,7 +143,7 @@ export interface AdminUserSettings extends UserSettings {
  *    ordering hook both read an absent column as. desktop/src/types.ts
  *  * infoSidebarOnCreate — the `!== false` that `selectInfoSidebarOpen` resolves an
  *    undecided agent with, i.e. the panel opens. desktop/src/renderer/store/index.ts
- *  * chatStickyPrompt — the `!== false` the chat view reads it with, i.e. pinned.
+ *  * chatStickyPrompt — the `=== true` the chat view reads it with, i.e. not pinned.
  *    desktop/src/renderer/components/AgentPane.tsx
  */
 export const SETTING_DEFAULTS: Record<keyof AdminUserSettings, string | number | boolean> = {
@@ -154,7 +154,7 @@ export const SETTING_DEFAULTS: Record<keyof AdminUserSettings, string | number |
   atlassianIntegrationEnabled: false,
   agentSort: 'recent',
   infoSidebarOnCreate: true,
-  chatStickyPrompt: true,
+  chatStickyPrompt: false,
   // The first value of each list in desktop/src/types.ts (CHAT_SEND_KEYS and siblings).
   chatSendKey: 'enter',
   chatToolDetail: 'all',
