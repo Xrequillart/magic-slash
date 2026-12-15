@@ -105,7 +105,12 @@ export function ToVerifyCard({
       <ul className="list-none m-0 p-0 flex flex-col gap-1">
         {items.map((item, index) => (
           <li key={index} className="flex flex-col gap-1 px-2 py-1.5 rounded-lg bg-ink/5">
-            <label className={`flex gap-2.5 ${onToggle ? 'cursor-pointer' : 'cursor-default'}`}>
+            {/* `relative`: the hidden input is `sr-only`, so absolute, and a click focuses it.
+                With no positioned box near, it sat wherever the column's first positioned
+                ancestor put it, and the browser scrolled the column's `overflow-hidden`
+                boxes to reach it: every card slid out of view and the column read as
+                empty. Anchored to its own row, the focus has nothing to scroll. */}
+            <label className={`relative flex gap-2.5 ${onToggle ? 'cursor-pointer' : 'cursor-default'}`}>
               <input
                 type="checkbox"
                 className="peer sr-only"
