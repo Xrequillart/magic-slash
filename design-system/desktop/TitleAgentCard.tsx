@@ -7,7 +7,7 @@ import type { HeaderRepoAction } from './HeaderRepoCard'
 import { FolderGit2, X } from './icons'
 import { Icon } from './Icon'
 import { Label, type LabelProps } from './Label'
-import { RAISED_PLATE } from './plate'
+import { SOFT_PLATE } from './plate'
 import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import { Status, type StatusProps, type StatusTone } from './Status'
 import { TicketCard, type TicketCardProps } from './TicketCard'
@@ -191,9 +191,9 @@ function IdentityHeader({
       )}
 
       {/* Where the agent works, as one card: the repository, its buttons and its branch. The
-          inline ticket card's frame (`px-2.5 py-2`, `rounded-lg`, the raised plate), so the two
+          inline ticket card's frame (`px-2.5 py-2`, `rounded-lg`, the soft plate), so the two
           line up edge for edge. */}
-      <div className={`flex flex-col gap-2 px-2.5 py-2 rounded-lg ${RAISED_PLATE}`}>
+      <div className={`flex flex-col gap-2 px-2.5 py-2 rounded-lg ${SOFT_PLATE}`}>
         <div className="flex items-center gap-2.5 min-w-0">
           <RepoTile color={repo.color} />
           <span className="text-sm font-semibold text-ink truncate min-w-0 flex-1" title={repo.name}>{name}</span>

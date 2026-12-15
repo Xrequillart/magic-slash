@@ -1,6 +1,6 @@
 import { memo, type KeyboardEvent, type MouseEvent } from 'react'
 import { Avatar } from './Avatar'
-import { RAISED_PLATE, RAISED_PLATE_HOVER } from './plate'
+import { RAISED_PLATE_HOVER, SOFT_PLATE } from './plate'
 import { ButtonIcon, type ButtonIconTone } from './ButtonIcon'
 import { CopyButton } from './CopyButton'
 import { Icon } from './Icon'
@@ -195,7 +195,7 @@ export const TicketCard = memo(function TicketCard({
         onKeyDown={onKeyDown}
         // The raised plate, the theme's own ground lifted: `bg-surface` is a white veil that
         // reads as grey on a tinted theme (midnight).
-        className={`flex items-center gap-2 min-w-0 px-2.5 py-2 rounded-lg cursor-pointer transition-[filter] ${RAISED_PLATE} ${RAISED_PLATE_HOVER} ${className}`.trim()}
+        className={`flex items-center gap-2 min-w-0 px-2.5 py-2 rounded-lg cursor-pointer transition-[filter] ${SOFT_PLATE} ${RAISED_PLATE_HOVER} ${className}`.trim()}
       >
         <TrackerBadge tracker={tracker} ticketId={ticketId} />
         <Text size="sm" className="flex-1 min-w-0 truncate" title={title}>

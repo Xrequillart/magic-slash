@@ -29,3 +29,15 @@ export const RAISED_PLATE =
 
 /** The hover for anything on `RAISED_PLATE`: a brightness step, never a second colour. */
 export const RAISED_PLATE_HOVER = 'hover:brightness-125'
+
+/**
+ * THE SAME PLATE, HALF AS LIFTED: the theme's own lift (`--c-plate-lift`) halved, so it
+ * stays a step off the ground in every theme but sits closer to it, darker in a dark
+ * theme and lighter in a light one, since the lift is ink and ink flips with the theme.
+ *
+ * For the cards that frame the agent's header (the ticket it works on, the repository it
+ * works in): they are always on screen, and at the full lift they drew the eye before the
+ * work did.
+ */
+export const SOFT_PLATE =
+  'bg-[color:color-mix(in_srgb,rgb(var(--c-bg-tertiary)),rgb(var(--c-ink))_calc(var(--c-plate-lift,9%)*0.5))]'
