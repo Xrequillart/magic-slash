@@ -135,6 +135,7 @@ const ITEMS = [
   { text: 'Tick an item, close the app, reopen it: the item is still ticked', kind: 'Cloud sync' },
   { text: 'The same agent opened on a second Mac shows the same ticks', kind: 'Real account, 2 machines' },
   { text: 'Readable in the light “Daylight” theme', kind: 'Visual rendering' },
+  { text: 'The list parser still passes its tests', kind: 'Terminal', command: 'npx vitest run desktop/src/main/store/to-verify-file.test.ts' },
 ]
 
 export const toVerify = (checked: number): ToVerifyCardProps => ({

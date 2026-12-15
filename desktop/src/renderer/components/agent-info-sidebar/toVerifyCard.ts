@@ -52,6 +52,7 @@ export function useToVerifyCard({
     title: t('agentInfo.toVerify.title'),
     helper: t('agentInfo.toVerify.helper'),
     items,
+    copyLabels: { copy: t('common.copy'), copied: t('common.copied') },
     onToggle,
   }
 }
