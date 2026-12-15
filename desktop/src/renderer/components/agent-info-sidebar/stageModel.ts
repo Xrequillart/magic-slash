@@ -145,6 +145,10 @@ function byPhase(input: StageModelInput): StageModel | undefined {
           progress,
         }
       }
+      // At rest with uncommitted work and no plan step left (a session resumed by
+      // `/magic:continue`, which tracks no steps and never sends `code-done`): the code is
+      // there to commit, as without a phase.
+      if (!working && input.uncommitted > 0 && (!steps || steps.done >= steps.total)) return CODE_DONE
       // At rest before `code-done`: it stopped mid-plan, most likely to ask something in text.
       if (!working) {
         return {

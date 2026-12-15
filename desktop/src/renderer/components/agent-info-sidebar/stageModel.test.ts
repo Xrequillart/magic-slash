@@ -153,6 +153,13 @@ describe('resolveStage with a phase (#395)', () => {
   const phased = (phase: StageModelInput['phase'], over: Partial<StageModelInput> = {}) =>
     resolveStage(input('in progress', { phase, ...over }))
 
+  it('offers the commit when a resumed code phase rests with uncommitted work', () => {
+    expect(phased('code', { state: 'idle', uncommitted: 3 })).toMatchObject({ stage: 'commit', action: { skill: '/magic:commit' } })
+    expect(phased('code', { state: 'idle', uncommitted: 3, plan: { done: 4, total: 4 } })).toMatchObject({ stage: 'commit' })
+    expect(phased('code', { state: 'idle', uncommitted: 3, plan: { done: 1, total: 4 } })).toMatchObject({ stage: 'code', bodyKey: 'agentInfo.stage.code.pausedBody' })
+    expect(phased('code', { state: 'idle', uncommitted: 0 })).toMatchObject({ stage: 'code' })
+  })
+
   it('lets the phase pick the step under in progress', () => {
     expect(phased('prep', { state: 'working' })).toMatchObject({ stage: 'prep', index: 1, titleKey: 'agentInfo.stage.prep.title' })
     expect(phased('plan', { state: 'working' })).toMatchObject({ stage: 'plan', index: 2, titleKey: 'agentInfo.stage.plan.writingTitle' })
