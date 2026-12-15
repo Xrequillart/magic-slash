@@ -4,7 +4,6 @@ import { useStore, selectInfoSidebarOpen } from '../store'
 import { startAppUpdateSync, useAppUpdate } from '../store/appUpdate'
 import { startSetupHealthSync, useSetupHealth } from '../store/setupHealth'
 import { statusPanelModel } from './statusPanel/statusRows'
-import { canCloseAgent } from './agent-info-sidebar/utils'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useT } from '../i18n'
 import { AccountMenu, useAccountTitleBarControl } from './AccountMenu'
@@ -56,11 +55,11 @@ export function TitleBar() {
 
   // The agent the close button acts on is the one being INSPECTED, which in split
   // mode is whichever pane has focus — the same rule the info sidebar uses, so the
-  // button and the panel never disagree about which agent is on screen.
+  // button and the panel never disagree about which agent is on screen. AT ANY STEP:
+  // archiving is never gated on the workflow's status, the confirmation dialog is the
+  // only guard.
   const inspectedTerminal = isSplitMode && focusedPane === 'secondary' ? splitTerminal : activeTerminal
-  const closeableTerminal = inspectedTerminal && canCloseAgent(inspectedTerminal.metadata?.status, inspectedTerminal.metadata?.type)
-    ? inspectedTerminal
-    : null
+  const closeableTerminal = inspectedTerminal ?? null
 
   // ⌘W lives here rather than in the sidebar now that the button does: it used to be
   // gated on the info sidebar being open, which meant the shortcut silently did

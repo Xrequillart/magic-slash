@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { progressTone } from '@ds/desktop/progressTones'
 import {
-  canCloseAgent,
   formatTimestamp,
   formatRelativeDate,
   detectTicketProvider,
@@ -304,47 +303,6 @@ describe('hasScrolledFromTop', () => {
   it('offers the way back once the reader scrolls past the tolerance', () => {
     expect(hasScrolledFromTop({ scrollTop: SPEC_SCROLL_TOLERANCE_PX + 1 })).toBe(true)
     expect(hasScrolledFromTop({ scrollTop: 900 })).toBe(true)
-  })
-})
-
-describe('canCloseAgent', () => {
-  it('allows closing an agent that never started, whatever its kind', () => {
-    expect(canCloseAgent(undefined, 'coder')).toBe(true)
-    expect(canCloseAgent('', 'planner')).toBe(true)
-  })
-
-  it('allows closing each kind at the end of its OWN workflow', () => {
-    expect(canCloseAgent('PR merged', 'coder')).toBe(true)
-    // A planner stops at `planned`: it never reaches `PR merged`, so this is the only
-    // thing that makes it closeable at all.
-    expect(canCloseAgent('planned', 'planner')).toBe(true)
-  })
-
-  it('closes a coder on `done`, and still on the `PR merged` older sessions carry', () => {
-    expect(canCloseAgent('done', 'coder')).toBe(true)
-    // Sessions that finished before magic-done sent `done` keep `PR merged` for good:
-    // nothing rewrites them, so it must stay an ending.
-    expect(canCloseAgent('PR merged', 'coder')).toBe(true)
-  })
-
-  it('refuses the other kind\'s terminal status', () => {
-    // The pairing is what matters: `planned` on a coder is not an ending, and neither
-    // is `PR merged` on a planner — a status the kind never reaches must not close it.
-    expect(canCloseAgent('planned', 'coder')).toBe(false)
-    expect(canCloseAgent('PR merged', 'planner')).toBe(false)
-    expect(canCloseAgent('done', 'planner')).toBe(false)
-  })
-
-  it('refuses every status in between', () => {
-    for (const status of ['in progress', 'committed', 'ready for PR', 'PR created', 'CI green', 'in review', 'changes requested', 'Review addressed']) {
-      expect(canCloseAgent(status, 'coder')).toBe(false)
-    }
-    expect(canCloseAgent('planning', 'planner')).toBe(false)
-  })
-
-  it('treats a missing kind as a coder', () => {
-    expect(canCloseAgent('PR merged', undefined)).toBe(true)
-    expect(canCloseAgent('planned', undefined)).toBe(false)
   })
 })
 

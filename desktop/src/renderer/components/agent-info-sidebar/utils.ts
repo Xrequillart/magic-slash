@@ -186,36 +186,6 @@ export const STATUSES_BY_TYPE: Record<AgentType, readonly NonNullable<TerminalMe
 }
 
 /**
- * The statuses that END each workflow — where the agent has nothing left to do.
- *
- * A planner stops at `planned`: it produces a spec and a ticket, never a branch or a
- * PR, so waiting for `done` would leave it uncloseable forever.
- *
- * A coder has TWO endings, and both must keep closing it: `done` is what magic-done
- * sends now, and `PR merged` is what it sent before. Sessions that finished under the
- * old skill still carry `PR merged` and nothing migrates them, so dropping it here
- * would strand every one of them open.
- */
-const TERMINAL_STATUSES: Record<AgentType, readonly NonNullable<TerminalMetadata['status']>[]> = {
-  planner: ['planned'],
-  coder: ['PR merged', 'done'],
-}
-
-/**
- * May this agent be closed for good?
- *
- * Its own workflow's end, or a beginning: an agent with no status never started, so
- * there is nothing to lose.
- *
- * Lives here rather than inline because two surfaces ask the question — the title bar,
- * which offers the button, and the sidebar, which used to. One answer is what stops
- * them disagreeing about whether the button should be there.
- */
-export function canCloseAgent(status: string | undefined, type: string | undefined): boolean {
-  return !status || (TERMINAL_STATUSES[resolveAgentType(type)] as readonly string[]).includes(status)
-}
-
-/**
  * Split an ABSOLUTE spec path into the `(repoPath, filePath)` pair `config:readFile`
  * takes.
  *
