@@ -424,7 +424,7 @@ describe('fetchPRStatusGraphQL', () => {
     expect(snapshot.latestFeedback).toEqual({ at: Date.parse('2025-01-01T15:00:00Z'), author: 'vercel' })
   })
 
-  it('keeps only the newest run of a job, per workflow and event, as GitHub lists them', async () => {
+  it('keeps only the newest run of a job per workflow, whatever event triggered it', async () => {
     const mep = (databaseId: number, event: string, conclusion: string) => ({
       databaseId,
       name: 'check-mep-config-reviewer',
@@ -463,11 +463,56 @@ describe('fetchPRStatusGraphQL', () => {
     const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
 
     expect(snapshot.checks).toEqual([
-      { name: 'check-mep-config-reviewer', state: 'passed', url: 'https://ci/mep/1' },
       { name: 'check-mep-config-reviewer', state: 'passed', url: 'https://ci/mep/4' },
       { name: 'Greptile Review', state: 'passed' },
     ])
-    expect(snapshot.checksSummary).toEqual({ total: 3, passed: 3, failed: 0, running: 0, skipped: 0 })
+    expect(snapshot.checksSummary).toEqual({ total: 2, passed: 2, failed: 0, running: 0, skipped: 0 })
+  })
+
+  it('folds a run not yet linked to its workflow into the row of its job', async () => {
+    const run = (databaseId: number, name: string, workflow: string | null, status: string, conclusion: string | null) => ({
+      databaseId,
+      name,
+      status,
+      conclusion,
+      checkSuite: { workflowRun: workflow ? { event: 'pull_request', workflow: { name: workflow } } : null },
+    })
+    mockFetch.mockResolvedValue(
+      graphQLResponse(
+        payload({
+          commits: {
+            nodes: [
+              {
+                commit: {
+                  statusCheckRollup: {
+                    state: 'PENDING',
+                    contexts: {
+                      nodes: [
+                        run(1, 'check-mep-config-reviewer', 'Protect MEP config', 'COMPLETED', 'SUCCESS'),
+                        run(2, 'check-mep-config-reviewer', null, 'QUEUED', null),
+                        // Two workflows have a `build` job: an unlinked one keeps its own row.
+                        run(3, 'build', 'Web', 'COMPLETED', 'SUCCESS'),
+                        run(4, 'build', 'Lambda', 'COMPLETED', 'SUCCESS'),
+                        run(5, 'build', null, 'QUEUED', null),
+                      ],
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        }),
+      ),
+    )
+
+    const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+
+    expect(snapshot.checks.map((check) => [check.name, check.state])).toEqual([
+      ['check-mep-config-reviewer', 'running'],
+      ['build', 'passed'],
+      ['build', 'passed'],
+      ['build', 'running'],
+    ])
   })
 
   it('tolerates a head commit with no checks at all', async () => {

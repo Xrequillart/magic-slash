@@ -556,27 +556,46 @@ function mapCheck(node: GQLCheckContext): PRCheck | null {
 }
 
 /**
- * Which slot a context occupies on GitHub's own checks list.
+ * Which row a context takes on the card: ONE PER JOB, whatever triggered it.
  *
  * A StatusContext is already the latest per `context`. CheckRuns are not: every run of
  * a workflow adds one to the head commit, so a job triggered on `pull_request_review`
- * leaves a new run behind each time somebody reviews. GitHub shows only the newest per
- * workflow, event and job (the same job under `pull_request` and
- * `pull_request_review` is two rows there too). A run from an app, with no
- * workflow run behind it, is keyed by its name alone.
+ * leaves a new run behind each time somebody reviews, next to the one `pull_request`
+ * left. GitHub lists those as two rows, told apart by the event in their label; the card
+ * does not show the event, so two rows of the same name read as a duplicate. They are
+ * the same job asking the same question, and its newest answer is the one that counts:
+ * the slot is the workflow and the job, without the event.
+ *
+ * A run from an app, with no workflow run behind it, is keyed by its name alone; so is a
+ * run GitHub has not linked to its workflow yet (one still queued can come back without
+ * it), which then joins the row of the job of that name instead of opening a new one.
  */
 function checkSlot(node: GQLCheckContext): string {
   if (typeof node.context === 'string') return `status:${node.context}`
-  const run = node.checkSuite?.workflowRun
-  return `run:${run?.workflow?.name ?? ''}:${run?.event ?? ''}:${node.name ?? ''}`
+  const workflow = node.checkSuite?.workflowRun?.workflow?.name
+  return workflow ? `run:${workflow}:${node.name ?? ''}` : `run::${node.name ?? ''}`
 }
 
 /** Keeps the newest context per slot, at the position its slot first appeared. */
 function latestPerSlot(nodes: (GQLCheckContext | null)[]): GQLCheckContext[] {
-  const latest = new Map<string, GQLCheckContext>()
-  for (const node of nodes) {
-    if (!node) continue
+  const present = nodes.filter((node): node is GQLCheckContext => node !== null)
+  // The job names some workflow claims, so a run not linked to its workflow can join
+  // that row. Only when exactly one workflow has a job of that name: two would make the
+  // guess a coin toss, and a row too many is better than a verdict on the wrong job.
+  const workflowsByJob = new Map<string, Set<string>>()
+  for (const node of present) {
     const slot = checkSlot(node)
+    if (!slot.startsWith('run:') || slot.startsWith('run::')) continue
+    const job = node.name ?? ''
+    workflowsByJob.set(job, (workflowsByJob.get(job) ?? new Set()).add(slot))
+  }
+  const latest = new Map<string, GQLCheckContext>()
+  for (const node of present) {
+    let slot = checkSlot(node)
+    if (slot.startsWith('run::')) {
+      const claimed = workflowsByJob.get(node.name ?? '')
+      if (claimed?.size === 1) slot = [...claimed][0]
+    }
     const kept = latest.get(slot)
     // databaseId grows with every run; a node without one never displaces another.
     if (!kept || (node.databaseId ?? -1) > (kept.databaseId ?? -1)) latest.set(slot, node)
