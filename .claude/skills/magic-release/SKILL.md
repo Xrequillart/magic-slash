@@ -28,6 +28,22 @@ Si un remplacement en masse est vraiment plus court a ecrire qu'une serie d'`Edi
 
 L'etape 6.1 reste le filet de securite et n'est jamais optionnelle, quel que soit l'outil utilise : c'est elle qui transforme un remplacement silencieusement rate en erreur qui bloque la release.
 
+## Regle importante : la release part de `develop`
+
+Le travail quotidien vit sur `develop`. `main` est la production : chaque push dessus deploie le site, dont le bouton de telechargement pointe vers la version courante. **Ce skill ne pousse jamais sur `main`** : le workflow `release.yml` l'avance tout seul jusqu'au tag, une fois l'app construite et telechargeable.
+
+Avant de commencer, verifie la branche et sa synchronisation :
+
+```bash
+git fetch origin && git branch --show-current
+git rev-list --left-right --count origin/develop...HEAD
+git rev-list --count HEAD..origin/main
+```
+
+- **Branche differente de `develop`** : arrete-toi et demande a l'utilisateur s'il veut basculer dessus.
+- **En retard sur `origin/develop`** (premier nombre non nul) : arrete-toi et demande avant de faire un `git pull --rebase origin develop`.
+- **`origin/main` contient des commits absents de `develop`** (dernier nombre non nul, un correctif pousse directement en production) : `main` ne pourra pas avancer en fast-forward. Demande avant de faire `git merge origin/main`.
+
 ## Etape 1 : Obtenir et valider le numero de version
 
 ### 1.1 : Recuperer la version demandee
@@ -368,7 +384,7 @@ Voici les fichiers modifies pour la release X.Y.Z :
 Voulez-vous lancer la release ? Cela va :
   1. Creer le commit : chore(release): bump version to X.Y.Z
   2. Creer le tag : vX.Y.Z
-  3. Pousser vers origin (commit + tag)
+  3. Pousser vers origin/develop (commit + tag). main avancera seul une fois l'app construite
 
 (oui/non)
 ```
@@ -409,7 +425,7 @@ Si le tag existe deja, utilise `git tag -f vX.Y.Z` pour l'ecraser.
 **Etape C — Push vers origin** :
 
 ```bash
-git push origin main --tags
+git push origin develop vX.Y.Z
 ```
 
 **Gestion d'erreur** : Si une des 3 operations echoue, arrete la sequence, affiche l'erreur et utilise `AskUserQuestion` :
@@ -424,7 +440,7 @@ Voulez-vous :
 - 'abort' pour arreter le processus de release
 ```
 
-Si 'retry' et que c'est le push qui a echoue, tente d'abord `git pull --rebase origin main` avant de relancer le push.
+Si 'retry' et que c'est le push qui a echoue, tente d'abord `git pull --rebase origin develop`, puis repose le tag sur le nouveau commit (`git tag -f vX.Y.Z`) avant de relancer le push.
 
 #### 6.3.3 : Message de succes
 
@@ -435,11 +451,11 @@ Une fois les 3 operations reussies, affiche le message de succes suivant :
 
    📦 Commit    chore(release): bump version to X.Y.Z
    🏷️  Tag       vX.Y.Z
-   ☁️  Push      origin/main
+   ☁️  Push      origin/develop
 
    🔗 https://github.com/xrequillart/magic-slash/releases/tag/vX.Y.Z
 
-🎉 Le workflow CI va creer la release GitHub automatiquement.
+🎉 Le workflow construit l'app, puis avance main : le site n'annonce la version qu'a ce moment-la.
 ```
 
 ## Gestion des erreurs
