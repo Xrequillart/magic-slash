@@ -1,4 +1,6 @@
 import type { ReviewCommentExcerptLine, ReviewCommentsTab, StageId } from '@ds/desktop'
+// From its own file, not the barrel: this model is plain data and its tests run without React.
+import { reviewBodyToMarkdown } from '@ds/desktop/reviewBodyMarkdown'
 import { commentedRange, isCommentedLine, parseDiffHunk, type HunkLine } from '../../utils/diffHunk'
 import { REVIEW_THREAD_ID, type PRReviewThread } from '../../../types'
 
@@ -22,10 +24,12 @@ export const REVIEW_TABS: readonly ReviewCommentsTab[] = ['toHandle', 'resolved'
  * whose diff moved under it is still open on GitHub, and only Resolve settles it. A
  * conversation comment or a review summary is "general", but only with something to read:
  * a review submitted with no body is a verdict, and the pull request card already says it.
+ * Nor is a body that is only a bot's markup (a `<!-- … -->` approval tag): read as the card
+ * reads it, it is empty.
  */
 export function threadTab(thread: PRReviewThread): ReviewCommentsTab | null {
   if (thread.kind === 'inline') return thread.state === 'resolved' ? 'resolved' : 'toHandle'
-  return thread.root.body.trim() !== '' ? 'general' : null
+  return reviewBodyToMarkdown(thread.root.body).trim() !== '' ? 'general' : null
 }
 
 type SplitThreads = Record<ReviewCommentsTab, PRReviewThread[]>

@@ -4,6 +4,7 @@ import { Banner } from './Banner'
 import { Button } from './Button'
 import type { CardAlert } from './cardAlert'
 import { ChatMarkdown } from './ChatMarkdown'
+import { reviewBodyToMarkdown } from './reviewBodyMarkdown'
 import { Icon } from './Icon'
 import { Check, CheckCircle2, MessageSquare, Play } from './icons'
 import { Input } from './Input'
@@ -290,7 +291,8 @@ export function ReviewCommentCard({
       )}
 
       <div className={`${PROSE_13} ${dim}`.trim()}>
-        <ChatMarkdown text={body} />
+        {/* The HTML bots put in their notes (badges, comments) turned into markdown first. */}
+        <ChatMarkdown text={reviewBodyToMarkdown(body)} />
       </div>
 
       {replies && replies.length > 0 && (
@@ -313,7 +315,7 @@ export function ReviewCommentCard({
                   )}
                 </span>
                 <div className={PROSE_13}>
-                  <ChatMarkdown text={reply.body} />
+                  <ChatMarkdown text={reviewBodyToMarkdown(reply.body)} />
                 </div>
               </div>
             </li>
