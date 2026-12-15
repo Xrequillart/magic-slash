@@ -150,6 +150,60 @@ Nothing to resolve. The PR is ready for re-review.
 Rien à résoudre. La PR est prête pour une re-review.
 ```
 
+## MSG_THREAD_ID_INVALID
+
+### en
+
+```text
+❌ "{argument}" is not a valid review thread id.
+
+A thread id looks like PRRT_ followed by letters, digits, _ or -, with nothing else
+around it. Nothing was changed.
+```
+
+### fr
+
+```text
+❌ « {argument} » n'est pas un identifiant de thread de review valide.
+
+Un identifiant de thread s'écrit PRRT_ suivi de lettres, de chiffres, de _ ou de -,
+sans rien autour. Rien n'a été modifié.
+```
+
+## MSG_THREAD_UNAVAILABLE
+
+### en
+
+```text
+# If not found:
+⚠️ Review thread {thread_id} was not found. It may have been deleted. Nothing was changed.
+
+# If on another PR:
+⚠️ Review thread {thread_id} belongs to another pull request, not PR #{number}. Nothing was changed.
+
+# If already resolved:
+✅ Review thread {thread_id} is already resolved on PR #{number}. Nothing to fix.
+
+# If withdrawn:
+✅ The reviewer withdrew the request in thread {thread_id} on PR #{number}. Nothing to fix.
+```
+
+### fr
+
+```text
+# Si introuvable :
+⚠️ Le thread de review {thread_id} est introuvable. Il a peut-être été supprimé. Rien n'a été modifié.
+
+# Si sur une autre PR :
+⚠️ Le thread de review {thread_id} appartient à une autre pull request, pas à la PR #{number}. Rien n'a été modifié.
+
+# Si déjà résolu :
+✅ Le thread de review {thread_id} est déjà résolu sur la PR #{number}. Rien à corriger.
+
+# Si retiré :
+✅ Le reviewer a retiré sa demande dans le thread {thread_id} de la PR #{number}. Rien à corriger.
+```
+
 ## MSG_COMMENT_SUMMARY
 
 ### en
@@ -180,6 +234,20 @@ Resolve all comments? (Y/n/select specific numbers)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Résoudre tous les commentaires ? (O/n/sélectionner des numéros)
+```
+
+## MSG_SINGLE_THREAD
+
+### en
+
+```text
+📝 Fixing one review thread: [{file}:{line}] {comment summary}
+```
+
+### fr
+
+```text
+📝 Correction d'un thread de review : [{file}:{line}] {résumé du commentaire}
 ```
 
 ## MSG_STALE_COMMENTS
@@ -560,6 +628,23 @@ encore été affiché.
 🔔 Re-review demandée à : {reviewer1}, {reviewer2}
 ```
 
+## MSG_SINGLE_THREAD_REMAINING
+
+The `{next_steps}` line of `MSG_SUMMARY` in single-thread mode (SKILL.md Step 9), only while other
+threads remain unresolved.
+
+### en
+
+```text
+{count} other unresolved thread(s) remain on PR #{number}: fix them from Magic Slash, or run /magic:resolve for all of them
+```
+
+### fr
+
+```text
+Il reste {count} autre(s) thread(s) non résolu(s) sur la PR #{number} : corrige-les depuis Magic Slash, ou lance /magic:resolve pour tous
+```
+
 ## MSG_SUMMARY
 
 `{next_steps}` holds one numbered line per line the workflow returned (SKILL.md Step 9), numbered
@@ -578,7 +663,7 @@ drop `{IF_RE_REQUEST_OK}` entirely, and keep only its own first line in `{IF_RE_
 ⏭️  Skipped   : {count} comment(s)
 📌 Branch    : {branch-name}
 🔗 Commit    : {COMMIT_SHA}
-🔔 Re-review : {requested from @reviewer1, @reviewer2 / skipped (autoReRequestReview: false) / failed (manual re-request needed)}
+🔔 Re-review : {requested from @reviewer1, @reviewer2 / skipped (autoReRequestReview: false) / skipped (other threads remain) / failed (manual re-request needed)}
 
 {IF_RESOLVED}
 Resolved details:
@@ -617,7 +702,7 @@ Next steps:
 ⏭️  Ignorés   : {count} commentaire(s)
 📌 Branche   : {branch-name}
 🔗 Commit    : {COMMIT_SHA}
-🔔 Re-review : {demandée à @reviewer1, @reviewer2 / ignorée (autoReRequestReview: false) / échouée (re-request manuelle nécessaire)}
+🔔 Re-review : {demandée à @reviewer1, @reviewer2 / ignorée (autoReRequestReview: false) / ignorée (d'autres threads restent ouverts) / échouée (re-request manuelle nécessaire)}
 
 {IF_RESOLVED}
 Détails des résolus :

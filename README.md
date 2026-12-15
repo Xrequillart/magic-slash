@@ -331,6 +331,7 @@ The same structure as `/magic:auto-review`, for somebody else's PR: a side door,
 ```bash
 /magic:resolve          # Fix comments on the current branch's PR
 /magic:resolve PROJ-42  # Fix comments for a specific ticket's PR
+/magic:resolve PRRT_…   # Fix one review thread only (what the desktop's "Fix with the agent" button sends)
 ```
 
 1. Retrieve unresolved review comments from the PR
