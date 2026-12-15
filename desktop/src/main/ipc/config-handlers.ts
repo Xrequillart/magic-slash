@@ -44,7 +44,7 @@ import { isValidSpotlightShortcut, isValidLaunchMode, isValidAgentType } from '.
 import {
   AGENT_SORT_MODES, EMPTY_WORKFLOW_HISTORY, codeSyntaxTheme, DEFAULT_CODE_SYNTAX, DEFAULT_CODE_FONT_SIZE, DEFAULT_MAX_SESSIONS, DEFAULT_SESSION_SLEEP_MINUTES, isValidAgentSort,
   cleanSidebarPages, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme,
-  isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps,
+  isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps, isValidChatPromptColor,
   type CodeSample, type Config, type FilePreviewResult, type ChangedLines, type RepositoryWorkflowOverlay, type RepositoryWorkflowSaveResult, type WorkflowHistoryRead,
   isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, type WorkflowSettings,
 } from '../../types'
@@ -655,7 +655,7 @@ export function setupConfigHandlers() {
   // The chat view's own settings, any of them alone. See CHAT_SEND_KEYS in types.ts.
   ipcMain.handle('config:setChatSettings', async (_event, patch: unknown) => {
     if (typeof patch !== 'object' || patch === null) throw new Error('Invalid chat settings')
-    const { sendKey, toolDetail, diffs, timestamps } = patch as Record<string, unknown>
+    const { sendKey, toolDetail, diffs, timestamps, promptColor } = patch as Record<string, unknown>
     const config = readConfig()
     if (sendKey !== undefined) {
       if (!isValidChatSendKey(sendKey)) throw new Error('Invalid chatSendKey value')
@@ -672,6 +672,10 @@ export function setupConfigHandlers() {
     if (timestamps !== undefined) {
       if (!isValidChatTimestamps(timestamps)) throw new Error('Invalid chatTimestamps value')
       config.chatTimestamps = timestamps
+    }
+    if (promptColor !== undefined) {
+      if (!isValidChatPromptColor(promptColor)) throw new Error('Invalid chatPromptColor value')
+      config.chatPromptColor = promptColor
     }
     writeConfig(config)
     return { config }

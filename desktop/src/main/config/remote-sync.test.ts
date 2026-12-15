@@ -70,6 +70,7 @@ const emptyRow = (): UserSettingsRow => ({
   chat_tool_detail: null,
   chat_diffs: null,
   chat_timestamps: null,
+  chat_prompt_color: null,
   quick_launch_repo: null,
   quick_launch_background: null,
   quick_launch_launch_mode: null,

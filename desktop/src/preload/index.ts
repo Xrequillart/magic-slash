@@ -4,7 +4,7 @@ import type { UsernameCheckResult, UsernameSaveResult } from '../username'
 import type { ResolvedWorkflow } from '../workflow/model'
 import { parseRemotePairing, parseRemoteState } from './remote-guards'
 import type { WorkflowOverlay } from '../workflow/overlay'
-import type { ChatSendKey, ChatToolDetail, ChatDiffDisplay, ChatTimestamps } from '../types'
+import type { ChatSendKey, ChatToolDetail, ChatDiffDisplay, ChatTimestamps, ChatPromptColor } from '../types'
 import type { AccountSettings, AgentDisplayMode, AgentPlan, AgentSortMode, ChatPush, ClaudeSessionEntry, PRReviewThread, PRStatusError, PRThreadMutationResult, TerminalMetadata, PlanSettingsInput, RepositoryConfig, UserProfile, ClaudeAccount, SpendSummary, Config, AuthStatus, AccountSession, GitHubAuthStatus, JiraAuthStatus, JiraConnectResult, JiraDisconnectReason, Org, Member, Invitation, MembershipRole, OrgSharedConfig, OrgActivity, OrgAgent, OrgAgentChange, RealtimeStatus, SkillCounts, SkillHours, UsageStats, TelemetryHealth, ThemeId, CodeSample, CodeSampleLanguage, CodeSyntaxChoice, ClaudeModelOption, SplitNewAgentPane, LaunchMode, SidebarPageId, LanguageId, SetupStatus, GhCliStatus, McpServerId, McpHealthReport, McpServerState, PrerequisiteId, SetupHealthSnapshot, TrayState, TrayQuestion, TrayAnswerChoice, TrayAnswerResult, FilePreviewResult, MenuCommand, NewPlanComment, NumberedChatSnapshot, NewPlanLink, PlanCollaboratorWriteResult, PlanCommentsRead, PlanLinksRead, PlanHistoryRead, PlanRevisionDiff, PlanDetail, PlanEditPolicy, PlanEditPolicyUpdateResult, PlanLiveChange, PlanOverview, PlanPresence, PlanLocalSpec, PlanSpecUpdate, PlanSpecUpdateResult, PlanStatus, PlanStatusUpdateResult, PlanTicketOrigin, PlanTicketStates, TicketHeader, RemotePairing, RemoteState, TasksSnapshot, TaskIssueDetail, JiraTaskIssue, JiraTaskIssueDetail, JiraTaskStatusError, InitialPromptMode, LaunchMetadata, RepositoryWorkflowOverlay, RepositoryWorkflowSaveResult, SkillShareResult, WorkflowChange, WorkflowHistoryRead, WorkflowSettings } from '../types'
 
 export type TerminalState = 'idle' | 'working' | 'waiting' | 'completed' | 'error'
@@ -131,7 +131,7 @@ const configApi = {
   setChatStickyPrompt: (sticky: boolean): Promise<{ config: Config }> =>
     ipcRenderer.invoke('config:setChatStickyPrompt', { sticky }),
 
-  setChatSettings: (patch: { sendKey?: ChatSendKey; toolDetail?: ChatToolDetail; diffs?: ChatDiffDisplay; timestamps?: ChatTimestamps }): Promise<{ config: Config }> =>
+  setChatSettings: (patch: { sendKey?: ChatSendKey; toolDetail?: ChatToolDetail; diffs?: ChatDiffDisplay; timestamps?: ChatTimestamps; promptColor?: ChatPromptColor }): Promise<{ config: Config }> =>
     ipcRenderer.invoke('config:setChatSettings', patch),
 
   setSplitNewAgentPane: (pane: SplitNewAgentPane): Promise<{ config: Config }> =>

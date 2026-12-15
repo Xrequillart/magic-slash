@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChatView, type ChatCommand, type ChatContextOffer, type MenuBarAnswer } from '@ds/desktop'
 import { FolderLock } from '@ds/desktop/icons'
-import { DEFAULT_CODE_FONT_SIZE, type ChatSnapshot, type NumberedChatSnapshot, type TerminalInfo } from '../../types'
+import { DEFAULT_CODE_FONT_SIZE, DEFAULT_CHAT_PROMPT_COLOR, type ChatSnapshot, type NumberedChatSnapshot, type TerminalInfo } from '../../types'
 import { builtInCommands, mergeCommands, opensInTerminal, skillCommands } from './chatCommands'
 import { useStore } from '../store'
 import { useLocale, useT } from '../i18n'
@@ -98,6 +98,8 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
   const codeFontSize = useStore((s) => s.config?.codeFontSize) ?? DEFAULT_CODE_FONT_SIZE
   // Off unless turned on (Settings → Chat).
   const stickyPrompt = useStore((s) => s.config?.chatStickyPrompt) === true
+  // The fill of the user's prompts; absent is the send button's accent.
+  const promptColor = useStore((s) => s.config?.chatPromptColor) ?? DEFAULT_CHAT_PROMPT_COLOR
   // The chat view's settings (Settings → Sessions → Chat view); absent is the first value.
   const sendKey = useStore((s) => s.config?.chatSendKey) ?? 'enter'
   const toolDetail = useStore((s) => s.config?.chatToolDetail) ?? 'all'
@@ -194,6 +196,7 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
             restoredDraft={restored}
             onDraftRestored={() => setRestored(null)}
             stickyPrompt={stickyPrompt}
+            promptColor={promptColor}
             sendKey={sendKey}
             emojiCompletion={emojiCompletion}
             toolDetail={toolDetail}

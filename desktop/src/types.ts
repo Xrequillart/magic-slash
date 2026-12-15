@@ -1111,6 +1111,16 @@ export const isValidChatDiffDisplay = (v: unknown): v is ChatDiffDisplay => (CHA
 export const isValidChatTimestamps = (v: unknown): v is ChatTimestamps => (CHAT_TIMESTAMPS as readonly unknown[]).includes(v)
 
 /**
+ * The fill of the user's own prompts in the chat view, one of the theme's colours so it
+ * follows every theme. `accent` first, the default: the colour of the composer's send
+ * button, so what you send looks like the button that sent it.
+ */
+export const CHAT_PROMPT_COLORS = ['accent', 'blue', 'purple', 'green', 'orange', 'teal', 'cyan', 'red'] as const
+export type ChatPromptColor = (typeof CHAT_PROMPT_COLORS)[number]
+export const DEFAULT_CHAT_PROMPT_COLOR: ChatPromptColor = 'accent'
+export const isValidChatPromptColor = (v: unknown): v is ChatPromptColor => (CHAT_PROMPT_COLORS as readonly unknown[]).includes(v)
+
+/**
  * One line of the chat view, built from the transcript (see main/chat/transcript.ts).
  * A tool call and its result are ONE entry: the result arrives later and updates it.
  */
@@ -2505,6 +2515,8 @@ export interface Config {
   chatToolDetail?: ChatToolDetail
   chatDiffs?: ChatDiffDisplay
   chatTimestamps?: ChatTimestamps
+  /** The fill of the user's prompts in the chat. Absent = DEFAULT_CHAT_PROMPT_COLOR. */
+  chatPromptColor?: ChatPromptColor
   /**
    * Whether `/magic:plan` sessions (the spec and the tickets it produced) are
    * uploaded to the cloud. ON by default, like usageLogsEnabled above, so only an

@@ -15,6 +15,8 @@
 export interface ColorSwatchesProps {
   /** The colours offered, as CSS colours, in the order drawn. */
   colors: readonly string[]
+  /** Each colour's name, in the same order: the tooltip and the accessible name. Absent: the colour itself. */
+  names?: readonly string[]
   /** The one picked. Compared without case: `#ec4899` is `#EC4899`. */
   value?: string
   onChange: (color: string) => void
@@ -27,7 +29,7 @@ export interface ColorSwatchesProps {
   className?: string
 }
 
-export function ColorSwatches({ colors, value, onChange, label, disabled = false, columns, className = '' }: ColorSwatchesProps) {
+export function ColorSwatches({ colors, names, value, onChange, label, disabled = false, columns, className = '' }: ColorSwatchesProps) {
   const picked = value?.toUpperCase()
   return (
     <div
@@ -36,16 +38,17 @@ export function ColorSwatches({ colors, value, onChange, label, disabled = false
       className={`${columns ? 'grid w-max gap-2' : 'flex flex-wrap gap-2.5'} py-0.5 ${className}`.trim()}
       style={columns ? { gridTemplateColumns: `repeat(${columns}, 1.5rem)` } : undefined}
     >
-      {colors.map((color) => {
+      {colors.map((color, index) => {
         const on = picked === color.toUpperCase()
+        const name = names?.[index] ?? color
         return (
           <button
             key={color}
             type="button"
             role="radio"
             aria-checked={on}
-            aria-label={`${label} ${color}`}
-            title={color}
+            aria-label={`${label} ${name}`}
+            title={name}
             disabled={disabled}
             onClick={() => { if (!on) onChange(color) }}
             className={`h-6 w-6 rounded-lg transition-transform disabled:cursor-not-allowed disabled:opacity-60 ${

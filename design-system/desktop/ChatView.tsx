@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { ArrowUp, ChevronRight, CircleAlert, Check, FileText, History, Image as ImageIcon, Info, ListOrdered, Paperclip, SquareTerminal, X } from './icons'
 import { Button } from './Button'
 import { ButtonIcon } from './ButtonIcon'
@@ -159,6 +159,8 @@ export interface ChatViewProps {
   onDraftRestored?: () => void
   /** Pin the prompt of the turn being read at the top while scrolling. Off unless true. */
   stickyPrompt?: boolean
+  /** The fill of the user's prompts, one of the theme's colours. `accent` (the send button's) by default. */
+  promptColor?: ChatPromptColor
   /**
    * The size code is set in, in px: the diff cards and the fenced blocks, as the file
    * preview sets it. Handed down as `--chat-code-size`, which both read.
@@ -302,7 +304,7 @@ const EARLIER_PX = 400
 export function ChatView({
   entries, working, waking = false, waiting, onSend, onInterrupt, onShowTerminal, labels, autoFocus, highlight,
   question, onAnswer, answering, commands = [], highlightLines, onPickFiles, resolveFile,
-  initialDraft, onDraftChange, restoredDraft, onDraftRestored, stickyPrompt = false, codeFontSize, claudeCodeVersion, startedLabel, queue = [], background = [], loading = false,
+  initialDraft, onDraftChange, restoredDraft, onDraftRestored, stickyPrompt = false, promptColor = 'accent', codeFontSize, claudeCodeVersion, startedLabel, queue = [], background = [], loading = false,
   sendKey = 'enter', emojiCompletion = true, toolDetail = 'all', diffs = 'preview', timestamps = 'never', formatTime, contextOffer,
 }: ChatViewProps) {
   // One object for as long as the words hold, so the blocks under it do not redraw with
@@ -738,6 +740,7 @@ export function ChatView({
   const threadFade = `linear-gradient(to bottom, transparent, black ${FADE_TOP_PX}px, black calc(100% - ${dockHeight + FADE_ABOVE_PX}px), transparent calc(100% - ${Math.max(dockHeight - FADE_UNDER_PX, 0)}px))`
   return (
     <ChatCodeCopyContext.Provider value={codeCopy}>
+    <PromptColorContext.Provider value={promptColor}>
     <div
       className="relative h-full bg-surface-sunken"
       style={codeFontSize ? ({ '--chat-code-size': `${codeFontSize}px` } as CSSProperties) : undefined}
@@ -1011,6 +1014,7 @@ export function ChatView({
         </div>
       )}
     </div>
+    </PromptColorContext.Provider>
     </ChatCodeCopyContext.Provider>
   )
 }
@@ -1224,6 +1228,27 @@ function StampLine({ stamp, align }: { stamp: Stamp; align: 'start' | 'end' }) {
 }
 
 /**
+ * The colours a prompt can be filled with: the theme's own, so every theme recolours them.
+ * Solid, with the text the theme puts on a brand fill: `accent` is exactly the composer's
+ * send button (`ButtonIcon`'s `accent` tone), which is what makes it the default.
+ */
+export type ChatPromptColor = 'accent' | 'blue' | 'purple' | 'green' | 'orange' | 'teal' | 'cyan' | 'red'
+
+const PROMPT_FILL: Record<ChatPromptColor, string> = {
+  accent: 'bg-accent',
+  blue: 'bg-blue',
+  purple: 'bg-purple',
+  green: 'bg-green',
+  orange: 'bg-orange',
+  teal: 'bg-teal',
+  cyan: 'bg-cyan',
+  red: 'bg-red',
+}
+
+/** Read by every prompt bubble, the pinned reminder's included, so no turn passes it down. */
+const PromptColorContext = createContext<ChatPromptColor>('accent')
+
+/**
  * A human prompt's bubble. ONE LINE IS A PILL: a prompt that fits on a single line is
  * fully round, and only a prompt that wraps or breaks keeps the softer card corners,
  * which a pill's would eat into. Measured rather than guessed from the text, since the
@@ -1261,7 +1286,8 @@ function PromptBubble({
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  const classes = `max-w-[80%] break-words bg-accent/20 px-3.5 py-2 text-sm leading-5 text-ink ${
+  const color = useContext(PromptColorContext)
+  const classes = `max-w-[80%] break-words ${PROMPT_FILL[color] ?? PROMPT_FILL.accent} px-3.5 py-2 text-sm leading-5 text-on-brand ${
     oneLine ? 'rounded-full' : 'rounded-2xl'
   } ${clamp ? 'overflow-hidden' : 'whitespace-pre-wrap'} ${className}`.trim()
   const content = clamp ? <span className="line-clamp-2 whitespace-pre-wrap">{children}</span> : children

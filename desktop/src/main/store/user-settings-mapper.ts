@@ -1,5 +1,5 @@
 import type { Config, SpotlightConfig } from '../../types'
-import { cleanSidebarPages, isValidAgentSort, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme, isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps } from '../../types'
+import { cleanSidebarPages, isValidAgentSort, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme, isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps, isValidChatPromptColor } from '../../types'
 import { SETTINGS_ACCESS } from './user-settings-access'
 import { applySettingsDefaults, isValidAgentType, isValidLaunchMode, isValidSpotlightShortcut } from '../config/defaults'
 
@@ -43,6 +43,7 @@ export interface UserSettingsRow {
   chat_tool_detail: string | null
   chat_diffs: string | null
   chat_timestamps: string | null
+  chat_prompt_color: string | null
   notifications_enabled: boolean | null
   notification_agent_waiting: boolean | null
   notification_agent_completed: boolean | null
@@ -114,6 +115,7 @@ export const SETTINGS_KEYS = [
   'chatToolDetail',
   'chatDiffs',
   'chatTimestamps',
+  'chatPromptColor',
   'planSyncEnabled',
   'dailyDigest',
   'notifications',
@@ -178,6 +180,7 @@ export function configToSettingsRow(config: Config): UserSettingsRow {
     chat_tool_detail: orNull(config.chatToolDetail),
     chat_diffs: orNull(config.chatDiffs),
     chat_timestamps: orNull(config.chatTimestamps),
+    chat_prompt_color: orNull(config.chatPromptColor),
     notifications_enabled: orNull(config.notifications?.enabled),
     notification_agent_waiting: orNull(config.notifications?.agentWaiting),
     notification_agent_completed: orNull(config.notifications?.agentCompleted),
@@ -247,6 +250,7 @@ export function applySettingsRow(config: Config, row: UserSettingsRow): void {
   if (isValidChatToolDetail(row.chat_tool_detail)) config.chatToolDetail = row.chat_tool_detail
   if (isValidChatDiffDisplay(row.chat_diffs)) config.chatDiffs = row.chat_diffs
   if (isValidChatTimestamps(row.chat_timestamps)) config.chatTimestamps = row.chat_timestamps
+  if (isValidChatPromptColor(row.chat_prompt_color)) config.chatPromptColor = row.chat_prompt_color
   if (isSet(row.auto_start_at_login)) config.autoStartAtLogin = row.auto_start_at_login
   if (isValidLaunchMode(row.launch_mode)) config.launchMode = row.launch_mode
   if (isValidQuickLaunchRepo(row.quick_launch_repo)) config.quickLaunchRepo = row.quick_launch_repo

@@ -41,6 +41,7 @@ export const SETTINGS_ACCESS: Record<keyof UserSettingsRow, SettingAccess> = {
   chat_tool_detail: 'editable',
   chat_diffs: 'editable',
   chat_timestamps: 'editable',
+  chat_prompt_color: 'editable',
   notifications_enabled: 'editable',
   notification_agent_waiting: 'editable',
   notification_agent_completed: 'editable',
