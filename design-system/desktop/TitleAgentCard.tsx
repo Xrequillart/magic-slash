@@ -182,7 +182,7 @@ function IdentityHeader({
     // hairline: a header bar, not a card.
     <div className={`flex flex-col border-b border-line-subtle ${className}`.trim()}>
       <div className="flex items-center gap-2 min-w-0 px-4 py-2.5 border-b border-line-subtle">
-        <RepoTile color={repo.color} small />
+        <RepoTile color={repo.color} />
         <span className="text-sm font-semibold text-ink truncate flex-shrink-0 max-w-[40%]" title={repo.name}>{name}</span>
         {repo.branch && (
           <>
@@ -193,15 +193,15 @@ function IdentityHeader({
         {!repo.branch && <span className="flex-1" />}
         {(tools || membership) && (
           <div className="flex items-center gap-1 flex-shrink-0">
-            {repo.scripts && <SelectIcon {...repo.scripts} tone="purple" />}
+            {repo.scripts && <SelectIcon {...repo.scripts} tone="purple" size="lg" />}
             {repo.editor && (
-              <ButtonIcon icon={repo.editor.icon} title={repo.editor.title} onClick={repo.editor.onClick} tone="vscode" />
+              <ButtonIcon icon={repo.editor.icon} title={repo.editor.title} onClick={repo.editor.onClick} tone="vscode" size="lg" />
             )}
-            {repo.remote && <ButtonIcon icon={repo.remote.icon} title={repo.remote.title} onClick={repo.remote.onClick} />}
+            {repo.remote && <ButtonIcon icon={repo.remote.icon} title={repo.remote.title} onClick={repo.remote.onClick} size="lg" />}
             {tools && membership && <span aria-hidden="true" className="w-px h-4 mx-1 bg-line-subtle" />}
-            {repo.add && <ButtonIcon icon={FolderPlus} title={repo.add.title} onClick={repo.add.onClick} />}
+            {repo.add && <ButtonIcon icon={FolderPlus} title={repo.add.title} onClick={repo.add.onClick} size="lg" />}
             {repo.remove && (
-              <ButtonIcon icon={X} title={repo.remove.title} onClick={repo.remove.onClick} tone="danger" />
+              <ButtonIcon icon={X} title={repo.remove.title} onClick={repo.remove.onClick} tone="danger" size="lg" />
             )}
           </div>
         )}
