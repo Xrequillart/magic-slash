@@ -45,13 +45,14 @@ export function splitThreads(threads: readonly PRReviewThread[]): SplitThreads {
 }
 
 /**
- * Whether the section is drawn: on the Review step only, and only once there is at least one
- * thread in one of the tabs. A PR waiting for its first review has nothing to list, and the
+ * Whether the section is drawn: on every step that shows the pull request (PR and Review), so
+ * a PR's comments are always listed here and never in the card's fold, and only once there is
+ * at least one thread in one of the tabs. A PR waiting for its first review has nothing to list, and the
  * pull request card keeps its usual look then. `null` (not read yet, or the read failed) is
  * not a reason to draw it either: an empty frame would read as "no comments".
  */
 export function shouldShowSection(stage: StageId, threads: readonly PRReviewThread[] | null): boolean {
-  return stage === 'review' && !!threads && threads.some((thread) => threadTab(thread) !== null)
+  return (stage === 'pr' || stage === 'review') && !!threads && threads.some((thread) => threadTab(thread) !== null)
 }
 
 /** The card's excerpt is a glance, not the diff: a handful of lines. */

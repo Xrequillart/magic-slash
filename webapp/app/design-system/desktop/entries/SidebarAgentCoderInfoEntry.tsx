@@ -62,15 +62,15 @@ const PROPS: PropRow[] = [
     name: 'addRepository',
     type: '{ label, onClick, className? }',
     description:
-      'Under the cards: the dashed empty slot that attaches another repository. The box is drawn by the column, the words and the click are not — it has no translator and no idea what attaching one means. It used to be a footer slot, which meant three copies of the same rectangle that had already drifted apart. Omit it and there is no box, which is how a planning agent gets a column without one.',
+      'Attaches another repository: in the stage-driven column, a folder-plus button on the header’s repository row; in the older column, the dashed empty slot under the cards. The box is drawn by the column, the words and the click are not — it has no translator and no idea what attaching one means. It used to be a footer slot, which meant three copies of the same rectangle that had already drifted apart. Omit it and there is no box, which is how a planning agent gets a column without one.',
   },
   {
     name: 'identity',
     type: 'TitleAgentCardProps',
     description:
-      'The fixed header, TitleAgentCard in its identity form. Given, the column draws the stage-driven arrangement: identity, the current step, the step’s cards, a spacer, the folded footer. Gap 16, padding 8. Without it, the older column above.',
+      'The fixed header, TitleAgentCard in its identity form. Given, the column draws the stage-driven arrangement: identity, the current step, the step’s cards. No folded footer. Gap 16, padding 8. Without it, the older column above.',
   },
-  { name: 'stage', type: 'StageId', fallback: "'code'", description: 'The session’s step. The column decides which of the cards below it shows, in the boards’ order: Code the changes; Commit the test list and the changes; PR the pull request and the test list, or, before the PR is open, the test list and the commits; Review the pull request alone, with the test list in the footer; Merged and Done the summary.' },
+  { name: 'stage', type: 'StageId', fallback: "'code'", description: 'The session’s step. The column decides which of the cards below it shows, in the boards’ order: Code the changes; Commit the test list and the changes; PR the pull request, its review comments and the test list, or, before the PR is open, the test list and the commits; Review the review comments, the pull request and the test list; Merged and Done the summary.' },
   {
     name: 'otherRepositories',
     type: 'CoderRepository[]',
@@ -91,7 +91,7 @@ const PROPS: PropRow[] = [
   },
   { name: 'changes', type: 'CoderChangesProps', description: 'The uncommitted changes, as a card: a heading over UnCommittedChangesCard’s own arguments.' },
   { name: 'summary', type: 'TicketSummaryCardProps', description: '“Ticket at a glance” on Merged, “What was done” on Done.' },
-  { name: 'footer', type: 'FoldedFooterProps', description: 'What is folded at the bottom: usage, scripts, the ticket, commits. On PR with no pull request yet, the commits are drawn as a step card under the test list instead.' },
+  { name: 'footer', type: 'FoldedFooterProps', description: 'The commits, read only for the commits card drawn on PR before the pull request is open. Nothing is folded at the bottom of the column.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the width, the ground, or the order of the regions.' },
 ]
 

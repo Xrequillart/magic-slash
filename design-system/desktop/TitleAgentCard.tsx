@@ -4,12 +4,12 @@ import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
 import { EditableText, type EditableTextProps } from './EditableText'
 import type { HeaderRepoAction } from './HeaderRepoCard'
-import { FolderGit2, X } from './icons'
+import { FolderGit2, FolderPlus, X } from './icons'
 import { Icon } from './Icon'
 import { Label, type LabelProps } from './Label'
-import { SOFT_PLATE } from './plate'
 import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import { Status, type StatusProps, type StatusTone } from './Status'
+import { Text } from './Text'
 import { TicketCard, type TicketCardProps } from './TicketCard'
 
 /**
@@ -63,6 +63,11 @@ export interface TitleAgentCardRepo {
    * of the controls and red on hover. No icon to pass, for that card's reason.
    */
   remove?: Omit<HeaderRepoAction, 'icon'>
+  /**
+   * Attach another repository to the agent: a folder-plus button first of the row's controls,
+   * where the column's dashed "Add a repository" box used to close the list. No icon to pass.
+   */
+  add?: Omit<HeaderRepoAction, 'icon'>
 }
 
 /** A reading on a pill: the tracker's status, the session's kind. */
@@ -79,6 +84,11 @@ export interface TitleAgentCardProps {
   repo?: TitleAgentCardRepo
   /** The kind of session, as a pill at the end of the repository row: "Code session". */
   sessionLabel?: string
+  /**
+   * A short reading beside the session pill, identity form only, already formatted: the
+   * model ("Opus 4.7"). Absent, the pill stands alone.
+   */
+  sessionMeta?: string
   /**
    * Where the ticket stands IN ITS TRACKER — "In Progress", "Done" — at the end of the
    * ticket row. Never the workflow status: that is `status`. Absent, no pill (offline, no
@@ -123,9 +133,10 @@ export interface TitleAgentCardProps {
 /**
  * The repository's tile: the repository mark (`HeaderRepoCard`'s) on a 15% plate of its own
  * hue. The hue is the caller's and Tailwind never saw it, so it travels as a variable and
- * both colours are mixed from it in literal classes: `Button`'s `tint` move.
+ * both colours are mixed from it in literal classes: `Button`'s `tint` move. `small` is the
+ * toolbar's size, a 24px control's height.
  */
-function RepoTile({ color }: { color?: string }) {
+function RepoTile({ color, small = false }: { color?: string; small?: boolean }) {
   const style = color ? ({ '--repo-color': color } as CSSProperties) : undefined
   const tone = color
     ? 'bg-[color:color-mix(in_srgb,var(--repo-color)_15%,transparent)] text-[color:var(--repo-color)]'
@@ -134,16 +145,26 @@ function RepoTile({ color }: { color?: string }) {
     <span
       aria-hidden="true"
       style={style}
-      className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${tone}`}
+      className={`${small ? 'w-6 h-6 rounded-md' : 'w-8 h-8 rounded-lg'} flex items-center justify-center flex-shrink-0 ${tone}`}
     >
-      <Icon glyph={FolderGit2} size="sm" tone="inherit" />
+      <Icon glyph={FolderGit2} size={small ? 'xs' : 'sm'} tone="inherit" />
     </span>
   )
 }
 
+/**
+ * THE IDENTITY HEADER, toolbar first (board H1). Two bands:
+ *
+ * - A TOOLBAR: where the agent works (the repository's tile and name, then its branch with
+ *   its copy control) and every tool, to the far edge: scripts, VS Code, GitHub, then a rule
+ *   and the two that change the agent's repositories, attach one more and detach this one.
+ * - THE SUBJECT: the session's kind and its reading (the model), the agent's title and
+ *   description, and the linked ticket on one line.
+ */
 function IdentityHeader({
   repo,
   sessionLabel,
+  sessionMeta,
   trackerStatus,
   ticket,
   linkedTicket,
@@ -153,65 +174,64 @@ function IdentityHeader({
 }: TitleAgentCardProps & { repo: TitleAgentCardRepo; className: string }) {
   // The name with its first letter capitalised: `magic-slash` reads as `Magic-slash`.
   const name = repo.name.charAt(0).toUpperCase() + repo.name.slice(1)
+  const tools = repo.scripts || repo.editor || repo.remote
+  const membership = repo.add || repo.remove
 
   return (
     // Edge to edge across the column, on the column's own ground (the chat's), closed by a
-    // hairline: a header bar, not a card. Top to bottom: what the agent is (its title and
-    // description), the ticket it works on, then where it works (repository and branch).
-    <div className={`p-4 flex flex-col gap-3 border-b border-line-subtle ${className}`.trim()}>
-      {/* The title and the description sit together, `mt-1` apart as on the four-fact card:
-          both fields carry their own `py-1.5`. */}
-      <div className="min-w-0">
-        {/* The session's kind faces the title, top right. */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex-1 min-w-0">
-            <EditableText as="h2" variant="title" {...title} />
-          </div>
-          {sessionLabel && <Status label={sessionLabel} tone="accent" strength="soft" className="flex-shrink-0" />}
-        </div>
-        {description && (
-          <div className="mt-1">
-            <EditableText multiline {...description} />
+    // hairline: a header bar, not a card.
+    <div className={`flex flex-col border-b border-line-subtle ${className}`.trim()}>
+      <div className="flex items-center gap-2 min-w-0 px-4 py-2.5 border-b border-line-subtle">
+        <RepoTile color={repo.color} small />
+        <span className="text-sm font-semibold text-ink truncate flex-shrink-0 max-w-[40%]" title={repo.name}>{name}</span>
+        {repo.branch && (
+          <>
+            <span aria-hidden="true" className="text-sm text-text-secondary/40 flex-shrink-0">/</span>
+            <BranchCard {...repo.branch} className="flex-1 min-w-0" />
+          </>
+        )}
+        {!repo.branch && <span className="flex-1" />}
+        {(tools || membership) && (
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {repo.scripts && <SelectIcon {...repo.scripts} tone="purple" />}
+            {repo.editor && (
+              <ButtonIcon icon={repo.editor.icon} title={repo.editor.title} onClick={repo.editor.onClick} tone="vscode" />
+            )}
+            {repo.remote && <ButtonIcon icon={repo.remote.icon} title={repo.remote.title} onClick={repo.remote.onClick} />}
+            {tools && membership && <span aria-hidden="true" className="w-px h-4 mx-1 bg-line-subtle" />}
+            {repo.add && <ButtonIcon icon={FolderPlus} title={repo.add.title} onClick={repo.add.onClick} />}
+            {repo.remove && (
+              <ButtonIcon icon={X} title={repo.remove.title} onClick={repo.remove.onClick} tone="danger" />
+            )}
           </div>
         )}
       </div>
 
-      {linkedTicket ? (
-        <TicketCard {...linkedTicket} inline />
-      ) : (
-        (ticket || trackerStatus) && (
-          <div className="flex items-center gap-2.5 min-w-0">
-            {ticket && <Label {...ticket} size="sm" />}
-            <span className="flex-1" />
-            {trackerStatus && (
-              <Status label={trackerStatus.label} tone={trackerStatus.tone ?? 'accent'} strength="soft" />
-            )}
+      <div className="p-4 flex flex-col gap-2.5">
+        {(sessionLabel || sessionMeta) && (
+          <div className="flex items-center gap-2 min-w-0">
+            {sessionLabel && <Status label={sessionLabel} tone="accent" strength="soft" className="flex-shrink-0" />}
+            {sessionMeta && <Text size="xs" tone="secondary" className="truncate">{sessionMeta}</Text>}
           </div>
-        )
-      )}
-
-      {/* Where the agent works, as one card: the repository, its buttons and its branch. The
-          inline ticket card's frame (`px-2.5 py-2`, `rounded-lg`, the soft plate), so the two
-          line up edge for edge. */}
-      <div className={`flex flex-col gap-2 px-2.5 py-2 rounded-lg ${SOFT_PLATE}`}>
-        <div className="flex items-center gap-2.5 min-w-0">
-          <RepoTile color={repo.color} />
-          <span className="text-sm font-semibold text-ink truncate min-w-0 flex-1" title={repo.name}>{name}</span>
-          {(repo.scripts || repo.editor || repo.remote || repo.remove) && (
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              {repo.scripts && <SelectIcon {...repo.scripts} tone="purple" />}
-              {repo.editor && (
-                <ButtonIcon icon={repo.editor.icon} title={repo.editor.title} onClick={repo.editor.onClick} tone="vscode" />
-              )}
-              {repo.remote && <ButtonIcon icon={repo.remote.icon} title={repo.remote.title} onClick={repo.remote.onClick} />}
-              {repo.remove && (
-                <ButtonIcon icon={X} title={repo.remove.title} onClick={repo.remove.onClick} tone="danger" />
+        )}
+        {/* The title and the description sit together: both fields carry their own `py-1.5`. */}
+        <div className="min-w-0">
+          <EditableText as="h2" variant="title" {...title} />
+          {description && <EditableText multiline {...description} />}
+        </div>
+        {linkedTicket ? (
+          <TicketCard {...linkedTicket} inline />
+        ) : (
+          (ticket || trackerStatus) && (
+            <div className="flex items-center gap-2.5 min-w-0">
+              {ticket && <Label {...ticket} size="sm" />}
+              <span className="flex-1" />
+              {trackerStatus && (
+                <Status label={trackerStatus.label} tone={trackerStatus.tone ?? 'accent'} strength="soft" />
               )}
             </div>
-          )}
-        </div>
-
-        {repo.branch && <BranchCard {...repo.branch} />}
+          )
+        )}
       </div>
     </div>
   )
@@ -220,6 +240,7 @@ function IdentityHeader({
 export function TitleAgentCard({
   repo,
   sessionLabel,
+  sessionMeta,
   trackerStatus,
   ticket,
   linkedTicket,
@@ -233,6 +254,7 @@ export function TitleAgentCard({
       <IdentityHeader
         repo={repo}
         sessionLabel={sessionLabel}
+        sessionMeta={sessionMeta}
         trackerStatus={trackerStatus}
         ticket={ticket}
         linkedTicket={linkedTicket}

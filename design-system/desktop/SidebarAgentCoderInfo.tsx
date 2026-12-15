@@ -2,7 +2,7 @@ import { Card } from './Card'
 import { CommitCard } from './CommitCard'
 import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard'
 import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
-import { FoldedFooter, hasFoldedFooterRows, type FoldedFooterProps } from './FoldedFooter'
+import type { FoldedFooterProps } from './FoldedFooter'
 import { Icon } from './Icon'
 import { FilePen, GitCommitHorizontal } from './icons'
 import { PlanCard, type PlanCardProps } from './PlanCard'
@@ -118,12 +118,13 @@ export type CoderStageContent =
  * Prep shows the setup checklist (board 1). Plan shows the proposed plan (board 2). Code shows
  * the plan again, as a to-do, above the changes being made (board 3); an agent whose skills
  * write no plan simply has no plan card. Commit adds what to test before committing, above them.
- * PR leads with the pull request and keeps the test list under it, since it travels into the
- * PR for the reviewer. Committed with no PR open yet (board 6), the commits come up from the
- * footer as a card of their own, under the test list: they are what the PR is about to carry.
- * Once the PR is open they fold back into the footer. Review leads with the review comments,
- * out of the PR card's fold and under the current step since they are the work now (board 8,
- * #396), with the pull request, compact, under them; the test list drops into the footer.
+ * PR leads with the pull request, then its review comments as soon as there are any (every
+ * comment is listed there, never in the card's fold), and the test list, since it travels into
+ * the PR for the reviewer. Committed with no PR open yet (board 6), the commits are a card of their
+ * own, under the test list: they are what the PR is about to carry. Once the PR is open they are
+ * the PR card's business. Review leads with the review comments, out of the PR card's fold and
+ * under the current step since they are the work now (board 8, #396), with the pull request,
+ * compact, under them and the test list last. Nothing is folded at the bottom of the column.
  * Merged and Done are the summary.
  *
  * ONE STEP, TWO MOMENTS, on Commit: "Code done" (board 4) is the test list and the changes,
@@ -139,8 +140,8 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
   plan: ['plan'],
   code: ['plan', 'changes'],
   commit: ['toVerify', 'changes'],
-  pr: ['pullRequest', 'toVerify', 'commits'],
-  review: ['reviewComments', 'pullRequest'],
+  pr: ['pullRequest', 'reviewComments', 'toVerify', 'commits'],
+  review: ['reviewComments', 'pullRequest', 'toVerify'],
   merged: ['summary'],
   done: ['summary'],
 }
@@ -262,9 +263,9 @@ export interface SidebarAgentCoderInfoProps {
   /** "Ticket at a glance" (Merged) or "What was done" (Done). */
   summary?: TicketSummaryCardProps
   /**
-   * What is folded at the bottom: usage, scripts, the ticket, commits. On Review the column
-   * adds the test list to it itself, from `toVerify` (its reading is `footer.toVerifyValue`).
-   * On PR with no pull request yet, the commits are drawn as a step card instead.
+   * The commits, read for the commits card the column draws on PR before the pull request is
+   * open. NOTHING ELSE IS DRAWN FROM IT: the column has no folded footer any more (usage,
+   * scripts and the ticket were rows nobody opened), and the type is kept for that one field.
    */
   footer?: FoldedFooterProps
   /** Margins. Not the width, the ground, or the order of the regions. */
@@ -377,10 +378,14 @@ function StageColumn({
   | 'otherRepositories'
   | 'addRepository'
 > & { identity: TitleAgentCardProps }) {
-  const content = contentOverride ?? STAGE_CONTENT[stage]
+  // UNCOMMITTED CHANGES ARE SHOWN AT EVERY STEP: a step that does not lead with them (PR,
+  // Review, Merged…) still lists them last, since files left behind after a commit are work
+  // the person has to see. The card draws only with changes (`changes` is undefined at zero).
+  const stepContent = contentOverride ?? STAGE_CONTENT[stage]
+  const content = stepContent.includes('changes') ? stepContent : [...stepContent, 'changes' as const]
   // The commits are a step card only while the PR is not open yet (committed, board 6; being
   // written, board 5), and only with commits to list or a step still to come after them;
-  // otherwise they stay a footer row (PR, Review, Merged boards).
+  // otherwise they are not drawn (PR, Review, Merged boards).
   const commitsAsCard =
     content.includes('commits') &&
     !pullRequest &&
@@ -414,19 +419,15 @@ function StageColumn({
         return summary && <TicketSummaryCard key={kind} {...summary} className={BAND} />
     }
   }
-  const folded: FoldedFooterProps = {
-    ...footer,
-    // On the review step the test list lives in the footer rather than among the step's cards.
-    toVerify: stage === 'review' ? toVerify : footer?.toVerify,
-    commits: commitsAsCard ? undefined : footer?.commits,
-  }
-
   return (
-    // `min-h-full` so the spacer has a height to take: the footer then sits at the bottom of
-    // a short column and simply follows the cards in a long one.
     // Every card is a full-width band (see `BAND`): no padding around them, no gap between.
     <div className="min-h-full flex flex-col">
-      <TitleAgentCard {...identity} />
+      {/* Attaching a repository is the header's: a button on its repository row, not a
+          dashed box after the cards. */}
+      <TitleAgentCard
+        {...identity}
+        repo={identity.repo && addRepository ? { ...identity.repo, add: { title: addRepository.label, onClick: addRepository.onClick } } : identity.repo}
+      />
       {currentStep && <CurrentStepCard {...currentStep} />}
       {content.map(card)}
       {/* The other repositories, folded to a header and a branch, as bands too; the box that
@@ -434,17 +435,8 @@ function StageColumn({
       {otherRepositories?.map(({ id, ...repo }) => (
         <RepositoryCard key={id} {...repo} compact className={BAND} />
       ))}
-      {addRepository && (
-        <div className="p-4 border-b border-line-subtle">
-          <AddRepositoryBox {...addRepository} />
-        </div>
-      )}
-      <div aria-hidden="true" className="flex-grow" />
-      {hasFoldedFooterRows(folded) && (
-        // `-mt-px`: when the cards fill the column the last band's hairline and this one meet,
-        // and the footer slides up onto it rather than drawing a 2px line. `!px-4`: the bands' gutter.
-        <FoldedFooter {...folded} className="!rounded-none !bg-transparent !px-4 -mt-px border-t border-line-subtle" />
-      )}
+      {/* NO FOOTER: nothing is folded at the bottom of this column. Usage, scripts, the ticket
+          and the commits were rows nobody opened; the test list is a step card on Review. */}
     </div>
   )
 }

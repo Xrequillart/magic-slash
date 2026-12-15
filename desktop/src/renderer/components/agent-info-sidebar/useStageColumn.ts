@@ -172,7 +172,7 @@ const NAME_KEYS: Record<StageId, MessageKey> = {
 /** Whether the PR is merged, by the watcher's word or the workflow's. */
 /**
  * The identity header's ticket card: the tracker's mark and the id, the ticket's title as
- * its tracker spells it, its tracker status and its assignee. Undefined while the agent has
+ * its tracker spells it and its tracker status (no assignee: the header has no use for it). Undefined while the agent has
  * no ticket, which leaves the header its "add a ticket" badge. Before the tracker answers
  * (or when it cannot), the title falls back to the agent's, its "394: " prefix dropped.
  */
@@ -192,7 +192,6 @@ function linkedTicketCard(
     ticketId,
     title: header.title ?? (fallback || ticketId),
     status: header.trackerStatus ? { ...header.trackerStatus, strength: 'soft' } : undefined,
-    assignee: header.assignee ? { name: header.assignee } : undefined,
     onOpen,
   }
 }
@@ -273,11 +272,11 @@ export function useStageColumn({
   })
 
   // ── The review's comments (#396) ──────────────────────────────────────────────────
-  // ONE reader of the PR's threads for the whole column. On Review it reads up front and
-  // the card's fold draws from it too; at any other step the card keeps its own reader,
-  // which only reads when its fold is opened.
-  const reviewStage = model.stage === 'review'
-  const commentsFeed = usePRComments({ prUrl: prUrl ?? '', metadata: prMetadata, enabled: enabled && reviewStage })
+  // ONE reader of the PR's threads for the whole column. On the steps that show the pull
+  // request (PR and Review) it reads up front, so every comment is listed in the section and
+  // the card's fold draws from it too; at any other step the card keeps its own reader.
+  const prShown = model.stage === 'pr' || model.stage === 'review'
+  const commentsFeed = usePRComments({ prUrl: prUrl ?? '', metadata: prMetadata, enabled: enabled && prShown })
   const showReviewComments = shouldShowSection(model.stage, commentsFeed.threads)
   // With the section on screen, the card moves under it, compact and without its fold:
   // the threads would otherwise be listed twice.
@@ -285,7 +284,7 @@ export function useStageColumn({
     prUrl: prUrl ?? '',
     agentId,
     metadata: prMetadata,
-    comments: reviewStage ? commentsFeed : undefined,
+    comments: prShown ? commentsFeed : undefined,
     underReviewSection: showReviewComments,
   })
   const reviewComments = useReviewComments({
@@ -455,6 +454,8 @@ export function useStageColumn({
       remove: primary.header.remove,
     },
     sessionLabel: t('agentInfo.stage.sessionCode'),
+    // The model the agent runs on, beside the session pill: the usage card's own reading.
+    sessionMeta: usage?.model,
     ticket: ticketCard.ticket,
     trackerStatus,
     linkedTicket: linkedTicketCard(metadata, taskSelection, ticketHeader, ticketCard.ticket?.onClick),
@@ -469,8 +470,9 @@ export function useStageColumn({
       ? {
           ...primary.changes,
           title: t(model.stage === 'commit' ? 'agentInfo.stage.changes.titleCommit' : 'agentInfo.stage.changes.title'),
+          // From the Commit step on, the files are what is LEFT uncommitted: said so.
           label: t(
-            model.stage === 'commit'
+            !['prep', 'plan', 'code'].includes(model.stage)
               ? filesChanged === 1 ? 'agentInfo.stage.changes.uncommitted.one' : 'agentInfo.stage.changes.uncommitted.other'
               : filesChanged === 1 ? 'agentInfo.stage.changes.files.one' : 'agentInfo.stage.changes.files.other',
             { count: filesChanged },

@@ -74,10 +74,12 @@ describe('splitThreads', () => {
 })
 
 describe('shouldShowSection', () => {
-  it('shows only on the review step with at least one thread', () => {
+  it('shows on the steps that show the pull request, with at least one thread', () => {
     expect(shouldShowSection('review', [thread()])).toBe(true)
     expect(shouldShowSection('review', [thread({ state: 'resolved' })])).toBe(true)
-    expect(shouldShowSection('pr', [thread()])).toBe(false)
+    expect(shouldShowSection('pr', [thread()])).toBe(true)
+    expect(shouldShowSection('commit', [thread()])).toBe(false)
+    expect(shouldShowSection('merged', [thread()])).toBe(false)
   })
 
   it('hides while nothing is read, and when there is nothing to list', () => {
