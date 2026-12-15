@@ -98,7 +98,12 @@ jobs:
         # buy: machine setup (prerequisites, MCP provisioning) now lives in the app
         # under desktop/src/main/setup/, and it branches on platform — Homebrew and
         # the login-shell PATH on macOS, apt package names elsewhere.
-        os: [ubuntu-latest, macos-latest]
+        #
+        # macOS on pull requests only. GitHub is short of macOS machines in the afternoon
+        # (Paris time): a push to main went red for want of a runner, not for a failing test,
+        # and the release queued behind it. release.yml runs the suite on its own macOS
+        # machine before it builds, so nothing ships untested there.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
 
     steps:
       - name: Checkout code

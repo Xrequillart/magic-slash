@@ -92,6 +92,14 @@ jobs:
         working-directory: desktop
         run: npm ci
 
+      # The only macOS run of the suite for a commit pushed straight to main: ci.yml keeps
+      # its macOS leg for pull requests.
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
       - name: Build, sign, notarize and publish
         working-directory: desktop
         run: npm run release
