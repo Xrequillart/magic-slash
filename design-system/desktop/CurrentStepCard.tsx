@@ -117,6 +117,8 @@ function PrimaryButton({ action, tone }: { action: StageAction; tone: StageTone 
     busy: action.busy,
     title: action.title,
     className: 'w-full',
+    pill: true,
+    still: true,
     children: action.label,
   }
   const plate = PRIMARY[tone]

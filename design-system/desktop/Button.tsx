@@ -309,9 +309,12 @@ const SIZES: Record<
  */
 const CHROME = `inline-flex items-center justify-center border-none cursor-pointer
   whitespace-nowrap flex-shrink-0 transition-all duration-150 transform-gpu
-  hover:scale-[1.04] active:scale-[0.97]
-  disabled:hover:scale-100 disabled:active:scale-100 disabled:cursor-not-allowed
+  active:scale-[0.97]
+  disabled:active:scale-100 disabled:cursor-not-allowed
   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-bg`
+
+/** The hover growth, split out of `CHROME` so a button can decline it — see `still`. */
+const GROW = 'hover:scale-[1.04] disabled:hover:scale-100'
 
 interface ButtonBase {
   /**
@@ -379,6 +382,17 @@ interface ButtonBase {
    * keyboard another way to the same place.
    */
   tabIndex?: number
+  /**
+   * A PILL rather than the rung's rounded rectangle: `rounded-full`, swapped in for the
+   * rung's radius rather than added beside it, for `className`'s reason.
+   */
+  pill?: boolean
+  /**
+   * NO GROWTH UNDER THE POINTER. The press still answers. For a button that fills its
+   * card's width — the sidebar's next action — where growing from the centre pushes it
+   * past the card's padding and reads as the card twitching rather than the button.
+   */
+  still?: boolean
 }
 
 /**
@@ -442,10 +456,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     title,
     className = '',
     tabIndex,
+    pill = false,
+    still = false,
   },
   ref,
 ) {
   const shape = SIZES[size]
+  const box = pill ? shape.box.replace(/rounded-\S+/, 'rounded-full') : shape.box
   // Busy blocks the press the way `disabled` does — see the prop — but keeps its
   // opacity, so the dimming rule is emitted only for the other case.
   const blocked = disabled || busy
@@ -466,7 +483,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       tabIndex={tabIndex}
       aria-busy={busy || undefined}
       style={style}
-      className={`${shape.box} ${TONES[tone]} ${CHROME} ${busy ? '' : 'disabled:opacity-50'} ${className}`}
+      className={`${box} ${TONES[tone]} ${CHROME} ${still ? '' : GROW} ${busy ? '' : 'disabled:opacity-50'} ${className}`}
     >
       {/* The spinner takes the mark's own rung and its place, so the box does not resize
           under it and a row of these does not twitch when one starts working. No `label`
