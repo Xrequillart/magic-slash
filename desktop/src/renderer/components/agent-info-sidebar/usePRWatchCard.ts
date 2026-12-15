@@ -536,7 +536,12 @@ export function usePRWatchCard({
         ? t(unresolved.one ? 'agentInfo.pr.unresolvedOne' : 'agentInfo.pr.unresolvedMany', { count: unresolved.total })
         : undefined,
       open: commentsOpen,
-      onToggle: () => setCommentsOpen(!commentsOpen),
+      onToggle: () => {
+        // Opening after a failed read is a retry. A shared reader stays enabled while the
+        // fold is shut, so the fold alone would never re-run it: ask it to read again.
+        if (!commentsOpen && feed.error) feed.reload()
+        setCommentsOpen(!commentsOpen)
+      },
       tally: commentRows.length > 0 ? commentRows.map((row) => ({ label: t(row.label), value: row.value })) : undefined,
       // Who spoke, until we know what they said: the threads name their own authors.
       authors: authors.length > 0 && comments === null ? authors.join(', ') : undefined,
@@ -602,6 +607,9 @@ export function usePRWatchCard({
       // The click always reads now, and waits for any tick already in flight. Only a real
       // failure gets a toast.
       await window.electronAPI.prWatcher.refresh(prUrl)
+      // The threads too: a reader whose last read failed has nothing in its signature that
+      // the watcher's refresh would move when the PR itself did not change.
+      feed.reload()
     } catch (err) {
       showToast(err instanceof Error ? err.message : t('agentInfo.pr.refreshFailed'), 'error')
     } finally {
