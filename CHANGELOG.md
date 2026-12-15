@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.133.2] - 2026-12-15
+
+### Added
+
+- **Desktop**: hold the branch chip's place with a pulsing placeholder while it loads
+- **Desktop**: redraw the step card as a vertical rail that animates each step change
+
+### Changed
+
+- **Desktop**: size the header toolbar buttons and repo tile to the branch card
+
 ## [0.133.1] - 2026-12-15
 
 ### Added
@@ -4475,6 +4486,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.133.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.2
 [0.133.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.1
 [0.133.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.0
 [0.132.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.132.0
