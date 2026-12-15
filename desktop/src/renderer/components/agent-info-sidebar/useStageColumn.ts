@@ -6,6 +6,7 @@ import type {
   CurrentStepCardProps,
   FoldedFooterProps,
   PRWatchCardProps,
+  ReviewCommentsSectionProps,
   StageId,
   TicketSummaryCardProps,
   TicketSummaryLine,
@@ -51,6 +52,9 @@ import { usePlan } from '../../hooks/usePlan'
 import { showToast } from '../Toast'
 import { runSkill } from './runSkill'
 import { usePRWatchCard } from './usePRWatchCard'
+import { usePRComments } from './usePRComments'
+import { useReviewComments } from './useReviewComments'
+import { shouldShowSection } from './reviewCommentsModel'
 import { useRunningScripts } from './useRunningScripts'
 import { useTicketHeader, type TicketHeaderView } from './useTicketHeader'
 import { prUrlParts } from './prBadges'
@@ -117,6 +121,8 @@ export interface StageColumnProps {
   otherRepositories: CoderRepository[]
   currentStep: CurrentStepCardProps
   pullRequest?: PRWatchCardProps
+  /** Review's comments, above the pull request card (#396). Undefined: no section. */
+  reviewComments?: ReviewCommentsSectionProps
   changes?: CoderChangesProps
   summary?: TicketSummaryCardProps
   /** Prep's setup checklist (#395). */
@@ -231,21 +237,15 @@ export function useStageColumn({
 
   // Every hook runs, whatever the agent: React's rule. Their results are dropped below
   // when there is nothing for them to describe.
-  const pullRequestCard = usePRWatchCard({ prUrl: prUrl ?? '', agentId, metadata: prMetadata })
-  // Every attached repository's scripts: the secondary ones are compact cards with no
-  // running-scripts list of their own, so the footer is where theirs stay reachable.
-  const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
-  const ticketHeader = useTicketHeader({ taskSelection, status, enabled: enabled && Boolean(primary) })
-  const trackerStatus = ticketHeader.trackerStatus
   // The plan /magic:start wrote, and the question the agent may be blocked on (#395).
   // Read nothing while the column is off: an empty id subscribes to nothing.
   const liveId = enabled ? agentId : ''
   const agentPlan = usePlan(liveId)
   const question = usePendingQuestion(liveId)
 
-  if (!agentId || !primary || !primaryPath) return undefined
-
   // ── The step ──────────────────────────────────────────────────────────────────────
+  // Worked out BEFORE the remaining hooks, from plain data: whether the step is Review
+  // decides what the comments reader and the pull request card are asked for (#396).
   const uncommitted = repoPaths.reduce((sum, path) => {
     const stats = repoGitData[path]?.stats
     return sum + (stats?.isGitRepo ? stats.filesChanged : 0)
@@ -271,6 +271,37 @@ export function useStageColumn({
     plan: plan ? { done: stepsDone, total: plan.steps.length } : undefined,
     commits: branchCommits,
   })
+
+  // ── The review's comments (#396) ──────────────────────────────────────────────────
+  // ONE reader of the PR's threads for the whole column. On Review it reads up front and
+  // the card's fold draws from it too; at any other step the card keeps its own reader,
+  // which only reads when its fold is opened.
+  const reviewStage = model.stage === 'review'
+  const commentsFeed = usePRComments({ prUrl: prUrl ?? '', metadata: prMetadata, enabled: enabled && reviewStage })
+  const showReviewComments = shouldShowSection(model.stage, commentsFeed.threads)
+  // With the section on screen, the card moves under it, compact and without its fold:
+  // the threads would otherwise be listed twice.
+  const pullRequestCard = usePRWatchCard({
+    prUrl: prUrl ?? '',
+    agentId,
+    metadata: prMetadata,
+    comments: reviewStage ? commentsFeed : undefined,
+    underReviewSection: showReviewComments,
+  })
+  const reviewComments = useReviewComments({
+    prUrl: prUrl ?? '',
+    agentId,
+    feed: commentsFeed,
+    show: showReviewComments,
+    locked: Boolean(primaryLock(state)),
+  })
+  // Every attached repository's scripts: the secondary ones are compact cards with no
+  // running-scripts list of their own, so the footer is where theirs stay reachable.
+  const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
+  const ticketHeader = useTicketHeader({ taskSelection, status, enabled: enabled && Boolean(primary) })
+  const trackerStatus = ticketHeader.trackerStatus
+
+  if (!agentId || !primary || !primaryPath) return undefined
 
   const ticketLabel = metadata?.ticketId ? ticketCard.ticket?.children : undefined
   const params = {
@@ -537,6 +568,7 @@ export function useStageColumn({
     otherRepositories: repositories.filter((repo) => repo.id !== primaryPath),
     currentStep,
     pullRequest: prUrl ? pullRequestCard : undefined,
+    reviewComments: prUrl ? reviewComments : undefined,
     changes,
     summary,
     setup,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   REVIEWER_VERDICT_TONE,
   type PRFactProps,
@@ -15,6 +15,7 @@ import {
 import { AlertTriangle, CheckCircle2, GitMerge, Loader2, MinusCircle, XCircle } from '@ds/desktop/icons'
 import type { IconComponent } from '@ds/desktop/types'
 import { formatTimestamp } from './utils'
+import { usePRComments, type PRCommentsFeed } from './usePRComments'
 import {
   checkTiming,
   checksProgress,
@@ -43,7 +44,6 @@ import { formatThreadsContext, selectUnresolvedThreads } from '../../utils/prThr
 import { useT, type MessageKey, type Translate } from '../../i18n'
 import { showToast } from '../Toast'
 import type { PRCheck, PRReviewThread, PRState, PRWatchError, RepositoryMetadata } from '../../../types'
-import { isPRStatusError } from '../../../types'
 
 /**
  * THE DATA HALF of the sidebar's pull request card. The drawing is `PRWatchCard` in the
@@ -75,6 +75,17 @@ export interface UsePRWatchCardInput {
    * `prUrl` and little else. Every branch here has to survive that.
    */
   metadata: RepositoryMetadata | undefined
+  /**
+   * A reader of the threads shared with another surface (the Review step's section, #396).
+   * Given, the fold draws from it and this card reads nothing itself; absent, the card
+   * reads on its own when the fold opens.
+   */
+  comments?: PRCommentsFeed
+  /**
+   * The Review step's comments section is on screen above the card: the card turns compact,
+   * a summary, and drops its comments fold, since the section already lists the threads.
+   */
+  underReviewSection?: boolean
 }
 
 /**
@@ -107,7 +118,7 @@ const STATE_TONE: Record<PRState, PRTone> = {
 }
 
 // Each failure names its own fix: an error with no remedy is a dead end.
-const WATCH_ERROR_LABELS: Record<PRWatchError, { label: MessageKey; fix: MessageKey }> = {
+export const WATCH_ERROR_LABELS: Record<PRWatchError, { label: MessageKey; fix: MessageKey }> = {
   'no-token': { label: 'agentInfo.pr.error.noToken', fix: 'agentInfo.pr.error.noTokenFix' },
   'not-found': { label: 'agentInfo.pr.error.notFound', fix: 'agentInfo.pr.error.notFoundFix' },
   forbidden: { label: 'agentInfo.pr.error.forbidden', fix: 'agentInfo.pr.error.forbiddenFix' },
@@ -210,23 +221,27 @@ function threadLine(
   }
 }
 
-export function usePRWatchCard({ prUrl, agentId, metadata }: UsePRWatchCardInput): PRWatchCardProps {
+export function usePRWatchCard({
+  prUrl,
+  agentId,
+  metadata,
+  comments: sharedFeed,
+  underReviewSection = false,
+}: UsePRWatchCardInput): PRWatchCardProps {
   const t = useT()
   const [refreshing, setRefreshing] = useState(false)
   const [enabling, setEnabling] = useState(false)
   // Comments start folded, always: the count is the answer most of the time.
   const [commentsOpen, setCommentsOpen] = useState(false)
-  // The threads themselves, which no poll carries and nothing persists — fetched the first
-  // time the fold is opened and kept exactly as long as this card.
-  const [comments, setComments] = useState<PRReviewThread[] | null>(null)
-  const [commentsError, setCommentsError] = useState<PRWatchError | null>(null)
-  const [commentsLoading, setCommentsLoading] = useState(false)
-  /**
-   * What the loaded list is a picture OF. A ref rather than state: it gates the fetch
-   * inside the effect that also writes it, and as state that write would re-run the effect
-   * it just satisfied.
-   */
-  const loadedSignature = useRef<string | null>(null)
+  // The threads themselves, which no poll carries and nothing persists — read the first
+  // time the fold is opened. From the caller's reader when it hands one over (the column
+  // does, so the card and the Review step's section share one read); otherwise from this
+  // card's own, which only reads while the fold is open.
+  const ownFeed = usePRComments({ prUrl, metadata, enabled: commentsOpen && !sharedFeed })
+  const feed = sharedFeed ?? ownFeed
+  const comments = feed.threads
+  const commentsError = feed.error
+  const commentsLoading = feed.loading
 
   // Absent means ON — the same reading as the watcher, the IPC handlers and the Settings
   // toggle.
@@ -307,7 +322,7 @@ export function usePRWatchCard({ prUrl, agentId, metadata }: UsePRWatchCardInput
 
   // The "checked X ago" label goes stale on its own, so the card re-renders every 30 s,
   // and every second for exactly as long as a listed check is live.
-  const variant = prCardVariant(metadata)
+  const variant = underReviewSection ? 'compact' : prCardVariant(metadata)
   const progress = checksProgress(checks, checkList)
   const ci = ciSummary(progress)
   const checksDetail = showsChecksDetail(variant, ci)
@@ -374,54 +389,13 @@ export function usePRWatchCard({ prUrl, agentId, metadata }: UsePRWatchCardInput
     : legacyCommentCount
 
   /**
-   * Read the threads when the fold opens, and again when the watcher reports that the
-   * comments moved. The signature is the counts and the last review timestamp together;
-   * a failed read clears it so the next open is a genuine retry.
-   */
-  const commentsSignature = `${commentTotal}:${metadata?.prReviewUpdatedAt ?? 0}`
-  /**
-   * Another PR, another list. The stage-driven column calls this hook once for whichever
-   * agent is inspected, so the same instance outlives a switch between two PRs: what was
-   * loaded for the first must not be shown for the second. Declared before the read so a
-   * fold left open re-reads for the new PR in the same commit.
+   * The fold's open state belongs to this card, and another PR closes it. The stage-driven
+   * column calls this hook once for whichever agent is inspected, so the same instance
+   * outlives a switch between two PRs. The list itself is reset by `usePRComments`.
    */
   useEffect(() => {
-    loadedSignature.current = null
-    setComments(null)
-    setCommentsError(null)
     setCommentsOpen(false)
   }, [prUrl])
-  useEffect(() => {
-    if (!commentsOpen || loadedSignature.current === commentsSignature) return
-    loadedSignature.current = commentsSignature
-    let cancelled = false
-    setCommentsLoading(true)
-    window.electronAPI.prWatcher.comments(prUrl)
-      .then((result) => {
-        if (cancelled) return
-        if (isPRStatusError(result)) {
-          loadedSignature.current = null
-          setCommentsError(result.error)
-          setComments(null)
-        } else {
-          setComments(result)
-          setCommentsError(null)
-        }
-      })
-      .catch(() => {
-        if (cancelled) return
-        loadedSignature.current = null
-        setCommentsError('network')
-        setComments(null)
-      })
-      .finally(() => {
-        setCommentsLoading(false)
-        // Closed (or replaced) before the read landed: nothing was stored, so the
-        // signature must not claim otherwise.
-        if (cancelled) loadedSignature.current = null
-      })
-    return () => { cancelled = true }
-  }, [commentsOpen, commentsSignature, prUrl])
 
   const diff = metadata?.prDiff
   const filesLabel = diff
@@ -548,7 +522,7 @@ export function usePRWatchCard({ prUrl, agentId, metadata }: UsePRWatchCardInput
 
   // Every line gates itself on having something to say: an empty band under a hairline
   // reads as a rendering bug.
-  const showComments = commentRows.length > 0 || authors.length > 0 || showUnresolved
+  const showComments = !underReviewSection && (commentRows.length > 0 || authors.length > 0 || showUnresolved)
 
   const commentsProps: PRWatchCardComments | undefined = showComments
     ? {
