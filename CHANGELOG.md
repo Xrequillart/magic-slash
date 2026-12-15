@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.133.0] - 2026-12-15
+
+### Added
+
+- **Desktop**: let the colour of the user's prompts be chosen in settings
+- **Desktop**: round one-line prompts and composer, prompt unpinned by default
+- **Desktop**: bring review comments forward at the review stage
+- **Resolve**: address a single review thread from its id
+- **Desktop**: add the review comment card and section to the design system
+- **Desktop**: reply to and resolve review threads through the github api
+- **Desktop**: round animated checks and a copyable command block on the to-test card
+- **Start**: let each item to test carry the command that runs the check
+- **Desktop**: stack the reviewers down the right side of the pr card
+- **Skills**: send the start and commit phases and tick the plan file as it runs
+- **Desktop**: drive the coder column by the phase, with the plan to approve and its to-do
+- **Desktop**: draw the setup checklist and the plan cards in the design system
+- **Desktop**: accept the session phase and read the plan file on the local server
+- **Desktop**: redraw the coder column around the session's current step
+- **Desktop**: read a ticket's title, tracker status and assignee in one call
+
+### Changed
+
+- **Desktop**: soften the plate behind the ticket and repository cards
+
+### Fixed
+
+- **Pr**: address review feedback for 396
+- **Pr**: address review feedback for 395
+- **Desktop**: show one row per job on the pr card, whatever event triggered it
+- **Pr**: address review feedback for 394
+
 ## [0.132.0] - 2026-12-15
 
 ### Added
@@ -4432,6 +4463,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.133.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.0
 [0.132.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.132.0
 [0.131.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.131.2
 [0.131.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.131.1
