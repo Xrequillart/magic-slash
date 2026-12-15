@@ -5,7 +5,9 @@ import { URL } from 'url'
 import { CONFIG_DIR } from '../config/paths'
 import { isValidAgentType } from '../config/defaults'
 import { isSpecPath } from '../store/spec-file'
-import type { PlanTicket, TerminalUsage } from '../../types'
+import { planRepository } from '../store/plan-file'
+import { expandPath } from '../config/validation'
+import { AGENT_PHASES, type AgentPhase, type PlanTicket, type TerminalUsage } from '../../types'
 
 /**
  * Where the running server publishes its port.
@@ -47,7 +49,9 @@ function unpublishPort(): void {
 }
 
 type StateCallback = (terminalId: string, state: string) => void
-type MetadataCallback = (terminalId: string, metadata: Record<string, string | boolean | string[] | Record<string, { prUrl?: string }>>) => void
+/** `null` only ever for `phase`: a status other than `in progress` clears it. */
+type MetadataValue = string | boolean | null | string[] | Record<string, { prUrl?: string }>
+type MetadataCallback = (terminalId: string, metadata: Record<string, MetadataValue>) => void
 type CommandStartCallback = (terminalId: string, command: string) => void
 type CommandEndCallback = (terminalId: string, exitCode: number) => void
 /** Around an agent's Bash call: the hook's stdin, raw. `before` is awaited, the command waits on it. */
@@ -142,6 +146,13 @@ type PlanSpecCallback = (terminalId: string) => void
  * like `PlanSpecCallback`, for the same reason: the app reads the file itself.
  */
 type ToVerifyCallback = (terminalId: string) => void
+/**
+ * /magic:start wrote (or ticked) its plan at `planPath`, already checked to be
+ * `<repository>/.magic/plan.json` for one of the agent's repositories. Fired on EVERY
+ * ping, unlike SpecPathCallback: the path stays the same while the file changes at each
+ * tick, so a repeat is news. The app reads the file itself.
+ */
+type PlanPathCallback = (terminalId: string, planPath: string) => void
 /** The planning session created its tickets. Parsed from the request's JSON array. */
 type PlanTicketsCallback = (terminalId: string, tickets: PlanTicket[]) => void
 /**
@@ -186,6 +197,7 @@ let prUrlCallback: PRUrlCallback | null = null
 let specPathCallback: SpecPathCallback | null = null
 let planSpecCallback: PlanSpecCallback | null = null
 let toVerifyCallback: ToVerifyCallback | null = null
+let planPathCallback: PlanPathCallback | null = null
 let planTicketsCallback: PlanTicketsCallback | null = null
 let jiraCallbackHandler: JiraCallbackHandler | null = null
 /**
@@ -251,6 +263,10 @@ export function setPlanSpecCallback(callback: PlanSpecCallback) {
 
 export function setToVerifyCallback(callback: ToVerifyCallback) {
   toVerifyCallback = callback
+}
+
+export function setPlanPathCallback(callback: PlanPathCallback) {
+  planPathCallback = callback
 }
 
 export function setPlanTicketsCallback(callback: PlanTicketsCallback) {
@@ -325,6 +341,28 @@ function specBelongsToAgent(terminalId: string, specPath: string): boolean {
     const root = path.normalize(repo)
     return normalized === root || normalized.startsWith(root + path.sep)
   })
+}
+
+/**
+ * The repository of the agent whose plan `planPath` is, or null: the same binding as
+ * `specBelongsToAgent`, but exact. The plan of an agent is `<repository>/.magic/plan.json`
+ * for one of ITS repositories, nothing nested below one, nothing named otherwise.
+ */
+function planBelongsToAgent(terminalId: string, planPath: string): boolean {
+  const agent = agentProvider?.(terminalId) as { repositories?: unknown } | null | undefined
+  const repositories = Array.isArray(agent?.repositories) ? agent.repositories : []
+  return planRepository(planPath, repositories.map((r) => (typeof r === 'string' ? expandPath(r) : r))) !== null
+}
+
+/** The `planPath` already stored on the agent, if any: a re-announce of it is not rewritten. */
+function storedPlanPath(terminalId: string): string | undefined {
+  const agent = agentProvider?.(terminalId) as { metadata?: { planPath?: unknown } } | null | undefined
+  const stored = agent?.metadata?.planPath
+  return typeof stored === 'string' ? stored : undefined
+}
+
+function isAgentPhase(value: string | null): value is AgentPhase {
+  return value !== null && (AGENT_PHASES as readonly string[]).includes(value)
 }
 
 export function setAgentProvider(provider: AgentProvider) {
@@ -850,14 +888,34 @@ export function startStatusServer(): Promise<number> {
           // typo never turns questions off.
           const autoModeRaw = url.searchParams.get('autoMode')
           const autoMode = autoModeRaw === 'true' ? true : autoModeRaw === 'false' ? false : null
+          // Where the agent stands inside `in progress` (`prep`, `plan`, `code`…). VALIDATED
+          // against AGENT_PHASES like `type`, because it picks the card the right column
+          // draws: anything else (an empty `phase=` included) is dropped and the rest of the
+          // write applies. A status other than `in progress` sent WITHOUT a phase clears it,
+          // so the `committed` that ends /magic:commit also ends `committing`.
+          const phaseRaw = url.searchParams.get('phase')
+          const phase = isAgentPhase(phaseRaw) ? phaseRaw : null
+          // Absolute path to the plan /magic:start writes and ticks. VALIDATED for the
+          // same reason as `specPath` (the file is read and shown), and tighter: it must be
+          // exactly `<repository>/.magic/plan.json` for one of THIS agent's repositories.
+          // A refused path is dropped and leaves the rest of the write intact.
+          const planPathRaw = url.searchParams.get('planPath')
+          const planPath =
+            planPathRaw && terminalId && planBelongsToAgent(terminalId, planPathRaw) ? planPathRaw : null
+          // Every tick re-sends the same path: stored once, then only the callback fires,
+          // so a tick costs no disk write and no cloud upsert.
+          const planPathChanged = planPath !== null && terminalId !== null && storedPlanPath(terminalId) !== planPath
 
           if (terminalId && metadataCallback) {
-            const metadata: Record<string, string | boolean | string[] | Record<string, { prUrl?: string }>> = {}
+            const metadata: Record<string, MetadataValue> = {}
             if (title) metadata.title = title
             if (branchName) metadata.branchName = branchName
             if (ticketId) metadata.ticketId = ticketId
             if (description) metadata.description = description
             if (status) metadata.status = status
+            if (phase) metadata.phase = phase
+            else if (status && status !== 'in progress') metadata.phase = null
+            if (planPath && planPathChanged) metadata.planPath = planPath
             if (baseBranch) metadata.baseBranch = baseBranch
             if (specPath) metadata.specPath = specPath
             if (agentType) metadata.type = agentType
@@ -875,7 +933,19 @@ export function startStatusServer(): Promise<number> {
               }
             }
 
-            metadataCallback(terminalId, metadata)
+            // A bare tick (an unchanged planPath and nothing else) has nothing to store.
+            const tickOnly = planPath !== null && !planPathChanged && Object.keys(metadata).length === 0
+            if (!tickOnly) metadataCallback(terminalId, metadata)
+          }
+
+          // AFTER the metadata is stored, so a first announce is on the agent before the
+          // app reads the plan back. On every ping: see PlanPathCallback.
+          if (terminalId && planPath) {
+            try {
+              planPathCallback?.(terminalId, planPath)
+            } catch (e) {
+              console.error('[Hook Metadata] plan path callback failed:', e)
+            }
           }
 
           // Fired AFTER the metadata is stored, so the tick it triggers reads the

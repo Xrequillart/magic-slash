@@ -1231,6 +1231,46 @@ export interface ToVerifyItem {
   checked: boolean
 }
 
+/**
+ * Where a coder agent is inside the `in progress` status, as the skills announce it
+ * (`/metadata?phase=`): reading the ticket and preparing the worktree, writing the plan,
+ * coding, done coding, then splitting the work into commits. A refinement of the status,
+ * never a replacement: it only means something under `in progress`, and the server clears
+ * it (`phase: null`) when any other status is written without one.
+ *
+ * The list is the server's whitelist too: a value outside it is dropped, and a test locks
+ * every `phase=` a SKILL.md sends to a member here.
+ */
+export const AGENT_PHASES = ['prep', 'plan', 'code', 'code-done', 'committing'] as const
+export type AgentPhase = (typeof AGENT_PHASES)[number]
+
+/** Where one step of the agent's plan stands. Anything else in the file reads as `pending`. */
+export type PlanStepStatus = 'pending' | 'running' | 'done'
+
+/** One step of the plan /magic:start writes: what it does, and the files it touches. */
+export interface PlanStep {
+  id: string
+  title: string
+  files: string[]
+  status: PlanStepStatus
+}
+
+/**
+ * The implementation plan /magic:start writes to `<worktree>/.magic/plan.json`, ticked step
+ * by step as the agent codes. Read by the app from the file (see
+ * `main/store/plan-file.ts`), never carried in the metadata: only its path is
+ * (`TerminalMetadata.planPath`). Pushed to the renderer on `terminal:plan`.
+ */
+export interface AgentPlan {
+  /** `multi` when the work is split across sub-agents; anything else in the file reads as `solo`. */
+  strategy: 'solo' | 'multi'
+  /** How many sub-agents, for a `multi` plan. Absent when the skill gave none. */
+  agents?: number
+  /** The review's remarks on the plan, shown under the plan before it is approved. */
+  reviewNotes: string[]
+  steps: PlanStep[]
+}
+
 export interface TerminalMetadata {
   title?: string
   branchName?: string
@@ -1256,6 +1296,20 @@ export interface TerminalMetadata {
    * nothing rewrites them.
    */
   status?: '' | 'planning' | 'planned' | 'in progress' | 'committed' | 'ready for PR' | 'PR created' | 'CI green' | 'in review' | 'changes requested' | 'Review addressed' | 'PR merged' | 'done'
+  /**
+   * The step inside `in progress` the skills announce (see `AGENT_PHASES`). `null` once
+   * cleared: the server writes it when a status other than `in progress` arrives without a
+   * phase, so `committed` ends `committing`. Absent on agents whose skills predate phases:
+   * readers then keep drawing from the status alone.
+   */
+  phase?: AgentPhase | null
+  /**
+   * Where /magic:start wrote the agent's plan: ABSOLUTE, and exactly
+   * `<repository>/.magic/plan.json` for one of the agent's repositories (the server refuses
+   * anything else). The plan itself never lands here: the app reads the file on each ping
+   * and pushes it on `terminal:plan`, or on demand through `terminal:getPlan`.
+   */
+  planPath?: string
   baseBranch?: string
   /**
    * Path to the spec file the planning phase writes. ABSOLUTE: an agent can hold

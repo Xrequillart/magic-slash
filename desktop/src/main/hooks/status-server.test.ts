@@ -36,6 +36,7 @@ import {
   setSpecPathCallback,
   setPlanSpecCallback,
   setToVerifyCallback,
+  setPlanPathCallback,
   setPlanTicketsCallback,
   setJiraCallbackHandler,
   setReporterCheck,
@@ -633,6 +634,116 @@ describe('read-back endpoints', () => {
     it('drops an autoMode that is neither true nor false, keeping the rest', async () => {
       await httpGet('/metadata?id=term-1&autoMode=yes&title=Hello')
       expect(received).toEqual([{ id: 'term-1', metadata: { title: 'Hello' } }])
+    })
+
+    it('stores a phase from the whitelist, next to the status', async () => {
+      await httpGet('/metadata?id=term-1&status=in%20progress&phase=prep')
+      await httpGet('/metadata?id=term-1&phase=code-done')
+      expect(received).toEqual([
+        { id: 'term-1', metadata: { status: 'in progress', phase: 'prep' } },
+        { id: 'term-1', metadata: { phase: 'code-done' } },
+      ])
+    })
+
+    it('drops a phase outside the whitelist, an empty one included, keeping the rest', async () => {
+      await httpGet('/metadata?id=term-1&phase=deploying&title=Hello')
+      await httpGet('/metadata?id=term-1&phase=&title=Hello')
+      expect(received).toEqual([
+        { id: 'term-1', metadata: { title: 'Hello' } },
+        { id: 'term-1', metadata: { title: 'Hello' } },
+      ])
+    })
+
+    // `committed` is what ends /magic:commit: without the clear, `committing` would
+    // outlive the commits and the column would keep saying the agent is splitting them.
+    it('clears the phase when a status other than in progress arrives without one', async () => {
+      await httpGet('/metadata?id=term-1&status=committed')
+      await httpGet('/metadata?id=term-1&status=in%20progress')
+      await httpGet('/metadata?id=term-1&status=PR%20created&phase=code')
+      expect(received).toEqual([
+        { id: 'term-1', metadata: { status: 'committed', phase: null } },
+        { id: 'term-1', metadata: { status: 'in progress' } },
+        { id: 'term-1', metadata: { status: 'PR created', phase: 'code' } },
+      ])
+    })
+
+    describe('planPath', () => {
+      let pinged: Array<{ id: string; planPath: string }> = []
+      let stored: string | undefined
+
+      beforeEach(() => {
+        pinged = []
+        stored = undefined
+        setPlanPathCallback((id, planPath) => pinged.push({ id, planPath }))
+        setAgentProvider((id) => ({ id, repositories: ['/repo', '/other/'], metadata: { planPath: stored } }))
+      })
+
+      it('stores the plan of one of the agent repositories and fires the callback', async () => {
+        await httpGet(`/metadata?id=term-1&phase=plan&planPath=${encodeURIComponent('/repo/.magic/plan.json')}`)
+        await httpGet(`/metadata?id=term-1&planPath=${encodeURIComponent('/other/.magic/plan.json')}`)
+        expect(received).toEqual([
+          { id: 'term-1', metadata: { phase: 'plan', planPath: '/repo/.magic/plan.json' } },
+          { id: 'term-1', metadata: { planPath: '/other/.magic/plan.json' } },
+        ])
+        expect(pinged).toEqual([
+          { id: 'term-1', planPath: '/repo/.magic/plan.json' },
+          { id: 'term-1', planPath: '/other/.magic/plan.json' },
+        ])
+      })
+
+      // Exact, not a prefix: a nested `.magic` or another file name is not the agent's
+      // plan, and a path in no repository of the agent is no business of this agent.
+      it('refuses a path that is not exactly <repository>/.magic/plan.json, keeping the rest', async () => {
+        for (const hostile of [
+          '/elsewhere/.magic/plan.json',
+          '/repo/sub/.magic/plan.json',
+          '/repo/.magic/plan.json.tmp',
+          '/repo/.magic/spec-x.md',
+          '/repo/plan.json',
+          '.magic/plan.json',
+          '/repo/../etc/.magic/plan.json',
+        ]) {
+          received.length = 0
+          await httpGet(`/metadata?id=term-1&planPath=${encodeURIComponent(hostile)}&title=Still%20applied`)
+          expect(received, hostile).toEqual([{ id: 'term-1', metadata: { title: 'Still applied' } }])
+        }
+        expect(pinged).toEqual([])
+      })
+
+      it('refuses a plan from an agent that holds no repository', async () => {
+        setAgentProvider((id) => ({ id, repositories: [] }))
+        await httpGet(`/metadata?id=term-1&planPath=${encodeURIComponent('/repo/.magic/plan.json')}`)
+        expect(pinged).toEqual([])
+        expect(received).toEqual([{ id: 'term-1', metadata: {} }])
+      })
+
+      // The path stays the same while the file changes at every tick: each ping is news.
+      it('fires the callback on every ping, the same path included', async () => {
+        const plan = encodeURIComponent('/repo/.magic/plan.json')
+        await httpGet(`/metadata?id=term-1&planPath=${plan}`)
+        await httpGet(`/metadata?id=term-1&planPath=${plan}`)
+        await httpGet(`/metadata?id=term-1&planPath=${plan}`)
+        expect(pinged).toHaveLength(3)
+      })
+
+      // A tick re-sends the stored path: rewriting it would be a disk write and a cloud
+      // upsert per tick for nothing.
+      it('does not rewrite an unchanged planPath, and skips a write left empty', async () => {
+        stored = '/repo/.magic/plan.json'
+        const plan = encodeURIComponent(stored)
+        await httpGet(`/metadata?id=term-1&planPath=${plan}`)
+        await httpGet(`/metadata?id=term-1&phase=code&planPath=${plan}`)
+        expect(received).toEqual([{ id: 'term-1', metadata: { phase: 'code' } }])
+        expect(pinged).toHaveLength(2)
+      })
+
+      it('answers 200 even when the callback throws', async () => {
+        setPlanPathCallback(() => {
+          throw new Error('boom')
+        })
+        const { status } = await httpGet(`/metadata?id=term-1&planPath=${encodeURIComponent('/repo/.magic/plan.json')}`)
+        expect(status).toBe(200)
+      })
     })
 
     describe('the spec path callback', () => {
