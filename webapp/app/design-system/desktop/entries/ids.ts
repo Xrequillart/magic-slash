@@ -143,6 +143,9 @@ export type EntryId =
   | 'toolmarkstack'
   | 'stagestepper'
   | 'currentstepcard'
+  | 'stepstatuslist'
+  | 'setupchecklistcard'
+  | 'plancard'
   | 'foldedfooter'
   | 'ticketsummarycard'
   | 'prwatchcard'
@@ -286,6 +289,9 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   toolmarkstack: 'ToolMarkStack',
   stagestepper: 'StageStepper',
   currentstepcard: 'CurrentStepCard',
+  stepstatuslist: 'StepStatusList',
+  setupchecklistcard: 'SetupChecklistCard',
+  plancard: 'PlanCard',
   foldedfooter: 'FoldedFooter',
   ticketsummarycard: 'TicketSummaryCard',
   prwatchcard: 'PRWatchCard',
@@ -473,6 +479,9 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'repositorycard',
     'repositoryselector',
     'currentstepcard',
+    'setupchecklistcard',
+    'plancard',
+    'stepstatuslist',
     'prwatchcard',
     'uncommittedchangescard',
     'ticketsummarycard',
@@ -511,6 +520,10 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   // The stage-driven right column (#394). The stepper draws its badge and bar itself.
   stagestepper: [],
   currentstepcard: ['card', 'stagestepper', 'button', 'icon', 'progress'],
+  // The step cards of Prep, Plan and Code (#395), on the rows they share.
+  stepstatuslist: ['icon', 'text'],
+  setupchecklistcard: ['card', 'stepstatuslist', 'icon', 'text'],
+  plancard: ['card', 'stepstatuslist', 'icon', 'text'],
   foldedfooter: ['card', 'button', 'icon', 'text', 'toverifycard', 'runningscripts', 'commitcard', 'contextagentcard'],
   ticketsummarycard: ['card', 'icon', 'text'],
   prwatchcard: ['pullrequestcard', 'banner', 'collapsibleline', 'prstattiles', 'prfact', 'prcheckspanel', 'reviewerverdicts', 'reviewthreadline', 'tally', 'icon'],
@@ -738,6 +751,9 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   workfloweditor: 'A repository’s workflow, edited full screen',
   stagestepper: 'Step N of 8, the next one named, the rest counted',
   currentstepcard: 'The step a session is on, fused with what to do next',
+  stepstatuslist: 'Steps done, under way and ahead, one mark each',
+  setupchecklistcard: 'What the agent has set up before it plans',
+  plancard: 'The agent’s plan, proposed, then ticked off as it codes',
   foldedfooter: 'What matters less right now, folded at the bottom',
   ticketsummarycard: 'A finished ticket, in a few figures and a few lines',
   prwatchcard: 'The pull request an agent works on, watched',

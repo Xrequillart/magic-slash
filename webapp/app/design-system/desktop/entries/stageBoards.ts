@@ -8,13 +8,17 @@
  */
 import type {
   CoderChangesProps,
+  CoderStageContent,
   CommitCardProps,
   ContextAgentCardProps,
   CurrentStepCardProps,
   FoldedFooterProps,
+  PlanCardProps,
   PRWatchCardProps,
   RunningScriptsProps,
+  SetupChecklistCardProps,
   StageId,
+  StepStatusItem,
   TicketSummaryCardProps,
   TitleAgentCardProps,
   ToVerifyCardProps,
@@ -204,6 +208,46 @@ export const PR_REVIEW: PRWatchCardProps = {
   },
 }
 
+/** Board 1's checklist: what the agent has set up before it plans. */
+export const SETUP: SetupChecklistCardProps = {
+  title: 'Setup',
+  items: [
+    { label: 'Ticket #412 read', state: 'done' },
+    { label: 'Assigned to Ada Lovelace, moved to In Progress', state: 'done' },
+    { label: 'Repository chosen: magic-slash', state: 'done' },
+    { label: 'Worktree and branch created', state: 'done' },
+    { label: 'Code analysis and plan', state: 'running' },
+  ],
+}
+
+const PLAN_STEPS = [
+  { title: 'Read the PR status and data', files: 'main/github-graphql.ts' },
+  { title: 'Store the checklist in the metadata', files: 'main/hooks/status-server.ts' },
+  { title: 'Wire the checklist to the local server', files: 'renderer/hooks' },
+  { title: 'Draw the card in the design system', files: 'design-system/desktop' },
+  { title: 'Tests and FR / EN copy', files: 'i18n, vitest' },
+]
+
+/** Board 2's plan, waiting for the go-ahead. */
+export const PLAN_PROPOSAL: PlanCardProps = {
+  variant: 'proposal',
+  title: 'Proposed plan',
+  count: '5 steps',
+  steps: PLAN_STEPS,
+  strategy: 'Strategy: 2 sub-agents in parallel',
+  reach: 'About 9 files touched',
+}
+
+/** Board 3's plan, as a to-do: two steps done, the third under way. */
+export const PLAN_TODO: PlanCardProps = {
+  variant: 'todo',
+  title: 'The plan',
+  steps: PLAN_STEPS.map((step, index) => ({ ...step, state: index < 2 ? 'done' : index === 2 ? 'running' : 'pending' })),
+}
+
+/** Board 5: the step still to come once the commits are written. */
+export const PUSH_PENDING: StepStatusItem[] = [{ label: 'Push to origin', state: 'pending' }]
+
 /** One board: the step, the current-step card, and what the column draws for it. */
 export interface StageBoard {
   id: string
@@ -215,6 +259,10 @@ export interface StageBoard {
   changes?: CoderChangesProps
   pullRequest?: PRWatchCardProps
   summary?: TicketSummaryCardProps
+  setup?: SetupChecklistCardProps
+  plan?: PlanCardProps
+  commitsPending?: StepStatusItem[]
+  contentOverride?: readonly CoderStageContent[]
   footer: FoldedFooterProps
 }
 
@@ -266,8 +314,9 @@ export const BOARDS: StageBoard[] = [
       icon: Loader2,
       eyebrow: 'Right now',
       title: 'The agent is preparing the ground',
-      body: 'It is installing the worktree’s dependencies. The plan comes right after.',
+      body: 'It reads the ticket and sets up the worktree. The plan comes right after.',
     },
+    setup: SETUP,
     footer: { usage: usage(9) },
   },
   {
@@ -287,6 +336,7 @@ export const BOARDS: StageBoard[] = [
       secondary: [{ label: 'Edit', onClick: noop }],
       pair: true,
     },
+    plan: PLAN_PROPOSAL,
     footer: { usage: usage(21) },
   },
   {
@@ -302,8 +352,9 @@ export const BOARDS: StageBoard[] = [
       eyebrow: 'Right now',
       title: 'The agent is implementing the plan',
       body: 'Step 3 of 5. Nothing to do on your side for now.',
-      progress: 0.55,
+      progress: 0.4,
     },
+    plan: PLAN_TODO,
     changes: CHANGES,
     footer: { usage: usage(38), scripts: { label: 'Scripts', value: '1 running', content: SCRIPTS }, commits: { label: 'Commits', value: 'none', content: { ...COMMITS, commits: [] } } },
   },
@@ -338,11 +389,18 @@ export const BOARDS: StageBoard[] = [
       icon: GitCommitHorizontal,
       eyebrow: 'Right now',
       title: 'The agent is splitting the work into atomic commits',
-      body: 'Commit 2 of 3, then a push to the branch.',
-      progress: 0.66,
+      body: '2 commits made so far.',
     },
     toVerify: toVerify(1),
-    footer: { ticket: ticket('In Progress'), commits: commits('2'), usage: usage(60) },
+    // One Commit step, two moments: the commits being written and the test list, not Code
+    // done's test list and changes. The push still to come closes the commits card.
+    contentOverride: ['commits', 'toVerify'],
+    commitsPending: PUSH_PENDING,
+    footer: {
+      ticket: ticket('In Progress'),
+      commits: { label: 'Commits', value: '2', content: { ...COMMITS, summary: '2 commits', commits: COMMITS.commits.slice(1) } },
+      usage: usage(60),
+    },
   },
   {
     id: 'committed',
