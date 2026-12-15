@@ -8,6 +8,7 @@ import { FilePen, GitCommitHorizontal } from './icons'
 import { PlanCard, type PlanCardProps } from './PlanCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
+import { ReviewCommentsSection, type ReviewCommentsSectionProps } from './ReviewCommentsSection'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
 import { SetupChecklistCard, type SetupChecklistCardProps } from './SetupChecklistCard'
 import type { StageId } from './stage'
@@ -101,7 +102,15 @@ export interface CoderChangesProps extends UnCommittedChangesCardProps {
 }
 
 /** A card the stage-driven column can draw under the current step. */
-export type CoderStageContent = 'setup' | 'plan' | 'changes' | 'toVerify' | 'pullRequest' | 'commits' | 'summary'
+export type CoderStageContent =
+  | 'setup'
+  | 'plan'
+  | 'changes'
+  | 'toVerify'
+  | 'pullRequest'
+  | 'reviewComments'
+  | 'commits'
+  | 'summary'
 
 /**
  * WHICH CARDS EACH STEP SHOWS, AND IN WHAT ORDER — the boards', read once and written down.
@@ -112,7 +121,9 @@ export type CoderStageContent = 'setup' | 'plan' | 'changes' | 'toVerify' | 'pul
  * PR leads with the pull request and keeps the test list under it, since it travels into the
  * PR for the reviewer. Committed with no PR open yet (board 6), the commits come up from the
  * footer as a card of their own, under the test list: they are what the PR is about to carry.
- * Once the PR is open they fold back into the footer. Review is the pull request alone: the test list drops into the footer.
+ * Once the PR is open they fold back into the footer. Review leads with the review comments,
+ * out of the PR card's fold and under the current step since they are the work now (board 8,
+ * #396), with the pull request, compact, under them; the test list drops into the footer.
  * Merged and Done are the summary.
  *
  * ONE STEP, TWO MOMENTS, on Commit: "Code done" (board 4) is the test list and the changes,
@@ -129,7 +140,7 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
   code: ['plan', 'changes'],
   commit: ['toVerify', 'changes'],
   pr: ['pullRequest', 'toVerify', 'commits'],
-  review: ['pullRequest'],
+  review: ['reviewComments', 'pullRequest'],
   merged: ['summary'],
   done: ['summary'],
 }
@@ -225,6 +236,11 @@ export interface SidebarAgentCoderInfoProps {
   currentStep?: CurrentStepCardProps
   /** The pull request, while there is one (PR and Review). */
   pullRequest?: PRWatchCardProps
+  /**
+   * The review threads, as a section of their own (Review). Absent, no section: a PR nobody
+   * has reviewed yet has nothing to list, and the pull request card stands alone.
+   */
+  reviewComments?: ReviewCommentsSectionProps
   /** The uncommitted changes (Code and Commit). */
   changes?: CoderChangesProps
   /** What the agent has set up before it plans (Prep). */
@@ -333,6 +349,7 @@ function StageColumn({
   identity,
   currentStep,
   pullRequest,
+  reviewComments,
   toVerify,
   changes,
   summary,
@@ -348,6 +365,7 @@ function StageColumn({
   | 'stage'
   | 'currentStep'
   | 'pullRequest'
+  | 'reviewComments'
   | 'toVerify'
   | 'changes'
   | 'summary'
@@ -380,6 +398,8 @@ function StageColumn({
         return toVerify && toVerify.items.length > 0 && <ToVerifyCard key={kind} {...toVerify} className={BAND} />
       case 'pullRequest':
         return pullRequest && <PRWatchCard key={kind} {...pullRequest} className={BAND} />
+      case 'reviewComments':
+        return reviewComments && <ReviewCommentsSection key={kind} {...reviewComments} className={BAND} />
       case 'commits':
         return commitsAsCard && footer?.commits && (
           <CommitsCard
@@ -445,6 +465,7 @@ export function SidebarAgentCoderInfo({
   otherRepositories,
   currentStep,
   pullRequest,
+  reviewComments,
   changes,
   summary,
   setup,
@@ -480,6 +501,7 @@ export function SidebarAgentCoderInfo({
               identity={identity}
               currentStep={currentStep}
               pullRequest={pullRequest}
+              reviewComments={reviewComments}
               toVerify={toVerify}
               changes={changes}
               summary={summary}

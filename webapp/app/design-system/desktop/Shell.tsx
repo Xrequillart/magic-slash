@@ -83,6 +83,8 @@ import { SpecHeaderCardEntry } from './entries/SpecHeaderCardEntry'
 import { TabStripEntry } from './entries/TabStripEntry'
 import { TallyEntry } from './entries/TallyEntry'
 import { ReviewThreadLineEntry } from './entries/ReviewThreadLineEntry'
+import { ReviewCommentCardEntry } from './entries/ReviewCommentCardEntry'
+import { ReviewCommentsSectionEntry } from './entries/ReviewCommentsSectionEntry'
 import { ChecklistCardEntry } from './entries/ChecklistCardEntry'
 import { ToVerifyCardEntry } from './entries/ToVerifyCardEntry'
 import { FieldTableEntry } from './entries/FieldTableEntry'
@@ -291,6 +293,8 @@ const ENTRIES: Record<
   specheadercard: SpecHeaderCardEntry,
   tally: TallyEntry,
   reviewthreadline: ReviewThreadLineEntry,
+  reviewcommentcard: ReviewCommentCardEntry,
+  reviewcommentssection: ReviewCommentsSectionEntry,
   pullrequestcard: PullRequestCardEntry,
   prstattiles: PRStatTilesEntry,
   reviewerverdicts: ReviewerVerdictsEntry,
