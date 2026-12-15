@@ -54,6 +54,11 @@ export interface PRComment {
   kind: 'inline' | 'conversation' | 'review'
   author: string
   /**
+   * The author's GitHub avatar, for the review-comment cards. Absent when GitHub sends
+   * none (a deleted "ghost" account): the card draws initials then.
+   */
+  avatarUrl?: string
+  /**
    * The MARKDOWN SOURCE (`body`), not GitHub's flattening of it.
    *
    * It used to be `bodyText`, on the grounds that a markdown pipeline was not the sidebar
@@ -409,6 +414,21 @@ export interface PRStatusError {
   /** Epoch ms before which the caller should not retry (Retry-After / X-RateLimit-Reset). */
   retryAtMs?: number
 }
+
+/**
+ * What a write on a review thread answers — `prWatcher:replyThread` and
+ * `prWatcher:resolveThread`. Success only once GitHub has confirmed the change in its
+ * own payload; anything else is a `PRStatusError`, and the caller leaves the thread as
+ * it was. `commentId` is the new reply's node id, on a reply only.
+ */
+export type PRThreadMutationResult = { ok: true; commentId?: string } | PRStatusError
+
+/**
+ * A GitHub review thread's node id, and nothing else: no space, no quote, no newline.
+ * One pattern for both sides of the bridge: the IPC refuses anything else, and the
+ * renderer never types a `/magic:resolve` command the IPC would refuse.
+ */
+export const REVIEW_THREAD_ID = /^PRRT_[A-Za-z0-9_-]+$/
 
 /**
  * Generic in the success arm, so the same guard serves every GitHub read that can

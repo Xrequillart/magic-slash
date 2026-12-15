@@ -223,17 +223,21 @@ export const REVIEWS_PAGE_QUERY = `query($owner:String!,$repo:String!,$number:In
  * holds rather than how many came back: `last:20` truncates a long exchange, and a
  * count taken from the nodes would read "19 replies" on a forty-comment thread. Same
  * shape the status query already uses for its author roll-up.
+ *
+ * `avatarUrl` on every author: the review-comment cards draw the author's face beside
+ * the name. `avatarUrl` is a field of the `Actor` interface itself, so it is selected
+ * without a type condition and comes back for users, bots and mannequins alike.
  */
 export const PR_COMMENTS_QUERY = `query($owner:String!,$repo:String!,$number:Int!){
   rateLimit { remaining }
   repository(owner:$owner,name:$repo){
     pullRequest(number:$number){
-      reviews(last:30){ nodes { id author{login} state submittedAt url body } }
+      reviews(last:30){ nodes { id author{login avatarUrl} state submittedAt url body } }
       reviewThreads(last:50){ nodes {
         id isResolved isOutdated path line originalLine startLine originalStartLine diffSide
-        comments(last:20){ totalCount nodes { id author{login} createdAt url body diffHunk replyTo{id} pullRequestReview{id} } }
+        comments(last:20){ totalCount nodes { id author{login avatarUrl} createdAt url body diffHunk replyTo{id} pullRequestReview{id} } }
       } }
-      comments(last:30){ nodes { id author{login} createdAt url body } }
+      comments(last:30){ nodes { id author{login avatarUrl} createdAt url body } }
     }
   }
 }`
@@ -261,7 +265,7 @@ interface GQLActor {
   /** `User`, `Bot`, `Mannequin`… Asked for on review and thread-comment authors in the status query only. */
   __typename?: string | null
   login?: string | null
-  /** Asked for on review authors in the status query only. */
+  /** Asked for on review authors in the status query, and on every author in the comments query. */
   avatarUrl?: string | null
 }
 

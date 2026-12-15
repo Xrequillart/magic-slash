@@ -1031,12 +1031,11 @@ describe('PR_COMMENTS_QUERY', () => {
     expect(PR_COMMENTS_QUERY).not.toContain('comments(first:')
   })
 
-  it('names authors by login and nothing else', () => {
-    // Same rule as `OPEN_ISSUES_QUERY`: the renderer's CSP is `img-src 'self' data:`,
-    // so an avatar URL in this selection could only be fetched and silently blocked.
-    // The panel draws initials instead.
-    expect(PR_COMMENTS_QUERY).toContain('author{login}')
-    expect(PR_COMMENTS_QUERY).not.toContain('avatarUrl')
+  it('names every author by login and avatar', () => {
+    // The review-comment cards draw the author's face; the main window's CSP allows
+    // `img-src https:`, unlike the popover's. All three connections ask for it.
+    expect(PR_COMMENTS_QUERY).not.toContain('author{login}')
+    expect(PR_COMMENTS_QUERY.match(/author\{login avatarUrl\}/g)).toHaveLength(3)
   })
 
   it('asks for what makes a thread a thread', () => {
