@@ -66,6 +66,13 @@ export interface RepositoryCardProps {
    * writes into a terminal; the site's drawings pass `PullRequestCard` straight through.
    */
   pullRequest?: ReactNode
+  /**
+   * FOLDED: the header and the branch, nothing else. How the stage-driven column lists an
+   * agent's OTHER repositories, under the step's cards: the step, the changes and the pull
+   * request above already speak for the work, so each extra repository only says what it is,
+   * where its work is, and how to open or detach it. The blocks it skips are simply not drawn.
+   */
+  compact?: boolean
   /** Margins and width. Not the ground, the padding or the order. */
   className?: string
 }
@@ -77,16 +84,17 @@ export function RepositoryCard({
   changes,
   commits,
   pullRequest,
+  compact = false,
   className = '',
 }: RepositoryCardProps) {
   return (
     <Card ground="raised" className={`flex flex-col gap-2 ${className}`.trim()}>
       <HeaderRepoCard {...header} />
-      {activity}
+      {!compact && activity}
       {branch && <BranchCard {...branch} />}
-      {changes && <UnCommittedChangesCard {...changes} />}
-      {commits && <CommitCard {...commits} />}
-      {pullRequest}
+      {!compact && changes && <UnCommittedChangesCard {...changes} />}
+      {!compact && commits && <CommitCard {...commits} />}
+      {!compact && pullRequest}
     </Card>
   )
 }

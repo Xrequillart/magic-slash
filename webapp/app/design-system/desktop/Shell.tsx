@@ -140,6 +140,13 @@ import { SwitchEntry } from './entries/SwitchEntry'
 import { TextEntry } from './entries/TextEntry'
 import { TitleAgentCardEntry } from './entries/TitleAgentCardEntry'
 import { UsageClaudeCodeCardEntry } from './entries/UsageClaudeCodeCardEntry'
+import { StageStepperEntry } from './entries/StageStepperEntry'
+import { CurrentStepCardEntry } from './entries/CurrentStepCardEntry'
+import { FoldedFooterEntry } from './entries/FoldedFooterEntry'
+import { TicketSummaryCardEntry } from './entries/TicketSummaryCardEntry'
+import { PRWatchCardEntry } from './entries/PRWatchCardEntry'
+import { StatusPillEntry } from './entries/StatusPillEntry'
+import { RunningScriptsEntry } from './entries/RunningScriptsEntry'
 import { ENTRY_LABELS, ENTRY_NOTES, FAMILIES, FOUNDATION_PAGES, usedByOf, type EntryId } from './entries/ids'
 
 /**
@@ -313,6 +320,13 @@ const ENTRIES: Record<
   workflowskillpicker: WorkflowSkillPickerEntry,
   workflowproblems: WorkflowProblemsEntry,
   workfloweditor: WorkflowEditorEntry,
+  stagestepper: StageStepperEntry,
+  currentstepcard: CurrentStepCardEntry,
+  foldedfooter: FoldedFooterEntry,
+  ticketsummarycard: TicketSummaryCardEntry,
+  prwatchcard: PRWatchCardEntry,
+  statuspill: StatusPillEntry,
+  runningscripts: RunningScriptsEntry,
 }
 
 /**

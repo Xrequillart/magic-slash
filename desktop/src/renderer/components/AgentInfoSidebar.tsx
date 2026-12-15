@@ -16,7 +16,8 @@ import { toCoderRepository } from './agent-info-sidebar/coderRepository'
 import { useRepoColors } from './agent-info-sidebar/RepoMark'
 import { useScriptsMenus } from './agent-info-sidebar/useScriptsMenu'
 import { useRepositorySelector } from './agent-info-sidebar/repositorySelector'
-import { getSpecPanelMode, splitSpecPath } from './agent-info-sidebar/utils'
+import { getSpecPanelMode, resolveAgentType, splitSpecPath } from './agent-info-sidebar/utils'
+import { useStageColumn } from './agent-info-sidebar/useStageColumn'
 import { usePlanSpec } from '../hooks/usePlanSpec'
 import { useT } from '../i18n'
 import type { RepoGitData } from './agent-info-sidebar/types'
@@ -507,6 +508,34 @@ export function AgentInfoSidebar() {
   ])
 
   /**
+   * THE STAGE-DRIVEN COLUMN (#394), for a coder agent with a repository: the identity
+   * header, the current step and its next action, the step's cards and the folded footer.
+   * Rebuilt on every render from the store's metadata — the status changed by hand in the
+   * header's select moves the step in the next render. `undefined` for anything else, which
+   * keeps the older column below (and its box to attach a repository).
+   *
+   * In the new layout the primary repository is the header's (its remove cross included),
+   * and `otherRepositories` (built by the hook from `repositories`, the primary filtered out)
+   * are drawn as compact cards above the same `addRepository` box, passed below as before.
+   */
+  const coderAgent = Boolean(activeTerminal) && !spec && resolveAgentType(metadata?.type) === 'coder'
+  const stageColumn = useStageColumn({
+    agentId: coderAgent ? inspectedTerminalId ?? '' : '',
+    agentName: activeTerminal?.name ?? '',
+    metadata,
+    state: activeTerminal?.state,
+    repoPaths: configuredAttachedRepos,
+    repositories,
+    repoGitData,
+    ticketCard,
+    taskSelection,
+    toVerify: toVerifyCard,
+    usage: config?.agentContextEnabled !== false ? usageCard : undefined,
+    enabled: isOpen && coderAgent,
+    t,
+  })
+
+  /**
    * WHICH COLUMN, and it is a choice between two components rather than a mode inside one.
    *
    * A planner that has announced a spec file gets the planner column: no ticket card, no
@@ -555,6 +584,7 @@ export function AgentInfoSidebar() {
       /* The dialog the box above opens. The column renders it — it is the column's own
          dialog, and it portals out regardless of where it is declared. */
       repositorySelector={repositorySelector}
+      {...stageColumn}
     />
   )
 }

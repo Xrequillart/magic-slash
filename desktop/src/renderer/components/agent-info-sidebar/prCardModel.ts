@@ -2,7 +2,7 @@
  * The decisions behind the pull request card, with no React in sight.
  *
  * WHY A MODULE OF ITS OWN. The root Vitest suite runs on the root `node_modules`, where
- * React does not exist, so `PRWatchCard.tsx` cannot be imported by a test. What is worth
+ * React does not exist, so `usePRWatchCard.ts` cannot be imported by a test. What is worth
  * asserting is not the markup but the choices: which variant, how many checks are done,
  * what the tiles say, when the clock has to tick every second. Those live here, as plain
  * functions over the watcher's snapshot, and the card only translates and draws.

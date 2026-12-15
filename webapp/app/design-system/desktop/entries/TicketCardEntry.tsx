@@ -31,6 +31,35 @@ export function TicketCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen
       </EntryHeader>
 
       <EntrySection
+        title="Inline, as a header's reference to the ticket"
+        note="One line: the tracker's mark and id, the title truncated, the status, the assignee as an initial with the name on hover. The coder column's identity header draws it under the agent's title."
+      >
+        <Stage theme={theme}>
+          <Specimen label="inline, a GitHub issue and a Jira ticket">
+            <div className="flex w-full flex-col gap-3">
+              <TicketCard
+                inline
+                tracker="github"
+                ticketId="#412"
+                title="“To test by you” checklist at the end of /magic:start"
+                status={{ label: 'Open', tone: 'green', strength: 'soft' }}
+                assignee={{ name: 'Ada Lovelace' }}
+                onOpen={() => undefined}
+              />
+              <TicketCard
+                inline
+                tracker="jira"
+                ticketId="PER-1234"
+                title="Sprint board should keep the repository it was left on"
+                status={{ label: 'In review', tone: 'accent', strength: 'soft' }}
+                onOpen={() => undefined}
+              />
+            </div>
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
         title="The card, where a list would draw a row"
         note="The split this folder makes everywhere — CommitLine against CommitCard, FileModifiedLine against UnCommittedChangesCard. A row is full width and puts everything on two lines; a board column is a quarter of that, so this stacks instead. Nothing wraps into the actions, which is the property a strip could not keep once the width went."
       >
@@ -68,6 +97,7 @@ export function TicketCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen
                 title="Extract the board column into the design system"
                 status={{ label: 'In progress', tone: 'accent' }}
                 agent={{ icon: BotMessageSquare, label: 'An agent is already on this ticket' }}
+                assignee={{ name: 'Ada Lovelace' }}
                 onOpen={() => undefined}
               />
               <TicketCard

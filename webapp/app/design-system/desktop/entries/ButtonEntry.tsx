@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Button, BUTTON_TONES, COMPONENT_SIZES, type ButtonSize, type ButtonTone } from '@ds/desktop'
-import { ArrowUpRight, Check, ChevronDown, CircleStop, Plus, Trash2 } from '@ds/desktop/icons'
+import { ArrowUpRight, Check, ChevronDown, CircleStop, GitCommitHorizontal, Plus, Trash2 } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -63,6 +63,13 @@ const PROPS: PropRow[] = [
       'A hue this folder does not own — a Banner variant’s, a repository’s, any CSS value. Required by tint and fill and rejected by every other tone, which is a union rather than two optional props: tone="tint" with no colour is an undefined variable in every color-mix, and an invalid color-mix is not a slightly wrong colour, it is no background at all.',
   },
   {
+    name: 'ink',
+    type: 'string',
+    fallback: "'rgb(var(--c-on-brand))'",
+    description:
+      'The word’s colour on a fill plate. For a fill whose hue is light (green, yellow), where white text would not read: the caller passes the ground, rgb(var(--c-bg)). Only accepted next to color, and ignored by tint, whose word is the hue itself.',
+  },
+  {
     name: 'size',
     type: 'ComponentSize',
     fallback: "'sm'",
@@ -79,6 +86,12 @@ const PROPS: PropRow[] = [
     type: 'IconComponent',
     description:
       'A mark after the word — a chevron on a menu trigger, an arrow on a link out. It says where the action goes. Both at once is legal and almost always one too many.',
+  },
+  {
+    name: 'detail',
+    type: 'string',
+    description:
+      'A second, quieter word after the label, in the mono face at 11px and 70%: the /magic:commit a next-action button runs. It says how the action happens, not what it is, so it reads as a footnote to the label rather than a second one. A string, for children’s reason.',
   },
   { name: 'disabled', type: 'boolean', fallback: 'false', description: 'Dimmed and unpressable.' },
   {
@@ -252,6 +265,39 @@ export function ButtonEntry({
             one. The focus ring takes the colour too: a red pair with an indigo ring is two
             colours arguing about which of them is the state.
           </span>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="A light fill, and the word on it"
+        note="On a fill the word is on-brand, which reads on red, indigo or purple and vanishes on a light green or yellow. ink names the word’s colour for those: CurrentStepCard passes the ground, rgb(var(--c-bg)), on its success plate. It only exists next to color, and tint ignores it, because a tint’s word is already its hue."
+      >
+        <Stage theme={theme} className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button tone="fill" color="rgb(var(--c-green))" size="md">
+              on-brand, the default
+            </Button>
+            <Button tone="fill" color="rgb(var(--c-green))" ink="rgb(var(--c-bg))" size="md">
+              ink = the ground
+            </Button>
+          </div>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="A skill after the word"
+        note="detail is a second, quieter word after the label, in the mono face: the skill a next-action button runs. The label says what happens, the detail says how, which is why it is smaller and dimmer than the label rather than a second label beside it. CurrentStepCard draws its primary this way."
+      >
+        <Stage theme={theme} className="flex flex-wrap items-center gap-3">
+          <Button tone="accent" size="lg" icon={GitCommitHorizontal} detail="/magic:commit">
+            Commit
+          </Button>
+          <Button tone="fill" color="rgb(var(--c-purple))" size="lg" icon={Check} detail="/magic:done">
+            Close
+          </Button>
+          <Button tone="accent" size="lg" icon={GitCommitHorizontal} detail="/magic:commit" disabled title="The agent is waiting for an answer in the terminal">
+            Commit
+          </Button>
         </Stage>
       </EntrySection>
 

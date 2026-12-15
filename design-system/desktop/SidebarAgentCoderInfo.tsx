@@ -1,9 +1,19 @@
+import { Card } from './Card'
+import { CommitCard } from './CommitCard'
 import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard'
+import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
+import { FoldedFooter, hasFoldedFooterRows, type FoldedFooterProps } from './FoldedFooter'
+import { Icon } from './Icon'
+import { FilePen, GitCommitHorizontal } from './icons'
+import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
+import type { StageId } from './stage'
+import { Text, TEXT_FACE } from './Text'
+import { TicketSummaryCard, type TicketSummaryCardProps } from './TicketSummaryCard'
 import { TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
 import { ToVerifyCard, type ToVerifyCardProps } from './ToVerifyCard'
-import { TEXT_FACE } from './Text'
+import { UnCommittedChangesCard, type UnCommittedChangesCardProps } from './UnCommittedChangesCard'
 
 /**
  * THE RIGHT COLUMN OF A CODER AGENT, WHOLE — and it still knows nothing.
@@ -50,6 +60,13 @@ import { TEXT_FACE } from './Text'
  * arrangement exists to prevent. Sliding shut rather than unmounting also keeps the scroll
  * position for when it comes back.
  *
+ * SINCE #394 IT HAS A SECOND ARRANGEMENT, driven by the session's step, and `identity` is
+ * what switches to it: a fixed identity header, the current step fused with its next action,
+ * the step's own cards, a spacer, and everything else folded at the bottom — the boards'
+ * order, gap 16 and padding 8. THE COLUMN DECIDES WHICH CARDS A STEP SHOWS (see
+ * `STAGE_CONTENT`): the caller hands every piece of data it has, and the step picks. Without
+ * `identity` the older column above is drawn unchanged, for the callers still on it.
+ *
  * THE FACE IS SET HERE, once, for everything inside. It is `Text`'s own — the app used to
  * spell it as an inline `fontFamily` on the scrolling container, which was the one place
  * in the renderer that named a font outside the design system.
@@ -72,6 +89,39 @@ export interface CoderRepository extends RepositoryCardProps {
    * NOT the name: the same repository can be attached twice from two clones.
    */
   id: string
+}
+
+/** The uncommitted changes as a card of their own: a heading over `UnCommittedChangesCard`. */
+export interface CoderChangesProps extends UnCommittedChangesCardProps {
+  /** The card's heading: "Changes in progress". The inner `label` is the file count. */
+  title: string
+}
+
+/** A card the stage-driven column can draw under the current step. */
+type StageContent = 'changes' | 'toVerify' | 'pullRequest' | 'commits' | 'summary'
+
+/**
+ * WHICH CARDS EACH STEP SHOWS, AND IN WHAT ORDER — the boards', read once and written down.
+ *
+ * Code shows the changes being made. Commit adds what to test before committing, above them.
+ * PR leads with the pull request and keeps the test list under it, since it travels into the
+ * PR for the reviewer. Committed with no PR open yet (board 6), the commits come up from the
+ * footer as a card of their own, under the test list: they are what the PR is about to carry.
+ * Once the PR is open they fold back into the footer. Review is the pull request alone: the test list drops into the footer.
+ * Merged and Done are the summary. Prep and Plan draw nothing of their own here yet (#395).
+ *
+ * A card listed here and absent from the props is simply skipped: the stage says what MAY
+ * show, the data says what can.
+ */
+const STAGE_CONTENT: Record<StageId, readonly StageContent[]> = {
+  prep: [],
+  plan: [],
+  code: ['changes'],
+  commit: ['toVerify', 'changes'],
+  pr: ['pullRequest', 'toVerify', 'commits'],
+  review: ['pullRequest'],
+  merged: ['summary'],
+  done: ['summary'],
 }
 
 export interface SidebarAgentCoderInfoProps {
@@ -144,8 +194,186 @@ export interface SidebarAgentCoderInfoProps {
      */
     className?: string
   }
+  /**
+   * The session's step. Decides which of the step cards below are drawn, and where the test
+   * list goes. Read only with `identity`. Defaults to `code`.
+   */
+  stage?: StageId
+  /**
+   * The fixed header: repository, branch, session, ticket. `TitleAgentCard`'s arguments, in
+   * its identity form (give it `repo`). GIVEN, the column draws the stage-driven arrangement.
+   */
+  identity?: TitleAgentCardProps
+  /**
+   * The agent's OTHER repositories, in the stage-driven arrangement: every attached one but
+   * the primary, which is the identity header's. Read only with `identity` (the older column
+   * lists them all in `repositories`). Each is drawn as a compact `RepositoryCard` (header
+   * and branch) after the step's cards, with the `addRepository` box closing the group.
+   */
+  otherRepositories?: CoderRepository[]
+  /** The current step and its next action. */
+  currentStep?: CurrentStepCardProps
+  /** The pull request, while there is one (PR and Review). */
+  pullRequest?: PRWatchCardProps
+  /** The uncommitted changes (Code and Commit). */
+  changes?: CoderChangesProps
+  /** "Ticket at a glance" (Merged) or "What was done" (Done). */
+  summary?: TicketSummaryCardProps
+  /**
+   * What is folded at the bottom: usage, scripts, the ticket, commits. On Review the column
+   * adds the test list to it itself, from `toVerify` (its reading is `footer.toVerifyValue`).
+   * On PR with no pull request yet, the commits are drawn as a step card instead.
+   */
+  footer?: FoldedFooterProps
   /** Margins. Not the width, the ground, or the order of the regions. */
   className?: string
+}
+
+/** The changes as a card of their own: the boards' "Changes in progress". */
+function ChangesCard({ title, className = '', ...changes }: CoderChangesProps & { className?: string }) {
+  return (
+    <Card ground="raised" className={`flex flex-col gap-3 ${className}`.trim()}>
+      <div className="flex items-center gap-2 h-5 text-text-secondary">
+        <Icon glyph={FilePen} size="md" tone="inherit" className="flex-shrink-0" />
+        <Text size="sm" tone="inherit">
+          {title}
+        </Text>
+      </div>
+      <UnCommittedChangesCard {...changes} />
+    </Card>
+  )
+}
+
+/** The commits as a card of their own: the boards' "Commits", on PR before it is opened. */
+function CommitsCard({
+  title,
+  commits,
+  className = '',
+}: {
+  title: string
+  commits: NonNullable<FoldedFooterProps['commits']>['content']
+  className?: string
+}) {
+  return (
+    <Card ground="raised" className={`flex flex-col gap-2 ${className}`.trim()}>
+      <div className="flex items-center gap-2 h-5 text-text-secondary">
+        <Icon glyph={GitCommitHorizontal} size="md" tone="inherit" className="flex-shrink-0" />
+        <Text size="sm" tone="inherit">
+          {title}
+        </Text>
+      </div>
+      {/* The heading already says "Commits": the panel leads with the count instead ("3 commits"). */}
+      <CommitCard {...commits} label={commits.summary ?? commits.label} summary={undefined} />
+    </Card>
+  )
+}
+
+/**
+ * The dashed empty slot that attaches another repository, shared by both arrangements.
+ *
+ * `rounded-xl`, the CARD radius: this box stands exactly where another repository card would,
+ * and is the full width of one. The dashed rule stays: it is what says "empty slot", not chrome.
+ */
+function AddRepositoryBox({ label, onClick, className }: NonNullable<SidebarAgentCoderInfoProps['addRepository']>) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full py-4 text-center border border-dashed border-border/50 rounded-xl hover:border-text-secondary/50 hover:bg-surface transition-colors ${
+        className ?? ''
+      }`.trim()}
+    >
+      <div className="text-xs text-text-secondary/50">{label}</div>
+    </button>
+  )
+}
+
+/**
+ * A card laid as a BAND in the stage-driven column, like the identity header and the step
+ * above it: full width, square, on the column's own ground (the chat's), closed by a hairline.
+ * `!` because the cards' own radius and ground are their classes too, and two classes for one
+ * property are settled by Tailwind's emit order, not by which came last.
+ */
+const BAND = '!rounded-none !bg-transparent border-b border-line-subtle'
+
+/** The stage-driven column's content: see `STAGE_CONTENT`. */
+function StageColumn({
+  stage = 'code',
+  identity,
+  currentStep,
+  pullRequest,
+  toVerify,
+  changes,
+  summary,
+  footer,
+  otherRepositories,
+  addRepository,
+}: Pick<
+  SidebarAgentCoderInfoProps,
+  | 'stage'
+  | 'currentStep'
+  | 'pullRequest'
+  | 'toVerify'
+  | 'changes'
+  | 'summary'
+  | 'footer'
+  | 'otherRepositories'
+  | 'addRepository'
+> & { identity: TitleAgentCardProps }) {
+  const content = STAGE_CONTENT[stage]
+  // The commits are a step card only while the PR is not open yet (committed, board 6), and
+  // only with commits to list; otherwise they stay a footer row (PR, Review, Merged boards).
+  const commitsAsCard =
+    content.includes('commits') && !pullRequest && Boolean(footer?.commits?.content.commits.length)
+  const card = (kind: StageContent) => {
+    switch (kind) {
+      case 'changes':
+        return changes && <ChangesCard key={kind} {...changes} className={BAND} />
+      case 'toVerify':
+        return toVerify && toVerify.items.length > 0 && <ToVerifyCard key={kind} {...toVerify} className={BAND} />
+      case 'pullRequest':
+        return pullRequest && <PRWatchCard key={kind} {...pullRequest} className={BAND} />
+      case 'commits':
+        return commitsAsCard && footer?.commits && (
+          <CommitsCard key={kind} title={footer.commits.label} commits={footer.commits.content} className={BAND} />
+        )
+      case 'summary':
+        return summary && <TicketSummaryCard key={kind} {...summary} className={BAND} />
+    }
+  }
+  const folded: FoldedFooterProps = {
+    ...footer,
+    // On the review step the test list lives in the footer rather than among the step's cards.
+    toVerify: stage === 'review' ? toVerify : footer?.toVerify,
+    commits: commitsAsCard ? undefined : footer?.commits,
+  }
+
+  return (
+    // `min-h-full` so the spacer has a height to take: the footer then sits at the bottom of
+    // a short column and simply follows the cards in a long one.
+    // Every card is a full-width band (see `BAND`): no padding around them, no gap between.
+    <div className="min-h-full flex flex-col">
+      <TitleAgentCard {...identity} />
+      {currentStep && <CurrentStepCard {...currentStep} />}
+      {content.map(card)}
+      {/* The other repositories, folded to a header and a branch, as bands too; the box that
+          attaches one more keeps its dashed slot, inside a band of its own. */}
+      {otherRepositories?.map(({ id, ...repo }) => (
+        <RepositoryCard key={id} {...repo} compact className={BAND} />
+      ))}
+      {addRepository && (
+        <div className="p-4 border-b border-line-subtle">
+          <AddRepositoryBox {...addRepository} />
+        </div>
+      )}
+      <div aria-hidden="true" className="flex-grow" />
+      {hasFoldedFooterRows(folded) && (
+        // `-mt-px`: when the cards fill the column the last band's hairline and this one meet,
+        // and the footer slides up onto it rather than drawing a 2px line. `!px-4`: the bands' gutter.
+        <FoldedFooter {...folded} className="!rounded-none !bg-transparent !px-4 -mt-px border-t border-line-subtle" />
+      )}
+    </div>
+  )
 }
 
 export function SidebarAgentCoderInfo({
@@ -159,9 +387,18 @@ export function SidebarAgentCoderInfo({
   repositories,
   addRepository,
   repositorySelector,
+  stage,
+  identity,
+  otherRepositories,
+  currentStep,
+  pullRequest,
+  changes,
+  summary,
+  footer,
   className = '',
 }: SidebarAgentCoderInfoProps) {
-  const empty = !usage && !ticket && !toVerify?.items.length && !repositories?.length && !addRepository
+  const empty =
+    !identity && !usage && !ticket && !toVerify?.items.length && !repositories?.length && !addRepository
 
   return (
     <>
@@ -180,7 +417,20 @@ export function SidebarAgentCoderInfo({
           collapses. See the note on the two boxes. */}
       <div className={`flex flex-col h-full ${TEXT_FACE}`} style={{ width }}>
         <div className="flex-1 min-h-0 overflow-y-auto">
-          {empty ? (
+          {identity ? (
+            <StageColumn
+              stage={stage}
+              identity={identity}
+              currentStep={currentStep}
+              pullRequest={pullRequest}
+              toVerify={toVerify}
+              changes={changes}
+              summary={summary}
+              footer={footer}
+              otherRepositories={otherRepositories}
+              addRepository={addRepository}
+            />
+          ) : empty ? (
             emptyLabel && (
               <div className="px-4 py-8 text-center text-text-secondary text-xs">{emptyLabel}</div>
             )
@@ -205,20 +455,7 @@ export function SidebarAgentCoderInfo({
                   ))}
                 </div>
               )}
-              {addRepository && (
-                /* `rounded-xl`, the CARD radius. This box stands exactly where another
-                   repository card would, and is the full width of one. The dashed rule
-                   stays: it is what says "empty slot", not chrome. */
-                <button
-                  type="button"
-                  onClick={addRepository.onClick}
-                  className={`w-full py-4 text-center border border-dashed border-border/50 rounded-xl hover:border-text-secondary/50 hover:bg-surface transition-colors ${
-                    addRepository.className ?? ''
-                  }`.trim()}
-                >
-                  <div className="text-xs text-text-secondary/50">{addRepository.label}</div>
-                </button>
-              )}
+              {addRepository && <AddRepositoryBox {...addRepository} />}
 
             </div>
           )}

@@ -1,6 +1,6 @@
 import type { TitleAgentCardProps } from '@ds/desktop'
 import { useTicketBadge } from './TicketIdLink'
-import { useStatusPicker } from './StatusPill'
+import { useStatusPicker } from './statusPicker'
 import { useAgentIdentityFields, type AgentIdentity } from './AgentIdentityFields'
 import type { TerminalMetadata } from '../../../types'
 import type { TaskSelection } from '../../utils/taskSelection'

@@ -39,6 +39,13 @@ const PROPS: PropRow[] = [
       'Last, and its own card: the pull request. A node for activity’s reason — the app’s watcher polls GitHub, holds its own state and writes into a terminal, while the site’s drawings pass PullRequestCard straight through.',
   },
   {
+    name: 'compact',
+    type: 'boolean',
+    fallback: 'false',
+    description:
+      'Folded: the header and the branch, nothing else. How the stage-driven column lists an agent’s other repositories under the step’s cards, where the step, the changes and the pull request already speak for the work.',
+  },
+  {
     name: 'className',
     type: 'string',
     fallback: "''",
@@ -197,6 +204,17 @@ export function RepositoryCardEntry({
                 header={HEADER}
                 branch={BRANCH}
                 changes={CHANGES}
+              />
+            </div>
+          </Specimen>
+          <Specimen label="compact: the header and the branch, the rest is not drawn">
+            <div className="max-w-[320px]">
+              <RepositoryCard
+                header={HEADER}
+                branch={BRANCH}
+                changes={CHANGES}
+                commits={COMMIT_CARD}
+                compact
               />
             </div>
           </Specimen>

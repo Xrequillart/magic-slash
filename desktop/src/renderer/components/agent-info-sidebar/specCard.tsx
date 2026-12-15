@@ -8,7 +8,7 @@ import {
   collectDocumentComments, type ReviewComment, type ReviewCommentGroup,
 } from '../../utils/reviewComments'
 import { useRepoColors } from './RepoMark'
-import { useStatusPicker } from './StatusPill'
+import { useStatusPicker } from './statusPicker'
 import { NotebookPen } from '@ds/desktop/icons'
 import { useAgentIdentityFields, type AgentIdentity } from './AgentIdentityFields'
 import { useT } from '../../i18n'
