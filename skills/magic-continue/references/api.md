@@ -164,16 +164,19 @@ so it shows that list as a "to test by you" card the user can tick.
 
 **What the app reads**: the file `.magic/to-verify.json` at the root of every repository attached
 to the agent (its worktrees, see `/repositories`). Each file is a JSON array of
-`{ "text": string, "kind": string }`:
+`{ "text": string, "kind": string, "command"?: string }`:
 
 ```json
 [
   { "text": "Check the new banner on a narrow window", "kind": "Visual rendering" },
-  { "text": "Sign in with a real Google account", "kind": "Real account" }
+  { "text": "Sign in with a real Google account", "kind": "Real account" },
+  { "text": "The worker picked up the job", "kind": "Terminal", "command": "npm run jobs:status -- --last 5" }
 ]
 ```
 
 - At most 20 items, `text` at most 300 characters, `kind` at most 60 characters.
+- `command` is optional: what to run for that check (shell, SQL, curl…), at most 2000 characters.
+  The card shows it in a code block with a copy button.
 - `[]` means the agent verified everything: no card, and a list left from an earlier run is cleared.
 - The app stores the items with their checked state in the agent metadata, under `toVerify`. The
   ticks live only in the app: `/magic:pr` adds every item to the PR as an empty box, ticked or not.

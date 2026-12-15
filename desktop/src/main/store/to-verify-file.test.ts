@@ -5,6 +5,7 @@ import * as path from 'path'
 import {
   collectToVerify,
   MAX_TO_VERIFY_BYTES,
+  MAX_TO_VERIFY_COMMAND,
   MAX_TO_VERIFY_ITEMS,
   MAX_TO_VERIFY_KIND,
   MAX_TO_VERIFY_TEXT,
@@ -119,6 +120,22 @@ describe('readToVerifyFile', () => {
       { text: 'numeric kind', kind: '' },
       { text: 'x'.repeat(MAX_TO_VERIFY_TEXT), kind: 'k'.repeat(MAX_TO_VERIFY_KIND) },
     ])
+  })
+
+  it('keeps a command when there is one, trimmed at its ends and truncated', () => {
+    writeList(REPO, [
+      { text: 'Count the rows', kind: 'Database', command: '\n  SELECT count(*)\n  FROM users;  \n' },
+      { text: 'Blank command', command: '   ' },
+      { text: 'Numeric command', command: 42 },
+      { text: 'Long command', command: 'x'.repeat(MAX_TO_VERIFY_COMMAND + 10) },
+    ])
+    expect(readToVerifyFile(REPO)).toEqual([
+      { text: 'Count the rows', kind: 'Database', command: 'SELECT count(*)\n  FROM users;' },
+      { text: 'Blank command', kind: '' },
+      { text: 'Numeric command', kind: '' },
+      { text: 'Long command', kind: '', command: 'x'.repeat(MAX_TO_VERIFY_COMMAND) },
+    ])
+    expect(readToVerifyFile(REPO)?.[1]).not.toHaveProperty('command')
   })
 
   it(`keeps at most ${MAX_TO_VERIFY_ITEMS} items`, () => {

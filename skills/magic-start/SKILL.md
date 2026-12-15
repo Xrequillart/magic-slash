@@ -554,9 +554,10 @@ Read `references/confidence-evaluation.md` and follow it. It holds what the crit
 **First, record what is left for the human to test.** Revise the list drafted in Step 5.5.1 against the code as it stands after the critic loop, then, in each worktree, from inside that worktree:
 
 1. Make sure `.magic/` is excluded from git with the snippet in `references/design-context.md` §4.1 (idempotent, so a worktree that already has the brief is a no-op).
-2. Write `.magic/to-verify.json`: a JSON array of `{ "text": string, "kind": string }`, overwritten wholesale, holding **this worktree's own items only** (a sibling's items stay in the sibling).
+2. Write `.magic/to-verify.json`: a JSON array of `{ "text": string, "kind": string, "command"?: string }`, overwritten wholesale, holding **this worktree's own items only** (a sibling's items stay in the sibling).
    - `text`: what to test, in `languages.discussion` of that repo, one short sentence (at most 300 characters).
    - `kind`: a short label (at most 60 characters), e.g. `Visual rendering`, `Cloud sync`, `Real account`, `Third-party service`, `Device`.
+   - `command`: only when the check is performed by running something — a shell command, a SQL query, a `curl`, a script. The exact text to paste, ready to run (at most 2000 characters, several lines allowed); the app shows it in a code block with a copy button. Put placeholders the human must fill in angle brackets (`<user id>`), never a guessed value. Leave the key out for a check done by eye or by hand.
    - Only what you genuinely could not check, never something you tested. At most 20 items.
    - `[]` when you verified everything. Still write it: it also clears a list left in a reused worktree.
 3. Build the file with `jq`, so quotes in an item stay valid JSON:
@@ -564,7 +565,9 @@ Read `references/confidence-evaluation.md` and follow it. It holds what the crit
 ```bash
 mkdir -p .magic
 jq -n --arg t1 "Check the new banner renders on a narrow window" --arg k1 "Visual rendering" \
-  '[{text: $t1, kind: $k1}]' > .magic/to-verify.json
+  --arg t2 "The migration added the column" --arg k2 "Database" \
+  --arg c2 "SELECT column_name FROM information_schema.columns WHERE table_name = 'users';" \
+  '[{text: $t1, kind: $k1}, {text: $t2, kind: $k2, command: $c2}]' > .magic/to-verify.json
 # Nothing left to test: echo '[]' > .magic/to-verify.json
 ```
 

@@ -21,8 +21,10 @@ export const MAX_TO_VERIFY_BYTES = 64 * 1024
 export const MAX_TO_VERIFY_ITEMS = 20
 export const MAX_TO_VERIFY_TEXT = 300
 export const MAX_TO_VERIFY_KIND = 60
+/** A command or a query, a few lines at most; past this it is not one to paste. */
+export const MAX_TO_VERIFY_COMMAND = 2000
 
-export type ToVerifyEntry = Pick<ToVerifyItem, 'text' | 'kind'>
+export type ToVerifyEntry = Pick<ToVerifyItem, 'text' | 'kind' | 'command'>
 
 /**
  * The entries of `<repoPath>/.magic/to-verify.json`, or null when there is no usable list
@@ -30,7 +32,9 @@ export type ToVerifyEntry = Pick<ToVerifyItem, 'text' | 'kind'>
  * anywhere but that file (a symlinked `.magic` or file pointing elsewhere is refused).
  *
  * An entry without a non-empty `text` string is dropped; `kind` is optional (default '').
- * Both are trimmed and truncated. An empty array is a real answer: the agent verified
+ * Both are trimmed and truncated. `command` is optional too: kept only when it is a
+ * non-empty string, trimmed at its ends (its own lines and indentation are the command's)
+ * and truncated. An empty array is a real answer: the agent verified
  * everything. Never throws.
  */
 export function readToVerifyFile(repoPath: string): ToVerifyEntry[] | null {
@@ -46,14 +50,17 @@ export function readToVerifyFile(repoPath: string): ToVerifyEntry[] | null {
     const entries: ToVerifyEntry[] = []
     for (const raw of parsed) {
       if (!raw || typeof raw !== 'object') continue
-      const { text, kind } = raw as { text?: unknown; kind?: unknown }
+      const { text, kind, command } = raw as { text?: unknown; kind?: unknown; command?: unknown }
       if (typeof text !== 'string') continue
       const trimmed = text.trim()
       if (!trimmed) continue
-      entries.push({
+      const entry: ToVerifyEntry = {
         text: trimmed.slice(0, MAX_TO_VERIFY_TEXT),
         kind: typeof kind === 'string' ? kind.trim().slice(0, MAX_TO_VERIFY_KIND) : '',
-      })
+      }
+      const code = typeof command === 'string' ? command.trim() : ''
+      if (code) entry.command = code.slice(0, MAX_TO_VERIFY_COMMAND)
+      entries.push(entry)
       if (entries.length >= MAX_TO_VERIFY_ITEMS) break
     }
     return entries

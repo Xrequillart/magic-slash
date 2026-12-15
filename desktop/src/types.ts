@@ -1220,6 +1220,11 @@ export interface ToVerifyItem {
   /** A short free-form category (`visual`, `sync`, `account`…); '' when the agent gave none. */
   kind: string
   /**
+   * What to run to perform the check, when it takes one: a shell command, a SQL query, a
+   * curl… Drawn as a code block the user copies from. Absent when the check is by eye.
+   */
+  command?: string
+  /**
    * The worktree the item came from. Part of the item's identity, with its text: a fullstack
    * agent's two worktrees can send the same sentence, and ticking one must not tick the other.
    */
