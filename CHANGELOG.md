@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.132.0] - 2026-12-15
+
+### Added
+
+- **Desktop**: show the claude code mascot thinking in a pixel bubble while the chat works
+- **Desktop**: show check durations, reviewers, diff size, conflicts and preview on the pr card
+- **Desktop**: add the pr card pieces to the design system
+- **Desktop**: fetch the pr card data and move the session status on pr events
+- **Done**: move the session to done once the ticket is closed
+- **Webapp**: show the done status on the team page, the design system and the site
+- **Ios**: show the done status as a soft green pill
+- **Desktop**: add a done status that closes a coder agent and counts as a ticket done
+- **Pr**: carry the unverified items into the testing section as empty boxes
+- **Start**: record what the agent could not verify and announce it to the app
+- **Desktop**: show the to-test-by-you checklist card in the right column
+- **Desktop**: store the to-verify list announced by /magic:start in the agent metadata
+
+### Changed
+
+- **Desktop**: add top padding above the left sidebar menu
+- **Desktop**: give the chat the same 20px padding on every edge
+- **Desktop**: soften the edge lines of the sidebars and the title bar
+
+### Fixed
+
+- **Pr**: address review feedback for 393
+- **Pr**: address review feedback for 392
+- **Pr**: address review feedback for 391
+
 ## [0.131.2] - 2026-12-14
 
 ### Added
@@ -4403,6 +4432,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.132.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.132.0
 [0.131.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.131.2
 [0.131.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.131.1
 [0.131.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.131.0
