@@ -531,6 +531,9 @@ export function AgentInfoSidebar() {
     taskSelection,
     toVerify: toVerifyCard,
     usage: config?.agentContextEnabled !== false ? usageCard : undefined,
+    pushAfterCommit: configuredAttachedRepos[0]
+      ? getRepoConfig(configuredAttachedRepos[0])?.commit?.pushAfterCommit === true
+      : false,
     enabled: isOpen && coderAgent,
     t,
   })

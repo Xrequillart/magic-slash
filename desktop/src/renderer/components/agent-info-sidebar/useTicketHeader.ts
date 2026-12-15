@@ -31,6 +31,13 @@ export interface TicketHeaderView {
    * issue is green too).
    */
   finished?: boolean
+  /**
+   * Whether the TRACKER shows work started on it: a Jira status out of the "to do" category.
+   * GitHub has no such state (an open issue is open), so it is never true there; the assignee
+   * is what says the ticket was taken. Read by Prep's checklist (#395), which ticks "taken"
+   * only on what it observed.
+   */
+  started?: boolean
 }
 
 /**
@@ -82,5 +89,6 @@ export function useTicketHeader({ taskSelection, status, enabled }: TicketHeader
     title: header.title || undefined,
     assignee: header.assignee,
     finished: state.tracker === 'github' ? state.state === 'CLOSED' : state.category === 'done',
+    started: state.tracker === 'jira' && state.category !== 'new',
   }
 }

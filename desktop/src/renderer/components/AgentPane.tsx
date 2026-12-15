@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChatView, type ChatCommand, type ChatContextOffer, type MenuBarAnswer } from '@ds/desktop'
 import { FolderLock } from '@ds/desktop/icons'
-import { DEFAULT_CODE_FONT_SIZE, type ChatSnapshot, type NumberedChatSnapshot, type TerminalInfo, type TrayQuestion } from '../../types'
+import { DEFAULT_CODE_FONT_SIZE, type ChatSnapshot, type NumberedChatSnapshot, type TerminalInfo } from '../../types'
 import { builtInCommands, mergeCommands, opensInTerminal, skillCommands } from './chatCommands'
 import { useStore } from '../store'
 import { useLocale, useT } from '../i18n'
 import { TerminalView } from './TerminalView'
 import { useCodeAppearance } from '../hooks/useCodeAppearance'
+import { usePendingQuestion } from '../hooks/usePendingQuestion'
 import { useClaudeEmojiCompletion } from '../hooks/useClaudeEmojiCompletion'
 import { resolveDisplayMode } from '../utils/displayMode'
 import { formatPaths } from '../utils/formatDroppedPaths'
@@ -576,29 +577,6 @@ function useChat(terminalId: string): ChatSnapshot & { pushes: number; loaded: b
     }
   }, [terminalId])
   return { entries: chat.entries, queue: chat.queue, background: chat.background, pushes, loaded }
-}
-
-/** The question the agent is blocked on, kept current by `terminal:question`. */
-function usePendingQuestion(terminalId: string): TrayQuestion | null {
-  const [question, setQuestion] = useState<TrayQuestion | null>(null)
-  useEffect(() => {
-    let live = true
-    let pushed = false
-    const unsubscribe = window.electronAPI.terminal.onQuestion(({ id, question: next }) => {
-      if (id !== terminalId) return
-      pushed = true
-      setQuestion(next)
-    })
-    window.electronAPI.terminal.getQuestion(terminalId).then((initial) => {
-      // A push that landed first is newer than this read.
-      if (live && !pushed) setQuestion(initial)
-    }).catch(() => {})
-    return () => {
-      live = false
-      unsubscribe()
-    }
-  }, [terminalId])
-  return question
 }
 
 function useChatCommands(t: ReturnType<typeof useT>): ChatCommand[] {
