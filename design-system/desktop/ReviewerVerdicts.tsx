@@ -5,7 +5,8 @@ import { Text } from './Text'
 
 /**
  * Who has been asked to review a pull request, and what each of them said — a face and
- * a word per person, on one wrapping row.
+ * a word per person, on one wrapping row, or one under the other (`stacked`) with the
+ * login spelled out, as the pull request card draws them down its right side.
  *
  * ONE VERDICT PER PERSON, THEIR LATEST. Not a timeline of reviews (the review threads
  * are that), and not one verdict for the PR (the card's badge is that): the question
@@ -57,11 +58,17 @@ export interface ReviewerVerdictsProps {
    * "Approuvé", "En attente". Short: four of these share a 288px row.
    */
   labels: Record<ReviewerVerdict, string>
+  /**
+   * One reviewer per line, top to bottom, the login beside the face and the verdict at
+   * the end of the line. Off: one wrapping row of faces and verdicts, the login in the
+   * tooltip.
+   */
+  stacked?: boolean
   /** Margins and placement. Not the gap, the avatar size or the pills. */
   className?: string
 }
 
-export function ReviewerVerdicts({ reviewers, labels, className = '' }: ReviewerVerdictsProps) {
+export function ReviewerVerdicts({ reviewers, labels, stacked = false, className = '' }: ReviewerVerdictsProps) {
   // Photos that failed to load, by URL, so the row falls back to the initial rather than
   // drawing a broken box. By URL and not by login: a new URL for the same person is a
   // new chance to load.
@@ -70,7 +77,7 @@ export function ReviewerVerdicts({ reviewers, labels, className = '' }: Reviewer
   if (reviewers.length === 0) return null
 
   return (
-    <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${className}`.trim()}>
+    <div className={`${stacked ? 'flex flex-col gap-2' : 'flex flex-wrap items-center gap-x-3 gap-y-2'} ${className}`.trim()}>
       {reviewers.map((reviewer) => {
         const pending = reviewer.verdict === 'pending'
         const label = labels[reviewer.verdict]
@@ -78,7 +85,7 @@ export function ReviewerVerdicts({ reviewers, labels, className = '' }: Reviewer
         return (
           <span
             key={reviewer.login}
-            className="flex items-center gap-1.5 min-w-0"
+            className={`flex items-center gap-1.5 min-w-0 ${stacked ? 'w-full' : ''}`}
             title={`${reviewer.login} · ${label}`}
           >
             {pending && !src ? (
@@ -113,6 +120,11 @@ export function ReviewerVerdicts({ reviewers, labels, className = '' }: Reviewer
                   className={pending ? 'border border-dashed border-ink/25 opacity-60' : ''}
                 />
               </span>
+            )}
+            {stacked && (
+              <Text size="xs" tone="inherit" className={`flex-1 min-w-0 truncate ${pending ? 'text-text-secondary' : 'text-ink'}`}>
+                {reviewer.login}
+              </Text>
             )}
             <span
               className={`flex-shrink-0 h-5 inline-flex items-center px-2 rounded-lg text-[10px] font-semibold ${PR_BADGE[REVIEWER_VERDICT_TONE[reviewer.verdict]]}`}

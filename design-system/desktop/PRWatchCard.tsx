@@ -131,9 +131,16 @@ const SEND_BASE =
 
 const THREADS_SEND = `${SEND_BASE} gap-1 py-1 px-1.5 text-[10px] font-medium`
 
+/**
+ * THE REVIEWERS HAVE THE RIGHT SIDE: tiles or facts, checks and preview stack down the
+ * left, and who was asked to review stands down the right, one person per line. A column
+ * of its own rather than a row under the checks, so a reader takes in "what the build
+ * says" and "who I am waiting on" side by side.
+ */
 function Body({ body }: { body: PRWatchCardBody }) {
-  return (
-    <PRCardBody>
+  const reviewers = body.reviewers && body.reviewers.reviewers.length > 0 ? body.reviewers : null
+  const left = (
+    <>
       {body.variant === 'full' ? (
         <PRStatTiles tiles={body.tiles ?? []} />
       ) : (
@@ -141,7 +148,18 @@ function Body({ body }: { body: PRWatchCardBody }) {
       )}
       {body.checks && <PRChecksPanel {...body.checks} />}
       {body.variant === 'full' && body.preview && <PRPreview {...body.preview} className="self-start" />}
-      {body.reviewers && <ReviewerVerdicts {...body.reviewers} />}
+    </>
+  )
+  return (
+    <PRCardBody>
+      {reviewers ? (
+        <div className="flex items-start gap-3">
+          <div className="flex-1 min-w-0 flex flex-col gap-2.5">{left}</div>
+          <ReviewerVerdicts {...reviewers} stacked className="w-40 flex-shrink-0" />
+        </div>
+      ) : (
+        left
+      )}
     </PRCardBody>
   )
 }
