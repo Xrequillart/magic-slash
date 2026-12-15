@@ -6,7 +6,7 @@ import { setupTerminalHandlers, cleanupTerminals, submitToTerminal, interruptTer
 import { setChatListener, setInterruptListener, watchTranscript } from './chat/transcript-watcher'
 import { chatPush } from './chat/chat-push'
 import { commandEnded, commandStarting } from './chat/command-diff'
-import { startStatusServer, stopStatusServer, setStateCallback, setMetadataCallback, setCommandStartCallback, setCommandEndCallback, setCommandDiffCallback, setRepositoriesCallback, setUsageCallback, setSkillCallback, setQuestionCallback, setAskCallback, setClearQuestionCallback, setConfigProvider, setAgentProvider, setWorkflowProvider, setWorkflowNextProvider, setWorkflowActionProvider, setCustomSkillContextProvider, setUserPromptListener, setWorktreeFilesWriter, setPRUrlCallback, setSpecPathCallback, setPlanSpecCallback, setToVerifyCallback, setPlanTicketsCallback, setReporterCheck } from './hooks/status-server'
+import { startStatusServer, stopStatusServer, setStateCallback, setMetadataCallback, setCommandStartCallback, setCommandEndCallback, setCommandDiffCallback, setRepositoriesCallback, setUsageCallback, setSkillCallback, setQuestionCallback, setAskCallback, setClearQuestionCallback, setConfigProvider, setAgentProvider, setWorkflowProvider, setWorkflowNextProvider, setWorkflowActionProvider, setCustomSkillContextProvider, setUserPromptListener, setWorktreeFilesWriter, setPRUrlCallback, setSpecPathCallback, setPlanSpecCallback, setToVerifyCallback, setPlanPathCallback, setPlanTicketsCallback, setReporterCheck } from './hooks/status-server'
 import { ingestQuestionPayload, getPendingQuestion, clearPendingQuestion, setPendingQuestionListener, holdAsk, answerHeld } from './questions/pending-questions'
 import { answerPendingQuestion } from './questions/answer-question'
 import { recordSkillInvocation } from './usage/skill-invocations'
@@ -38,6 +38,7 @@ import * as os from 'os'
 import { workflowForRepo } from './workflow/workflows'
 import { readAgents } from './config/agents'
 import { collectToVerify } from './store/to-verify-file'
+import { readAgentPlan } from './store/plan-file'
 import { TrayManager } from './tray/tray-manager'
 import { AgentStateAggregator } from './tray/agent-state-aggregator'
 import { destroyPopover, hidePopover, resizePopover } from './windows/popover-window'
@@ -635,6 +636,15 @@ function setupTrayHandlers() {
   ipcMain.handle('terminal:getQuestion', async (_event, { id }: { id: unknown }) =>
     (typeof id === 'string' ? getPendingQuestion(id) ?? null : null))
 
+  // The right column's first read of an agent's plan; changes arrive as `terminal:plan`.
+  // Read from the file the agent's `planPath` names, on demand: nothing is kept in memory,
+  // so this is also what a restart reads.
+  ipcMain.handle('terminal:getPlan', async (_event, { id }: { id: unknown }) => {
+    if (typeof id !== 'string') return null
+    const agent = readAgents().find((a) => a.id === id)
+    return readAgentPlan(agent?.metadata?.planPath, agent?.repositories?.map(expandPath))
+  })
+
   ipcMain.handle('tray:answerQuestion', async (
     _event,
     payload: { id: string; token: string; choice: TrayAnswerChoice },
@@ -997,6 +1007,17 @@ async function initializeHooksAndSessions() {
       if (!agent) return
       const toVerify = collectToVerify(agent.repositories?.map(expandPath), agent.metadata?.toVerify)
       if (toVerify) applyMetadata(terminalId, { toVerify })
+    })
+
+    // /magic:start wrote or ticked its plan (`.magic/plan.json`), the path already bound
+    // to one of the agent's repositories by the server. Read and pushed as is; an
+    // unreadable file (a half-written tick, a bad edit) pushes nothing, so the renderer
+    // keeps the last good plan rather than blanking the column.
+    setPlanPathCallback((terminalId: string, planPath: string) => {
+      const agent = readAgents().find((a) => a.id === terminalId)
+      if (!agent) return
+      const plan = readAgentPlan(planPath, agent.repositories?.map(expandPath))
+      if (plan && mainWindow) mainWindow.webContents.send('terminal:plan', { id: terminalId, plan })
     })
 
     // The tickets that session created. The spec path is read from the agent for the
