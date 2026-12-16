@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.133.4] - 2026-12-16
+
+### Changed
+
+- **Deps**: open dependabot pull requests against develop
+- **Skills**: run the release skill from develop
+- **Ci**: release from develop and move main once the app is downloadable
+- **Ci**: run the macos tests on pull requests and releases only
+- **Ci**: rerun a release that failed for want of a macos machine
+
+### Fixed
+
+- **Ci**: upload the app even when its release is over two hours old
+
 ## [0.133.3] - 2026-12-15
 
 ### Changed
@@ -4496,6 +4510,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.133.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.4
 [0.133.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.3
 [0.133.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.2
 [0.133.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.1
