@@ -9,8 +9,10 @@ import {
   REVIEWER_STEP_NAMES,
   REVIEWER_TOTAL,
   isReviewedPr,
+  requirementsView,
   reviewAnswers,
   reviewStanding,
+  reviewSubject,
   reviewerRepoIds,
   reviewerStage,
   shownReview,
@@ -163,6 +165,73 @@ describe('several PRs in one session', () => {
     expect(key(pr(1, { prReviewerList: [{ login: 'alice', verdict: 'approved' }] }))).toBe('agentInfo.reviewer.repo.reading')
     expect(key(pr(1, mine('pending')))).toBe('agentInfo.reviewer.repo.reading')
     expect(key(pr(1), stage({ status: 'reviewed' }))).toBe('agentInfo.reviewer.repo.reviewed')
+  })
+})
+
+describe('the ticket under review', () => {
+  const PR: RepositoryMetadata = { prUrl: 'https://github.com/acme/api/pull/527', prTitle: 'fix: retry once', prAuthor: 'paul' }
+  const TICKET = { id: 'pay-88', title: 'Retry once', description: 'On a network cut.', status: 'In Review', url: 'https://acme.atlassian.net/browse/PAY-88' }
+  const reading = (over: Partial<NonNullable<RepositoryMetadata['review']>> = {}, pr: RepositoryMetadata = {}): RepositoryMetadata => ({
+    ...PR,
+    reviewStartedAt: 10,
+    review: { source: 'ticket', ticket: TICKET, requirements: [{ text: 'a' }, { text: 'b' }, { text: 'c' }], receivedAt: 20, ...over },
+    ...pr,
+  })
+  const SESSION = { title: 'Claude 3', description: 'mine' }
+  const CHECKED = [
+    { text: 'a', verdict: 'partly' as const, detail: 'Also on code 05' },
+    { text: 'b', verdict: 'implemented' as const, detail: 'logger.ts:8' },
+    { text: 'c', verdict: 'unknown' as const },
+  ]
+
+  it('names the header by the ticket, and opens it where it lives', () => {
+    expect(reviewSubject(reading(), SESSION)).toEqual({
+      title: 'Retry once',
+      description: { text: 'On a network cut.' },
+      ticket: { tracker: 'jira', ticketId: 'PAY-88', title: 'Retry once', status: 'In Review', url: TICKET.url },
+    })
+    const card = (id: string, url: string) => reviewSubject(reading({ ticket: { id, title: 'x', url } }), SESSION).ticket
+    expect(card('348', 'https://github.com/acme/api/issues/348')).toMatchObject({ tracker: 'github', ticketId: '#348' })
+    expect(card('#348', 'https://github.com/acme/api/issues/348')).toMatchObject({ tracker: 'github', ticketId: '#348' })
+    expect(card('acme/web#9', 'https://github.com/acme/web/issues/9')).toMatchObject({ tracker: 'github', ticketId: 'acme/web#9' })
+  })
+
+  it('says the ticket without its card when there is no address to open', () => {
+    const { url: _url, description: _description, ...ticket } = TICKET
+    expect(reviewSubject(reading({ ticket }), SESSION)).toEqual({ title: 'Retry once', description: undefined, ticket: undefined })
+  })
+
+  it('names the PR without a ticket, and the session without a PR', () => {
+    const byPr = { title: 'fix: retry once', description: { key: 'agentInfo.reviewer.prBy', params: { pr: '#527', author: 'paul' } } }
+    expect(reviewSubject(reading({ source: 'pr', ticket: undefined }), SESSION)).toEqual(byPr)
+    expect(reviewSubject(PR, SESSION)).toEqual(byPr)
+    // Before the first read of the PR, only its address is known.
+    expect(reviewSubject({ prUrl: PR.prUrl }, SESSION)).toEqual({
+      title: 'Claude 3', description: { key: 'agentInfo.reviewer.pr', params: { pr: '#527', author: '' } },
+    })
+    expect(reviewSubject(undefined, SESSION)).toEqual({ title: 'Claude 3', description: { text: 'mine' } })
+    expect(reviewSubject(undefined, {})).toEqual({ title: '', description: undefined })
+  })
+
+  it('lists what was asked before any verdict, then counts what is covered', () => {
+    expect(requirementsView(reading())).toEqual({
+      titleKey: 'agentInfo.reviewer.requirements.ticket', total: 3, covered: undefined, items: [{ text: 'a' }, { text: 'b' }, { text: 'c' }],
+    })
+    expect(requirementsView(reading({ requirements: CHECKED }))).toMatchObject({ total: 3, covered: 1, items: CHECKED })
+    expect(requirementsView(reading({ requirements: [{ text: 'a', verdict: 'missing' }] }))?.covered).toBe(0)
+  })
+
+  it('titles the list by where it comes from, and has none for an empty one', () => {
+    expect(requirementsView(reading({ source: 'pr', ticket: undefined }))?.titleKey).toBe('agentInfo.reviewer.requirements.pr')
+    expect(requirementsView(reading({ requirements: [] }))).toBeUndefined()
+    expect(requirementsView(PR)).toBeUndefined()
+    expect(requirementsView(undefined)).toBeUndefined()
+  })
+
+  it('drops the previous round’s verdicts while the PR is reviewed again', () => {
+    expect(requirementsView(reading({ requirements: CHECKED }, { reviewStartedAt: 30 }))).toMatchObject({
+      covered: undefined, items: [{ text: 'a' }, { text: 'b' }, { text: 'c' }],
+    })
   })
 })
 

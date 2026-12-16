@@ -2544,6 +2544,11 @@ export const en = {
   // ── Agent info: the reviewer column (#347) ──
   // /magic:review on a colleague's PR. "Post" and "comments" are that skill's own words.
   'agentInfo.reviewer.session': 'Review session',
+  'agentInfo.reviewer.pr': 'PR {pr}',
+  'agentInfo.reviewer.prBy': 'PR {pr} by {author}',
+  'agentInfo.reviewer.requirements.ticket': 'What the ticket asks',
+  'agentInfo.reviewer.requirements.pr': 'What the PR says',
+  'agentInfo.reviewer.requirements.covered': '{count} of {total}',
   'agentInfo.reviewer.name.reading': 'Reading',
   'agentInfo.reviewer.name.comments': 'Comments',
   'agentInfo.reviewer.name.posted': 'Posted',

@@ -572,8 +572,6 @@ export function AgentInfoSidebar() {
     archive,
     repositories,
     repoGitData,
-    ticketCard,
-    taskSelection,
     usage: shownUsage,
     copiedBranch,
     onCopyBranchName: copyBranchName,
