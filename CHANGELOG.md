@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.139.1] - 2026-12-16
+
+### Added
+
+- **Ios**: show the reviewer sessions and their statuses
+- **Review**: open a reviewer session on a colleague's pull request
+- **Desktop**: open a column dedicated to the pull request a session reviews
+- **Desktop**: add the reviewer session type and its reviewing and reviewed statuses
+
+### Changed
+
+- **Desktop**: align the ticket summary card with the right sidebar
+- **Desktop**: share the column frame and the question answering of the coder column
+
+### Fixed
+
+- **Done**: close the GitHub issue when its PR lands on develop
+- **Desktop**: keep what a review writes on a pull request while the watcher reads it
+
 ## [0.139.0] - 2026-12-16
 
 ### Changed
@@ -4644,6 +4663,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.139.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.139.1
 [0.139.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.139.0
 [0.138.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.138.0
 [0.137.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.137.0
