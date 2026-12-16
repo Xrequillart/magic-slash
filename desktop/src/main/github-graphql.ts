@@ -841,6 +841,12 @@ export function mapPullRequestToSnapshot(
     return { path: t.path as string, ...(typeof line === 'number' ? { line } : {}) }
   })
 
+  const unansweredBy = new Set<string>()
+  for (const thread of unresolved) {
+    const login = thread.latestComment?.nodes?.[0]?.author?.login
+    if (login && login !== authorLogin) unansweredBy.add(login)
+  }
+
   const diff =
     typeof pr.additions === 'number' && typeof pr.deletions === 'number' && typeof pr.changedFiles === 'number'
       ? { additions: pr.additions, deletions: pr.deletions, changedFiles: pr.changedFiles }
@@ -878,6 +884,7 @@ export function mapPullRequestToSnapshot(
     ...(preview ? { preview } : {}),
     unresolvedThreads,
     unresolvedThreadCount: unresolved.length,
+    ...(unansweredBy.size > 0 ? { unansweredBy: Array.from(unansweredBy) } : {}),
     // Older threads than the newest THREADS_READ_CAP were never read: the count is a floor.
     ...(pr.reviewThreads?.pageInfo?.hasPreviousPage === true ? { unresolvedThreadCountIncomplete: true as const } : {}),
   }

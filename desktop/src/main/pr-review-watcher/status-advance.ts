@@ -8,7 +8,7 @@ import type { PRReviewer, PRStatusSnapshot, RepositoryMetadata, TerminalMetadata
  * unit test — a status written at the wrong moment overwrites what somebody chose by
  * hand, and a status never written leaves the session saying `PR created` for a week.
  *
- * Two decisions, kept apart on purpose:
+ * Three decisions, kept apart on purpose:
  *  - `detectPRStatusEvent` says what HAPPENED on the PR since the last persisted read,
  *    if anything — and only a FRESH event counts. Everything is measured against the
  *    agent's persisted repositoryMetadata, like `reviewNotificationEvent`: the
@@ -22,6 +22,10 @@ import type { PRReviewer, PRStatusSnapshot, RepositoryMetadata, TerminalMetadata
  *    never over `done`, with one way back: a new round of changes requested reopens
  *    `Review addressed`. A status chosen by hand therefore holds until the next event,
  *    and even then only an event further down the workflow replaces it.
+ *  - `changesAwaitAnswer` reads the PR as it STANDS, fresh or not: a reviewer asked for
+ *    changes and their threads have no answer. An event is seen once, so one missed (read
+ *    by an older version, or overwritten by a skill finishing at the same moment) left the
+ *    session saying "nothing to do" for good. This is what catches it up.
  */
 
 export type SessionStatus = NonNullable<TerminalMetadata['status']>
@@ -87,7 +91,7 @@ export type StatusBaseline = Pick<
 /** The parts of a read `detectPRStatusEvent` reads. */
 export type StatusRead = Pick<
   PRStatusSnapshot,
-  'merged' | 'status' | 'reviewerList' | 'reviewRequestsUnavailable' | 'latestReview'
+  'merged' | 'status' | 'reviewerList' | 'reviewRequestsUnavailable' | 'latestReview' | 'unansweredBy'
 >
 
 /**
@@ -194,6 +198,21 @@ export function nextSessionStatus(current: string | undefined, event: PRStatusEv
   return statusRank(event) > from ? event : null
 }
 
+/** Where a PR is open and the ball is said to be in somebody else's court. */
+const WAITING_STATUSES: readonly (string | undefined)[] = ['PR created', 'CI green', 'in review', 'Review addressed']
+
+/**
+ * Whether a reviewer who asked for changes still waits for an answer: their verdict stands
+ * (a re-requested review reads `pending`) and theirs is the last word on an open thread.
+ * Both, because `/magic:resolve` may push fixes without re-requesting the review: the
+ * verdict stands then, but every thread has its reply.
+ */
+export function changesAwaitAnswer(snapshot: StatusRead): boolean {
+  if (snapshot.merged) return false
+  const waiting = new Set(snapshot.unansweredBy ?? [])
+  return snapshot.reviewerList.some(r => r.verdict === 'changes_requested' && waiting.has(r.login))
+}
+
 /**
  * The reviewer list to persist when GitHub refused the requests part of a read.
  *
@@ -235,7 +254,10 @@ export function planStatusWrite(
   snapshot: StatusRead,
   currentStatus: string | undefined,
 ): StatusWritePlan {
-  const status = nextSessionStatus(currentStatus, detectPRStatusEvent(existing, snapshot))
+  const status =
+    WAITING_STATUSES.includes(currentStatus) && changesAwaitAnswer(snapshot)
+      ? 'changes requested'
+      : nextSessionStatus(currentStatus, detectPRStatusEvent(existing, snapshot))
   return {
     ...(status ? { status } : {}),
     suppressHistory: {

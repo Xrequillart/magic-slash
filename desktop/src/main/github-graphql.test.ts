@@ -386,6 +386,21 @@ describe('fetchPRStatusGraphQL', () => {
     expect(snapshot.latestFeedback).toBeUndefined()
   })
 
+  it('names who has the last word on an unresolved thread, the author excluded', async () => {
+    const thread = (isResolved: boolean, login: string) => ({
+      isResolved,
+      path: 'src/a.ts',
+      comments: { totalCount: 1, nodes: [{ author: { login: 'alice' } }] },
+      latestComment: { nodes: [{ author: { login }, createdAt: '2025-01-01T11:00:00Z' }] },
+    })
+    const readThreads = async (nodes: ReturnType<typeof thread>[]) => {
+      mockFetch.mockResolvedValue(graphQLResponse(payload({ reviewThreads: { nodes } })))
+      return snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).unansweredBy
+    }
+    expect(await readThreads([thread(false, 'alice'), thread(false, 'alice'), thread(true, 'bob')])).toEqual(['alice'])
+    expect(await readThreads([thread(false, 'xavier')])).toBeUndefined()
+  })
+
   it('dates the latest human review apart from bots and conversation comments', async () => {
     mockFetch.mockResolvedValue(
       graphQLResponse(

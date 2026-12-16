@@ -292,6 +292,34 @@ describe('planStatusWrite', () => {
     expect(planStatusWrite({}, read({ reviewerList: [alice('pending')] }), 'done').status).toBeUndefined()
   })
 
+  describe('a request for changes already read, still unanswered', () => {
+    // Nothing is fresh: the last read saw this very review.
+    const existing = seen({
+      prReviewStatus: 'changes-requested',
+      prReviewerList: [alice('changes_requested')],
+      prLastFeedbackAt: 1000,
+    })
+    const standing = { status: 'changes-requested', reviewerList: [alice('changes_requested')] } as const
+
+    it('catches the session up', () => {
+      const snapshot = read({ ...standing, reviewerList: [...standing.reviewerList], unansweredBy: ['alice'] })
+      for (const status of ['PR created', 'CI green', 'in review', 'Review addressed']) {
+        expect(planStatusWrite(existing, snapshot, status).status).toBe('changes requested')
+      }
+      // Not while the agent works on something else, nor once it is over.
+      for (const status of ['in progress', 'changes requested', 'PR merged', 'done', 'planning']) {
+        expect(planStatusWrite(existing, snapshot, status).status).toBeUndefined()
+      }
+    })
+
+    it('leaves Review addressed once every thread has its reply, or the review is re-requested', () => {
+      const answered = read({ ...standing, reviewerList: [...standing.reviewerList], unansweredBy: ['greptile'] })
+      expect(planStatusWrite(existing, answered, 'Review addressed').status).toBeUndefined()
+      const awaited = read({ ...standing, reviewerList: [alice('pending')], unansweredBy: ['alice'] })
+      expect(planStatusWrite(existing, awaited, 'Review addressed').status).toBeUndefined()
+    })
+  })
+
   it('suppresses the changes-requested entry the status write already logs', () => {
     expect(
       planStatusWrite(seen({ prReviewStatus: 'commented' }), read({ status: 'changes-requested' }), 'in review'),

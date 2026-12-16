@@ -398,6 +398,11 @@ export interface PRStatusSnapshot extends AggregatedPRStatus {
   unresolvedThreadCount: number
   /** Set when GitHub has older threads than the ones read: `unresolvedThreadCount` is a floor then. */
   unresolvedThreadCountIncomplete?: true
+  /**
+   * Whose comment is the last word on an unresolved thread, the PR author excluded: the
+   * people waiting for an answer. A thread the author replied to is not here, even open.
+   */
+  unansweredBy?: string[]
 }
 
 /**

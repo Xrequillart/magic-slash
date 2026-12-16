@@ -468,7 +468,12 @@ export class PRReviewWatcher {
     // `stampFreshness` is safe rather than a special write path: the transition
     // effects below (history entry, merge event, notification) all compare against
     // `previous`, and an unchanged key means every one of them is a no-op.
-    if (previous && previous.key === key && existing.prWatchError === undefined && !stampFreshness) return
+    //
+    // Nor when the session's status has fallen behind a PR that did not move: a skill
+    // writing `Review addressed` just after a review landed leaves nothing new to read.
+    const statusBehind =
+      planStatusWrite(existing, snapshot, terminals.find(t => t.id === terminalId)?.metadata?.status).status !== undefined
+    if (previous && previous.key === key && existing.prWatchError === undefined && !stampFreshness && !statusBehind) return
 
     // Name, state and timing only, worst first. The run URLs are dropped on purpose:
     // this object is copied into the `agents` jsonb on every write, and a dozen GitHub
