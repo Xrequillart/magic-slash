@@ -13,11 +13,6 @@ import { CLAUDE_CORAL } from './brand'
  * MOTION IS ITS WHOLE POINT, so under `prefers-reduced-motion` it is simply the mark: no
  * timer is scheduled and nothing moves.
  *
- * THINKING is the other face: while Claude Code works, the robot stops its random moves,
- * looks up and thinks out loud in the same pixel bubble, its dots typed out `.` `..` `...`
- * and the bubble bobbing, the way it snores in its sleep. It loops for as long as the
- * work lasts, and under reduced motion it holds still with its three dots.
- *
  * WHAT IT DOES NOT KNOW: the language. The hello bubble's word arrives translated; the
  * snore is the same in every language.
  */
@@ -25,26 +20,21 @@ import { CLAUDE_CORAL } from './brand'
 export interface ClaudeCodeMascotProps {
   /** What the bubble says when the robot says hello: "Hello!", "Bonjour !". */
   greeting: string
-  /** Claude Code is working: no random moves, a thinking bubble for as long as it lasts. */
-  thinking?: boolean
   className?: string
   style?: CSSProperties
 }
 
-type Move = 'wave' | 'hop' | 'hello' | 'dance' | 'sleep' | 'think'
+type Move = 'wave' | 'hop' | 'hello' | 'dance' | 'sleep'
 
-/** The random ones. `think` is not drawn at random: it is the `thinking` prop. */
-const MOVES: Exclude<Move, 'think'>[] = ['wave', 'hop', 'hello', 'dance', 'sleep']
+const MOVES: Move[] = ['wave', 'hop', 'hello', 'dance', 'sleep']
 
 /** How long each move runs, so the next one never starts on top of it. */
-const MOVE_MS: Record<Exclude<Move, 'think'>, number> = { wave: 1600, hop: 900, hello: 2600, dance: 2000, sleep: 3600 }
+const MOVE_MS: Record<Move, number> = { wave: 1600, hop: 900, hello: 2600, dance: 2000, sleep: 3600 }
 
 /** Time between two moves. */
 const EVERY_MS = 5000
 
 const SNORE = 'zZzZzz'
-
-const THOUGHT = '...'
 
 const STYLE_ID = 'ds-claude-code-mascot-styles'
 
@@ -123,33 +113,6 @@ const MASCOT_CSS = `
 .ds-ccm[data-move="sleep"] .ds-ccm-eye { transform: scaleY(.15) }
 .ds-ccm[data-move="sleep"] .ds-ccm-bubble { animation: ds-ccm-bubble 3.6s steps(16) both }
 .ds-ccm[data-move="sleep"] .ds-ccm-snore { animation: ds-ccm-type 1.6s steps(${SNORE.length}) 2 both }
-
-@keyframes ds-ccm-think-type {
-  from { width: 0 }
-  to   { width: ${THOUGHT.length + 1}ch }
-}
-@keyframes ds-ccm-bob {
-  0%, 100% { transform: none }
-  50% { transform: translateY(-12%) }
-}
-@keyframes ds-ccm-look-up {
-  to { transform: translateY(-.8px) }
-}
-.ds-ccm-thought { width: 0 }
-.ds-ccm-think-float { animation: ds-ccm-bob 1.2s steps(2) infinite }
-.ds-ccm[data-move="think"] .ds-ccm-body { animation: ds-ccm-breathe 2.4s ease-in-out infinite }
-.ds-ccm[data-move="think"] .ds-ccm-eye { animation: ds-ccm-look-up .2s steps(1) forwards }
-.ds-ccm[data-move="think"] .ds-ccm-bubble { animation: ds-ccm-pop .3s steps(3) both }
-.ds-ccm[data-move="think"] .ds-ccm-thought { animation: ds-ccm-think-type 1.6s steps(${THOUGHT.length + 1}) infinite }
-@keyframes ds-ccm-pop {
-  0%   { opacity: 0; transform: scale(.4) }
-  60%  { opacity: 1; transform: scale(1.1) }
-  100% { opacity: 1; transform: none }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ds-ccm[data-move="think"] *, .ds-ccm-think-float { animation: none !important }
-  .ds-ccm[data-move="think"] .ds-ccm-thought { width: ${THOUGHT.length}ch }
-}
 `
 
 function useMascotStyles() {
@@ -166,17 +129,12 @@ function useMascotStyles() {
  * The move playing now, or `null` between two. A new one every `EVERY_MS`, never the same
  * twice in a row, so a handful of moves still read as random rather than as a loop.
  */
-function useMove(paused: boolean): Move | null {
+function useMove(): Move | null {
   const [move, setMove] = useState<Move | null>(null)
 
   useEffect(() => {
-    // Thinking takes the stage: no random move starts, and one under way stops.
-    if (paused) {
-      setMove(null)
-      return
-    }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let last: Exclude<Move, 'think'> | null = null
+    let last: Move | null = null
     let clear: ReturnType<typeof setTimeout> | undefined
     const tick = setInterval(() => {
       const choices = MOVES.filter((m) => m !== last)
@@ -189,7 +147,7 @@ function useMove(paused: boolean): Move | null {
       clearInterval(tick)
       clearTimeout(clear)
     }
-  }, [paused])
+  }, [])
 
   return move
 }
@@ -210,10 +168,9 @@ function Bubble({ children }: { children: ReactNode }) {
   )
 }
 
-export function ClaudeCodeMascot({ greeting, thinking = false, className, style }: ClaudeCodeMascotProps) {
+export function ClaudeCodeMascot({ greeting, className, style }: ClaudeCodeMascotProps) {
   useMascotStyles()
-  const randomMove = useMove(thinking)
-  const move: Move | null = thinking ? 'think' : randomMove
+  const move = useMove()
   const maskId = useId()
 
   return (
@@ -256,18 +213,6 @@ export function ClaudeCodeMascot({ greeting, thinking = false, className, style 
       {move === 'hello' && <Bubble>{greeting}</Bubble>}
       {/* Typed out letter by letter, so the snore grows like one. Its width is reserved
           up front, so the bubble does not grow with it. */}
-      {/* Thinking: the dots typed out one at a time, again and again, in a bubble that
-          bobs on its own beat. The float sits outside the bubble so its pop and its bob
-          are two transforms, not one fighting the other. */}
-      {move === 'think' && (
-        <div className="ds-ccm-think-float absolute inset-0">
-          <Bubble>
-            <span className="inline-block text-left" style={{ width: `${THOUGHT.length}ch` }}>
-              <span className="ds-ccm-thought inline-block overflow-hidden align-bottom">{THOUGHT}</span>
-            </span>
-          </Bubble>
-        </div>
-      )}
       {move === 'sleep' && (
         <Bubble>
           <span className="inline-block" style={{ width: `${SNORE.length}ch` }}>

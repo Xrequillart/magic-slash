@@ -7,6 +7,7 @@ import { ToolMarkStack } from './ToolMarkStack'
 import { RAISED_PLATE } from './plate'
 import { CLAUDE_CORAL, ClaudeCode } from './brand'
 import { ClaudeCodeMascot } from './ClaudeCodeMascot'
+import { TypingBubble } from './TypingBubble'
 import { ChatCodeCopyContext, ChatMarkdown, type ChatHighlighter } from './ChatMarkdown'
 import { ChatDiffCard, type ChatDiffData, type ChatDiffDisplay, type ChatLineHighlighter } from './ChatDiffCard'
 import { ChatInsightCard } from './ChatInsightCard'
@@ -805,12 +806,8 @@ export function ChatView({
             />
           )}
           {(waking || (working && !waiting && !question)) && (
-            // The robot thinking out loud, in the column of the marks above it. The top
-            // padding is the room its bubble floats up into; the words stay for screen
-            // readers only, the bubble says it to everyone else.
-            <div role="status" className="px-2 pb-1 pt-7 animate-fade-in motion-reduce:animate-none">
-              <ClaudeCodeMascot greeting={labels.greeting} thinking className="h-8 w-8" />
-              <span className="sr-only">{waking ? labels.waking ?? labels.working : labels.working}</span>
+            <div className="flex animate-fade-in motion-reduce:animate-none">
+              <TypingBubble label={waking ? labels.waking ?? labels.working : labels.working} />
             </div>
           )}
         </div>
