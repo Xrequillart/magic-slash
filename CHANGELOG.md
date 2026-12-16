@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.135.0] - 2026-12-16
+
+### Added
+
+- **Desktop**: move the account and its usage gauges to the left sidebar's top
+- **Desktop**: hold the ticket's place with a button to link one
+
+### Changed
+
+- **Desktop**: set the info sidebar's header in one text size under its title
+- **Desktop**: drop the hint under the current step's button
+- **Desktop**: set the pull request's line counts in the header's own face
+
 ## [0.134.0] - 2026-12-16
 
 ### Added
@@ -4583,6 +4596,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.135.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.135.0
 [0.134.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.134.0
 [0.133.8]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.8
 [0.133.7]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.7
