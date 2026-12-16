@@ -80,7 +80,30 @@ Read `references/review-config.md` and follow §1 (live config; on failure displ
    other configured repositories, read `references/multi-repo.md` and follow it: Steps 2 to 7 then
    run once per PR.
 
-Then set the agent's status to `in review` (`references/review-config.md` §4).
+Then tell the app what this session is. The two calls are silent and never block the review.
+
+- **The PR is yours**: set the agent's status to `in review` (`references/review-config.md` §4), and
+  nothing else. The session is still the one that wrote the code.
+- **The PR is somebody else's**: make the session a reviewer, once per PR under review, before you
+  read anything. `{PR_REPO}` is the configured `path` of the PR's repository (never a worktree), or
+  `{owner}/{repo}` when that repository is not configured; `{PR_URL}` is
+  `https://github.com/{owner}/{repo}/pull/{PR_NUMBER}`.
+
+```bash
+# Only when the PR's repository is configured: attach it, first in the list. The route replaces the
+# list, so the repositories already attached are sent back with it.
+if [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ]; then
+  REPOS=$(curl -sf "http://127.0.0.1:$MAGIC_SLASH_PORT/agent?id=$MAGIC_SLASH_TERMINAL_ID" \
+    | jq -r --arg repo "{PR_REPO}" '[$repo] + ((.repositories // []) - [$repo]) | tojson | @uri') || REPOS=""
+  [ -n "$REPOS" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/repositories?id=$MAGIC_SLASH_TERMINAL_ID&repos=$REPOS" > /dev/null 2>&1 || true
+fi
+```
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&type=reviewer&status=reviewing&prUrl=$(printf '%s' "{PR_URL}" | jq -sRr @uri)&prRepo=$(printf '%s' "{PR_REPO}" | jq -sRr @uri)" > /dev/null 2>&1 || true
+```
+
+Every review of somebody else's PR sends it, a second review of the same PR included.
 
 ## Step 2: Gather the context
 
@@ -139,10 +162,19 @@ under the user's name.
    `APPROVE`, `REQUEST_CHANGES` or `COMMENT`; always `COMMENT` when the PR turned out to be yours.
 2. **Jira.** When the review was posted, the ticket is a Jira ticket, `integrations.atlassian` is
    not `false` and `issues.commentOnPR` is not `false`: add `MSG_JIRA_REVIEW_COMMENT` on it.
-3. **Status** (`references/review-config.md` §4): `changes%20requested` after a
-   `REQUEST_CHANGES`, `PR%20created` otherwise.
+3. **Status, for your own PR only** (`references/review-config.md` §4): `changes%20requested` after
+   a `REQUEST_CHANGES`, `PR%20created` otherwise. Somebody else's PR is closed in Step 8.
 
-## Step 8: Summary
+## Step 8: Close the review, then summarise
+
+**When the PR is somebody else's**, tell the app the review is over. Posted or not, **Post nothing**
+included, and also when the skill stops early after Step 1: the session must not stay "reviewing".
+With the `{PR_URL}` and `{PR_REPO}` of Step 1; with several PRs, once the last one is reviewed, one
+call per PR:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&status=reviewed&prUrl=$(printf '%s' "{PR_URL}" | jq -sRr @uri)&prRepo=$(printf '%s' "{PR_REPO}" | jq -sRr @uri)" > /dev/null 2>&1 || true
+```
 
 Display `MSG_REVIEW_SUMMARY` (and `MSG_SUMMARY_FULLSTACK` in multi-repo mode, then
 `MSG_UNTRUSTED_FOUND` when Steps 0 to 7 met any), with the next-steps block of the event actually
