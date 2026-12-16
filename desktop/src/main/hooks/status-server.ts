@@ -147,6 +147,11 @@ type PlanSpecCallback = (terminalId: string) => void
  */
 type ToVerifyCallback = (terminalId: string) => void
 /**
+ * /magic:review wrote its sheet for this PR. A ping too: the app derives the file's path from
+ * the PR's URL and reads it itself.
+ */
+type ReviewSheetCallback = (terminalId: string, repoPath: string, prUrl: string) => void
+/**
  * /magic:start wrote (or ticked) its plan at `planPath`, already checked to be
  * `<repository>/.magic/plan.json` for one of the agent's repositories. Fired on EVERY
  * ping, unlike SpecPathCallback: the path stays the same while the file changes at each
@@ -197,6 +202,7 @@ let prUrlCallback: PRUrlCallback | null = null
 let specPathCallback: SpecPathCallback | null = null
 let planSpecCallback: PlanSpecCallback | null = null
 let toVerifyCallback: ToVerifyCallback | null = null
+let reviewSheetCallback: ReviewSheetCallback | null = null
 let planPathCallback: PlanPathCallback | null = null
 let planTicketsCallback: PlanTicketsCallback | null = null
 let jiraCallbackHandler: JiraCallbackHandler | null = null
@@ -263,6 +269,10 @@ export function setPlanSpecCallback(callback: PlanSpecCallback) {
 
 export function setToVerifyCallback(callback: ToVerifyCallback) {
   toVerifyCallback = callback
+}
+
+export function setReviewSheetCallback(callback: ReviewSheetCallback) {
+  reviewSheetCallback = callback
 }
 
 export function setPlanPathCallback(callback: PlanPathCallback) {
@@ -1166,6 +1176,26 @@ export function startStatusServer(): Promise<number> {
               toVerifyCallback(terminalId)
             } catch (e) {
               console.error('[Start] to-verify callback failed:', e)
+            }
+          }
+
+          res.writeHead(200)
+          res.end('OK')
+        } else if (url.pathname === '/review/sheet') {
+          // /magic:review wrote what it understood of a PR (its ticket, what was asked, then
+          // how the code answers). A PING, like /start/to-verify: no text goes through a shell,
+          // and no path is received (main/store/review-file.ts derives it from the PR's URL).
+          const terminalId = url.searchParams.get('id')
+          const prUrl = url.searchParams.get('prUrl')
+          const prRepo = url.searchParams.get('prRepo')
+
+          // An unknown agent, a PR it does not hold, a missing or invalid file: no-ops behind
+          // this callback. Sidebar terminals (VS Code extension) are ignored, as above.
+          if (terminalId && !terminalId.startsWith('sidebar-') && prUrl && prRepo && reviewSheetCallback) {
+            try {
+              reviewSheetCallback(terminalId, prRepo, prUrl)
+            } catch (e) {
+              console.error('[Review] sheet callback failed:', e)
             }
           }
 
