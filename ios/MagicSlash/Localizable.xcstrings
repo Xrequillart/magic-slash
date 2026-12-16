@@ -1578,6 +1578,16 @@
         }
       }
     },
+    "Reviewer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reviewer"
+          }
+        }
+      }
+    },
     "Same as desktop" : {
       "localizations" : {
         "fr" : {
@@ -2581,6 +2591,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "revue traitée"
+          }
+        }
+      }
+    },
+    "reviewed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR relue"
+          }
+        }
+      }
+    },
+    "reviewing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "relecture en cours"
           }
         }
       }

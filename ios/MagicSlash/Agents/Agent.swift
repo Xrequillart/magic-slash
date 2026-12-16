@@ -93,11 +93,13 @@ struct Agent: Identifiable, Hashable, Sendable {
 enum AgentType: String, Sendable {
   case coder
   case planner
+  case reviewer
 
   var label: String {
     switch self {
     case .coder: String(localized: "Coder")
     case .planner: String(localized: "Planner")
+    case .reviewer: String(localized: "Reviewer")
     }
   }
 }
