@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.133.8] - 2026-12-16
+
+### Added
+
+- **Desktop**: say how to begin when an agent has no repository
+- **Desktop**: switch repository from the info sidebar's toolbar
+- **Desktop**: let the sidebar write a command in an agent's prompt
+- **Desktop**: show a typing bubble while claude code works in the chat
+- **Desktop**: fold the test list once every point is ticked
+
+### Changed
+
+- **Desktop**: shrink the paths and line counts of the changed files card
+
+### Fixed
+
+- **Desktop**: ask to resolve while a requested change has no answer
+
 ## [0.133.7] - 2026-12-16
 
 ### Added
@@ -4552,6 +4570,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.133.8]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.8
 [0.133.7]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.7
 [0.133.6]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.6
 [0.133.5]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.5
