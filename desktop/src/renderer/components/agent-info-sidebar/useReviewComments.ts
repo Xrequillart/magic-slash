@@ -9,7 +9,7 @@ import { useStore } from '../../store'
 import { resolveAgentTarget } from '../../utils/agentTerminals'
 import { useT, type MessageKey, type Translate } from '../../i18n'
 import { formatTimestamp } from './utils'
-import { runSkill } from './runSkill'
+import { runCommand, useIsRunning } from './commandRuns'
 import type { PRCommentsFeed } from './usePRComments'
 // Why the threads could not be read: the pull request card's own sentences.
 import { WATCH_ERROR_LABELS } from './usePRWatchCard'
@@ -56,7 +56,7 @@ export interface UseReviewCommentsInput {
 interface ThreadUi {
   replyOpen: boolean
   draft: string
-  busy: 'reply' | 'resolve' | 'fix' | null
+  busy: 'reply' | 'resolve' | null
   alert?: CardAlert
 }
 
@@ -126,6 +126,8 @@ export function useReviewComments({
   // Whether there is a terminal to type into: the agent's own, never the selection.
   const canFix = useStore((state) => resolveAgentTarget(agentId, state.activeTerminalId, state.terminals) !== null)
 
+  const isRunning = useIsRunning(agentId)
+
   if (!show) return undefined
 
   const patch = (id: string, change: Partial<ThreadUi> | ((current: ThreadUi) => Partial<ThreadUi>)) =>
@@ -166,11 +168,8 @@ export function useReviewComments({
   const fix = (id: string) => {
     const command = buildFixCommand(id)
     if (!command || ui[id]?.busy) return
-    const pr = prUrl
-    patch(id, { busy: 'fix', alert: undefined })
-    void runSkill(agentId, command, t).finally(() => {
-      if (currentPr.current === pr) patch(id, { busy: null })
-    })
+    patch(id, { alert: undefined })
+    void runCommand(agentId, `fix:${id}`, command, t)
   }
 
   const now = Date.now()
@@ -212,8 +211,8 @@ export function useReviewComments({
             fix: fixCommand
               ? {
                   label: t('agentInfo.reviewComments.fix'),
-                  busy: state.busy === 'fix',
-                  disabled: !canFix || locked || (state.busy !== null && state.busy !== 'fix'),
+                  busy: isRunning(`fix:${thread.id}`) && !locked,
+                  disabled: !canFix || locked || state.busy !== null,
                   onClick: () => fix(thread.id),
                 }
               : undefined,

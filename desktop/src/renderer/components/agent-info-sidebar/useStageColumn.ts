@@ -52,7 +52,7 @@ import {
 import { usePendingQuestion } from '../../hooks/usePendingQuestion'
 import { usePlan } from '../../hooks/usePlan'
 import { useAnswerQuestion } from './useAnswerQuestion'
-import { runSkill } from './runSkill'
+import { runCommand, useIsRunning } from './commandRuns'
 import { usePRWatchCard } from './usePRWatchCard'
 import { usePRComments } from './usePRComments'
 import { useReviewComments } from './useReviewComments'
@@ -228,9 +228,7 @@ export function useStageColumn({
 }: StageColumnInput): StageColumnProps | undefined {
   const locale = useLocale()
   const openCloseAgentModal = useStore((s) => s.openCloseAgentModal)
-  // The agents whose primary button has typed something not yet delivered: the button stays
-  // busy (and so disabled) until `runSkill` resolves, so a second press cannot send it twice.
-  const [inFlight, setInFlight] = useState<Record<string, boolean>>({})
+  const isRunning = useIsRunning(agentId)
   // The commits card's fold, per agent and repository. In memory only: a restart goes back to
   // the default.
   const [commitsFolds, setCommitsFolds] = useState<Record<string, CommitsFold | undefined>>({})
@@ -361,21 +359,14 @@ export function useStageColumn({
 
   const action = model.action
   const promptAction = model.promptAction
-  const busy = Boolean(inFlight[agentId])
+  // The button turns until its command is over or the step changes: the step is in its name.
+  // Not while the agent waits for an answer: then the button is locked, and says why.
+  const runKey = `${model.stage}:${action?.skill ?? promptAction?.prompt ?? ''}`
+  const busy = isRunning(runKey) && state !== 'waiting'
   // Locked while Claude Code waits on an answer in the terminal: the text would answer it.
   const lockKey = primaryLock(state)
   const lock = lockKey ? { disabled: true, title: t(lockKey) } : {}
-  /** Types `text` into the agent, the button busy until it is delivered (or has failed). */
-  const send = (text: string, name?: string) => {
-    if (inFlight[agentId]) return
-    setInFlight((current) => ({ ...current, [agentId]: true }))
-    void runSkill(agentId, text, t, name).finally(() =>
-      setInFlight((current) => {
-        const { [agentId]: _done, ...rest } = current
-        return rest
-      }),
-    )
-  }
+  const send = (text: string, name?: string) => void runCommand(agentId, runKey, text, t, name)
   // "Fix the CI" (board 7): no skill does it on demand (`/magic:pr` only fixes CI inside its
   // own watch loop), so it is a prompt, naming the PR and its failed checks.
   const failedChecks = checkListOf(prMetadata)
