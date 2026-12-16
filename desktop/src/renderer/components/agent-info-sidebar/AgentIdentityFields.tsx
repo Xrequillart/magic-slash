@@ -1,4 +1,4 @@
-import { EditableText, type EditableTextProps } from '@ds/desktop'
+import { EditableText, type EditableTextFieldContent } from '@ds/desktop'
 import { useT } from '../../i18n'
 
 /**
@@ -37,7 +37,7 @@ export interface AgentIdentity {
 }
 
 /** What `EditableText` needs, minus everything the two presets below decide. */
-type FieldProps = Omit<EditableTextProps, 'variant' | 'multiline' | 'as' | 'className'>
+type FieldProps = EditableTextFieldContent
 
 /**
  * The two fields, as props.

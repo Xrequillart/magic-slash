@@ -20,13 +20,18 @@ const PROPS: PropRow[] = [
     type: 'TitleAgentCardProps',
     required: true,
     description:
-      'The fixed header. The branch in its toolbar is the pull request’s, not the checkout’s: a review never checks the colleague’s branch out. With several pull requests, its repository menu says where each review stands. Without a repository, only the subject is drawn.',
+      'The fixed header. The branch in its toolbar is the pull request’s, not the checkout’s: a review never checks the colleague’s branch out. With several pull requests, its repository menu says where each review stands. The title, the description and the card are the ticket’s, read-only. Without a repository, only the subject is drawn.',
   },
   {
     name: 'currentStep',
     type: 'CurrentStepCardProps',
     required: true,
     description: 'Reading, Comments or Posted. The buttons of the second one answer the question the review asks before it posts.',
+  },
+  {
+    name: 'requirements',
+    type: 'RequirementsCardProps',
+    description: 'What the ticket asks, or what the PR says when there is no ticket, then how the code answers. Absent until the review has read it.',
   },
   { name: 'pullRequest', type: 'PRWatchCardProps', description: 'The pull request being read, its reviewers included: the reader’s own line says “you”.' },
   { name: 'scripts', type: 'RunningScriptsCardProps', description: 'The commands running on the attached repositories.' },
@@ -46,12 +51,12 @@ export function SidebarAgentReviewerInfoEntry({
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="SidebarAgentReviewerInfo" uses={usesOf('sidebaragentreviewerinfo')} onOpen={onOpen}>
         The right column of a REVIEWER agent, whole: who the session is, where its review of a
-        colleague’s pull request stands, and that pull request. No files and no commits: the
+        colleague’s pull request stands, what was asked of it, and that pull request. No files and no commits: the
         branch is somebody else’s, and the checkout’s own work would pass for its content.
       </EntryHeader>
 
       <EntrySection
-        title="Three steps, then several pull requests"
+        title="Three steps, then no ticket, then several pull requests"
         note="Nothing is posted on GitHub before the reader says so, so the second step is the one that asks, and the only one whose buttons speak to the agent. The others leave the chat alone."
       >
         <Stage theme={theme} className="flex gap-6 overflow-x-auto">
@@ -62,6 +67,7 @@ export function SidebarAgentReviewerInfoEntry({
                   width={440}
                   identity={board.identity}
                   currentStep={board.currentStep}
+                  requirements={board.requirements}
                   pullRequest={board.pullRequest}
                 />
               </div>

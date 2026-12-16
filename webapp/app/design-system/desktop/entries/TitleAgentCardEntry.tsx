@@ -44,8 +44,8 @@ const PROPS: PropRow[] = [
     description:
       'Where the work stands, and the picker that moves it. Absent while an agent has reported nothing — which is not the same as a status of “none”, and the card says so by drawing nothing rather than an empty pill.',
   },
-  { name: 'title', type: 'EditableTextProps', required: true, description: 'The agent’s own name. A heading, and the card’s loudest line.' },
-  { name: 'description', type: 'EditableTextProps', description: 'What it is for, in a line or two. Not drawn in the identity form.' },
+  { name: 'title', type: 'EditableTextContent', required: true, description: 'The agent’s own name. A heading, and the card’s loudest line. With readOnly, words that belong to somebody else: a ticket’s title.' },
+  { name: 'description', type: 'EditableTextContent', description: 'What it is for, in a line or two. Not drawn in the identity form.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the ground, the radius or the padding — those are the card’s.' },
 ]
 

@@ -54,6 +54,7 @@ export type EntryId =
   | 'prstatusrows'
   | 'checklistcard'
   | 'toverifycard'
+  | 'requirementscard'
   | 'fieldtable'
   | 'factlist'
   | 'languagecard'
@@ -221,6 +222,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   prstatusrows: 'PRStatusRows',
   checklistcard: 'ChecklistCard',
   toverifycard: 'ToVerifyCard',
+  requirementscard: 'RequirementsCard',
   fieldtable: 'FieldTable',
   factlist: 'FactList',
   languagecard: 'LanguageCard',
@@ -427,6 +429,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   prstatusrows: ['checklist', 'avatar', 'icon', 'text'],
   checklistcard: ['collapsibleline', 'icon', 'text'],
   toverifycard: ['card', 'icon', 'text'],
+  requirementscard: ['icon', 'text'],
   fieldtable: ['button', 'text'],
   factlist: ['status', 'text'],
   languagecard: ['card', 'settingrow', 'text'],
@@ -498,7 +501,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'text',
   ],
   sidebaragentplannerinfo: ['contextagentcard', 'speccard'],
-  sidebaragentreviewerinfo: ['titleagentcard', 'runningscriptscard', 'currentstepcard', 'prwatchcard', 'repositoryselector'],
+  sidebaragentreviewerinfo: ['titleagentcard', 'runningscriptscard', 'currentstepcard', 'requirementscard', 'prwatchcard', 'repositoryselector'],
   modal: [],
   repositoryselector: ['modal', 'card', 'label', 'buttonicon'],
   speccard: ['card', 'label', 'status', 'editabletext', 'buttonicon'],
@@ -702,6 +705,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   prstatusrows: 'Where a pull request stands, one line per question',
   checklistcard: 'What is left to do, and how far through you are',
   toverifycard: 'What the agent could not check, for you to test. Nothing without items',
+  requirementscard: 'What a pull request was asked to do, and how its code answers',
   fieldtable: 'A list of settings, as a table',
   factlist: 'A list of facts, nothing to press',
   languagecard: 'Which language the product speaks to you in',

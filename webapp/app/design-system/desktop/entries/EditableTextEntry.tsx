@@ -44,6 +44,12 @@ const PROPS: PropRow[] = [
     description:
       'What the reading state is. A heading level is the page’s business and not this component’s, which is why it is a prop and not a consequence of the variant.',
   },
+  {
+    name: 'readOnly',
+    type: 'true',
+    description:
+      'The same words with nothing to change: no hover, no pencil, no button. It takes only value and the look, so the field has no way to open, and an empty value draws nothing.',
+  },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the ground, the padding, the radius or the typography.' },
 ]
 
@@ -181,6 +187,18 @@ export function EditableTextEntry({
           <span className="font-mono text-[10px] text-text-secondary">
             hover the card to see the pencils
           </span>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="Read-only"
+        note="The header of a review shows the ticket it checks, and a ticket is changed in its tracker. Same type and same box as the fields above, so nothing shifts between the two, but nothing answers the pointer either."
+      >
+        <Stage theme={theme} className="flex flex-wrap items-start gap-8">
+          <Panel>
+            <EditableText readOnly as="h2" variant="title" value="Retry a card payment once" />
+            <EditableText readOnly multiline value="A payment cut by the network is retried on its own, a single time." />
+          </Panel>
         </Stage>
       </EntrySection>
 

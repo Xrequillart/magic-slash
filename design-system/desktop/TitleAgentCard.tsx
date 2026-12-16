@@ -1,7 +1,7 @@
 import { BranchCard, type BranchCardProps } from './BranchCard'
 import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
-import { EditableText, type EditableTextProps } from './EditableText'
+import { EditableText, type EditableTextContent } from './EditableText'
 import type { HeaderRepoAction } from './HeaderRepoCard'
 import { Icon } from './Icon'
 import { FolderPlus, X } from './icons'
@@ -135,9 +135,9 @@ export interface TitleAgentCardProps {
    */
   linkedTicket?: TicketCardProps
   /** The agent's own name. A heading, and the card's loudest line. */
-  title: Omit<EditableTextProps, 'variant' | 'multiline' | 'as' | 'className'>
+  title: EditableTextContent
   /** What it is for, in a line or two. Under the title, in both forms. */
-  description?: Omit<EditableTextProps, 'variant' | 'multiline' | 'as' | 'className'>
+  description?: EditableTextContent
   /**
    * Margins. Not the ground, the radius or the padding — those are the card's. Not read in
    * the identity form, which is laid straight into its column.
