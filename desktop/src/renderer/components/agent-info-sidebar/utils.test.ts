@@ -11,6 +11,8 @@ import {
   SPEC_SCROLL_TOLERANCE_PX,
   STATUSES_BY_TYPE,
   resolveAgentType,
+  isToVerifyDone,
+  isToVerifyOpen,
   toggleToVerify,
 } from './utils'
 import { t as translate, type MessageKey } from '../../../i18n'
@@ -303,6 +305,27 @@ describe('hasScrolledFromTop', () => {
   it('offers the way back once the reader scrolls past the tolerance', () => {
     expect(hasScrolledFromTop({ scrollTop: SPEC_SCROLL_TOLERANCE_PX + 1 })).toBe(true)
     expect(hasScrolledFromTop({ scrollTop: 900 })).toBe(true)
+  })
+})
+
+describe('isToVerifyOpen', () => {
+  it('is out while something is left to test, and folded once all is ticked', () => {
+    expect(isToVerifyOpen(undefined, false)).toBe(true)
+    expect(isToVerifyOpen(undefined, true)).toBe(false)
+  })
+
+  it('follows the reader in the state they chose it in', () => {
+    expect(isToVerifyOpen({ open: false, done: false }, false)).toBe(false)
+    expect(isToVerifyOpen({ open: true, done: true }, true)).toBe(true)
+  })
+
+  it('drops that choice when the list is finished or reopened', () => {
+    expect(isToVerifyOpen({ open: true, done: false }, true)).toBe(false)
+    expect(isToVerifyOpen({ open: false, done: true }, false)).toBe(true)
+  })
+
+  it('never calls an empty list done', () => {
+    expect(isToVerifyDone([])).toBe(false)
   })
 })
 

@@ -254,3 +254,23 @@ export function toggleToVerify(items: ToVerifyItem[], index: number, checked: bo
   if (!Number.isInteger(index) || index < 0 || index >= items.length) return items
   return items.map((item, i) => (i === index ? { ...item, checked } : item))
 }
+
+/** Every point is ticked: nothing left to test. An empty list has nothing to have tested. */
+export function isToVerifyDone(items: readonly ToVerifyItem[]): boolean {
+  return items.length > 0 && items.every((item) => item.checked)
+}
+
+/** The reader's last press on the chevron, and whether the list was all ticked at that moment. */
+export interface ToVerifyFold {
+  open: boolean
+  done: boolean
+}
+
+/**
+ * Whether the list is out: while there is something left to test, until the reader says
+ * otherwise. Their choice holds only for the state it was made in, so ticking the last
+ * point folds a list opened by hand, and a point unticked or a new list brings it back.
+ */
+export function isToVerifyOpen(fold: ToVerifyFold | undefined, done: boolean): boolean {
+  return fold && fold.done === done ? fold.open : !done
+}

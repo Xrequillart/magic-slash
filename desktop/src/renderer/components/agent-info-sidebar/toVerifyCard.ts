@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import type { ToVerifyCardProps } from '@ds/desktop'
 import { useStore } from '../../store'
 import { useT } from '../../i18n'
-import { toggleToVerify } from './utils'
+import { isToVerifyDone, isToVerifyOpen, toggleToVerify, type ToVerifyFold } from './utils'
 import type { TerminalMetadata, ToVerifyItem } from '../../../types'
 
 interface ToVerifyCardOptions {
@@ -35,8 +35,8 @@ export function useToVerifyCard({
 }: ToVerifyCardOptions): ToVerifyCardProps | undefined {
   const t = useT()
   // PER AGENT: folding one agent's list says nothing about the next one's. In memory only, so
-  // a restart shows every list again.
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  // a restart goes back to the default: out while something is left to test, folded after.
+  const [folds, setFolds] = useState<Record<string, ToVerifyFold | undefined>>({})
 
   const onToggle = useCallback(
     (index: number, checked: boolean) => {
@@ -44,6 +44,11 @@ export function useToVerifyCard({
       if (!latest) return
       const next = toggleToVerify(latest, index, checked)
       if (next === latest) return
+      // Finishing or reopening the list starts over from the default, or a list unfolded once
+      // finished would stay out the next time its last point is ticked.
+      if (isToVerifyDone(next) !== isToVerifyDone(latest)) {
+        setFolds((previous) => ({ ...previous, [terminalId]: undefined }))
+      }
       void updateTerminalMetadata(terminalId, { toVerify: next })
     },
     [terminalId, updateTerminalMetadata],
@@ -51,7 +56,8 @@ export function useToVerifyCard({
 
   if (!terminalId || !items || items.length === 0) return undefined
 
-  const open = !collapsed[terminalId]
+  const done = isToVerifyDone(items)
+  const open = isToVerifyOpen(folds[terminalId], done)
 
   return {
     title: t('agentInfo.toVerify.title'),
@@ -66,7 +72,7 @@ export function useToVerifyCard({
     collapse: {
       open,
       label: t(open ? 'usage.minimize' : 'usage.expand'),
-      onToggle: () => setCollapsed((previous) => ({ ...previous, [terminalId]: open })),
+      onToggle: () => setFolds((previous) => ({ ...previous, [terminalId]: { open: !open, done } })),
     },
   }
 }
