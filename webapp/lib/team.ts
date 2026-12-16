@@ -1,6 +1,6 @@
 import { fetchMembers, fetchOrgs, type Org } from './orgs'
 import { getSupabase } from './supabase'
-import type { TeamAgent, TeamRepo } from './teamRows'
+import { agentTicket, type TeamAgent, type TeamRepo } from './teamRows'
 
 /**
  * The Team view: for every repository shared with one of your organizations, who
@@ -40,6 +40,8 @@ interface AgentRow {
   name: string
   ticket_id: string | null
   status: string | null
+  /** 'coder', 'planner' or 'reviewer'. Null on a session that never declared one. */
+  type: string | null
   repositories: unknown
   metadata: {
     title?: string
@@ -69,7 +71,7 @@ function toTeamAgent(row: AgentRow, repositoryIds: string[]): TeamAgent {
     // The title says what the work is; the generated terminal name doesn't.
     // Empty string is the unset default the app writes, so `||` not `??`.
     label: meta.title || row.name,
-    ticketId: row.ticket_id ?? undefined,
+    ticketId: agentTicket(row.type, row.ticket_id),
     status: row.status ?? meta.status ?? undefined,
     repositories: Array.isArray(row.repositories) ? (row.repositories as string[]) : [],
     prUrl: livePrUrl(row),
@@ -82,7 +84,7 @@ async function fetchTeamAgents(): Promise<TeamAgent[]> {
   // they belong to. Archived agents are closed work, kept only for history.
   const { data, error } = await getSupabase()
     .from('agents')
-    .select('id, org_id, owner_id, name, ticket_id, status, repositories, metadata')
+    .select('id, org_id, owner_id, name, ticket_id, status, type, repositories, metadata')
     .is('archived_at', null)
   if (error || !data) return []
 

@@ -81,6 +81,15 @@ export function normalizeTicketId(id?: string): string {
 }
 
 /**
+ * Whether a session can be the one working on a ticket. A reviewer reads somebody else's work:
+ * the ticket it was started from, if any, already has its agent, and counting this one too would
+ * show two people on it. The `ticketId` stays stored: the session may have written code before.
+ */
+function worksOnTickets(type: string | undefined): boolean {
+  return type !== 'reviewer'
+}
+
+/**
  * Local agents in the shape the cross-reference reads.
  *
  * No `repositoryIds`: a terminal carries paths on this machine and nothing else,
@@ -90,10 +99,12 @@ export function normalizeTicketId(id?: string): string {
  * terminal and the script runner's live in it under reserved id prefixes. Neither
  * carries a `ticketId` today, so dropping them changes nothing on screen; it is the
  * codebase's existing answer to the question, stated rather than relied on.
+ *
+ * No reviewer either: see `worksOnTickets`.
  */
 export function terminalAgentRefs(terminals: TerminalInfo[]): TaskAgentRef[] {
   return terminals
-    .filter((terminal) => isAgentTerminal(terminal.id))
+    .filter((terminal) => isAgentTerminal(terminal.id) && worksOnTickets(terminal.metadata?.type))
     .map((terminal) => ({
       ticketId: terminal.metadata?.ticketId,
       repositories: terminal.repositories ?? [],
@@ -196,7 +207,7 @@ export function findAgentTerminalId(
   const wanted = normalizeTicketId(ticketId)
   if (!wanted) return undefined
   return terminals.find((terminal) => {
-    if (!isAgentTerminal(terminal.id)) return false
+    if (!isAgentTerminal(terminal.id) || !worksOnTickets(terminal.metadata?.type)) return false
     if (normalizeTicketId(terminal.metadata?.ticketId) !== wanted) return false
     const ref: TaskAgentRef = { ticketId: wanted, repositories: terminal.repositories ?? [] }
     return repos.some((repo) => agentIsOnRepo(ref, repo.configKey, repo.config))
@@ -227,5 +238,5 @@ export function terminalAgentSignature(terminals: TerminalInfo[]): string {
  * which cloud row, and getting that wrong is worse than a redundant `Set.add`.
  */
 export function taskAgentRefs(orgAgents: OrgAgent[], terminals: TerminalInfo[]): TaskAgentRef[] {
-  return [...orgAgents, ...terminalAgentRefs(terminals)]
+  return [...orgAgents.filter((agent) => worksOnTickets(agent.type)), ...terminalAgentRefs(terminals)]
 }
