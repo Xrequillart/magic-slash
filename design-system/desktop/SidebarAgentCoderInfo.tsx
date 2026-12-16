@@ -13,6 +13,7 @@ import { SetupChecklistCard, type SetupChecklistCardProps } from './SetupCheckli
 import type { StageId } from './stage'
 import { StartAgentCard, type StartAgentCardProps } from './StartAgentCard'
 import type { StepStatusItem } from './StepStatusList'
+import { COLUMN_GROUND } from './plate'
 import { TEXT_FACE } from './Text'
 import { TicketSummaryCard, type TicketSummaryCardProps } from './TicketSummaryCard'
 import { AgentSubject, TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
@@ -436,7 +437,7 @@ export function SidebarAgentCoderInfo({
   return (
     <>
     <div
-      className={`bg-surface-sunken flex flex-col h-full relative overflow-hidden ${
+      className={`${COLUMN_GROUND} flex flex-col h-full relative overflow-hidden ${
         animate ? 'transition-[width] duration-300 ease-in-out' : ''
       } ${className}`.trim()}
       style={{ width: collapsed ? 0 : width }}

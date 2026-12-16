@@ -1,5 +1,6 @@
 import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard'
 import { SpecCard, type SpecCardProps } from './SpecCard'
+import { COLUMN_GROUND } from './plate'
 import { TEXT_FACE } from './Text'
 
 /**
@@ -70,7 +71,7 @@ export function SidebarAgentPlannerInfo({
 }: SidebarAgentPlannerInfoProps) {
   return (
     <div
-      className={`bg-surface-sunken flex flex-col h-full relative overflow-hidden ${
+      className={`${COLUMN_GROUND} flex flex-col h-full relative overflow-hidden ${
         animate ? 'transition-[width] duration-300 ease-in-out' : ''
       } ${className}`.trim()}
       style={{ width: collapsed ? 0 : width }}

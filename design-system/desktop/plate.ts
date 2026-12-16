@@ -41,3 +41,14 @@ export const RAISED_PLATE_HOVER = 'hover:brightness-125'
  */
 export const SOFT_PLATE =
   'bg-[color:color-mix(in_srgb,rgb(var(--c-bg-tertiary)),rgb(var(--c-ink))_calc(var(--c-plate-lift,9%)*0.5))]'
+
+/**
+ * THE INFO COLUMN'S GROUND: halfway between the window's floor and its secondary ground, one
+ * step up from the chat beside it (`surface-sunken`), so the column reads as its own panel
+ * and the conversation stays the quietest thing on screen. OPAQUE, so the toolbar pinned in
+ * the column wears the same class while the cards slide under it.
+ *
+ * In high contrast the two grounds are the same black: the column's edge line separates them.
+ */
+export const COLUMN_GROUND =
+  'bg-[color:color-mix(in_srgb,rgb(var(--c-bg)),rgb(var(--c-bg-secondary)))]'

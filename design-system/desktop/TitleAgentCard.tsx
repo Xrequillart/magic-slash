@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { BranchCard, type BranchCardProps } from './BranchCard'
 import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
@@ -10,6 +9,7 @@ import { RepoSwitcher, type RepoSwitcherProps } from './RepoSwitcher'
 import { RepoTile, repoDisplayName } from './RepoTile'
 import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import { Status, type StatusProps, type StatusTone } from './Status'
+import { COLUMN_GROUND } from './plate'
 import { Text } from './Text'
 import { TicketCard, type TicketCardProps } from './TicketCard'
 
@@ -143,12 +143,6 @@ export interface TitleAgentCardProps {
   className?: string
 }
 
-/**
- * `bg-surface-sunken`, the column's ground, as a layer over the app's opaque one: the token is
- * an alpha tint, and cards slide under the pinned toolbar.
- */
-const SUNKEN_LAYER = 'linear-gradient(var(--c-surface-sunken), var(--c-surface-sunken))'
-
 /** The header's first band: who the agent is. Shared with the column of an agent with no repository. */
 export function AgentSubject({
   sessionLabel,
@@ -202,8 +196,7 @@ export function AgentSubject({
 
 /** The toolbar's box: 52px, pinned to the top of the column while the cards scroll under it. */
 const COLUMN_TOOLBAR =
-  'sticky top-0 z-20 flex-shrink-0 flex items-center gap-2 min-w-0 px-4 py-2.5 bg-bg border-b border-line-subtle'
-const COLUMN_TOOLBAR_STYLE: CSSProperties = { backgroundImage: SUNKEN_LAYER }
+  `sticky top-0 z-20 flex-shrink-0 flex items-center gap-2 min-w-0 px-4 py-2.5 ${COLUMN_GROUND} border-b border-line-subtle`
 
 /**
  * THE IDENTITY HEADER, subject first (board B1). Two bands:
@@ -245,7 +238,7 @@ function IdentityHeader({
         title={title}
         description={description}
       />
-      <div className={COLUMN_TOOLBAR} style={COLUMN_TOOLBAR_STYLE}>
+      <div className={COLUMN_TOOLBAR}>
         {repo.switcher ? (
           <RepoSwitcher {...repo.switcher} add={repo.add} className="max-w-[40%]" />
         ) : (
