@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.134.0] - 2026-12-16
+
+### Added
+
+- **Desktop**: pin the repository toolbar under the agent's title
+- **Desktop**: archive the session from the info sidebar's header
+
+### Changed
+
+- **Desktop**: lift the info sidebar's ground a step from the chat
+- **Desktop**: round the header's ticket card like the rest of the column
+- **Desktop**: shrink the dots of the chat's typing bubble
+
 ## [0.133.8] - 2026-12-16
 
 ### Added
@@ -4570,6 +4583,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.134.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.134.0
 [0.133.8]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.8
 [0.133.7]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.7
 [0.133.6]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.6
