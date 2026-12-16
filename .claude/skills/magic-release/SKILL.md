@@ -30,7 +30,7 @@ L'etape 6.1 reste le filet de securite et n'est jamais optionnelle, quel que soi
 
 ## Regle importante : la release part de `develop`
 
-Le travail quotidien vit sur `develop`. `main` est la production : chaque push dessus deploie le site, dont le bouton de telechargement pointe vers la version courante. **Ce skill ne pousse jamais sur `main`** : le workflow `release.yml` l'avance tout seul jusqu'au tag, une fois l'app construite et telechargeable.
+Le travail quotidien vit sur `develop`. `main` est la production : chaque push dessus deploie le site, dont le bouton de telechargement pointe vers la version courante. **`main` n'avance qu'a l'etape 6.4**, jusqu'au tag, une fois l'app construite et telechargeable. Jamais avant : le site annoncerait une version qui renvoie une erreur 404.
 
 Avant de commencer, verifie la branche et sa synchronisation :
 
@@ -384,7 +384,8 @@ Voici les fichiers modifies pour la release X.Y.Z :
 Voulez-vous lancer la release ? Cela va :
   1. Creer le commit : chore(release): bump version to X.Y.Z
   2. Creer le tag : vX.Y.Z
-  3. Pousser vers origin/develop (commit + tag). main avancera seul une fois l'app construite
+  3. Pousser vers origin/develop (commit + tag)
+  4. Attendre la build, puis avancer main jusqu'au tag : le site passe en production
 
 (oui/non)
 ```
@@ -455,8 +456,38 @@ Une fois les 3 operations reussies, affiche le message de succes suivant :
 
    🔗 https://github.com/xrequillart/magic-slash/releases/tag/vX.Y.Z
 
-🎉 Le workflow construit l'app, puis avance main : le site n'annonce la version qu'a ce moment-la.
+⏳ Build de l'app en cours. main avancera quand elle sera telechargeable.
 ```
+
+Puis passe a l'etape 6.4, sans poser de question : elle fait partie de ce que l'utilisateur a confirme en 6.3.1.
+
+### 6.4 : Attendre la build, puis avancer main
+
+Le robot de GitHub Actions ne peut pas pousser sur `main` (la regle « Main rules » impose une PR), l'utilisateur si : c'est donc ce skill qui le fait.
+
+**Attente.** Lance en arriere-plan (`run_in_background`) une boucle qui attend que le workflow `Release` du tag soit termine, en verifiant toutes les 30 secondes :
+
+```bash
+gh run list --workflow release.yml --branch vX.Y.Z --limit 1 --json databaseId,status,conclusion,attempt
+```
+
+La build prend environ 5 minutes. Si GitHub n'a pas de machine macOS, le run echoue au bout de 15 minutes et `release-retry.yml` le relance, 5 fois maximum : un echec n'est definitif que si le run est toujours `completed` deux minutes plus tard.
+
+**Verification.** Meme quand le run est vert, controle que le fichier repond :
+
+```bash
+curl -sIL -o /dev/null -w '%{http_code}\n' https://github.com/xrequillart/magic-slash/releases/download/vX.Y.Z/Magic-Slash-X.Y.Z-arm64.dmg
+```
+
+**Si la reponse est 200 et le run est `success`**, avance `main` :
+
+```bash
+git push origin 'vX.Y.Z^{commit}:refs/heads/main'
+```
+
+Puis annonce que la version est en production. **Jamais de `--force`** : si le push est refuse parce que `main` a diverge, arrete-toi et demande a l'utilisateur.
+
+**Sinon**, ne touche pas a `main` : donne la cause de l'echec et laisse l'utilisateur decider.
 
 ## Gestion des erreurs
 
