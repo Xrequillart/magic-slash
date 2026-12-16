@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.137.0] - 2026-12-16
+
+### Added
+
+- **Desktop**: remove the title bar and hide the macOS buttons with the sidebar
+- **Desktop**: move the health button beside the settings in the left sidebar
+- **Desktop**: draw the running commands as a card of the info sidebar
+
+### Changed
+
+- **Desktop**: drop the rule before the toolbar's detach button
+
+### Fixed
+
+- **Desktop**: close the one-pixel gap above the pinned repository toolbar
+
 ## [0.136.0] - 2026-12-16
 
 ### Added
@@ -4612,6 +4628,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.137.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.137.0
 [0.136.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.136.0
 [0.135.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.135.0
 [0.134.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.134.0
