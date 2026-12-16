@@ -26,14 +26,13 @@ const MENU: MenuSidebarEntry[] = [
 ]
 
 /** The two controls on the AGENTS header: the one that CHANGES the list, then the one
- *  that adds to it. The first is a `SelectIcon` — a chevron, and the order in force
- *  checked inside the menu it opens — and the second a plain mark. */
+ *  that adds to it. */
 const ACTIONS: SidebarList['actions'] = [
   {
     id: 'sort',
     icon: ArrowDownUp,
     title: 'Sort agents',
-    // Narrower than the default 280: three short phrases, no hint, and a 230px column
+    // Narrower than the default 280: three short phrases, no hint, and a 260px column
     // to hang under.
     panelWidth: 190,
     groups: [{
@@ -54,7 +53,7 @@ const AGENTS: SidebarAgentRow[] = [
   { id: 'a', name: 'PAY-318 · invoice VAT', state: 'working' },
   { id: 'b', name: '#409 · rate limits', state: 'working' },
   { id: 'c', name: 'PAY-311 · card change', state: 'waiting' },
-  { id: 'd', name: '#404 · empty basket', state: 'completed' },
+  { id: 'd', name: '#404 · empty basket', state: 'completed', step: { mark: 'comments', tone: 'review', label: '7 review comments to address', count: 7 } },
 ]
 
 /** The same four, filed under the repository each belongs to — the heading sits on the
@@ -121,7 +120,7 @@ const PROPS: PropRow[] = [
     type: 'MenuSidebarEntry[]',
     required: true,
     description:
-      'The rows that take you somewhere, the account among them. MenuSidebar’s own shape, passed straight through: the menu is already a component.',
+      'The pages, as 40px rows. MenuSidebar’s own shape, passed straight through: the menu is already a component.',
   },
   {
     name: 'lists',
@@ -154,7 +153,7 @@ const PROPS: PropRow[] = [
     type: 'boolean',
     fallback: 'false',
     description:
-      'Icons only, at 56px: the menu as its marks, each agent as its state (a robot when it has none), and a rule in place of the list header and its controls. The usage card and the build number have no mark to shrink to and are left out. Every name moves to a tooltip.',
+      'Icons only, at 80px: the menu as its marks, each agent as its own, and no list header. The usage card and the build number have no mark to shrink to and are left out. Every name moves to a tooltip.',
   },
   {
     name: 'className',
@@ -203,6 +202,7 @@ export function SidebarEntry({
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
             <Sidebar
+
               menu={MENU}
               menuAriaLabel="Pages"
               listsAriaLabel="Agents"
@@ -211,7 +211,7 @@ export function SidebarEntry({
             />
           </Column>
           <span className="font-mono text-[10px] text-text-secondary">
-            the real column, at its own 230px
+            the real column, at its own 260px
           </span>
         </Stage>
       </EntrySection>
@@ -267,7 +267,7 @@ export function SidebarEntry({
 
       <EntrySection
         title="Icons only"
-        note="The reader’s choice, on the Application page. The same lists and the same menu: an agent keeps its state glyph and an idle one wears a robot, a heading keeps its tinted glyph, and every name is one hover away."
+        note="The reader’s choice, on the Application page. The same lists and the same menu: an agent keeps its mark and one with none wears a robot, a heading keeps its tinted glyph, and every name is one hover away."
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>

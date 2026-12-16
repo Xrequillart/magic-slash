@@ -21,7 +21,7 @@ const PROPS: PropRow[] = [
     type: 'string',
     required: true,
     description:
-      'What the agent is called. It truncates: a title is written by whoever started the agent, and the column is 288px at its narrowest.',
+      'What the agent is called. It truncates: a title is written by whoever started the agent, and the column is 260px wide.',
   },
   {
     name: 'state',
@@ -41,9 +41,14 @@ const PROPS: PropRow[] = [
     type: 'boolean',
     fallback: 'false',
     description:
-      'This is the row being looked at. It takes the state’s ground at rest instead of only on hover — so the selected row is the one that is already coloured, rather than one wearing a selection colour of its own.',
+      'This is the row being looked at. A neutral plate and full ink: the only colour on the row is its mark’s.',
   },
-  { name: 'title', type: 'string', description: 'The tooltip — the state in words. The glyph has no other voice.' },
+  {
+    name: 'step',
+    type: '{ mark, tone, label, count? }',
+    description: 'Where its work stands: comments to address with their count, a red CI, a merged pull request. Drawn when the agent is at rest, since the row only ever has one glyph.',
+  },
+  { name: 'title', type: 'string', description: 'The tooltip. Defaults to the name and the step.' },
   { name: 'onClick', type: '(event) => void', description: 'Selecting the agent.' },
   {
     name: 'draggable / onDragStart',
@@ -94,7 +99,7 @@ export function AgentEntry({
 
       <EntrySection
         title="The five states"
-        note="Click a row: the one being looked at takes the state's own ground rather than a selection colour of its own. One hue per state, spent three ways — on the glyph, on the active ground, and on the hover — because a row that hovered grey while its badge was orange would be two components in one line."
+        note="Click a row: the one being looked at takes a neutral plate. One hue per state, on the glyph and nowhere else."
       >
         <Stage theme={theme} className="flex flex-col gap-4">
           <List />
@@ -109,14 +114,15 @@ export function AgentEntry({
       </EntrySection>
 
       <EntrySection
-        title="Idle draws nothing"
-        note="Not a grey dot, not an empty circle: nothing at all. A sidebar that puts a mark beside every agent makes the ones actually doing something invisible — and most agents in a list are idle most of the time. A quiet list stays quiet."
+        title="One glyph, and none when idle"
+        note="At work, asking or failing, the row says so. At rest it says where the work stands: comments to address, a red CI. With neither, it draws nothing, so a quiet list stays quiet."
       >
         <Stage theme={theme} className="flex w-full max-w-xs flex-col gap-0.5">
           <Agent name="reviewing the PR" state="working" />
           <Agent name="waiting on you" state="waiting" />
           <Agent name="ran yesterday" state="idle" />
-          <Agent name="another idle one" state="idle" />
+          <Agent name="comments to address" state="completed" step={{ mark: 'comments', tone: 'review', label: '7 review comments to address', count: 7 }} />
+          <Agent name="red CI" state="completed" step={{ mark: 'alert', tone: 'danger', label: 'CI failing' }} />
           <Agent name="done" state="completed" />
         </Stage>
       </EntrySection>
@@ -144,7 +150,7 @@ export function AgentEntry({
             <Agent name="short one" state="waiting" />
           </div>
           <span className="font-mono text-[10px] text-text-secondary">
-            288px — the sidebar at its narrowest
+            a name longer than its row
           </span>
         </Stage>
       </EntrySection>

@@ -89,6 +89,8 @@ export interface MenuSidebarItemProps {
    * nothing a reader could learn from the wide row is lost, only put one hover away.
    */
   compact?: boolean
+  /** `lg` is the sidebar's: 40px and 14px type. `md` is the rails' and the menu bar's. */
+  size?: 'md' | 'lg'
   /** Margins. Not the padding, the radius, the gap or either colour. */
   className?: string
 }
@@ -103,6 +105,7 @@ export function MenuSidebarItem({
   active,
   onClick,
   compact = false,
+  size = 'md',
   className = '',
 }: MenuSidebarItemProps) {
   return (
@@ -118,9 +121,9 @@ export function MenuSidebarItem({
       // `ButtonIcon.active` is a control that is switched on. The two are read out
       // differently, and only one of them is true here.
       aria-current={active ? 'page' : undefined}
-      // Compact: a 40px SQUARE, the full width the 56px column leaves inside its `px-2`, and
+      // Compact: a 40px SQUARE, and
       // centred, rather than the wide row's padding around a lone glyph, which is a rectangle.
-      className={`relative flex items-center ${compact ? 'mx-auto h-10 w-10 justify-center' : 'w-full justify-start px-2 py-2'} gap-2 rounded-lg
+      className={`relative flex items-center ${compact ? 'mx-auto h-10 w-10 justify-center rounded-xl' : size === 'lg' ? 'h-10 w-full justify-start gap-3 rounded-xl px-2' : 'w-full justify-start gap-2 rounded-lg px-2 py-2'}
         text-xs font-medium border-none cursor-pointer transition-all
         ${
           alert
@@ -145,13 +148,13 @@ export function MenuSidebarItem({
           )}
         </span>
       ) : (
-        icon && <Icon glyph={icon} tone="inherit" className="flex-shrink-0" />
+        icon && <Icon glyph={icon} size={size === 'lg' ? 'md' : undefined} tone="inherit" className="flex-shrink-0" />
       )}
 
       {/* `inherit`, because the row owns the colour — secondary, ink on hover, or
           yellow throughout when something is wrong. A tone here would fight all three. */}
       {!compact && (
-        <Text tone="inherit" className="truncate">
+        <Text size={size === 'lg' ? 'sm' : 'xs'} tone="inherit" className="truncate">
           {label}
         </Text>
       )}

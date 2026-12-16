@@ -1,8 +1,13 @@
 import { useInsertionEffect } from 'react'
 import type { DragEvent, MouseEvent } from 'react'
 import { Icon } from './Icon'
-import { Bot, Check, MessageCircleQuestionMark, XCircle } from './icons'
+import {
+  Bot, Check, CheckCircle2, ClipboardCheck, GitCommitHorizontal, GitMerge, GitPullRequest,
+  MessageCircle, MessageCircleQuestionMark, SquareTerminal, TriangleAlert, XCircle,
+} from './icons'
 import { Loader } from './Loader'
+import type { StageTone } from './stage'
+import type { IconComponent } from './types'
 import { Text } from './Text'
 
 /**
@@ -13,10 +18,11 @@ import { Text } from './Text'
  * is a shape and a colour, and the title is what you check once you have found the
  * row you wanted.
  *
- * IDLE DRAWS NOTHING. Not a grey dot, not an empty circle: nothing at all. A sidebar
- * that puts a mark beside every agent makes the ones actually doing something
- * invisible, and most agents in a list are idle most of the time. A quiet list stays
- * quiet.
+ * ONE GLYPH, NEVER TWO. While the agent works, asks or fails, it is that. At rest, it is
+ * the step its work is on (`step`): comments to address, a red CI, a merged pull request.
+ *
+ * IDLE WITH NO STEP DRAWS NOTHING. Not a grey dot, not an empty circle: nothing at all. A
+ * quiet list stays quiet.
  *
  * IT IS THE SAME ROW IN BOTH LISTS. The sidebar and the menu-bar panel are two views
  * of one set of agents, and a state that reads one way in the app and another in the
@@ -44,22 +50,49 @@ export const AGENT_STATES: readonly AgentState[] = [
 ]
 
 /**
- * The colour of the state, and the two grounds built from it.
- *
- * ONE HUE PER STATE, spent three ways: on the glyph, on the row's ground when the row
- * is the one being looked at, and on its hover when it is not. A row that hovered grey
- * while its badge was orange would be two components in one line.
+ * The colour of the state, on its glyph and nowhere else: the row stays neutral, selected
+ * or not, so a colour in the list is always the mark at its end.
  */
-const STATES: Record<AgentState, { text: string; ground: string; hover: string }> = {
-  idle: {
-    text: 'text-text-secondary',
-    ground: 'bg-text-secondary/20',
-    hover: 'hover:bg-text-secondary/10',
-  },
-  working: { text: 'text-accent', ground: 'bg-accent/20', hover: 'hover:bg-accent/10' },
-  waiting: { text: 'text-orange', ground: 'bg-orange/20', hover: 'hover:bg-orange/10' },
-  completed: { text: 'text-green', ground: 'bg-green/20', hover: 'hover:bg-green/10' },
-  error: { text: 'text-red', ground: 'bg-red/20', hover: 'hover:bg-red/10' },
+const STATES: Record<AgentState, string> = {
+  idle: 'text-text-secondary',
+  working: 'text-accent',
+  waiting: 'text-orange',
+  completed: 'text-green',
+  error: 'text-red',
+}
+
+/** What the agent's work is on, as one glyph. */
+export type AgentStepMark = 'plan' | 'code' | 'commit' | 'pr' | 'alert' | 'comments' | 'success' | 'merged'
+
+/** `comments` is the `waiting` bubble without its question mark: somebody spoke, not the agent. */
+const STEP_MARKS: Record<AgentStepMark, IconComponent> = {
+  plan: ClipboardCheck,
+  code: SquareTerminal,
+  commit: GitCommitHorizontal,
+  pr: GitPullRequest,
+  alert: TriangleAlert,
+  comments: MessageCircle,
+  success: CheckCircle2,
+  merged: GitMerge,
+}
+
+/** The step's ink, the step card's own colours. */
+const STEP_INK: Record<StageTone, string> = {
+  accent: 'text-accent',
+  success: 'text-green',
+  danger: 'text-red',
+  warning: 'text-yellow',
+  review: 'text-orange',
+  merged: 'text-purple',
+}
+
+export interface AgentStep {
+  mark: AgentStepMark
+  tone: StageTone
+  /** The step in words, for the tooltip. Translated. */
+  label: string
+  /** A figure beside the mark: the comments left to address. */
+  count?: number
 }
 
 /**
@@ -138,12 +171,12 @@ export interface AgentProps {
    */
   ticketId?: string
   /**
-   * This is the row being looked at. It takes the state's ground at rest instead of
-   * only on hover, and its text goes to full ink — so the selected row is the one
-   * that is already coloured, rather than one wearing a selection colour of its own.
+   * This is the row being looked at: a neutral plate under it, and its name in full ink.
    */
   active?: boolean
-  /** The tooltip — the state in words, translated. The glyph has no other voice. */
+  /** Where its work stands, drawn when the agent itself has nothing more pressing to say. */
+  step?: AgentStep
+  /** The tooltip, translated. Defaults to the name and the step. */
   title?: string
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
   draggable?: boolean
@@ -158,7 +191,7 @@ export interface AgentProps {
   /**
    * ITS CLAUDE CODE IS ASLEEP: stopped after a while alone to free its memory, to start
    * again on the same conversation when it is opened. Drawn as a `zZ` in place of what
-   * an agent at rest shows (nothing, or the tick of a finished turn), in the idle grey:
+   * an agent at rest with no step shows (nothing, or the tick of a finished turn), in the idle grey:
    * it is a fact about the process, not a sixth state of the work.
    */
   asleep?: boolean
@@ -170,6 +203,7 @@ export function Agent({
   name,
   state,
   ticketId,
+  step,
   active = false,
   title,
   onClick,
@@ -183,34 +217,24 @@ export function Agent({
 
   // Only an agent at rest sleeps; at work or on a question, the state says more.
   const sleeping = asleep && (state === 'idle' || state === 'completed')
-  const spec = STATES[sleeping ? 'idle' : state]
+  const resting = state === 'idle' || state === 'completed'
+  const fullName = ticketId ? `${ticketId} ${name}` : name
+  const tooltip = title ?? [fullName, step?.label].filter(Boolean).join(' · ')
 
-  if (compact) {
-    const fullName = ticketId ? `${ticketId} ${name}` : name
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        draggable={draggable}
-        onDragStart={onDragStart}
-        title={title ?? fullName}
-        aria-label={fullName}
-        // A 40px square, like the compact menu rows above it: see `MenuSidebarItem`.
-        className={`mx-auto h-10 w-10 flex items-center justify-center rounded-lg border-none transition-all
-          ${draggable ? 'cursor-pointer active:cursor-grab' : 'cursor-pointer'}
-          ${active ? `${spec.ground} text-ink` : spec.hover}
-          ${className}`}
-      >
-        <span className={`flex items-center ${spec.text}`}>
-          {sleeping
-            ? <SleepGlyph />
-            : state === 'idle'
-              ? <Icon glyph={Bot} size="md" tone="inherit" />
-              : <StateGlyph state={state} />}
-        </span>
-      </button>
-    )
-  }
+  const mark = resting && step ? (
+    <span className={`flex flex-shrink-0 items-center gap-1 ${STEP_INK[step.tone]}`}>
+      <Icon glyph={STEP_MARKS[step.mark]} size="md" tone="inherit" />
+      {step.count !== undefined && step.count > 0 && !compact && (
+        <Text size="xs" weight="medium" tone="inherit">{String(step.count)}</Text>
+      )}
+    </span>
+  ) : sleeping ? (
+    <span className={`flex flex-shrink-0 items-center ${STATES.idle}`}><SleepGlyph /></span>
+  ) : state !== 'idle' ? (
+    <span className={`flex flex-shrink-0 items-center ${STATES[state]}`}><StateGlyph state={state} /></span>
+  ) : compact ? (
+    <span className={`flex items-center ${STATES.idle}`}><Icon glyph={Bot} size="md" tone="inherit" /></span>
+  ) : null
 
   return (
     <button
@@ -218,32 +242,26 @@ export function Agent({
       onClick={onClick}
       draggable={draggable}
       onDragStart={onDragStart}
-      title={title}
-      className={`w-full flex items-center gap-2 px-2 py-2 rounded-lg text-xs text-left border-none
-        transition-all ${draggable ? 'cursor-pointer active:cursor-grab' : 'cursor-pointer'}
-        ${active ? `${spec.ground} text-ink` : `text-text-secondary ${spec.hover} hover:text-ink`}
+      title={tooltip}
+      aria-label={compact ? fullName : undefined}
+      // 40px, like the menu rows above it (`MenuSidebarItem`'s `lg`); compact, a square of it.
+      className={`flex h-10 flex-shrink-0 items-center rounded-xl border-none text-left transition-colors
+        ${compact ? 'mx-auto w-10 justify-center' : 'w-full gap-3 px-2'}
+        ${draggable ? 'cursor-pointer active:cursor-grab' : 'cursor-pointer'}
+        ${active ? 'bg-ink/10 text-ink' : 'text-text-secondary hover:bg-ink/5 hover:text-ink'}
         ${className}`}
     >
       {/* `min-w-0` on the growing child, or a flex item refuses to shrink below its
-          content and the badge is pushed off the end instead of the name giving way. */}
-      <span className="flex-1 min-w-0 truncate">
-        {ticketId && <span className="text-text-secondary/70">{ticketId} </span>}
-        {/* `inherit`, because the row owns the colour: secondary at rest, ink when
-            active or hovered. A tone here would fight all three. */}
-        <Text tone="inherit" weight="medium">
-          {name}
-        </Text>
-      </span>
-
-      {sleeping ? (
-        <span className={`flex items-center flex-shrink-0 ${spec.text}`}>
-          <SleepGlyph />
-        </span>
-      ) : state !== 'idle' && (
-        <span className={`flex items-center flex-shrink-0 ${spec.text}`}>
-          <StateGlyph state={state} />
+          content and the mark is pushed off the end instead of the name giving way. */}
+      {!compact && (
+        <span className="min-w-0 flex-1 truncate text-sm">
+          {ticketId && <span className="text-text-secondary/70">{ticketId} </span>}
+          {/* `inherit`, because the row owns the colour: secondary at rest, ink when
+              active or hovered. A tone here would fight both. */}
+          <Text size="sm" tone="inherit" weight="medium">{name}</Text>
         </span>
       )}
+      {mark}
     </button>
   )
 }

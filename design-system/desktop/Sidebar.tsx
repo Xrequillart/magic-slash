@@ -58,7 +58,7 @@ import type { IconComponent } from './types'
 
 /** The app's own width, and deliberately not resizable: see the note in the desktop's
  *  `Sidebar.tsx`. A number and not a class, because the collapse is the negative of it. */
-export const SIDEBAR_WIDTH = 230
+export const SIDEBAR_WIDTH = 260
 
 /** The compact column: 40px squares, centred, in the width the macOS window buttons take
  *  with their margins (16px, 54px of buttons, and about as much after them). */
@@ -105,7 +105,7 @@ export interface SidebarSelectAction extends Omit<SelectIconProps, 'size' | 'cla
 
 /** One row of a list: an agent, plus the repository heading it may open. */
 export interface SidebarAgentRow
-  extends Pick<AgentProps, 'name' | 'state' | 'ticketId' | 'active' | 'title' | 'asleep'> {
+  extends Pick<AgentProps, 'name' | 'state' | 'step' | 'ticketId' | 'active' | 'title' | 'asleep'> {
   /** Stable across renders — the agent's id, not an index. */
   id: string
   /**
@@ -213,7 +213,7 @@ export interface SidebarProps {
    *  agents are where they were when it comes back. */
   collapsed?: boolean
   /**
-   * ICONS ONLY: the menu as its marks, each agent as its state (a robot when it has none),
+   * ICONS ONLY: the menu as its marks, each agent as its own,
    * a rule in place of the list header and its controls, and no usage card or build number, which have no mark to
    * shrink to. Every name moves to a tooltip. The reader's choice, on the Application page.
    */
@@ -264,11 +264,13 @@ export function Sidebar({
           the order the work happens in — you plan something, then you pick it up, and
           the reference material is for doing so. This column would have no way to know
           that, so it does not try. */}
-      <MenuSidebar ariaLabel={menuAriaLabel} className="px-2 pt-2" items={menu} compact={compact} />
+      <div className={`flex-shrink-0 border-b border-line-subtle px-2 pb-3 ${trafficLights ? '' : 'pt-3'}`}>
+        <MenuSidebar ariaLabel={menuAriaLabel} items={menu} compact={compact} size="lg" />
+      </div>
 
       <nav
         aria-label={listsAriaLabel}
-        className="flex-1 overflow-y-auto px-2 pb-2 flex flex-col"
+        className="flex-1 overflow-y-auto px-2 pb-4 flex flex-col"
       >
         {lists.map((list, index) => (
           <div key={list.id} className="flex flex-col">
@@ -277,7 +279,7 @@ export function Sidebar({
                 sibling in the loop would need a key of its own to say nothing. */}
             {/* Not in compact: there every list header is already a rule, and a second
                 one here would draw the split as two lines. */}
-            {index > 0 && !compact && <div className="border-t border-line-subtle mx-2 my-2" />}
+            {index > 0 && !compact && <div className="border-t border-line-subtle -mx-2 mt-4" />}
             <ListHeader list={list} compact={compact} />
             <DropZone drop={list.drop}>
               <Attention attention={list.attention} compact={compact} />
@@ -289,7 +291,7 @@ export function Sidebar({
                 // to land. The sentence moves to the tooltip.
                 <div
                   title={list.emptyHint}
-                  className="mx-auto my-1 flex h-10 w-10 items-center justify-center rounded-lg border border-dashed border-line text-text-secondary/40"
+                  className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-dashed border-line text-text-secondary/40"
                 >
                   <Plus className="h-4 w-4" />
                 </div>
@@ -314,7 +316,7 @@ export function Sidebar({
       {(settings || health || account) && (
         // Last in the column: the settings and the health at its left, the person at its right.
         // Compact, they stack. Pushed right by `ml-auto`, so the face keeps its corner when alone.
-        <div className={`flex flex-shrink-0 items-center gap-2 p-2 ${compact ? 'flex-col' : ''}`}>
+        <div className={`flex flex-shrink-0 items-center gap-2 border-t border-line-subtle px-2 ${compact ? 'flex-col py-3' : 'h-[53px]'}`}>
           {settings && (
             <button
               type="button"
@@ -364,10 +366,8 @@ export function Sidebar({
 /**
  * The word over a list, and the controls that act on it.
  *
- * PADDING ON THE LEFT ONLY, and it is load-bearing: `pl-2` puts the label on the same
- * 16px line as the menu rows above and the agent rows below, which all sit at `px-2`
- * inside a `px-2` column, while no `pr` keeps the last control flush against the right
- * edge. The chip comes BEFORE the controls for the same reason — it holds its width
+ * PLATE ON PLATE, TEXT ON TEXT: the label starts where the agents' names do (`pl-2` inside the
+ * column's `px-2`), and with no `pr` the last control ends where their plates do. The chip comes BEFORE the controls for the same reason — it holds its width
  * even when empty, so a control ordered before it would leave a permanent invisible
  * gutter to its right.
  *
@@ -377,20 +377,17 @@ export function Sidebar({
  * lines. They are the same row now.
  */
 function ListHeader({ list, compact }: { list: SidebarList; compact: boolean }) {
-  // Compact: no word, no chip and no controls, only a rule between the menu and the
-  // agents. Sorting and adding stay one wide column away (and ⌘N adds from anywhere); a
-  // stack of controls here read as more agents. The label is the group's accessible name.
+  // Compact: no word, no chip and no controls, only the space under the menu's rule. Sorting
+  // stays one wide column away; a stack of controls here read as more agents. The label is the group's accessible name.
   if (compact) {
     return (
-      <div role="group" aria-label={list.label} className="px-2 pt-3 pb-2">
-        <div className="border-t border-line-subtle" />
-      </div>
+      <div role="group" aria-label={list.label} className="h-3 flex-shrink-0" />
     )
   }
 
   return (
-    <div className="pl-2 pt-3 pb-2 flex items-center gap-1">
-      <div className="text-xs text-text-secondary/50 uppercase tracking-wider mr-auto">
+    <div className="flex items-center gap-2 pb-2 pl-2 pt-4">
+      <div className="mr-auto min-w-0 truncate text-base font-bold text-ink">
         {list.label}
       </div>
 
@@ -420,10 +417,11 @@ function ListHeader({ list, compact }: { list: SidebarList; compact: boolean }) 
           would be a second place to say the same thing — and one day the wrong one. */}
       {list.actions?.map((action) =>
         'groups' in action ? (
-          <SelectIcon key={action.id} {...action} />
+          <SelectIcon key={action.id} {...action} size="lg" panelSize="sm" />
         ) : (
           <ButtonIcon
             key={action.id}
+            size="lg"
             icon={action.icon}
             title={action.title}
             onClick={action.onClick}
@@ -452,7 +450,7 @@ function Attention({ attention, compact }: { attention?: SidebarList['attention'
   }
 
   return (
-    <div className="flex items-center gap-2 px-2 py-1 text-xs font-medium text-orange">
+    <div className="flex items-center gap-2 px-2 pb-1 text-xs font-medium text-orange">
       <AlertTriangle className="w-3 h-3 flex-shrink-0" />
       <span className="truncate">{attention.label}</span>
       <span className="ml-auto">{attention.count}</span>
@@ -479,6 +477,7 @@ function AgentRows({ list, compact }: { list: SidebarList; compact: boolean }) {
             compact={compact}
             name={agent.name}
             state={agent.state}
+            step={agent.step}
             ticketId={agent.ticketId}
             active={agent.active}
             title={agent.title}
@@ -496,9 +495,8 @@ function AgentRows({ list, compact }: { list: SidebarList; compact: boolean }) {
 /**
  * The repository a run of rows belongs to.
  *
- * THE ICON IS BARE AND TINTED rather than sitting in its own plate: the column is
- * 230px, so a filled tile would outweigh both the rows under it and the header above,
- * and eat width the name needs. The colour still comes across — it is the same hue the
+ * THE ICON IS BARE AND TINTED rather than sitting in its own plate: a filled tile
+ * would outweigh both the rows under it and the header above. The colour still comes across — it is the same hue the
  * repository wears everywhere else in the app.
  *
  * A `<div>`, NEVER A BUTTON, and with no `tabIndex`: these are decoration. They stay
@@ -512,15 +510,15 @@ function GroupHeading({ heading, compact }: { heading: NonNullable<SidebarAgentR
   // Compact: the tinted glyph alone, the repository's name on hover.
   if (compact) {
     return (
-      <div title={heading.label} className="flex items-center justify-center pt-2 pb-1 text-text-secondary/50">
-        <FolderGit2 className="w-3 h-3 flex-shrink-0" style={{ color: heading.color }} />
+      <div title={heading.label} className="flex items-center justify-center pt-1 text-text-secondary">
+        <FolderGit2 className="w-4 h-4 flex-shrink-0" style={{ color: heading.color }} />
       </div>
     )
   }
 
   return (
-    <div className="flex items-center gap-2 px-2 pt-2 pb-1 text-xs text-text-secondary/50 tracking-wider">
-      <FolderGit2 className="w-3 h-3 flex-shrink-0" style={{ color: heading.color }} />
+    <div className="flex items-center gap-3 px-2 pb-1 pt-3 text-xs text-text-secondary first:pt-1">
+      <FolderGit2 className="w-4 h-4 flex-shrink-0" style={{ color: heading.color }} />
       <span className="truncate">{heading.label}</span>
     </div>
   )
@@ -541,7 +539,7 @@ function DropZone({ drop, children }: { drop?: SidebarList['drop']; children: Re
 
   return (
     <div
-      className={`flex flex-col gap-1 rounded-lg transition-colors ${
+      className={`flex flex-col gap-1 rounded-xl transition-colors ${
         drop.over ? 'bg-accent/10' : ''
       }`}
       onDragOver={drop.onDragOver}

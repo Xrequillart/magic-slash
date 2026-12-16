@@ -42,15 +42,17 @@ export interface MenuSidebarProps {
   ariaLabel?: string
   /** Every row as its mark alone: see `MenuSidebarItem.compact`. */
   compact?: boolean
+  /** The rows' size: see `MenuSidebarItem.size`. */
+  size?: MenuSidebarItemProps['size']
   /** Where the group sits: the column's padding, a margin. Not the gap between rows. */
   className?: string
 }
 
-export function MenuSidebar({ items, ariaLabel, compact = false, className = '' }: MenuSidebarProps) {
+export function MenuSidebar({ items, ariaLabel, compact = false, size, className = '' }: MenuSidebarProps) {
   return (
     <nav aria-label={ariaLabel} className={`flex flex-col gap-1 ${className}`.trim()}>
       {items.map(({ id, ...item }) => (
-        <MenuSidebarItem key={id} compact={compact} {...item} />
+        <MenuSidebarItem key={id} compact={compact} size={size} {...item} />
       ))}
     </nav>
   )

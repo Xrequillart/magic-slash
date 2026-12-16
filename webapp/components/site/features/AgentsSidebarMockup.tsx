@@ -190,7 +190,7 @@ export function AgentsSidebarMockup({ legend = true }: { legend?: boolean } = {}
       >
         {/* THE ZOOM, and what makes it one rather than a small picture of a window.
 
-            The sidebar is drawn at the app's own 230px — every padding, every type size,
+            The sidebar is drawn at the app's own 260px — every padding, every type size,
             every gap is the component's own number, and none of them can be nudged for
             the sake of this page even if someone wanted to. So the magnification is a
             `scale` on the whole thing rather than a set of larger values: the proportions
@@ -205,11 +205,9 @@ export function AgentsSidebarMockup({ legend = true }: { legend?: boolean } = {}
               have been a final-pixel count that cut a different band on a phone than on a
               desktop.
 
-              228 lands part-way through the menu, so the frame opens on a row that is
-              visibly cut rather than on a tidy edge — which is the difference between a
-              crop and a picture that happens to start there. The plate's own height does
-              the same thing at the bottom, through the fourth agent. */}
-          <div style={{ marginTop: -228 }}>
+              200 lands just under the menu, so the frame opens on the list's own header and
+              holds its four agents. */}
+          <div style={{ marginTop: -200 }}>
             {/* `min-h` in the window's own pixels, and it is not decoration: with the
                 usage card gone the column ends after the last agent, so the app was
                 shorter than the frame at the narrow scale and the plate showed under it.

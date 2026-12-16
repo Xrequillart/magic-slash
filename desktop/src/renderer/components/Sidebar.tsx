@@ -11,6 +11,7 @@ import { LoginScreen } from './LoginScreen'
 import { useRepositoriesMenuEntry } from './SidebarAccount'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useStatusControl } from './statusPanel/useStatusControl'
+import { sessionStatus } from './sessionStatus'
 import { useT } from '../i18n'
 
 /**
@@ -231,13 +232,16 @@ export function Sidebar() {
   ): SidebarAgentRow[] => list.map((terminal, index) => {
     const groupKey = groupKeyOf(terminal)
     const name = terminal.metadata?.title || terminal.name
+    const status = sessionStatus(terminal.metadata, terminal.state)
+    const label = status && t(status.key, status.params)
     return {
       id: terminal.id,
       name,
       state: terminal.state,
+      step: status && label ? { label, tone: status.tone, mark: status.mark, count: status.count } : undefined,
       asleep: terminal.asleep,
       // The name first: in the compact column the tooltip is all the row says.
-      title: terminal.asleep ? `${name} · ${t('sidebar.asleep')}` : undefined,
+      title: terminal.asleep ? [name, label, t('sidebar.asleep')].filter(Boolean).join(' · ') : undefined,
       active: activeId === terminal.id,
       heading: showRepoHeaders && isGroupStart(list, index)
         ? {

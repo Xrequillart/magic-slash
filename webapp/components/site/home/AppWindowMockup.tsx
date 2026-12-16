@@ -242,7 +242,7 @@ const noop = () => undefined
  * THE WINDOW'S OWN GEOMETRY. 800 tall is the app's default height; 1280 wide is a real
  * window rather than the 1200 default, and it is the one number here chosen for the page.
  *
- * The two side columns are FIXED at any width — 230 and 500, neither resizable — so the
+ * The two side columns are FIXED at any width — 260 and 500, neither resizable — so the
  * window's width is spent entirely on the terminal between them. At the 1200 default that
  * leaves 470px, which is narrower than anyone actually works in and would have wrapped
  * Claude Code's own output in a way the real thing does not. 1280 leaves 550, and the
