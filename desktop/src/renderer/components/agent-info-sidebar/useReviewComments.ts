@@ -263,6 +263,7 @@ export function useReviewComments({
     loading: feed.loading,
     loadingLabel: t('agentInfo.reviewComments.loading'),
     empty: t(TAB_EMPTY[activeTab]),
+    emptyHint: activeTab === 'toHandle' ? t('agentInfo.reviewComments.empty.hint') : undefined,
     alert:
       readError && !feed.loading
         ? { message: t(WATCH_ERROR_LABELS[readError].label), hint: t(WATCH_ERROR_LABELS[readError].fix) }

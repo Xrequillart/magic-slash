@@ -19,7 +19,7 @@ const PROPS: PropRow[] = [
   },
   { name: 'threads', type: '(ReviewCommentCardProps & { id: string })[]', required: true, description: 'The active tab’s threads, one ReviewCommentCard each, keyed by id.' },
   { name: 'loading / loadingLabel', type: 'boolean / string', description: 'A fetch in flight. Drawn only while there is nothing to show yet.' },
-  { name: 'empty', type: 'string', description: 'What an empty tab says. Absent, an empty tab draws nothing.' },
+  { name: 'empty / emptyHint', type: 'string / string', description: 'What an empty tab says, in an EmptyState, and the quiet line under it. Absent, an empty tab draws nothing.' },
   { name: 'alert', type: 'CardAlert', description: 'The fetch failed. Under the tabs, and the threads already drawn stay.' },
   {
     name: 'codeCopyLabels',
@@ -113,7 +113,7 @@ export function ReviewCommentsSectionEntry({
         </p>
       </EntrySection>
 
-      <EntrySection title="States" note="A first load draws the loader; no threads draws the empty line; a failed fetch is an alert under the tabs, which does not hide the threads already drawn.">
+      <EntrySection title="States" note="A first load draws the loader; no threads draws an EmptyState; a failed fetch is an alert under the tabs, which does not hide the threads already drawn.">
         <Stage theme={theme} className="flex flex-col gap-4">
           <Specimen label="loading">
             <div className="max-w-[520px]">

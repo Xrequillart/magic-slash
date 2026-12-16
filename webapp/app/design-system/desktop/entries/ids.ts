@@ -419,7 +419,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   specheadercard: ['icon', 'label', 'text'],
   reviewthreadline: ['icon', 'label', 'text'],
   reviewcommentcard: ['avatar', 'banner', 'button', 'icon', 'input', 'text'],
-  reviewcommentssection: ['card', 'banner', 'icon', 'loader', 'reviewcommentcard', 'tabstrip', 'text'],
+  reviewcommentssection: ['card', 'banner', 'emptystate', 'icon', 'loader', 'reviewcommentcard', 'tabstrip', 'text'],
   tally: ['text'],
   pullrequestcard: ['buttonicon', 'collapsibleline', 'icon', 'text'],
   prstatusrows: ['checklist', 'avatar', 'icon', 'text'],

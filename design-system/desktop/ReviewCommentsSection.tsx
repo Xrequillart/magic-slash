@@ -3,11 +3,13 @@ import { Card } from './Card'
 import { CardHeading } from './CardHeading'
 import type { CardAlert } from './cardAlert'
 import { ChatCodeCopyContext } from './ChatMarkdown'
-import { CheckCircle2, MessagesSquare } from './icons'
+import { EmptyState } from './EmptyState'
+import { CheckCircle2, MessageSquare, MessagesSquare } from './icons'
 import { Loader } from './Loader'
 import { ReviewCommentCard, type ReviewCommentCardProps } from './ReviewCommentCard'
 import { TabStrip } from './TabStrip'
 import { Text } from './Text'
+import type { IconComponent } from './types'
 
 /**
  * THE REVIEW'S COMMENTS, OUT OF THE FOLD: the section under the pull request card (#396,
@@ -28,7 +30,7 @@ import { Text } from './Text'
  * "resolved" and which is "general" is a reading of GitHub's data, and it is the app's.
  *
  * THE STATES, in the order they win: a first load with nothing to show yet draws the loader
- * and its words; no threads draws the empty line; otherwise the list. A failed fetch is an
+ * and its words; no threads draws an `EmptyState`; otherwise the list. A failed fetch is an
  * alert under the tabs and does not hide the threads already drawn: stale comments beat a
  * blank section.
  *
@@ -39,6 +41,13 @@ import { Text } from './Text'
 
 /** Which of the three lists is shown. */
 export type ReviewCommentsTab = 'toHandle' | 'resolved' | 'general'
+
+/** What kind of absence each tab's is: work done for the first, nothing said for the others. */
+const EMPTY_ICONS: Record<ReviewCommentsTab, IconComponent> = {
+  toHandle: CheckCircle2,
+  resolved: MessagesSquare,
+  general: MessageSquare,
+}
 
 export interface ReviewCommentsSectionProps {
   /** The heading: "Review comments". Translated. */
@@ -65,6 +74,8 @@ export interface ReviewCommentsSectionProps {
   loadingLabel?: string
   /** What an empty tab says: "Nothing left to handle". Absent, an empty tab draws nothing. */
   empty?: string
+  /** One quiet line under it: what will fill the tab again. */
+  emptyHint?: string
   /** The fetch failed. Under the tabs, above whatever threads are still drawn. */
   alert?: CardAlert
   /** The copy button's words, for the fenced blocks in the comments. Translated. */
@@ -85,6 +96,7 @@ export function ReviewCommentsSection({
   loading = false,
   loadingLabel,
   empty,
+  emptyHint,
   alert,
   codeCopyLabels,
   className = '',
@@ -133,10 +145,11 @@ export function ReviewCommentsSection({
             )}
           </div>
         ) : threads.length === 0 ? (
-          empty && (
-            <Text size="sm" tone="secondary" className="py-1">
+          // Not under a failed fetch: nothing was read, so nothing can be said to be handled.
+          empty && !alert && (
+            <EmptyState icon={EMPTY_ICONS[activeTab]} hint={emptyHint}>
               {empty}
-            </Text>
+            </EmptyState>
           )
         ) : (
           <ul className="list-none m-0 p-0 flex flex-col gap-3">

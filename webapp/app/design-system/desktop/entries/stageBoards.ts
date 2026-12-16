@@ -293,7 +293,8 @@ export const REVIEW_COMMENTS: ReviewCommentsSectionProps = {
   onSelectTab: noop,
   tabsLabel: 'Review comment lists',
   threads: REVIEW_THREADS,
-  empty: 'Nothing left to handle',
+  empty: 'Nothing to handle',
+  emptyHint: 'New review comments will show up here.',
   codeCopyLabels: { copy: 'Copy', copied: 'Copied' },
 }
 
