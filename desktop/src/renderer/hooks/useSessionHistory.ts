@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { TitleBarMenu } from '@ds/desktop'
+import type { ChatHeaderMenu } from '@ds/desktop'
 import { ClaudeCode, Plus } from '@ds/desktop/icons'
 import type { ClaudeSessionEntry } from '../../types'
 import { useT } from '../i18n'
@@ -8,7 +8,7 @@ import { showToast } from '../components/Toast'
 import { formatTimestamp } from '../components/agent-info-sidebar/utils'
 
 /**
- * THE SESSION HISTORY in the title bar: every Claude Code session the agent has been on
+ * THE SESSION HISTORY in the discussion's header: every Claude Code session the agent has been on
  * (`metadata.claudeSessions`, in the cloud with the agent), and a row to resume each one
  * in the agent's terminal.
  *
@@ -16,7 +16,7 @@ import { formatTimestamp } from '../components/agent-info-sidebar/utils'
  * which can run to megabytes — and read again on every open, since the current session's
  * title keeps changing while it runs.
  */
-export function useSessionHistory(terminalId: string | undefined): TitleBarMenu | undefined {
+export function useSessionHistory(terminalId: string | undefined): ChatHeaderMenu | undefined {
   const t = useT()
   const [sessions, setSessions] = useState<ClaudeSessionEntry[] | 'loading' | null>(null)
 

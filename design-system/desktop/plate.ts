@@ -52,3 +52,10 @@ export const SOFT_PLATE =
  */
 export const COLUMN_GROUND =
   'bg-[color:color-mix(in_srgb,rgb(var(--c-bg)),rgb(var(--c-bg-secondary)))]'
+
+/**
+ * THE BARS AT THE TOP OF THE TWO PANELS, the discussion's header and the info column's pinned
+ * toolbar: one height, hairline included, so their bottom edges make a single line across the
+ * window. 32px controls with 10px above and below.
+ */
+export const PANEL_BAR_HEIGHT = 53

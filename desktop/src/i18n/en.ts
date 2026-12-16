@@ -437,7 +437,7 @@ export const en = {
   // fallback, since each agent remembers its own panel from the moment it is toggled.
   'settings.application.agentDefaults.section': 'New sessions',
   'settings.displayMode.label': 'Show a new session as',
-  'settings.displayMode.help': 'Each session then keeps the view you switch it to, from the button in the title bar',
+  'settings.displayMode.help': 'Each session then keeps the view you switch it to, from the button above the discussion',
   'settings.displayMode.terminal': 'Terminal',
   'settings.displayMode.chat': 'Chat',
   'settings.chat.section': 'Chat view',
@@ -2309,6 +2309,9 @@ export const en = {
   'chat.working': 'Claude is working…',
   'chat.waiting': 'Claude needs you in the terminal to carry on.',
   'chat.showTerminal': 'Open the terminal',
+  'chat.header.thinking': 'Thinking…',
+  'chat.header.waiting': 'Waiting for you',
+  'chat.header.ready': 'Ready',
   'chat.mode.toTerminal': 'Switch to the terminal view',
   'chat.mode.toChat': 'Switch to the chat view',
   'chat.diff.truncated': 'Cut short here. The rest is in the file.',

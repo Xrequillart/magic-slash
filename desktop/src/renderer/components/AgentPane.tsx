@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChatView, type ChatCommand, type ChatContextOffer, type MenuBarAnswer } from '@ds/desktop'
+import { CHAT_HEADER_HEIGHT, ChatHeader, ChatView, type ChatCommand, type ChatContextOffer, type MenuBarAnswer } from '@ds/desktop'
 import { FolderLock } from '@ds/desktop/icons'
 import { DEFAULT_CODE_FONT_SIZE, DEFAULT_CHAT_PROMPT_COLOR, type ChatSnapshot, type NumberedChatSnapshot, type TerminalInfo } from '../../types'
 import { builtInCommands, mergeCommands, opensInTerminal, skillCommands } from './chatCommands'
@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import { useLocale, useT } from '../i18n'
 import { TerminalView } from './TerminalView'
 import { useCodeAppearance } from '../hooks/useCodeAppearance'
+import { useSessionHistory } from '../hooks/useSessionHistory'
 import { usePendingQuestion } from '../hooks/usePendingQuestion'
 import { useClaudeEmojiCompletion } from '../hooks/useClaudeEmojiCompletion'
 import { resolveDisplayMode } from '../utils/displayMode'
@@ -164,6 +165,14 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
     [locale]
   )
 
+  const history = useSessionHistory(terminal.id)
+  // What the header says the agent is doing, the blocking states first.
+  const header = resuming || waking ? { status: t('chat.resuming') }
+    : question || terminal.state === 'waiting' ? { status: t('chat.header.waiting'), tone: 'waiting' as const }
+      : terminal.state === 'working' ? { status: t('chat.header.thinking'), working: true }
+        : terminal.state === 'error' ? { status: t('agentState.error'), tone: 'error' as const }
+          : { status: t('chat.header.ready') }
+
   const keepDraft = useCallback((draft: string) => {
     if (draft) drafts.set(terminal.id, draft)
     else drafts.delete(terminal.id)
@@ -171,19 +180,33 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
 
   return (
     <>
+      {/* Over both views, the terminal included: it holds the way back to the chat. */}
+      {isVisible && (
+        <div className="absolute inset-x-0 top-0 z-[6]">
+          <ChatHeader
+            {...header}
+            version={terminal.metadata?.usage?.version}
+            history={history}
+            view={showChat ? 'chat' : 'terminal'}
+            onViewChange={(view) => setDisplayMode(terminal.id, view)}
+            switchTitle={`${t(showChat ? 'chat.mode.toTerminal' : 'chat.mode.toChat')} ⌘E`}
+          />
+        </div>
+      )}
       {/* Hidden, not unmounted, under the chat: `visibility` keeps its box, so the TUI
           the chat types into never sees a resize, and the chat can wear the same
           translucent ground without the terminal's text showing through it. Under the
           chat, the terminal counts as hidden: it stops painting (see TerminalView). */}
-      <div className={`absolute inset-0 ${showChat ? 'invisible' : ''}`}>
+      <div className={`absolute inset-x-0 bottom-0 ${showChat ? 'invisible' : ''}`} style={{ top: CHAT_HEADER_HEIGHT }}>
         <TerminalView terminal={terminal} isVisible={isVisible && !showChat} isFocused={isFocused && !showChat} />
       </div>
       {(isVisible || keptChat) && showChat && (
         // A kept chat out of sight skips style and layout altogether: `invisible` alone still
         // lays out its whole history, and a few long ones (tens of thousands of nodes) cost
         // every restyle of the window most of a second. Scroll positions survive the skip.
-        <div className={`absolute inset-0 z-[5] ${isVisible ? '' : 'invisible [content-visibility:hidden]'}`}>
+        <div className={`absolute inset-x-0 bottom-0 z-[5] ${isVisible ? '' : 'invisible [content-visibility:hidden]'}`} style={{ top: CHAT_HEADER_HEIGHT }}>
           <ChatView
+            headed
             entries={entries}
             queue={queue}
             background={background}

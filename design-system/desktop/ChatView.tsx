@@ -6,6 +6,7 @@ import { Loader } from './Loader'
 import { ToolMarkStack } from './ToolMarkStack'
 import { RAISED_PLATE } from './plate'
 import { CLAUDE_CORAL, ClaudeCode } from './brand'
+import { ClaudeCodeTitle } from './ChatHeader'
 import { ClaudeCodeMascot } from './ClaudeCodeMascot'
 import { TypingBubble } from './TypingBubble'
 import { ChatCodeCopyContext, ChatMarkdown, type ChatHighlighter } from './ChatMarkdown'
@@ -134,6 +135,8 @@ export interface ChatViewProps {
    */
   resolveFile?: (file: File) => Promise<string | null>
   onShowTerminal: () => void
+  /** A `ChatHeader` stands over the view and names Claude Code: the thread then opens on its date alone. */
+  headed?: boolean
   labels: ChatViewLabels
   /** Focus the composer when the view is shown. */
   autoFocus?: boolean
@@ -311,7 +314,7 @@ const WINDOW_ENTRIES = 120
 const EARLIER_PX = 400
 
 export function ChatView({
-  entries, working, waking = false, waiting, onSend, onInterrupt, onShowTerminal, labels, autoFocus, highlight,
+  entries, working, waking = false, waiting, onSend, onInterrupt, onShowTerminal, headed = false, labels, autoFocus, highlight,
   question, onAnswer, answering, commands = [], highlightLines, onPickFiles, resolveFile,
   initialDraft, onDraftChange, restoredDraft, onDraftRestored, prefill, onPrefilled, stickyPrompt = false, promptColor = 'accent', codeFontSize, claudeCodeVersion, startedLabel, queue = [], background = [], loading = false,
   sendKey = 'enter', emojiCompletion = true, toolDetail = 'all', diffs = 'preview', timestamps = 'never', formatTime, contextOffer,
@@ -780,7 +783,10 @@ export function ChatView({
         <div className="px-5 pt-5 flex flex-col gap-3" style={{ paddingBottom: dockHeight + DOCK_GAP_PX }}>
           {/* THE CONVERSATION OPENS ON WHO IS IN IT, once there is one: the empty view says
               it larger, in the middle, instead. */}
-          {entries.length > 0 && (
+          {entries.length > 0 && headed && startedLabel && (
+            <p className="pb-3 text-center text-xs text-text-secondary/70">{startedLabel}</p>
+          )}
+          {entries.length > 0 && !headed && (
             <div className="flex items-center gap-2.5 pb-3">
               <ClaudeCode className="h-6 w-6 flex-shrink-0" style={{ color: CLAUDE_CORAL }} />
               <div className="min-w-0">
@@ -1030,16 +1036,6 @@ export function ChatView({
     </div>
     </PromptColorContext.Provider>
     </ChatCodeCopyContext.Provider>
-  )
-}
-
-/** "Claude Code v2.1.3": the product's own name, not a sentence, so it is not translated. */
-function ClaudeCodeTitle({ version, className }: { version?: string; className: string }) {
-  return (
-    <p className={`font-medium text-ink ${className}`}>
-      Claude Code
-      {version && <span className="ml-1.5 font-normal text-text-secondary">v{version}</span>}
-    </p>
   )
 }
 

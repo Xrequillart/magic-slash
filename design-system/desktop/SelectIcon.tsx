@@ -239,6 +239,8 @@ export interface SelectIconProps {
    */
   open?: boolean
   size?: ButtonIconSize
+  /** The panel's own rung, for a large trigger over a list that should not grow with it. `size` by default. */
+  panelSize?: ButtonIconSize
   tone?: SelectIconTone
   /**
    * How wide the panel is, in pixels. 280 by default — see `DEFAULT_PANEL_WIDTH`.
@@ -291,6 +293,7 @@ export function SelectIcon({
   emptyIcon,
   action,
   size = 'sm',
+  panelSize = size,
   tone = 'neutral',
   panelWidth = DEFAULT_PANEL_WIDTH,
   portalTo,
@@ -307,7 +310,7 @@ export function SelectIcon({
   const panelId = useId()
 
   const shape = BUTTON_ICON_SIZES[size]
-  const panel = PANELS[size]
+  const panel = PANELS[panelSize]
   const toneSpec = TONES[tone]
 
   // A no-op while controlled: the dismissal rules below would otherwise shut a panel

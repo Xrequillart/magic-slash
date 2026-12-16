@@ -10,7 +10,7 @@ import { RepoSwitcher, type RepoSwitcherProps } from './RepoSwitcher'
 import { RepoTile, repoDisplayName } from './RepoTile'
 import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import { Status, type StatusProps, type StatusTone } from './Status'
-import { COLUMN_GROUND } from './plate'
+import { COLUMN_GROUND, PANEL_BAR_HEIGHT } from './plate'
 import { Text } from './Text'
 import { TicketCard, type TicketCardProps } from './TicketCard'
 
@@ -207,9 +207,9 @@ export function AgentSubject({
   )
 }
 
-/** The toolbar's box: 52px, pinned to the top of the column while the cards scroll under it. */
+/** The toolbar's box, `PANEL_BAR_HEIGHT` tall, pinned to the top of the column while the cards scroll under it. */
 const COLUMN_TOOLBAR =
-  `sticky top-0 z-20 flex-shrink-0 flex items-center gap-2 min-w-0 px-4 py-2.5 ${COLUMN_GROUND} border-b border-line-subtle`
+  `sticky top-0 z-20 flex-shrink-0 flex items-center gap-2 min-w-0 px-4 ${COLUMN_GROUND} border-b border-line-subtle`
 
 /**
  * THE IDENTITY HEADER, subject first (board B1). Two bands:
@@ -251,7 +251,7 @@ function IdentityHeader({
         title={title}
         description={description}
       />
-      <div className={COLUMN_TOOLBAR}>
+      <div className={COLUMN_TOOLBAR} style={{ height: PANEL_BAR_HEIGHT }}>
         {repo.switcher ? (
           <RepoSwitcher {...repo.switcher} add={repo.add} className="max-w-[40%]" />
         ) : (

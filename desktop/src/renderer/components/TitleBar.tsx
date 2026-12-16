@@ -10,10 +10,9 @@ import { useT } from '../i18n'
 import { AccountMenu, useAccountControl } from './AccountMenu'
 import { StatusPanelMenu } from './StatusPanelMenu'
 import { LoginScreen } from './LoginScreen'
-import { Activity, BellOff, MessageSquare, SquareTerminal } from '@ds/desktop/icons'
+import { Activity, BellOff } from '@ds/desktop/icons'
 import { useConfig } from '../hooks/useConfig'
 import { useZoom } from '../hooks/useZoom'
-import { useSessionHistory } from '../hooks/useSessionHistory'
 import { resolveDisplayMode } from '../utils/displayMode'
 import { DEFAULT_ZOOM } from '../../types'
 
@@ -134,8 +133,8 @@ export function TitleBar() {
   // absorbs a factor that arrives as 0.9999. The click puts it back.
   const { zoom, set: setZoom } = useZoom()
 
-  // ⌘E FLIPS THE INSPECTED AGENT between its chat and its terminal, the view switch's own
-  // click. ⇧⌘A opens the settings window on the account, and puts it away again. Ctrl
+  // ⌘E FLIPS THE INSPECTED AGENT between its chat and its terminal, the discussion header's
+  // own switch. ⇧⌘A opens the settings window on the account, and puts it away again. Ctrl
   // aimed at a terminal is the shell's (Ctrl+E is end-of-line in readline), the same
   // guard as ⌘W above.
   const settingsTab = useStore((s) => s.settingsTab)
@@ -159,8 +158,6 @@ export function TitleBar() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [viewTerminal, config, setDisplayMode, settingsTab, setSettingsTab])
 
-  // The agent's Claude Code sessions, beside its view switch: one of them resumed in place.
-  const history = useSessionHistory(inspectedTerminal?.id)
   const zoomPercent = Math.round(zoom * 100)
 
   // One title normally, two when the window is split: the component draws a rule between
@@ -194,12 +191,6 @@ export function TitleBar() {
       // THE VIEW SWITCH IS GONE FROM THE BAR: ⌘/ toggles the split from `App.tsx`, and
       // Settings → Split view has the switch.
       titles={titles}
-      // The agent's view, beside its archive: the mark is where the click takes you.
-      history={history}
-      view={inspectedTerminal ? (resolveDisplayMode(inspectedTerminal, config) === 'chat'
-        ? { icon: SquareTerminal, title: `${t('chat.mode.toTerminal')} ⌘E`, onClick: () => setDisplayMode(inspectedTerminal.id, 'terminal') }
-        : { icon: MessageSquare, title: `${t('chat.mode.toChat')} ⌘E`, onClick: () => setDisplayMode(inspectedTerminal.id, 'chat') }
-      ) : undefined}
       action={closeableTerminal && !archiveInSidebar ? {
         label: t('agentInfo.closeAgent'),
         title: `${t('agentInfo.closeAgent')} ⌘W`,

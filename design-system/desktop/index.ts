@@ -18,8 +18,6 @@ export type {
   TitleBarAccount,
   TitleBarAction,
   TitleBarBadge,
-  TitleBarIconAction,
-  TitleBarMenu,
   TitleBarSwitch,
   TitleBarSwitchOption,
   TitleBarTitle,
@@ -95,6 +93,8 @@ export { ToolMarkStack } from './ToolMarkStack'
 export type { ToolMarkStackProps } from './ToolMarkStack'
 export { ClaudeCodeMascot } from './ClaudeCodeMascot'
 export { TypingBubble } from './TypingBubble'
+export { ChatHeader, CHAT_HEADER_HEIGHT } from './ChatHeader'
+export type { ChatHeaderMenu, ChatHeaderProps, ChatHeaderTone, ChatHeaderView } from './ChatHeader'
 export { ChatMarkdown, ChatCodeCopyContext } from './ChatMarkdown'
 export { ChatDiffCard } from './ChatDiffCard'
 export { ChatInsightCard } from './ChatInsightCard'

@@ -93,6 +93,12 @@ const PROPS: PropRow[] = [
       'ButtonIcon’s ladder, read from ButtonIcon’s own table. The height and the radius are the rung’s; the width is not, because the chevron needs room the mark does not.',
   },
   {
+    name: 'panelSize',
+    type: 'ButtonIconSize',
+    fallback: 'size',
+    description: 'The panel’s own rung, for a large trigger over a list that should not grow with it.',
+  },
+  {
     name: 'panelWidth',
     type: 'number',
     fallback: '280',

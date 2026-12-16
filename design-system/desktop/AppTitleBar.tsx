@@ -1,8 +1,7 @@
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { ButtonIcon } from './ButtonIcon'
-import { Archive, CircleUserRound, History, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Settings2 } from './icons'
+import { Archive, CircleUserRound, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Settings2 } from './icons'
 import { Label } from './Label'
-import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import type { IconComponent } from './types'
 
 /**
@@ -181,21 +180,6 @@ export interface TitleBarAction {
 }
 
 /**
- * A MENU in the agent's group: the agent's Claude Code sessions, one of which can be
- * resumed. `SelectIcon`'s own arguments, less what the bar decides — the size and the
- * mark (`History` unless the caller says otherwise).
- */
-export type TitleBarMenu = Omit<SelectIconProps, 'icon' | 'size' | 'className'> & { icon?: IconComponent }
-
-/** An icon-only control: the mark and its tooltip, which is also its accessible name. */
-export interface TitleBarIconAction {
-  icon: IconComponent
-  /** Translated. Says what the click does. */
-  title: string
-  onClick: () => void
-}
-
-/**
  * WHO IS SIGNED IN, last in the bar — a face and a name on the same plate the archive
  * and the notice wear.
  *
@@ -264,14 +248,6 @@ export interface AppTitleBarProps {
   back?: TitleBarAction
   /** The name, or the two names, in the middle. */
   titles?: TitleBarTitle[]
-  /**
-   * One icon-only control, first in the right-hand group, before the action: the
-   * agent's view (terminal or chat). The mark is what the CLICK does, the way the panel
-   * toggles' marks are, so it changes with the view rather than lighting up.
-   */
-  view?: TitleBarIconAction
-  /** Before `view`: the agent's sessions, to resume one. See `TitleBarMenu`. */
-  history?: TitleBarMenu
   /** The action before the right toggle. */
   action?: TitleBarAction
   /** The toggle for the panel on the right, after the action. */
@@ -321,8 +297,6 @@ export function AppTitleBar({
   leftSwitch,
   back,
   titles = [],
-  view,
-  history,
   action,
   right,
   settings,
@@ -331,7 +305,7 @@ export function AppTitleBar({
   account,
   className = '',
 }: AppTitleBarProps) {
-  const hasRight = Boolean(view || history || action || right || settings || notice || zoom || account)
+  const hasRight = Boolean(action || right || settings || notice || zoom || account)
 
   return (
     <div
@@ -377,8 +351,6 @@ export function AppTitleBar({
 
       {hasRight && (
         <Controls>
-          {history && <SelectIcon {...history} icon={history.icon ?? History} />}
-          {view && <ButtonIcon icon={view.icon} title={view.title} onClick={view.onClick} />}
           {action && <Action {...action} />}
           {right && (
             <ButtonIcon

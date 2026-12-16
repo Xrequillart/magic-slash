@@ -18,8 +18,13 @@ import { CLAUDE_CORAL } from './brand'
  */
 
 export interface ClaudeCodeMascotProps {
-  /** What the bubble says when the robot says hello: "Hello!", "Bonjour !". */
-  greeting: string
+  /** What the bubble says when the robot says hello: "Hello!", "Bonjour !". Unused with `activity`. */
+  greeting?: string
+  /**
+   * What it is doing, instead of a move at random: `typing` for as long as the agent works
+   * (eyes down, one arm then the other), `still` for the mark at rest. See `ChatHeader`.
+   */
+  activity?: 'typing' | 'still'
   className?: string
   style?: CSSProperties
 }
@@ -84,6 +89,10 @@ const MASCOT_CSS = `
   from { width: 0 }
   to   { width: ${SNORE.length}ch }
 }
+@keyframes ds-ccm-key {
+  0%, 49%   { transform: translateY(-2px) }
+  50%, 100% { transform: none }
+}
 .ds-ccm-body { transform-origin: 50% 100% }
 .ds-ccm-up { display: none }
 .ds-ccm-eye { transform-box: fill-box; transform-origin: 50% 50% }
@@ -109,6 +118,13 @@ const MASCOT_CSS = `
 .ds-ccm[data-move="dance"] .ds-ccm-l-a,
 .ds-ccm[data-move="dance"] .ds-ccm-r-rest { animation: ds-ccm-second-half .5s steps(1) 4 both }
 
+.ds-ccm[data-move="typing"] .ds-ccm-eye { transform: translateY(1px) }
+.ds-ccm[data-move="typing"] .ds-ccm-l-rest { animation: ds-ccm-key .5s steps(1) infinite }
+.ds-ccm[data-move="typing"] .ds-ccm-r-rest { animation: ds-ccm-key .5s steps(1) -.25s infinite }
+@media (prefers-reduced-motion: reduce) {
+  .ds-ccm[data-move="typing"] .ds-ccm-l-rest, .ds-ccm[data-move="typing"] .ds-ccm-r-rest { animation: none }
+}
+
 .ds-ccm[data-move="sleep"] .ds-ccm-body { animation: ds-ccm-breathe 1.2s ease-in-out 3 }
 .ds-ccm[data-move="sleep"] .ds-ccm-eye { transform: scaleY(.15) }
 .ds-ccm[data-move="sleep"] .ds-ccm-bubble { animation: ds-ccm-bubble 3.6s steps(16) both }
@@ -129,11 +145,12 @@ function useMascotStyles() {
  * The move playing now, or `null` between two. A new one every `EVERY_MS`, never the same
  * twice in a row, so a handful of moves still read as random rather than as a loop.
  */
-function useMove(): Move | null {
+function useMove(enabled: boolean): Move | null {
   const [move, setMove] = useState<Move | null>(null)
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setMove(null)
+    if (!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let last: Move | null = null
     let clear: ReturnType<typeof setTimeout> | undefined
     const tick = setInterval(() => {
@@ -147,7 +164,7 @@ function useMove(): Move | null {
       clearInterval(tick)
       clearTimeout(clear)
     }
-  }, [])
+  }, [enabled])
 
   return move
 }
@@ -168,9 +185,10 @@ function Bubble({ children }: { children: ReactNode }) {
   )
 }
 
-export function ClaudeCodeMascot({ greeting, className, style }: ClaudeCodeMascotProps) {
+export function ClaudeCodeMascot({ greeting, activity, className, style }: ClaudeCodeMascotProps) {
   useMascotStyles()
-  const move = useMove()
+  const idle = useMove(activity === undefined)
+  const move = activity === 'typing' ? 'typing' : activity ? null : idle
   const maskId = useId()
 
   return (
