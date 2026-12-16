@@ -2480,7 +2480,6 @@ export const en = {
   'agentInfo.repoSwitcher.pr': 'PR {pr} open',
   'agentInfo.repoSwitcher.prMerged': 'PR {pr} merged',
   'agentInfo.repoSwitcher.clean': 'No changes',
-  'agentInfo.start.noRepository': 'No repository',
   'agentInfo.start.hint': 'Pick where to begin, or write to the agent directly.',
   'agentInfo.start.title': 'Where do we begin?',
   'agentInfo.start.orRepository': 'Or just a repository',

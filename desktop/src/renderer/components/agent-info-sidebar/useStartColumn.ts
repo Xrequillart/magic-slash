@@ -43,7 +43,6 @@ export function useStartColumn({ agentId, metadata, state, repositories, ticketC
     onClick: () => prefillPrompt(agentId, action.command),
   }))
   return {
-    noRepositoryLabel: t('agentInfo.start.noRepository'),
     subject: {
       sessionLabel: t('agentInfo.stage.sessionCode'),
       sessionMeta: model,

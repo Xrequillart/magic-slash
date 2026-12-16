@@ -2373,7 +2373,6 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.repoSwitcher.pr': 'PR {pr} ouverte',
   'agentInfo.repoSwitcher.prMerged': 'PR {pr} mergée',
   'agentInfo.repoSwitcher.clean': 'Aucune modification',
-  'agentInfo.start.noRepository': 'Aucun dépôt',
   'agentInfo.start.hint': 'Choisissez par où commencer, ou écrivez directement à l’agent.',
   'agentInfo.start.title': 'Par quoi on commence ?',
   'agentInfo.start.orRepository': 'Ou juste un dépôt',

@@ -75,7 +75,7 @@ const PROPS: PropRow[] = [
     name: 'start',
     type: 'SidebarStart',
     description:
-      'A coder agent with no repository: the toolbar with its place left empty, the agent’s subject, the ways to begin with the command each one writes in the prompt, then every repository, none folded. Read without identity only, and it replaces the older column.',
+      'A coder agent with no repository: the agent’s subject, with no toolbar under it, the ways to begin with the command each one writes in the prompt, then every repository, none folded. Read without identity only, and it replaces the older column.',
   },
   { name: 'currentStep', type: 'CurrentStepCardProps', description: 'The step fused with its next action.' },
   { name: 'setup', type: 'SetupChecklistCardProps', description: 'Prep’s setup checklist: what the agent has set up before it plans, each row ticked as the app observes it.' },
@@ -176,7 +176,6 @@ const switched = (board: StageBoard): TitleAgentCardProps => ({
 })
 
 const START: SidebarStart = {
-  noRepositoryLabel: 'No repository',
   subject: { sessionLabel: 'Code session', sessionMeta: 'Opus 5', title: FIELD('New agent'), hint: 'Pick where to begin, or write to the agent directly.' },
   actionsTitle: 'Where do we begin?',
   actions: [
@@ -298,7 +297,7 @@ export function SidebarAgentCoderInfoEntry({
 
       <EntrySection
         title="No repository yet"
-        note="The header keeps its shape with the repository’s place left empty, and the column says how to begin. A press writes the command in the prompt and sends nothing: most of them want a ticket or an idea after their name."
+        note="No toolbar, which would have nothing to show: the column says how to begin. A press writes the command in the prompt and sends nothing: most of them want a ticket or an idea after their name."
       >
         <Stage theme={theme} className="flex gap-6 overflow-x-auto">
           <Specimen label="a new agent">

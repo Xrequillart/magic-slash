@@ -4,8 +4,6 @@ import { CommitsCard } from './CommitsCard'
 import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard'
 import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
 import type { FoldedFooterProps } from './FoldedFooter'
-import { Icon } from './Icon'
-import { FolderGit2 } from './icons'
 import { PlanCard, type PlanCardProps } from './PlanCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
@@ -15,9 +13,9 @@ import { SetupChecklistCard, type SetupChecklistCardProps } from './SetupCheckli
 import type { StageId } from './stage'
 import { StartAgentCard, type StartAgentCardProps } from './StartAgentCard'
 import type { StepStatusItem } from './StepStatusList'
-import { Text, TEXT_FACE } from './Text'
+import { TEXT_FACE } from './Text'
 import { TicketSummaryCard, type TicketSummaryCardProps } from './TicketSummaryCard'
-import { AgentSubject, COLUMN_TOOLBAR, COLUMN_TOOLBAR_STYLE, TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
+import { AgentSubject, TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
 import { ToVerifyCard, type ToVerifyCardProps } from './ToVerifyCard'
 
 /**
@@ -142,8 +140,6 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
 
 /** The column of an agent with no repository. */
 export interface SidebarStart extends StartAgentCardProps {
-  /** The toolbar's words where the repository's name goes: "No repository". */
-  noRepositoryLabel: string
   subject: ComponentProps<typeof AgentSubject>
 }
 
@@ -228,8 +224,8 @@ export interface SidebarAgentCoderInfoProps {
    */
   identity?: TitleAgentCardProps
   /**
-   * An agent with no repository yet: the same toolbar, empty, its subject, then how to begin
-   * (`StartAgentCard`). Read only without `identity`, and it replaces the older column.
+   * An agent with no repository yet: its subject, then how to begin (`StartAgentCard`).
+   * No toolbar. Read only without `identity`, and it replaces the older column.
    */
   start?: SidebarStart
   /** The current step and its next action. */
@@ -397,16 +393,10 @@ function StageColumn({
   )
 }
 
-/** No repository yet: the header keeps its shape, with the repository's place empty. */
-function StartColumn({ noRepositoryLabel, subject, toVerify, ...card }: SidebarStart & Pick<SidebarAgentCoderInfoProps, 'toVerify'>) {
+/** No repository yet: the subject, then how to begin. No toolbar, which would have nothing to show. */
+function StartColumn({ subject, toVerify, ...card }: SidebarStart & Pick<SidebarAgentCoderInfoProps, 'toVerify'>) {
   return (
     <div className="min-h-full flex flex-col">
-      <div className={COLUMN_TOOLBAR} style={COLUMN_TOOLBAR_STYLE}>
-        <span aria-hidden="true" className="w-8 h-8 rounded-xl border border-dashed border-ink/20 flex items-center justify-center flex-shrink-0 text-icon">
-          <Icon glyph={FolderGit2} size="lg" tone="inherit" />
-        </span>
-        <Text size="sm" tone="secondary">{noRepositoryLabel}</Text>
-      </div>
       <AgentSubject {...subject} />
       {toVerify && toVerify.items.length > 0 && <ToVerifyCard {...toVerify} className={BAND} />}
       <StartAgentCard {...card} />

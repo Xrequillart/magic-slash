@@ -149,7 +149,7 @@ export interface TitleAgentCardProps {
  */
 const SUNKEN_LAYER = 'linear-gradient(var(--c-surface-sunken), var(--c-surface-sunken))'
 
-/** The header's second band: who the agent is. Shared with the column of an agent with no repository. */
+/** The header's first band: who the agent is. Shared with the column of an agent with no repository. */
 export function AgentSubject({
   sessionLabel,
   sessionMeta,
@@ -201,19 +201,18 @@ export function AgentSubject({
 }
 
 /** The toolbar's box: 52px, pinned to the top of the column while the cards scroll under it. */
-export const COLUMN_TOOLBAR =
+const COLUMN_TOOLBAR =
   'sticky top-0 z-20 flex-shrink-0 flex items-center gap-2 min-w-0 px-4 py-2.5 bg-bg border-b border-line-subtle'
-export const COLUMN_TOOLBAR_STYLE: CSSProperties = { backgroundImage: SUNKEN_LAYER }
+const COLUMN_TOOLBAR_STYLE: CSSProperties = { backgroundImage: SUNKEN_LAYER }
 
 /**
- * THE IDENTITY HEADER, toolbar first (board H1). Two bands:
+ * THE IDENTITY HEADER, subject first (board B1). Two bands:
  *
- * - A TOOLBAR: where the agent works (the repository's tile and name, then its branch with
- *   its copy control) and every tool, to the far edge: scripts, VS Code, GitHub, then a rule
- *   and the two that change the agent's repositories, attach one more and detach this one.
- *   PINNED to the top of the column while the cards scroll under it.
- * - THE SUBJECT: the session's kind and its reading (the model), the agent's title and
- *   description, and the linked ticket on one line.
+ * - THE SUBJECT (`AgentSubject`): the session's kind, its model and the way to archive it, the
+ *   agent's title and description, and the linked ticket on one line. It scrolls away.
+ * - A TOOLBAR: where the agent works (the repository, then its branch with its copy control)
+ *   and every tool, to the far edge. It opens what depends on the repository, the cards under
+ *   it, and is PINNED to the top of the column once the subject has scrolled past.
  */
 function IdentityHeader({
   repo,
@@ -236,10 +235,17 @@ function IdentityHeader({
     // hairline: a header bar, not a card. `contents`, so that the toolbar is pinned within the
     // COLUMN: within a box of its own it would scroll away with the subject.
     <div className="contents">
-      <div
-        className={COLUMN_TOOLBAR}
-        style={COLUMN_TOOLBAR_STYLE}
-      >
+      <AgentSubject
+        sessionLabel={sessionLabel}
+        sessionMeta={sessionMeta}
+        archive={archive}
+        trackerStatus={trackerStatus}
+        ticket={ticket}
+        linkedTicket={linkedTicket}
+        title={title}
+        description={description}
+      />
+      <div className={COLUMN_TOOLBAR} style={COLUMN_TOOLBAR_STYLE}>
         {repo.switcher ? (
           <RepoSwitcher {...repo.switcher} add={repo.add} className="max-w-[40%]" />
         ) : (
@@ -270,17 +276,6 @@ function IdentityHeader({
           </div>
         )}
       </div>
-
-      <AgentSubject
-        sessionLabel={sessionLabel}
-        sessionMeta={sessionMeta}
-        archive={archive}
-        trackerStatus={trackerStatus}
-        ticket={ticket}
-        linkedTicket={linkedTicket}
-        title={title}
-        description={description}
-      />
     </div>
   )
 }
