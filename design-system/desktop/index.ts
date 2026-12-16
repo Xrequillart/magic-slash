@@ -336,7 +336,7 @@ export type {
 export type { LabelProps, LabelSize, LabelTone } from './Label'
 export { Sidebar, SIDEBAR_COMPACT_WIDTH, SIDEBAR_WIDTH } from './Sidebar'
 export { SidebarAgentCoderInfo } from './SidebarAgentCoderInfo'
-export type { CoderRepository, CoderStageContent, SidebarAgentCoderInfoProps } from './SidebarAgentCoderInfo'
+export type { CoderRepository, CoderStageContent, SidebarAgentCoderInfoProps, SidebarStart } from './SidebarAgentCoderInfo'
 // The stage-driven column (#394): the eight steps, the stepper on them, the step fused with
 // its next action, what is folded at the bottom, and the summary of a finished ticket.
 export { STAGE_IDS, STAGE_TONES, STAGE_TOTAL, nextStageIndex, remainingAfterNext, stageIndex, stageSegments } from './stage'
@@ -402,6 +402,7 @@ export type {
 } from './WhatsNewDialog'
 export { UsageClaudeCodeCard } from './UsageClaudeCodeCard'
 export type { UsageClaudeCodeCardProps, UsageLimit } from './UsageClaudeCodeCard'
+export type { StartAction, StartAgentCardProps, StartRepository } from './StartAgentCard'
 export { TitleAgentCard } from './TitleAgentCard'
 export type { TitleAgentCardPill, TitleAgentCardProps, TitleAgentCardRepo } from './TitleAgentCard'
 export { TicketCard } from './TicketCard'

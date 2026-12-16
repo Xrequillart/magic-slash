@@ -18,6 +18,7 @@ import { useScriptsMenus } from './agent-info-sidebar/useScriptsMenu'
 import { useRepositorySelector } from './agent-info-sidebar/repositorySelector'
 import { getSpecPanelMode, resolveAgentType, splitSpecPath } from './agent-info-sidebar/utils'
 import { useStageColumn } from './agent-info-sidebar/useStageColumn'
+import { useStartColumn } from './agent-info-sidebar/useStartColumn'
 import { usePlanSpec } from '../hooks/usePlanSpec'
 import { useT } from '../i18n'
 import type { RepoGitData } from './agent-info-sidebar/types'
@@ -512,8 +513,8 @@ export function AgentInfoSidebar() {
    * THE STAGE-DRIVEN COLUMN (#394), for a coder agent with a repository: the identity
    * header, the current step and its next action, the step's cards and the folded footer.
    * Rebuilt on every render from the store's metadata — the status changed by hand in the
-   * header's select moves the step in the next render. `undefined` for anything else, which
-   * keeps the older column below (and its box to attach a repository).
+   * header's select moves the step in the next render. `undefined` for anything else: a coder
+   * with no repository gets `startColumn`, a planner without a spec the older column below.
    *
    * With several repositories the header's name is a menu and the column follows the one
    * picked there; its cross detaches that one.
@@ -529,6 +530,15 @@ export function AgentInfoSidebar() {
   const showRepository = (path: string) => {
     if (inspectedTerminalId) setShownRepos(current => ({ ...current, [inspectedTerminalId]: path }))
   }
+  const startColumn = useStartColumn({
+    agentId: inspectedTerminalId ?? '',
+    metadata,
+    state: activeTerminal?.state,
+    repositories: availableRepos,
+    ticketCard,
+    model: config?.agentContextEnabled !== false ? usageCard.model : undefined,
+    onSelectRepository: handleToggleRepository,
+  })
   const stageColumn = useStageColumn({
     agentId: coderAgent ? inspectedTerminalId ?? '' : '',
     agentName: activeTerminal?.name ?? '',
@@ -600,6 +610,7 @@ export function AgentInfoSidebar() {
          dialog, and it portals out regardless of where it is declared. */
       repositorySelector={repositorySelector}
       {...stageColumn}
+      start={coderAgent && configuredAttachedRepos.length === 0 ? startColumn : undefined}
     />
   )
 }

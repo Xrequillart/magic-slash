@@ -1,7 +1,7 @@
 'use client'
 
-import { Card, SidebarAgentCoderInfo, Text, type TitleAgentCardProps } from '@ds/desktop'
-import { Github, Play, VSCode } from '@ds/desktop/icons'
+import { Card, SidebarAgentCoderInfo, Text, type SidebarStart, type TitleAgentCardProps } from '@ds/desktop'
+import { Github, Lightbulb, ListTodo, Play, VSCode } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -71,6 +71,12 @@ const PROPS: PropRow[] = [
       'The fixed header, TitleAgentCard in its identity form. Given, the column draws the stage-driven arrangement: identity, the current step, the step’s cards. No folded footer. Gap 16, padding 8. Without it, the older column above.',
   },
   { name: 'stage', type: 'StageId', fallback: "'code'", description: 'The session’s step. The column decides which of the cards below it shows, in the boards’ order: Code the changes; Commit the test list and the changes; PR the test list, the pull request and its review comments, or, before the PR is open, the test list and the commits; Review the test list, the pull request and the review comments; Merged and Done the summary.' },
+  {
+    name: 'start',
+    type: 'SidebarStart',
+    description:
+      'A coder agent with no repository: the toolbar with its place left empty, the agent’s subject, the ways to begin with the command each one writes in the prompt, then every repository, none folded. Read without identity only, and it replaces the older column.',
+  },
   { name: 'currentStep', type: 'CurrentStepCardProps', description: 'The step fused with its next action.' },
   { name: 'setup', type: 'SetupChecklistCardProps', description: 'Prep’s setup checklist: what the agent has set up before it plans, each row ticked as the app observes it.' },
   { name: 'plan', type: 'PlanCardProps', description: 'The agent’s plan: a proposal with its strategy on Plan, the same steps as a to-do on Code, above the changes.' },
@@ -168,6 +174,23 @@ const switched = (board: StageBoard): TitleAgentCardProps => ({
     },
   },
 })
+
+const START: SidebarStart = {
+  noRepositoryLabel: 'No repository',
+  subject: { sessionLabel: 'Code session', sessionMeta: 'Opus 5', title: FIELD('New agent'), hint: 'Pick where to begin, or write to the agent directly.' },
+  actionsTitle: 'Where do we begin?',
+  actions: [
+    { command: '/magic:start', icon: ListTodo, tone: 'accent', title: 'Start a ticket', description: 'Reads the ticket, creates the branch and proposes a plan', onClick: noop },
+    { command: '/magic:plan', icon: Lightbulb, tone: 'orange', title: 'Start from an idea', description: 'Turns it into a spec, then into tickets', onClick: noop },
+  ],
+  repositoriesTitle: 'Or just a repository',
+  repositories: [
+    { id: '1', name: 'magic-slash', detail: '~/Documents/magic-slash' },
+    { id: '2', name: 'magic-slash-docs', color: '#22C55E', detail: '~/Documents/magic-slash-docs' },
+  ],
+  onSelectRepository: noop,
+  emptyLabel: 'No repositories configured',
+}
 
 const CODE_BOARD = BOARDS.find((board) => board.stage === 'code') ?? BOARDS[0]
 
@@ -268,6 +291,19 @@ export function SidebarAgentCoderInfoEntry({
                 footer={CODE_BOARD.footer}
                 addRepository={{ label: 'Add a repository', onClick: noop }}
               />
+            </div>
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="No repository yet"
+        note="The header keeps its shape with the repository’s place left empty, and the column says how to begin. A press writes the command in the prompt and sends nothing: most of them want a ticket or an idea after their name."
+      >
+        <Stage theme={theme} className="flex gap-6 overflow-x-auto">
+          <Specimen label="a new agent">
+            <div className="h-[560px]">
+              <SidebarAgentCoderInfo width={560} start={START} />
             </div>
           </Specimen>
         </Stage>

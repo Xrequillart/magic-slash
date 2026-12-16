@@ -1,8 +1,11 @@
+import type { ComponentProps } from 'react'
 import { ChangesCard, type ChangesCardProps } from './ChangesCard'
 import { CommitsCard } from './CommitsCard'
 import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard'
 import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
 import type { FoldedFooterProps } from './FoldedFooter'
+import { Icon } from './Icon'
+import { FolderGit2 } from './icons'
 import { PlanCard, type PlanCardProps } from './PlanCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
@@ -10,10 +13,11 @@ import { ReviewCommentsSection, type ReviewCommentsSectionProps } from './Review
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
 import { SetupChecklistCard, type SetupChecklistCardProps } from './SetupChecklistCard'
 import type { StageId } from './stage'
+import { StartAgentCard, type StartAgentCardProps } from './StartAgentCard'
 import type { StepStatusItem } from './StepStatusList'
-import { TEXT_FACE } from './Text'
+import { Text, TEXT_FACE } from './Text'
 import { TicketSummaryCard, type TicketSummaryCardProps } from './TicketSummaryCard'
-import { TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
+import { AgentSubject, COLUMN_TOOLBAR, COLUMN_TOOLBAR_STYLE, TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
 import { ToVerifyCard, type ToVerifyCardProps } from './ToVerifyCard'
 
 /**
@@ -136,6 +140,13 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
   done: ['summary'],
 }
 
+/** The column of an agent with no repository. */
+export interface SidebarStart extends StartAgentCardProps {
+  /** The toolbar's words where the repository's name goes: "No repository". */
+  noRepositoryLabel: string
+  subject: ComponentProps<typeof AgentSubject>
+}
+
 export interface SidebarAgentCoderInfoProps {
   /**
    * The column's width in pixels.
@@ -216,6 +227,11 @@ export interface SidebarAgentCoderInfoProps {
    * its identity form (give it `repo`). GIVEN, the column draws the stage-driven arrangement.
    */
   identity?: TitleAgentCardProps
+  /**
+   * An agent with no repository yet: the same toolbar, empty, its subject, then how to begin
+   * (`StartAgentCard`). Read only without `identity`, and it replaces the older column.
+   */
+  start?: SidebarStart
   /** The current step and its next action. */
   currentStep?: CurrentStepCardProps
   /** The pull request, while there is one (PR and Review). */
@@ -381,6 +397,23 @@ function StageColumn({
   )
 }
 
+/** No repository yet: the header keeps its shape, with the repository's place empty. */
+function StartColumn({ noRepositoryLabel, subject, toVerify, ...card }: SidebarStart & Pick<SidebarAgentCoderInfoProps, 'toVerify'>) {
+  return (
+    <div className="min-h-full flex flex-col">
+      <div className={COLUMN_TOOLBAR} style={COLUMN_TOOLBAR_STYLE}>
+        <span aria-hidden="true" className="w-8 h-8 rounded-xl border border-dashed border-ink/20 flex items-center justify-center flex-shrink-0 text-icon">
+          <Icon glyph={FolderGit2} size="lg" tone="inherit" />
+        </span>
+        <Text size="sm" tone="secondary">{noRepositoryLabel}</Text>
+      </div>
+      <AgentSubject {...subject} />
+      {toVerify && toVerify.items.length > 0 && <ToVerifyCard {...toVerify} className={BAND} />}
+      <StartAgentCard {...card} />
+    </div>
+  )
+}
+
 export function SidebarAgentCoderInfo({
   width,
   collapsed = false,
@@ -394,6 +427,7 @@ export function SidebarAgentCoderInfo({
   repositorySelector,
   stage,
   identity,
+  start,
   currentStep,
   pullRequest,
   reviewComments,
@@ -407,7 +441,7 @@ export function SidebarAgentCoderInfo({
   className = '',
 }: SidebarAgentCoderInfoProps) {
   const empty =
-    !identity && !usage && !ticket && !toVerify?.items.length && !repositories?.length && !addRepository
+    !identity && !start && !usage && !ticket && !toVerify?.items.length && !repositories?.length && !addRepository
 
   return (
     <>
@@ -444,6 +478,8 @@ export function SidebarAgentCoderInfo({
               footer={footer}
               addRepository={addRepository}
             />
+          ) : start ? (
+            <StartColumn {...start} toVerify={toVerify} />
           ) : empty ? (
             emptyLabel && (
               <div className="px-4 py-8 text-center text-text-secondary text-xs">{emptyLabel}</div>
