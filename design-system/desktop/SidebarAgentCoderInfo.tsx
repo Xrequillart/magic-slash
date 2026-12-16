@@ -118,13 +118,13 @@ export type CoderStageContent =
  * Prep shows the setup checklist (board 1). Plan shows the proposed plan (board 2). Code shows
  * the plan again, as a to-do, above the changes being made (board 3); an agent whose skills
  * write no plan simply has no plan card. Commit adds what to test before committing, above them.
- * PR leads with the pull request, then its review comments as soon as there are any (every
- * comment is listed there, never in the card's fold), and the test list, since it travels into
- * the PR for the reviewer. Committed with no PR open yet (board 6), the commits are a card of their
+ * PR leads with the test list, what is left for the person to do, then the pull request and its
+ * review comments as soon as there are any (every comment is listed there, never in the card's
+ * fold). Committed with no PR open yet (board 6), the commits are a card of their
  * own, under the test list: they are what the PR is about to carry. Once the PR is open they are
  * the PR card's business. Review leads with the review comments, out of the PR card's fold and
- * under the current step since they are the work now (board 8, #396), with the pull request,
- * compact, under them and the test list last. Nothing is folded at the bottom of the column.
+ * under the current step since they are the work now (board 8, #396), then the
+ * test list, and the pull request, compact, last. Nothing is folded at the bottom of the column.
  * Merged and Done are the summary.
  *
  * ONE STEP, TWO MOMENTS, on Commit: "Code done" (board 4) is the test list and the changes,
@@ -140,8 +140,8 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
   plan: ['plan'],
   code: ['plan', 'changes'],
   commit: ['toVerify', 'changes'],
-  pr: ['pullRequest', 'reviewComments', 'toVerify', 'commits'],
-  review: ['reviewComments', 'pullRequest', 'toVerify'],
+  pr: ['toVerify', 'pullRequest', 'reviewComments', 'commits'],
+  review: ['reviewComments', 'toVerify', 'pullRequest'],
   merged: ['summary'],
   done: ['summary'],
 }
