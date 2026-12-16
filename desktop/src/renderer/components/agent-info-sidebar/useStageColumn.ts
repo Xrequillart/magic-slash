@@ -459,7 +459,6 @@ export function useStageColumn({
       ? [{ label: t('agentInfo.stage.action.editPlan'), disabled: answeringPlan, onClick: () => answerPlan(1) }]
       : undefined,
     pair: model.approval || undefined,
-    hint: action && !model.approval ? t('agentInfo.stage.hint') : undefined,
   }
 
   // ── The header ────────────────────────────────────────────────────────────────────

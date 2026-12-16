@@ -83,8 +83,6 @@ export function identity(tracker: { label: string; tone?: 'accent' | 'green' | '
   }
 }
 
-const HINT = 'Runs right in the agent, nothing to copy'
-
 /** "Step N of 8 · …", "Next", and the step's name: the stepper's strings. */
 const step = (index: number, name: string, since: string, nextName?: string) => ({
   index,
@@ -469,7 +467,6 @@ export const BOARDS: StageBoard[] = [
       eyebrow: 'Code done',
       title: 'The agent is done. Test what it could not verify, then commit',
       primary: { label: 'Commit', skill: '/magic:commit', icon: GitCommitHorizontal, onClick: noop },
-      hint: HINT,
     },
     toVerify: toVerify(0),
     changes: { ...CHANGES, title: '3 files changed' },
@@ -517,7 +514,6 @@ export const BOARDS: StageBoard[] = [
       eyebrow: 'Next action',
       title: 'Committed and pushed. Finish your tests, then open the PR',
       primary: { label: 'Open the PR', skill: '/magic:pr', icon: GitPullRequest, onClick: noop },
-      hint: HINT,
     },
     toVerify: toVerify(1),
     // Committed with no PR yet: the commits come up as a step card, under the test list.
@@ -560,7 +556,6 @@ export const BOARDS: StageBoard[] = [
       title: '3 review comments to address',
       body: 'alice requests changes. Address them one by one below, or let the agent take them all.',
       primary: { label: 'Address all with the agent', skill: '/magic:resolve', icon: Bot, onClick: noop },
-      hint: HINT,
     },
     pullRequest: PR_REVIEW,
     reviewComments: REVIEW_COMMENTS,
@@ -582,7 +577,6 @@ export const BOARDS: StageBoard[] = [
       title: 'The PR is merged. All that is left is closing the ticket',
       body: 'Move #412 to Done, delete the branch and the worktree.',
       primary: { label: 'Close out', skill: '/magic:done', icon: Archive, onClick: noop },
-      hint: HINT,
     },
     summary: BRIEF,
     footer: { ticket: ticket('In Review'), commits: commits('5'), usage: usage(71) },

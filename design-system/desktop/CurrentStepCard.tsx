@@ -1,7 +1,7 @@
 import { useInsertionEffect, type CSSProperties } from 'react'
 import { Button } from './Button'
 import { Icon } from './Icon'
-import { Check, Zap } from './icons'
+import { Check } from './icons'
 import { ProgressBar, type ProgressTone } from './ProgressBar'
 import type { StageStepperProps } from './StageStepper'
 import { STAGE_TOTAL, type StageTone } from './stage'
@@ -21,8 +21,7 @@ import type { IconComponent } from './types'
  * the system's reduced motion.
  *
  * THE PRIMARY BUTTON RUNS A SKILL IN THE AGENT. It prints the skill beside its label in the
- * mono face (`Commit  /magic:commit`) so the reader sees exactly what will be typed, and the
- * hint under it says nothing has to be copied.
+ * mono face (`Commit  /magic:commit`) so the reader sees exactly what will be typed.
  *
  * ONE PRIMARY AT MOST, in the step's tone. Everything else is a secondary. With `pair` (the
  * Plan board's "Approve the plan / Edit") the two stand side by side as two answers.
@@ -64,11 +63,9 @@ export interface CurrentStepCardProps {
   primary?: StageAction
   /** The other actions, quieter, under it. */
   secondary?: StageAction[]
-  /** The line under the primary: "Runs right in the agent, nothing to copy". */
-  hint?: string
   /**
    * Draw the primary and the FIRST secondary side by side, both at 36px: two answers to one
-   * question. The hint and any further secondary are not drawn in this form.
+   * question. Any further secondary is not drawn in this form.
    */
   pair?: boolean
   /** The steps behind, already joined: "Prep, Plan". Absent on the first step. */
@@ -201,7 +198,6 @@ export function CurrentStepCard({
   progress,
   primary,
   secondary = [],
-  hint,
   pair = false,
   doneSteps,
   moreLabel,
@@ -239,12 +235,6 @@ export function CurrentStepCard({
       (primary || secondary.length > 0) && (
         <div className="flex flex-col gap-2">
           {primary && <PrimaryButton action={primary} tone={tone} />}
-          {primary && hint && (
-            <span className="flex items-center gap-1.5 text-[10px] text-text-secondary/60">
-              <Icon glyph={Zap} size="xs" tone="inherit" />
-              {hint}
-            </span>
-          )}
           {secondary.map((action) => (
             <Button
               key={action.label}

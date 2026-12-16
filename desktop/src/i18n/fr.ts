@@ -2514,7 +2514,6 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.stage.action.editPlan': 'Modifier',
   'agentInfo.stage.fixCi.prompt': 'La CI échoue sur la pull request {pr} ({checks}). Lis les logs des checks en échec, corrige la cause sur cette branche, relance les mêmes vérifications en local, puis committe et pousse le correctif. Ne touche pas aux échecs hors des changements de cette PR, ni aux secrets ou à l’infrastructure de CI : signale-les plutôt.',
   'agentInfo.stage.fixCi.promptNoCheck': 'La CI échoue sur la pull request {pr}. Lis les logs des checks en échec, corrige la cause sur cette branche, relance les mêmes vérifications en local, puis committe et pousse le correctif. Ne touche pas aux échecs hors des changements de cette PR, ni aux secrets ou à l’infrastructure de CI : signale-les plutôt.',
-  'agentInfo.stage.hint': 'Lancé directement dans l’agent, rien à copier',
   'agentInfo.stage.waitingLocked': 'L’agent attend une réponse dans le terminal. Réponds-lui d’abord.',
   'agentInfo.stage.runFailed': 'Impossible de joindre l’agent pour lancer {skill}',
   'agentInfo.stage.sessionCode': 'Session code',
