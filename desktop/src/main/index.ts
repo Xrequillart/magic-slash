@@ -36,7 +36,7 @@ import { hasSkillIn } from './skill-copy'
 import { resolveWorkflowSettings } from '../types'
 import * as os from 'os'
 import { workflowForRepo } from './workflow/workflows'
-import { readAgents } from './config/agents'
+import { readAgents, rendererMetadataPatch } from './config/agents'
 import { collectToVerify } from './store/to-verify-file'
 import { readAgentPlan } from './store/plan-file'
 import { TrayManager } from './tray/tray-manager'
@@ -865,7 +865,7 @@ async function initializeHooksAndSessions() {
       if (mainWindow) {
         mainWindow.webContents.send('terminal:metadata', {
           id: terminalId,
-          metadata
+          metadata: rendererMetadataPatch(metadata)
         })
       }
       // Update tray (metadata changes may affect display)
