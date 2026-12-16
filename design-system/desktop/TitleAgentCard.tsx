@@ -128,7 +128,10 @@ export interface TitleAgentCardProps {
   title: Omit<EditableTextProps, 'variant' | 'multiline' | 'as' | 'className'>
   /** What it is for, in a line or two. Under the title, in both forms. */
   description?: Omit<EditableTextProps, 'variant' | 'multiline' | 'as' | 'className'>
-  /** Margins. Not the ground, the radius or the padding — those are the card's. */
+  /**
+   * Margins. Not the ground, the radius or the padding — those are the card's. Not read in
+   * the identity form, which is laid straight into its column.
+   */
   className?: string
 }
 
@@ -155,11 +158,18 @@ function RepoTile({ color, small = false }: { color?: string; small?: boolean })
 }
 
 /**
+ * `bg-surface-sunken`, the column's ground, as a layer over the app's opaque one: the token is
+ * an alpha tint, and cards slide under the pinned toolbar.
+ */
+const SUNKEN_LAYER = 'linear-gradient(var(--c-surface-sunken), var(--c-surface-sunken))'
+
+/**
  * THE IDENTITY HEADER, toolbar first (board H1). Two bands:
  *
  * - A TOOLBAR: where the agent works (the repository's tile and name, then its branch with
  *   its copy control) and every tool, to the far edge: scripts, VS Code, GitHub, then a rule
  *   and the two that change the agent's repositories, attach one more and detach this one.
+ *   PINNED to the top of the column while the cards scroll under it.
  * - THE SUBJECT: the session's kind and its reading (the model), the agent's title and
  *   description, and the linked ticket on one line.
  */
@@ -172,8 +182,7 @@ function IdentityHeader({
   linkedTicket,
   title,
   description,
-  className,
-}: TitleAgentCardProps & { repo: TitleAgentCardRepo; className: string }) {
+}: Omit<TitleAgentCardProps, 'className'> & { repo: TitleAgentCardRepo }) {
   // The name with its first letter capitalised: `magic-slash` reads as `Magic-slash`.
   const name = repo.name.charAt(0).toUpperCase() + repo.name.slice(1)
   const tools = repo.scripts || repo.editor || repo.remote
@@ -181,24 +190,20 @@ function IdentityHeader({
 
   return (
     // Edge to edge across the column, on the column's own ground (the chat's), closed by a
-    // hairline: a header bar, not a card.
-    <div className={`flex flex-col border-b border-line-subtle ${className}`.trim()}>
-      <div className="flex items-center gap-2 min-w-0 px-4 py-2.5 border-b border-line-subtle">
+    // hairline: a header bar, not a card. `contents`, so that the toolbar is pinned within the
+    // COLUMN: within a box of its own it would scroll away with the subject.
+    <div className="contents">
+      <div
+        className="sticky top-0 z-20 flex-shrink-0 flex items-center gap-2 min-w-0 px-4 py-2.5 bg-bg border-b border-line-subtle"
+        style={{ backgroundImage: SUNKEN_LAYER }}
+      >
         <RepoTile color={repo.color} />
         <span className="text-sm font-semibold text-ink truncate flex-shrink-0 max-w-[40%]" title={repo.name}>{name}</span>
-        {repo.branch && (
-          <>
-            <span aria-hidden="true" className="text-sm text-text-secondary/40 flex-shrink-0">/</span>
-            <BranchCard {...repo.branch} className="flex-1 min-w-0" />
-          </>
-        )}
+        {repo.branch && <BranchCard {...repo.branch} className="flex-1 min-w-0" />}
         {!repo.branch && repo.branchLoading && (
-          <>
-            <span aria-hidden="true" className="text-sm text-text-secondary/40 flex-shrink-0">/</span>
-            {/* The chip's own 32px and ground, pulsing: the row does not jump when the
-                branch lands. */}
-            <span aria-hidden="true" className="flex-1 min-w-0 h-8 rounded-xl bg-ink/5 animate-pulse" />
-          </>
+          /* The chip's own 32px and ground, pulsing: the row does not jump when the branch
+             lands. */
+          <span aria-hidden="true" className="flex-1 min-w-0 h-8 rounded-xl bg-ink/5 animate-pulse" />
         )}
         {!repo.branch && !repo.branchLoading && <span className="flex-1" />}
         {(tools || membership) && (
@@ -217,7 +222,7 @@ function IdentityHeader({
         )}
       </div>
 
-      <div className="p-4 flex flex-col gap-2.5">
+      <div className="p-4 flex flex-col gap-2.5 border-b border-line-subtle">
         {(sessionLabel || sessionMeta) && (
           <div className="flex items-center gap-2 min-w-0">
             {sessionLabel && <Status label={sessionLabel} tone="accent" strength="soft" className="flex-shrink-0" />}
@@ -270,7 +275,6 @@ export function TitleAgentCard({
         linkedTicket={linkedTicket}
         title={title}
         description={description}
-        className={className}
       />
     )
   }
