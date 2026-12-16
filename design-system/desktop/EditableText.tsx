@@ -43,12 +43,17 @@ import { Icon, type IconSize } from './Icon'
  */
 export type EditableTextVariant = 'title' | 'body'
 
+/**
+ * THE LEADINGS ARE WHOLE PIXELS (24 and 20), not ratios: a ratio gives lines of 24.75 or 19.5px,
+ * and everything under the field then sits between two pixels, the pinned toolbar of the info
+ * column included.
+ */
 const VARIANTS: Record<
   EditableTextVariant,
   { type: string; empty: string; pencil: IconSize; editPad: string }
 > = {
   title: {
-    type: 'text-lg font-semibold text-ink leading-snug',
+    type: 'text-lg font-semibold text-ink leading-6',
     /**
      * SPELLED OUT and not derived from `type` — the size is all an empty field keeps.
      * Building it by subtracting a colour from the string above would be a class
@@ -60,7 +65,7 @@ const VARIANTS: Record<
     editPad: 'pr-[30px]',
   },
   body: {
-    type: 'text-xs text-ink/70 leading-relaxed',
+    type: 'text-xs text-ink/70 leading-5',
     empty: 'text-xs',
     pencil: 'xs',
     /** 8px of padding, plus the 12px pencil and its 8px gap. */

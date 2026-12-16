@@ -161,7 +161,9 @@ export function AgentSubject({
   hint?: string
 }) {
   return (
-    <div className="p-4 flex flex-col gap-2.5 border-b border-line-subtle">
+    // `mb-px`: the row the pinned toolbar's lip covers (see `IdentityHeader`), so it is not the
+    // hairline that disappears under it.
+    <div className="mb-px p-4 flex flex-col gap-2.5 border-b border-line-subtle">
       {(sessionLabel || sessionMeta || archive) && (
         <div className="flex items-center gap-2 min-w-0">
           {sessionLabel && <Status label={sessionLabel} tone="accent" strength="soft" className="flex-shrink-0" />}
@@ -252,6 +254,9 @@ function IdentityHeader({
         description={description}
       />
       <div data-column-toolbar="" className={COLUMN_TOOLBAR} style={{ height: PANEL_BAR_HEIGHT }}>
+        {/* A LIP of one pixel above the bar, on its ground: the compositor can land a pinned
+            box half a pixel low, and the cards scrolling under it showed through the slit. */}
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 -top-px h-px ${COLUMN_GROUND}`} />
         {repo.switcher ? (
           <RepoSwitcher {...repo.switcher} add={repo.add} className="max-w-[40%]" />
         ) : (

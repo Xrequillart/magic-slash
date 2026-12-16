@@ -315,8 +315,8 @@ function useToolbarReach() {
     const measure = () => {
       const subject = content.querySelector('[data-column-toolbar]')?.previousElementSibling
       const overflow = content.offsetHeight - scroller.clientHeight
-      // One more pixel than the sum: the heights are fractions and `overflow` is rounded.
-      const missing = subject instanceof HTMLElement ? subject.offsetHeight + 1 - overflow : 0
+      // Two more pixels than the sum: the subject's `mb-px`, and one because `overflow` is rounded.
+      const missing = subject instanceof HTMLElement ? subject.offsetHeight + 2 - overflow : 0
       setReach(overflow > 0 && missing > 0 ? missing : 0)
     }
     measure()
