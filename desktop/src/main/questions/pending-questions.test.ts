@@ -429,6 +429,20 @@ describe('setPendingQuestionListener', () => {
     setPendingQuestionListener(null)
     expect(heard).toEqual(['Which?', undefined])
   })
+
+  it('hears a question expire, once, so no card keeps buttons that answer nothing', async () => {
+    vi.useFakeTimers()
+    const { setPendingQuestionListener, setFromAskQuestion, getPendingQuestion: read } = await import('./pending-questions')
+    const heard: Array<string | undefined> = []
+    setPendingQuestionListener((_id, q) => heard.push(q?.prompt))
+    setFromAskQuestion('listen-2', { tool_input: { questions: [{ question: 'Which?', options: [{ label: 'A' }] }] } })
+    vi.advanceTimersByTime(31 * 60 * 1000)
+    read('listen-2')
+    read('listen-2')
+    setPendingQuestionListener(null)
+    vi.useRealTimers()
+    expect(heard).toEqual(['Which?', undefined])
+  })
 })
 
 /**

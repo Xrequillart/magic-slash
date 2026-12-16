@@ -38,6 +38,7 @@ import {
   setToVerifyCallback,
   setPlanPathCallback,
   setPlanTicketsCallback,
+  setPRUrlCallback,
   setJiraCallbackHandler,
   setReporterCheck,
   parsePlanTickets,
@@ -634,6 +635,55 @@ describe('read-back endpoints', () => {
     it('drops an autoMode that is neither true nor false, keeping the rest', async () => {
       await httpGet('/metadata?id=term-1&autoMode=yes&title=Hello')
       expect(received).toEqual([{ id: 'term-1', metadata: { title: 'Hello' } }])
+    })
+
+    it('stores every type it knows, and keeps the old one on a type it does not', async () => {
+      await httpGet('/metadata?id=term-1&type=reviewer&status=reviewing')
+      await httpGet('/metadata?id=term-1&type=reviewr&title=Hello')
+      expect(received).toEqual([
+        { id: 'term-1', metadata: { type: 'reviewer', status: 'reviewing', phase: null } },
+        { id: 'term-1', metadata: { title: 'Hello' } },
+      ])
+    })
+
+    it('keeps what is known of a PR announced again, and starts over on another one', async () => {
+      const known = { prUrl: 'https://github.com/acme/api/pull/527', prTitle: 'Round once', prState: 'open' as const }
+      setAgentProvider((id) => ({ id, repositories: ['/api'], metadata: { repositoryMetadata: { '/api': known } } }))
+      const other = 'https://github.com/acme/api/pull/528'
+      await httpGet(`/metadata?id=term-1&prRepo=/api&prUrl=${encodeURIComponent(known.prUrl)}`)
+      await httpGet(`/metadata?id=term-1&prRepo=/api&prUrl=${encodeURIComponent(other)}`)
+      await httpGet(`/metadata?id=term-1&prRepo=/web&prUrl=${encodeURIComponent(known.prUrl)}`)
+      expect(received.map((r) => r.metadata)).toEqual([
+        { repositoryMetadata: { '/api': known } },
+        { repositoryMetadata: { '/api': { prUrl: other } } },
+        { repositoryMetadata: { '/web': { prUrl: known.prUrl } } },
+      ])
+    })
+
+    it('dates each start of a review on its PR, and only a start', async () => {
+      const url = 'https://github.com/acme/api/pull/902'
+      const before = Date.now()
+      for (const status of ['reviewing', 'reviewed']) {
+        await httpGet(`/metadata?id=term-1&status=${status}&prRepo=/api&prUrl=${encodeURIComponent(url)}`)
+      }
+      const [started, over] = received.map(
+        (r) => (r.metadata.repositoryMetadata as Record<string, { reviewStartedAt?: number }>)['/api'].reviewStartedAt,
+      )
+      expect(started).toBeGreaterThanOrEqual(before)
+      expect(over).toBeUndefined()
+    })
+
+    it('has a PR read once when announced, and again when its review is over', async () => {
+      const read: string[] = []
+      setPRUrlCallback((_id, _repo, prUrl) => read.push(prUrl))
+      const url = 'https://github.com/acme/api/pull/901'
+      const announce = (status: string) =>
+        httpGet(`/metadata?id=term-read&status=${status}&prRepo=/api&prUrl=${encodeURIComponent(url)}`)
+      await announce('reviewing')
+      await announce('reviewing')
+      expect(read).toEqual([url])
+      await announce('reviewed')
+      expect(read).toEqual([url, url])
     })
 
     it('stores a phase from the whitelist, next to the status', async () => {

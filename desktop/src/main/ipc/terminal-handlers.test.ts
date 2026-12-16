@@ -389,7 +389,7 @@ describe('the status contract with the skills', () => {
     // status maps to is a metric someone will one day try to chart and find empty.
     const produced = new Set(Object.values(STATUS_TO_ACTION).filter(Boolean))
     const fromStatuses: string[] = ['planning', 'planned', 'started', 'committed', 'ready_for_pr',
-      'pr_created', 'ci_green', 'review', 'review_changes_requested', 'review_addressed', 'merged']
+      'pr_created', 'ci_green', 'review', 'review_changes_requested', 'review_addressed', 'merged', 'reviewing', 'reviewed']
     expect([...produced].sort()).toEqual([...fromStatuses].sort())
   })
 })

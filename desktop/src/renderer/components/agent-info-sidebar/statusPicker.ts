@@ -49,6 +49,9 @@ const STATUS_CATALOGUE: readonly {
   // Green because green is what "finished" wears across the whole closing screen; soft
   // so it stays apart from `PR created`, the other green.
   { value: 'done', labelKey: 'statusPill.done', tone: 'green', strength: 'soft' },
+  // A reviewer's two, in its step card's colours. Never in one menu with the ones above.
+  { value: 'reviewing', labelKey: 'statusPill.reviewing', tone: 'accent', strength: 'soft' },
+  { value: 'reviewed', labelKey: 'statusPill.reviewed', tone: 'green', strength: 'soft' },
 ]
 
 export interface StatusPickerInput {
@@ -56,7 +59,7 @@ export interface StatusPickerInput {
   /**
    * The agent's kind. The picker offers only that kind's statuses — a coder has no
    * use for `planning` and a planner never reaches `PR merged`, and one list of
-   * thirteen made both workflows read as branches of a single longer one.
+   * them all made the workflows read as branches of a single longer one.
    */
   agentType: string | undefined
   onStatusChange?: (status: string) => void

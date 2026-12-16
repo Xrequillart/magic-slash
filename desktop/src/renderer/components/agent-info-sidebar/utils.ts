@@ -140,7 +140,7 @@ export function buildTicketLink(
  * this one has never heard of, and that must fall back rather than render as itself.
  */
 export function resolveAgentType(type: string | undefined): AgentType {
-  return type === 'planner' ? 'planner' : 'coder'
+  return type === 'planner' || type === 'reviewer' ? type : 'coder'
 }
 
 /**
@@ -161,12 +161,13 @@ export function getSpecPanelMode(type: string | undefined): SpecPanelMode {
 /**
  * The statuses each kind of agent can be in, in workflow order.
  *
- * EXHAUSTIVE BY TYPE across the two lists put together, and that is the point: this is
+ * EXHAUSTIVE BY TYPE across the three lists put together, and that is the point: this is
  * the whole contract between the statuses the skills write and the ones the picker
  * offers. Renaming a status in `TerminalMetadata` (desktop/src/types.ts) is a compile
  * error here rather than a value that quietly disappears from every menu.
  *
- * `''` — no status — belongs to both: it is where every agent starts, whatever it is.
+ * `''` — no status — belongs to a coder and a planner: it is where they start. A reviewer
+ * never was without one: the type and `reviewing` arrive in the same call.
  */
 export const STATUSES_BY_TYPE: Record<AgentType, readonly NonNullable<TerminalMetadata['status']>[]> = {
   planner: ['', 'planning', 'planned'],
@@ -183,6 +184,7 @@ export const STATUSES_BY_TYPE: Record<AgentType, readonly NonNullable<TerminalMe
     'PR merged',
     'done',
   ],
+  reviewer: ['reviewing', 'reviewed'],
 }
 
 /**

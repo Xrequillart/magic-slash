@@ -169,6 +169,11 @@ describe('snapshotKey', () => {
     expect(mine).not.toBe(author)
   })
 
+  it('changes when the PR is retargeted', () => {
+    const on = (baseBranch: string) => snapshotKey('abc123', 42, 'SUCCESS', undefined, undefined, { headBranch: 'f', baseBranch })
+    expect(on('develop')).not.toBe(on('main'))
+  })
+
   it('is stable when checks and comments are unchanged', () => {
     const checks = { total: 2, passed: 1, failed: 0, running: 1, skipped: 0 }
     const comments = { inline: 3, conversation: 2, reviewSummaries: 1 }

@@ -158,13 +158,16 @@ export function snapshotKey(
     checkStates?: string[]
     /** Epoch ms of the newest feedback by someone else — it drives the notification. */
     latestFeedbackAt?: number
-    /** One `login:verdict` per reviewer, pending requests included. */
+    /** One `login:verdict` per reviewer, pending requests included; the viewer's is marked. */
     reviewerVerdicts?: string[]
     /** The PR's title — a rename is news the header has to show. */
     title?: string
     /** The PR author, and whether it is the viewer — the meta line's "by …". */
     author?: string
     authoredByViewer?: boolean
+    /** The PR's two branches: a retarget changes nothing else a reader would see. */
+    headBranch?: string
+    baseBranch?: string
     diff?: PRDiffSize
     preview?: PRPreview
     /** One `path:line` per listed thread; the count rides beside it. */
@@ -192,6 +195,8 @@ export function snapshotKey(
       extras.title ?? '',
       extras.author ?? '',
       String(extras.authoredByViewer ?? ''),
+      extras.headBranch ?? '',
+      extras.baseBranch ?? '',
     ].join('/')
     : ''
   return `${headSha}|${updatedAt}|${rollupState ?? ''}|${c}|${m}|${e}`

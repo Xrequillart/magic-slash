@@ -416,6 +416,8 @@ export function getPendingQuestion(terminalId: string): TrayQuestion | undefined
   if (Date.now() - question.receivedAt > QUESTION_TTL_MS) {
     pendingQuestions.delete(terminalId)
     settleHeld(terminalId, null)
+    // Said, not only dropped: a card still offering its buttons would answer nothing.
+    notify(terminalId)
     return undefined
   }
   return question

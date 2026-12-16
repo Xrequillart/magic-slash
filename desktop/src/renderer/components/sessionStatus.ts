@@ -85,6 +85,14 @@ export function sessionStatus(metadata: TerminalMetadata | undefined, state: Ter
     if (status === 'planned') return { key: 'sidebar.status.specReady', tone: 'success', mark: 'plan' }
   }
 
+  // A reviewer's PR is somebody else's: its CI and its open threads are not news here. Asleep
+  // or at rest mid-review, the row keeps the PR mark; the agent at work or asking something is
+  // drawn by `Agent` itself, over any mark.
+  if (resolveAgentType(metadata?.type) === 'reviewer') {
+    if (status === 'reviewed') return { key: 'sidebar.status.reviewed', tone: 'success', mark: 'success' }
+    if (state !== 'error') return { key: 'sidebar.status.reviewing', tone: 'accent', mark: 'pr' }
+  }
+
   const pr = speakingPr(metadata)
   const ci = ciFailure(pr)
   const unresolved = unresolvedOf(pr)

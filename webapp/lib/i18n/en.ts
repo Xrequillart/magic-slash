@@ -140,6 +140,8 @@ export const en = {
   'team.status.reviewAddressed': 'review addressed',
   'team.status.prMerged': 'PR merged',
   'team.status.done': 'done',
+  'team.status.reviewing': 'reviewing',
+  'team.status.reviewed': 'reviewed',
   'team.unmatched.one': '1 agent on a repository this view cannot resolve',
   'team.unmatched.many': '{count} agents on repositories this view cannot resolve',
 

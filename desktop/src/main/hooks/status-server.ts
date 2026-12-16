@@ -7,7 +7,7 @@ import { isValidAgentType } from '../config/defaults'
 import { isSpecPath } from '../store/spec-file'
 import { planRepository } from '../store/plan-file'
 import { expandPath } from '../config/validation'
-import { AGENT_PHASES, type AgentPhase, type PlanTicket, type TerminalUsage } from '../../types'
+import { AGENT_PHASES, type AgentPhase, type PlanTicket, type RepositoryMetadata, type TerminalUsage } from '../../types'
 
 /**
  * Where the running server publishes its port.
@@ -50,7 +50,7 @@ function unpublishPort(): void {
 
 type StateCallback = (terminalId: string, state: string) => void
 /** `null` only ever for `phase`: a status other than `in progress` clears it. */
-type MetadataValue = string | boolean | null | string[] | Record<string, { prUrl?: string }>
+type MetadataValue = string | boolean | null | string[] | Record<string, RepositoryMetadata>
 type MetadataCallback = (terminalId: string, metadata: Record<string, MetadataValue>) => void
 type CommandStartCallback = (terminalId: string, command: string) => void
 type CommandEndCallback = (terminalId: string, exitCode: number) => void
@@ -359,6 +359,15 @@ function storedPlanPath(terminalId: string): string | undefined {
   const agent = agentProvider?.(terminalId) as { metadata?: { planPath?: unknown } } | null | undefined
   const stored = agent?.metadata?.planPath
   return typeof stored === 'string' ? stored : undefined
+}
+
+/** What the agent already knows about one repository's PR. */
+function storedRepoMetadata(terminalId: string, repoPath: string): RepositoryMetadata | undefined {
+  const agent = agentProvider?.(terminalId) as
+    | { metadata?: { repositoryMetadata?: Record<string, RepositoryMetadata> } }
+    | null
+    | undefined
+  return agent?.metadata?.repositoryMetadata?.[repoPath]
 }
 
 function isAgentPhase(value: string | null): value is AgentPhase {
@@ -874,7 +883,7 @@ export function startStatusServer(): Promise<number> {
             specPathRaw && terminalId && isSpecPath(specPathRaw) && specBelongsToAgent(terminalId, specPathRaw)
               ? specPathRaw
               : null
-          // `coder` or `planner`. VALIDATED here, unlike `status`, which is taken raw:
+          // `coder`, `planner` or `reviewer`. VALIDATED here, unlike `status`, which is taken raw:
           // an unrecognised status renders as a neutral pill and is otherwise inert,
           // whereas the type drives the whole sidebar layout and which statuses are
           // offered — so a typo would put a planning agent in front of a coder. An
@@ -921,8 +930,17 @@ export function startStatusServer(): Promise<number> {
             if (agentType) metadata.type = agentType
             if (autoMode !== null) metadata.autoMode = autoMode
             if (prUrl && prRepo) {
-              // Store PR URL per repository
-              metadata.repositoryMetadata = { [prRepo]: { prUrl } }
+              // Store PR URL per repository. The stored entry comes along when it is the
+              // SAME PR: the metadata merge replaces a repository's entry whole, so a skill
+              // run twice on one PR would otherwise blank the card, and the watcher would
+              // not refill it before the PR moves. Another PR starts from nothing.
+              const stored = storedRepoMetadata(terminalId, prRepo)
+              metadata.repositoryMetadata = {
+                [prRepo]: {
+                  ...(stored?.prUrl === prUrl ? stored : { prUrl }),
+                  ...(status === 'reviewing' ? { reviewStartedAt: Date.now() } : {}),
+                },
+              }
             }
             if (fullStackTaskId) metadata.fullStackTaskId = fullStackTaskId
             if (relatedWorktreesRaw) {
@@ -953,7 +971,8 @@ export function startStatusServer(): Promise<number> {
           // same PR re-announced on a later /magic:pr run is not news.
           if (terminalId && prUrl && prRepo) {
             const seenKey = `${terminalId}:${prRepo}`
-            if (lastSeenPRUrls.get(seenKey) !== prUrl) {
+            // A review just over may have posted its verdict: read it now, the column says it.
+            if (lastSeenPRUrls.get(seenKey) !== prUrl || status === 'reviewed') {
               lastSeenPRUrls.set(seenKey, prUrl)
               try {
                 prUrlCallback?.(terminalId, prRepo, prUrl)

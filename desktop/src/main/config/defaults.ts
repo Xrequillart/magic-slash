@@ -1,4 +1,4 @@
-import { AGENT_TYPES, type Config, type RepositoryConfig, type SpotlightConfig, type SpotlightShortcut, type LaunchMode, type AgentType } from '../../types'
+import { AGENT_TYPES, DEFAULT_AGENT_TYPES, type DefaultAgentType, type Config, type RepositoryConfig, type SpotlightConfig, type SpotlightShortcut, type LaunchMode, type AgentType } from '../../types'
 
 export const VALID_SPOTLIGHT_SHORTCUTS: readonly SpotlightShortcut[] = [
   'Control+Space',
@@ -57,10 +57,15 @@ export function isValidLaunchMode(value: unknown): value is LaunchMode {
  * `coder` is the default everywhere a type is missing: every agent was one before
  * planning existed, so an absent type on an old row must not turn into a planner.
  */
-export const DEFAULT_AGENT_TYPE: AgentType = 'coder'
+export const DEFAULT_AGENT_TYPE: DefaultAgentType = 'coder'
 
 export function isValidAgentType(value: unknown): value is AgentType {
   return typeof value === 'string' && (AGENT_TYPES as readonly string[]).includes(value)
+}
+
+/** What the settings may store as the default: every type but `reviewer` (see DEFAULT_AGENT_TYPES). */
+export function isValidDefaultAgentType(value: unknown): value is DefaultAgentType {
+  return typeof value === 'string' && (DEFAULT_AGENT_TYPES as readonly string[]).includes(value)
 }
 
 export const DEFAULT_REPOSITORY_FIELDS: Omit<RepositoryConfig, 'path' | 'keywords'> = {

@@ -110,6 +110,8 @@ export class DailyDigestScheduler {
         // with no/older updatedAt is stale roster state, not "yesterday".
         const touched = agent.updatedAt ? Date.parse(agent.updatedAt) : NaN
         if (!Number.isFinite(touched) || touched < since) continue
+        // A reviewer's PR is a colleague's, already counted on that colleague's own agent.
+        if (agent.type === 'reviewer') continue
         // Merged PRs: count every repo whose PR was merged across the team.
         mergedPRs += agent.prReviews?.filter((r) => r.merged === true).length ?? 0
         // Tickets moved to Done: 'done', or the 'PR merged' older sessions carry.

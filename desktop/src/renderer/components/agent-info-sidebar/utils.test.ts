@@ -220,9 +220,10 @@ describe('resolveAgentType', () => {
     expect(resolveAgentType('some future kind')).toBe('coder')
   })
 
-  it('passes the two known kinds through', () => {
+  it('passes the known kinds through', () => {
     expect(resolveAgentType('coder')).toBe('coder')
     expect(resolveAgentType('planner')).toBe('planner')
+    expect(resolveAgentType('reviewer')).toBe('reviewer')
   })
 })
 
@@ -233,6 +234,7 @@ describe('getSpecPanelMode', () => {
 
   it('hides for a coder, and for an agent with no kind yet', () => {
     expect(getSpecPanelMode('coder')).toBe('hidden')
+    expect(getSpecPanelMode('reviewer')).toBe('hidden')
     expect(getSpecPanelMode(undefined)).toBe('hidden')
     // A kind a newer build could persist: an implementation agent's sidebar must be
     // what it has always been, never a spec panel by accident.
@@ -249,15 +251,19 @@ describe('STATUSES_BY_TYPE', () => {
     expect(shared).toEqual([''])
   })
 
-  it('covers the whole status union between the two lists', () => {
+  it('offers a reviewer its two statuses and nothing else', () => {
+    expect(STATUSES_BY_TYPE.reviewer).toEqual(['reviewing', 'reviewed'])
+  })
+
+  it('covers the whole status union between the lists', () => {
     // Guards the contract the type cannot: adding a status to TerminalMetadata without
     // assigning it to a workflow would leave it unreachable from every picker.
     const ALL_STATUSES = [
       '', 'planning', 'planned', 'in progress', 'committed', 'ready for PR',
       'PR created', 'CI green', 'in review', 'changes requested',
-      'Review addressed', 'PR merged', 'done',
+      'Review addressed', 'PR merged', 'done', 'reviewing', 'reviewed',
     ]
-    const covered = new Set([...STATUSES_BY_TYPE.planner, ...STATUSES_BY_TYPE.coder])
+    const covered = new Set(Object.values(STATUSES_BY_TYPE).flat())
     expect([...covered].sort()).toEqual([...ALL_STATUSES].sort())
   })
 })

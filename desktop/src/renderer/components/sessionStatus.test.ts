@@ -55,6 +55,14 @@ describe('sessionStatus', () => {
     expect(sessionStatus({ type: 'planner', status: 'planned' }, 'idle')).toMatchObject({ key: 'sidebar.status.specReady', tone: 'success' })
   })
 
+  it('words a reviewer by its review, whatever the PR it reads goes through', () => {
+    const red: RepositoryMetadata = { prCheckList: [{ name: 'Lint', state: 'failed' }], prUnresolvedThreadCount: 4 }
+    const reviewer = (status: TerminalMetadata['status']) => ({ ...meta(status, red), type: 'reviewer' as const })
+    expect(sessionStatus(reviewer('reviewing'), 'idle')).toEqual({ key: 'sidebar.status.reviewing', tone: 'accent', mark: 'pr' })
+    expect(sessionStatus(reviewer('reviewed'), 'idle')).toEqual({ key: 'sidebar.status.reviewed', tone: 'success', mark: 'success' })
+    expect(sessionStatus(reviewer('reviewing'), 'error')).toMatchObject({ tone: 'danger', mark: 'alert' })
+  })
+
   it('has a short wording for every title the stage model can answer with', () => {
     const source = readFileSync(resolve(__dirname, 'agent-info-sidebar/stageModel.ts'), 'utf8')
     const titles = new Set(source.match(/agentInfo\.stage\.[a-zA-Z.]*([tT]itle|ciFailed|ciFailedOn|changesCount\.(one|other))(?=')/g))

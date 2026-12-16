@@ -63,11 +63,14 @@ describe('buildTeamRows', () => {
         on('a5', 'PR merged'),
         on('a6', 'in progress'),
         agent({ id: 'a7', repositories: ['/home/other/magic-slash'] }),
+        // Reviewers: the PR they read is counted on its author's agent.
+        on('a8', 'reviewing'),
+        on('a9', 'reviewed'),
       ],
       REPOS,
     )
     const row = rows.find((r) => r.name === 'magic-slash')
-    expect(row?.agents).toHaveLength(7)
+    expect(row?.agents).toHaveLength(9)
     expect(row?.prCount).toBe(4)
   })
 

@@ -446,10 +446,12 @@ export class PRReviewWatcher {
           (check) => `${check.name}:${check.state}${check.queued ? ':queued' : ''}:${check.startedAt ?? ''}`,
         ),
         latestFeedbackAt: snapshot.latestFeedback?.at,
-        reviewerVerdicts: snapshot.reviewerList.map((reviewer) => `${reviewer.login}:${reviewer.verdict}`),
+        reviewerVerdicts: snapshot.reviewerList.map((reviewer) => `${reviewer.login}:${reviewer.verdict}${reviewer.isViewer ? ':me' : ''}`),
         title: snapshot.title,
         author: snapshot.author,
         authoredByViewer: snapshot.authoredByViewer,
+        headBranch: snapshot.headBranch,
+        baseBranch: snapshot.baseBranch,
         diff: snapshot.diff,
         preview: snapshot.preview,
         unresolvedThreads: snapshot.unresolvedThreads.map((thread) => `${thread.path}:${thread.line ?? ''}`),
@@ -471,9 +473,21 @@ export class PRReviewWatcher {
     //
     // Nor when the session's status has fallen behind a PR that did not move: a skill
     // writing `Review addressed` just after a review landed leaves nothing new to read.
+
+    // `terminal` is the live object (`updateTerminalMetadataFromHook` replaces its metadata
+    // in place), not a copy from the start of the tick: two repos of one agent can each move
+    // its status within a single tick.
+    const terminal = terminals.find(t => t.id === terminalId)
+    // A reviewer session looks at somebody else's PR. Its card stays fresh, and that is all:
+    // what happens on GitHub is the AUTHOR's news. Their own session records the verdicts
+    // and the merge, and is told about them; here the status belongs to /magic:review alone.
+    const reviewing = terminal?.metadata?.type === 'reviewer'
     const statusBehind =
-      planStatusWrite(existing, snapshot, terminals.find(t => t.id === terminalId)?.metadata?.status).status !== undefined
-    if (previous && previous.key === key && existing.prWatchError === undefined && !stampFreshness && !statusBehind) return
+      !reviewing && planStatusWrite(existing, snapshot, terminal?.metadata?.status).status !== undefined
+    // Nor can a card that holds no read at all be skipped: a repository moved to another PR and back
+    // starts from its URL alone, on a PR this map has already seen.
+    const cardEmpty = existing.prLastSuccessAt === undefined
+    if (previous && previous.key === key && existing.prWatchError === undefined && !stampFreshness && !statusBehind && !cardEmpty) return
 
     // Name, state and timing only, worst first. The run URLs are dropped on purpose:
     // this object is copied into the `agents` jsonb on every write, and a dozen GitHub
@@ -541,6 +555,10 @@ export class PRReviewWatcher {
     else repoMeta.prAuthor = snapshot.author
     if (snapshot.authoredByViewer === undefined) delete repoMeta.prAuthoredByViewer
     else repoMeta.prAuthoredByViewer = snapshot.authoredByViewer
+    if (snapshot.headBranch === undefined) delete repoMeta.prHeadBranch
+    else repoMeta.prHeadBranch = snapshot.headBranch
+    if (snapshot.baseBranch === undefined) delete repoMeta.prBaseBranch
+    else repoMeta.prBaseBranch = snapshot.baseBranch
     if (snapshot.diff === undefined) delete repoMeta.prDiff
     else repoMeta.prDiff = snapshot.diff
     if (snapshot.preview === undefined) delete repoMeta.prPreview
@@ -552,11 +570,9 @@ export class PRReviewWatcher {
 
     // The session's own status, moved forward by what this read saw happen — see
     // `status-advance.ts` for what counts as fresh and why it never goes backwards.
-    // Read off the live terminal object (`updateTerminalMetadataFromHook` replaces
-    // its metadata in place), not a copy from the start of the tick: two repos of one
-    // agent can each move it within a single tick.
-    const terminal = terminals.find(t => t.id === terminalId)
-    const plan = planStatusWrite(existing, snapshot, terminal?.metadata?.status)
+    const plan = reviewing
+      ? { suppressHistory: { changesRequested: true, merged: true } }
+      : planStatusWrite(existing, snapshot, terminal?.metadata?.status)
 
     // ONE write for both: the status change's history entry is emitted by the
     // metadata listener (`onMetadataChange` in ipc/terminal-handlers.ts, through
@@ -577,7 +593,7 @@ export class PRReviewWatcher {
     // it, or `done`), nothing was logged and this entry is the only record — see
     // `planStatusWrite`.
     const prevStatus = previous?.status ?? existing.prReviewStatus
-    if (prevStatus !== snapshot.status) {
+    if (!reviewing && prevStatus !== snapshot.status) {
       if (
         (snapshot.status === 'approved' || snapshot.status === 'changes-requested') &&
         !plan.suppressHistory.changesRequested
@@ -626,7 +642,7 @@ export class PRReviewWatcher {
     const windowFocused = mainWindow?.isFocused() ?? false
     const event = reviewNotificationEvent(existing, snapshot)
     const notifyAllowed = readConfig().notifications?.prReview !== false
-    if (event && notifyAllowed && !windowFocused) {
+    if (event && !reviewing && notifyAllowed && !windowFocused) {
       const eventId = event.kind === 'status' ? `status:${event.status}` : `feedback:${event.at}`
       const last = this.lastNotified.get(prUrl)
       const cooling = event.kind === 'feedback' && last !== undefined && now - last.at < NOTIFICATION_COOLDOWN_MS

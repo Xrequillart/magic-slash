@@ -262,6 +262,14 @@ export interface RepositoryMetadata {
   prAuthor?: string
   /** Whether the token's owner opened it — then the meta line says "by you". Absent when unknown. */
   prAuthoredByViewer?: boolean
+  /**
+   * When /magic:review last started on this PR (epoch ms), stamped by the `/metadata` route.
+   * The reviewer column opens on the latest, and a verdict older than it is a previous round's.
+   */
+  reviewStartedAt?: number
+  /** The branch the PR merges from, and the one it merges into. Absent on rows from older versions. */
+  prHeadBranch?: string
+  prBaseBranch?: string
   /** Lines added and removed, and files touched. Absent on rows from older versions. */
   prDiff?: PRDiffSize
   /** The head commit's preview deployment, when one was published. Absent when none. */
@@ -308,6 +316,8 @@ export type PRReviewerVerdict = 'approved' | 'changes_requested' | 'commented' |
 export interface PRReviewer {
   /** A user or bot login, or a team's slug for a review requested from a team. */
   login: string
+  /** The token's owner: the card says "you", and a reviewer session reads its own verdict here. */
+  isViewer?: true
   /** Absent for a team, and for a payload that did not carry it. */
   avatarUrl?: string
   verdict: PRReviewerVerdict
@@ -390,6 +400,8 @@ export interface PRStatusSnapshot extends AggregatedPRStatus {
   author?: string
   /** Whether the token's owner (`viewer`) is the author. Absent when either login is unknown. */
   authoredByViewer?: boolean
+  headBranch?: string
+  baseBranch?: string
   diff?: PRDiffSize
   preview?: PRPreview
   /** Capped at 20, in GitHub's order. */
@@ -1334,8 +1346,12 @@ export interface TerminalMetadata {
    * coder's own ending, the counterpart of a planner's `planned`. `PR merged` stays a
    * member because sessions that finished before `done` existed still carry it, and
    * nothing rewrites them.
+   *
+   * `reviewing` / `reviewed` belong to a reviewer alone: /magic:review at work on a
+   * colleague's PR, then that review over, posted or not. `in review` is the author's side
+   * of the same moment and stays a coder's.
    */
-  status?: '' | 'planning' | 'planned' | 'in progress' | 'committed' | 'ready for PR' | 'PR created' | 'CI green' | 'in review' | 'changes requested' | 'Review addressed' | 'PR merged' | 'done'
+  status?: '' | 'planning' | 'planned' | 'in progress' | 'committed' | 'ready for PR' | 'PR created' | 'CI green' | 'in review' | 'changes requested' | 'Review addressed' | 'PR merged' | 'done' | 'reviewing' | 'reviewed'
   /**
    * The step inside `in progress` the skills announce (see `AGENT_PHASES`). `null` once
    * cleared: the server writes it when a status other than `in progress` arrives without a
@@ -1930,7 +1946,8 @@ export type InitialPromptMode = 'run' | 'draft'
  *
  * `coder` runs the implementation cycle (`/magic:start` → commit → pr → resolve →
  * done); `planner` runs `/magic:plan`, which produces a spec and a ticket and never
- * a branch or a PR.
+ * a branch or a PR; `reviewer` runs `/magic:review` on a colleague's PR, and owns
+ * neither the branch nor the PR it is looking at.
  *
  * This used to be INFERRED from the status: `planning`/`planned` meant a planning
  * agent, everything else meant a coder. That worked only while the agent had already
@@ -1938,8 +1955,16 @@ export type InitialPromptMode = 'run' | 'draft'
  * either status silently changed the layout. The type is declared instead — by the
  * skills over `/metadata?type=`, and by the app at creation.
  */
-export const AGENT_TYPES = ['coder', 'planner'] as const
+export const AGENT_TYPES = ['coder', 'planner', 'reviewer'] as const
 export type AgentType = (typeof AGENT_TYPES)[number]
+
+/**
+ * The types a NEW session may open as, from the settings. `reviewer` is left out: a session
+ * only becomes one when /magic:review finds the PR, and `user_settings.default_agent_type`
+ * refuses anything else at the database too.
+ */
+export const DEFAULT_AGENT_TYPES = ['coder', 'planner'] as const satisfies readonly AgentType[]
+export type DefaultAgentType = (typeof DEFAULT_AGENT_TYPES)[number]
 
 /**
  * How the left sidebar orders its agent list, picked from the control beside the
@@ -2375,7 +2400,7 @@ export interface Config {
    * existed. Follows the account like the theme: which kind of work you usually
    * start is a property of the person, not of the machine.
    */
-  defaultAgentType?: AgentType
+  defaultAgentType?: DefaultAgentType
   /**
    * The Claude model a NEW agent is launched on, passed to the CLI as `--model`. Absent =
    * never chosen, and no flag is passed: the CLI's own default applies, i.e. whatever
@@ -2687,6 +2712,8 @@ export interface OrgAgent {
   title?: string
   ticketId?: string
   status?: string
+  /** What kind of session it is. Raw from the row: absent reads as `coder`. */
+  type?: string
   repositories: string[]
   /**
    * The `repositories` table ids this agent is attached to (agent_repositories),
@@ -3943,6 +3970,13 @@ export type HistoryAction =
   | 'review_changes_requested'
   /** The PR's CI went green (status 'CI green'), reported by magic-pr's watcher. */
   | 'ci_green'
+  /**
+   * /magic:review at work on a colleague's PR (status 'reviewing'), and that review over
+   * (status 'reviewed'). Logged by the REVIEWER's session, never `review`: that one is what
+   * the author's session records, and the flow metrics read it as the PR's first response.
+   */
+  | 'reviewing'
+  | 'reviewed'
   /** The work is finished and waiting for a PR (status 'ready for PR'). */
   | 'ready_for_pr'
   | 'waiting'

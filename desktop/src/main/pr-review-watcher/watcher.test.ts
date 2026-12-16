@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PRStatusSnapshot, TerminalMetadata } from '../../types'
+
+/**
+ * What a read does to the session holding the PR. The rules themselves (which event, which
+ * status, which notification) are pure and tested beside their modules: this covers who
+ * they apply to.
+ */
+const h = vi.hoisted(() => ({
+  terminals: [] as { id: string; name: string; repositories: string[]; metadata: TerminalMetadata }[],
+  snapshot: {} as PRStatusSnapshot,
+  history: vi.fn(),
+}))
+
+vi.mock('electron', () => ({ BrowserWindow: class {} }))
+vi.mock('../config/config', () => ({ readConfig: () => ({}) }))
+vi.mock('../config/activity-history', () => ({ addHistoryEntry: h.history }))
+vi.mock('../github', async (original) => ({
+  ...(await original<typeof import('../github')>()),
+  fetchPRStatus: async () => h.snapshot,
+}))
+vi.mock('../pty/terminal-manager', () => ({
+  getAllTerminals: () => h.terminals,
+  updateTerminalMetadataFromHook: (id: string, update: Partial<TerminalMetadata>) => {
+    const terminal = h.terminals.find((t) => t.id === id)!
+    terminal.metadata = {
+      ...terminal.metadata,
+      ...update,
+      repositoryMetadata: { ...terminal.metadata.repositoryMetadata, ...update.repositoryMetadata },
+    }
+  },
+}))
+
+import { PRReviewWatcher } from './watcher'
+
+const PR_URL = 'https://github.com/acme/api/pull/527'
+
+const snapshot = (over: Partial<PRStatusSnapshot> = {}): PRStatusSnapshot => ({
+  status: 'pending',
+  commentCount: 0,
+  reviewers: [],
+  updatedAt: 1,
+  merged: false,
+  closed: false,
+  rateLimitRemaining: 5000,
+  state: 'open',
+  checks: [],
+  checksSummary: { total: 0, passed: 0, failed: 0, running: 0, skipped: 0 },
+  commentCounts: { inline: 0, conversation: 0, reviewSummaries: 0 },
+  commentAuthors: [],
+  headSha: 'abc',
+  reviewerList: [],
+  title: 'Round once',
+  unresolvedThreads: [],
+  unresolvedThreadCount: 0,
+  ...over,
+})
+
+const changesRequested = () => snapshot({
+  status: 'changes-requested',
+  updatedAt: 2,
+  reviewers: ['bob'],
+  reviewerList: [{ login: 'bob', verdict: 'changes_requested', submittedAt: new Date().toISOString() }],
+  latestFeedback: { at: Date.now(), author: 'bob' },
+  latestReview: { at: Date.now(), author: 'bob' },
+})
+
+const merged = () => snapshot({ status: 'approved', updatedAt: 3, merged: true, state: 'merged' })
+
+function session(type: TerminalMetadata['type'], status: TerminalMetadata['status']) {
+  h.terminals = [{
+    id: 'a', name: 'Claude 1', repositories: ['/api'],
+    metadata: { type, status, repositoryMetadata: { '/api': { prUrl: PR_URL } } },
+  }]
+}
+
+const metadata = () => h.terminals[0].metadata
+const actions = () => h.history.mock.calls.map(([entry]) => entry.action)
+
+describe('a read of the PR', () => {
+  const notify = vi.fn()
+  let watcher: PRReviewWatcher
+  const read = async (next: PRStatusSnapshot) => {
+    h.snapshot = next
+    await watcher.tick({ prUrl: PR_URL })
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    watcher = new PRReviewWatcher(() => null, notify)
+  })
+
+  it("moves, records and announces the author's own session", async () => {
+    session('coder', 'PR created')
+    await read(snapshot())
+    await read(changesRequested())
+    expect(metadata().status).toBe('changes requested')
+    expect(notify).toHaveBeenCalledTimes(1)
+    await read(merged())
+    expect(metadata().status).toBe('PR merged')
+  })
+
+  it.each(['reviewing', 'reviewed'] as const)('only refreshes the card of a %s session', async (status) => {
+    session('reviewer', status)
+    await read(snapshot())
+    expect(metadata().repositoryMetadata?.['/api'].prTitle).toBe('Round once')
+
+    await read(changesRequested())
+    expect(metadata().repositoryMetadata?.['/api'].prReviewStatus).toBe('changes-requested')
+    await read(snapshot({ status: 'approved', updatedAt: 4, latestFeedback: { at: Date.now() + 5, author: 'carol' } }))
+    await read(merged())
+
+    expect(metadata().repositoryMetadata?.['/api'].prState).toBe('merged')
+    expect(metadata().status).toBe(status)
+    expect(actions()).toEqual([])
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('fills a card that starts again from the URL alone, on a PR already read', async () => {
+    session('reviewer', 'reviewing')
+    await read(snapshot())
+    metadata().repositoryMetadata = { '/api': { prUrl: PR_URL } }
+    await read(snapshot())
+    expect(metadata().repositoryMetadata?.['/api'].prTitle).toBe('Round once')
+  })
+})

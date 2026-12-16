@@ -23,6 +23,7 @@ export interface OrgAgentRow {
   name: string
   ticket_id: string | null
   status: string | null
+  type?: string | null
   repositories: unknown
   metadata?: {
     __app?: unknown
@@ -76,6 +77,7 @@ export function mapOrgAgentRow(row: OrgAgentRow): OrgAgent {
     title: meta.title || undefined,
     ticketId: row.ticket_id ?? meta.ticketId ?? undefined,
     status: row.status ?? meta.status ?? undefined,
+    type: row.type ?? undefined,
     repositories: Array.isArray(row.repositories) ? (row.repositories as string[]) : [],
     prReviews: extractPRReviews(meta.repositoryMetadata),
     updatedAt: row.updated_at ?? undefined,

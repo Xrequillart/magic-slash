@@ -1569,6 +1569,8 @@ describe('loadOrgActivity', () => {
     expect(actions).toContain('pr_created')
     expect(actions).toContain('merged')
     expect(actions).toContain('review_addressed')
+    expect(actions).toContain('reviewing')
+    expect(actions).toContain('reviewed')
     // `completed` fires every Claude-Code turn and `committed` every commit; letting
     // them through would let the row cap truncate weeks of flow signal.
     expect(actions).not.toContain('completed')

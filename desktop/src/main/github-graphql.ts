@@ -105,7 +105,11 @@ const GRAPHQL_POOL_SIZE = 5000
  * one-read-per-PR-per-tick budget — no extra request, REST or GraphQL:
  *  - `title`: the card's header names the PR by it, as the boards do.
  *  - `viewer { login }`, beside `author { login }`: the card's meta line says "by you"
- *    when the token's owner opened the PR, "by {author}" otherwise.
+ *    when the token's owner opened the PR, "by {author}" otherwise. It also marks the
+ *    viewer's own line among the reviewers, which is where a reviewer session reads the
+ *    verdict it posted.
+ *  - `headRefName baseRefName`: a reviewer's checkout is not on the PR's branch, so the
+ *    column names the branches from here rather than from git.
  *  - `additions deletions changedFiles`: the diff size, three scalars on the PR.
  *  - `startedAt completedAt` on a CheckRun, `checkSuite.createdAt` for one still
  *    queued (it has not started, and the suite's creation is when it began waiting),
@@ -129,7 +133,7 @@ export const PR_STATUS_QUERY = `query($owner:String!,$repo:String!,$number:Int!)
       title state isDraft mergeable updatedAt
       additions deletions changedFiles
       author { login }
-      headRefOid
+      headRefOid headRefName baseRefName
       commits(last:1){ nodes { commit {
         statusCheckRollup { state contexts(last:100){ nodes {
           ... on CheckRun { databaseId name status conclusion detailsUrl startedAt completedAt
@@ -310,6 +314,8 @@ export interface GQLPullRequest {
   changedFiles?: number | null
   author?: GQLActor | null
   headRefOid?: string | null
+  headRefName?: string | null
+  baseRefName?: string | null
   commits?: {
     nodes?: ({
       commit?: {
@@ -690,7 +696,10 @@ function buildReviewerList(
   reviews: GQLReviewNode[],
   requests: NonNullable<GQLPullRequest['reviewRequests']> | null | undefined,
   authorLogin: string | undefined,
+  viewerLogin: string | undefined,
 ): PRReviewer[] {
+  const mine = (login: string) =>
+    viewerLogin !== undefined && login.toLowerCase() === viewerLogin.toLowerCase() ? { isViewer: true as const } : {}
   const avatars = new Map<string, string>()
   for (const review of reviews) {
     const login = review.author?.login
@@ -711,7 +720,7 @@ function buildReviewerList(
     if (!verdict) continue
     const avatarUrl = avatars.get(login)
     const submittedAt = review.submitted_at
-    byLogin.set(login, { login, ...(avatarUrl ? { avatarUrl } : {}), verdict, ...(submittedAt ? { submittedAt } : {}) })
+    byLogin.set(login, { login, ...mine(login), ...(avatarUrl ? { avatarUrl } : {}), verdict, ...(submittedAt ? { submittedAt } : {}) })
   }
 
   for (const node of requests?.nodes ?? []) {
@@ -722,7 +731,13 @@ function buildReviewerList(
     const avatarUrl = reviewer.avatarUrl || avatars.get(login)
     // Delete first so a re-requested reviewer moves to where the awaited ones are.
     byLogin.delete(login)
-    byLogin.set(login, { login, ...(avatarUrl ? { avatarUrl } : {}), verdict: 'pending' })
+    byLogin.set(login, {
+      login,
+      // A team's slug is not a login, even when somebody's login spells the same.
+      ...(reviewer.__typename === 'Team' ? {} : mine(login)),
+      ...(avatarUrl ? { avatarUrl } : {}),
+      verdict: 'pending',
+    })
   }
 
   return Array.from(byLogin.values())
@@ -736,7 +751,8 @@ function buildReviewerList(
  * says rather than reporting none.
  *
  * `viewerLogin` is the token's owner (`viewer { login }`), compared with the PR author so
- * the card can say "by you". Absent, nothing is claimed either way.
+ * the card can say "by you", and with each reviewer so it can say "you". Absent, nothing is
+ * claimed either way.
  */
 export function mapPullRequestToSnapshot(
   pr: GQLPullRequest,
@@ -831,7 +847,7 @@ export function mapPullRequestToSnapshot(
   const mergeable = mapMergeable(pr.mergeable)
 
   const reviewRequestsUnavailable = refused.includes('reviewRequests') || !pr.reviewRequests
-  const reviewerList = buildReviewerList(reviewNodes, reviewRequestsUnavailable ? null : pr.reviewRequests, authorLogin)
+  const reviewerList = buildReviewerList(reviewNodes, reviewRequestsUnavailable ? null : pr.reviewRequests, authorLogin, viewerLogin)
 
   // `line ?? originalLine`: an outdated thread loses `line` but stays unresolved, and
   // still sits somewhere worth naming.
@@ -880,6 +896,8 @@ export function mapPullRequestToSnapshot(
     ...(title ? { title } : {}),
     ...(authorLogin ? { author: authorLogin } : {}),
     ...(authoredByViewer === undefined ? {} : { authoredByViewer }),
+    ...(pr.headRefName ? { headBranch: pr.headRefName } : {}),
+    ...(pr.baseRefName ? { baseBranch: pr.baseRefName } : {}),
     ...(diff ? { diff } : {}),
     ...(preview ? { preview } : {}),
     unresolvedThreads,

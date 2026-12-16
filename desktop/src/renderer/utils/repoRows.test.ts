@@ -80,12 +80,15 @@ describe('buildRepoRows', () => {
         on('a6', 'in progress'),
         on('a7', 'ready for PR'),
         agent({ id: 'a8', orgId: ORG, repositories: ['/home/other/magic-slash'] }),
+        // Reviewers: the PR they read is counted on its author's agent.
+        on('a9', 'reviewing'),
+        on('a10', 'reviewed'),
       ],
       REPOS,
       ORG,
     )
     const row = rows.find((r) => r.name === 'magic-slash')
-    expect(row?.agents).toHaveLength(8)
+    expect(row?.agents).toHaveLength(10)
     expect(row?.prCount).toBe(4)
   })
 
