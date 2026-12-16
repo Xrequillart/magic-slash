@@ -132,8 +132,8 @@ never blocks the review. `{PR_URL}` and `{PR_REPO}` are those of Step 1, `{owner
 
 ```bash
 # The heredoc stays quoted and the JSON stays inside it: the shell must expand none of its text.
-DIR="$HOME/.config/magic-slash/reviews"; FILE="$DIR/{owner}__{repo}__{PR_NUMBER}.json"
-if [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && mkdir -p "$DIR" && jq -e 'objects' > "$FILE.tmp" 2>/dev/null <<'REVIEW_SHEET'
+DIR="$HOME/.config/magic-slash/reviews"; FILE="$DIR/{owner}__{repo}__{PR_NUMBER}.json"; FILE_TMP="$FILE.$$.tmp"
+if [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && mkdir -p "$DIR" && jq -e 'objects' > "$FILE_TMP" 2>/dev/null <<'REVIEW_SHEET'
 {
   "version": 1,
   "source": "ticket",
@@ -142,9 +142,9 @@ if [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && mkdir -p "
 }
 REVIEW_SHEET
 then
-  mv "$FILE.tmp" "$FILE" && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/review/sheet?id=$MAGIC_SLASH_TERMINAL_ID&prUrl=$(printf '%s' "{PR_URL}" | jq -sRr @uri)&prRepo=$(printf '%s' "{PR_REPO}" | jq -sRr @uri)" > /dev/null 2>&1
+  mv "$FILE_TMP" "$FILE" && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/review/sheet?id=$MAGIC_SLASH_TERMINAL_ID&prUrl=$(printf '%s' "{PR_URL}" | jq -sRr @uri)&prRepo=$(printf '%s' "{PR_REPO}" | jq -sRr @uri)" > /dev/null 2>&1
 else
-  rm -f "$FILE.tmp"
+  rm -f "$FILE_TMP"
 fi || true
 ```
 

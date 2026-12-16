@@ -43,6 +43,7 @@ const withoutTicket: TitleAgentCardProps = {
 export const ASKED: RequirementsCardProps = {
   title: 'What the ticket asks',
   value: '3',
+  markLabels: { pending: 'Not checked yet', implemented: 'Done', partly: 'Partly done', missing: 'Missing', unknown: 'Cannot tell' },
   items: [
     { text: 'The VAT is rounded once, on the total' },
     { text: 'Invoices already sent keep their amount' },
@@ -63,6 +64,7 @@ export const CHECKED: RequirementsCardProps = {
 
 /** Without a ticket: what the pull request says of itself. */
 export const CLAIMED: RequirementsCardProps = {
+  ...ASKED,
   title: 'What the PR says',
   value: '1 of 2',
   items: [

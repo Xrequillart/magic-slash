@@ -42,11 +42,13 @@ export interface RequirementsCardProps {
   /** At the far end of the heading: "3", then "1 of 3" once checked. */
   value: string
   items: RequirementsCardItem[]
+  /** What each mark says, translated, for a reader who cannot see it. */
+  markLabels: Record<RequirementVerdict | 'pending', string>
   /** Margins. Not the padding or the hairline that closes the band. */
   className?: string
 }
 
-export function RequirementsCard({ title, value, items, className = '' }: RequirementsCardProps) {
+export function RequirementsCard({ title, value, items, markLabels, className = '' }: RequirementsCardProps) {
   if (items.length === 0) return null
 
   return (
@@ -58,8 +60,9 @@ export function RequirementsCard({ title, value, items, className = '' }: Requir
           const { icon, mark } = verdict ?? PENDING
           return (
             <li key={index} className="min-h-[44px] px-3 py-2 flex items-center gap-3">
-              <span className="w-6 flex justify-center flex-shrink-0">
+              <span className="relative w-6 flex justify-center flex-shrink-0">
                 <Icon glyph={icon} size="md" tone="inherit" className={mark} />
+                <span className="sr-only">{markLabels[item.verdict ?? 'pending']}</span>
               </span>
               <span className="min-w-0 flex-1 flex flex-col">
                 <span className="text-sm font-medium text-ink leading-snug break-words">{item.text}</span>
