@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import {
   SidebarAgentCoderInfo,
   SidebarAgentPlannerInfo,
+  SidebarAgentReviewerInfo,
   SIDEBAR_COMPACT_WIDTH,
   SIDEBAR_WIDTH,
   type CoderRepository,
@@ -17,6 +18,7 @@ import { useRepoColors } from './agent-info-sidebar/RepoMark'
 import { useScriptsMenus } from './agent-info-sidebar/useScriptsMenu'
 import { useRepositorySelector } from './agent-info-sidebar/repositorySelector'
 import { getSpecPanelMode, resolveAgentType, splitSpecPath } from './agent-info-sidebar/utils'
+import { useReviewerColumn } from './agent-info-sidebar/useReviewerColumn'
 import { useStageColumn } from './agent-info-sidebar/useStageColumn'
 import { useStartColumn } from './agent-info-sidebar/useStartColumn'
 import { usePlanSpec } from '../hooks/usePlanSpec'
@@ -57,6 +59,7 @@ export function AgentInfoSidebar() {
   const activeTerminal = terminals.find(t => t.id === inspectedTerminalId)
   const metadata = activeTerminal?.metadata
   const specMode = getSpecPanelMode(metadata?.type)
+  const reviewer = resolveAgentType(metadata?.type) === 'reviewer'
 
   // Only the viewport is tracked: the width itself is derived, so there is no
   // resize state, no drag handle and nothing an agent switch can overwrite.
@@ -81,7 +84,7 @@ export function AgentInfoSidebar() {
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
   const [isRepoModalOpen, setIsRepoModalOpen] = useState(false)
-  const [shownRepos, setShownRepos] = useState<Record<string, string>>({})
+  const [shownRepos, setShownRepos] = useState<Record<string, { path: string; at: number }>>({})
   const [copiedCommitHash, setCopiedCommitHash] = useState<string | null>(null)
   const [copiedBranch, setCopiedBranch] = useState<string | null>(null)
 
@@ -188,8 +191,14 @@ export function AgentInfoSidebar() {
   // script list that belong somewhere else (see `withoutShadowedCheckouts`). Detaching
   // the hidden one is still possible from the repositories modal.
   const configuredAttachedRepos = useMemo(() => {
-    return withoutShadowedCheckouts(attachedRepos.filter(repoPath => isRepoInConfig(repoPath)))
-  }, [attachedRepos, isRepoInConfig])
+    const configured = attachedRepos.filter(repoPath => isRepoInConfig(repoPath))
+    const shown = withoutShadowedCheckouts(configured)
+    // A reviewer's PR hangs on the main checkout: a worktree of the same repository beside it
+    // is the reader's own work, and must not hide the review.
+    return reviewer
+      ? configured.filter(repoPath => shown.includes(repoPath) || metadata?.repositoryMetadata?.[repoPath]?.prUrl)
+      : shown
+  }, [attachedRepos, isRepoInConfig, reviewer, metadata?.repositoryMetadata])
 
   // The ± button on the session card writes the same setting the Appearance tab's
   // format select does — same path as the left sidebar's usage card.
@@ -419,6 +428,8 @@ export function AgentInfoSidebar() {
     minimized: config?.agentContextMinimized === true,
     onMinimizedChange: setAgentContextMinimized,
   })
+  // Nothing about usage is drawn when it is switched off in the settings.
+  const shownUsage = config?.agentContextEnabled !== false ? usageCard : undefined
   const ticketCard = useTicketCard({
     metadata,
     // '' when nothing is inspected, which no card ever sees: the region is dropped below.
@@ -524,12 +535,13 @@ export function AgentInfoSidebar() {
   /* Which repository the column shows, by agent, kept while the window lives. Until one is
      picked: the first with a PR, so a PR opened in a second repository is never out of sight,
      else the first attached. */
-  const picked = shownRepos[inspectedTerminalId ?? '']
+  const pick = shownRepos[inspectedTerminalId ?? '']
+  const picked = pick?.path
   const shownRepo = picked && configuredAttachedRepos.includes(picked)
     ? picked
     : configuredAttachedRepos.find(path => getRepoPrUrl(path)) ?? configuredAttachedRepos[0]
   const showRepository = (path: string) => {
-    if (inspectedTerminalId) setShownRepos(current => ({ ...current, [inspectedTerminalId]: path }))
+    if (inspectedTerminalId) setShownRepos(current => ({ ...current, [inspectedTerminalId]: { path, at: Date.now() } }))
   }
   // The title bar carries it instead while this header is off screen (see `TitleBar`).
   const archive = activeTerminal && {
@@ -543,9 +555,30 @@ export function AgentInfoSidebar() {
     state: activeTerminal?.state,
     repositories: availableRepos,
     ticketCard,
-    model: config?.agentContextEnabled !== false ? usageCard.model : undefined,
+    model: shownUsage?.model,
     archive,
     onSelectRepository: handleToggleRepository,
+  })
+  const reviewerColumn = useReviewerColumn({
+    agentId: reviewer ? inspectedTerminalId ?? '' : '',
+    agentName: activeTerminal?.name ?? '',
+    metadata,
+    state: activeTerminal?.state,
+    repoPaths: configuredAttachedRepos,
+    isConfigured: isRepoInConfig,
+    pick,
+    onShowRepository: showRepository,
+    postsAlone: path => getRepoConfig(path)?.review?.mode === 'post',
+    archive,
+    repositories,
+    repoGitData,
+    ticketCard,
+    taskSelection,
+    usage: shownUsage,
+    copiedBranch,
+    onCopyBranchName: copyBranchName,
+    enabled: isOpen && reviewer,
+    t,
   })
   const stageColumn = useStageColumn({
     agentId: coderAgent ? inspectedTerminalId ?? '' : '',
@@ -561,7 +594,7 @@ export function AgentInfoSidebar() {
     ticketCard,
     taskSelection,
     toVerify: toVerifyCard,
-    usage: config?.agentContextEnabled !== false ? usageCard : undefined,
+    usage: shownUsage,
     pushAfterCommit: shownRepo
       ? getRepoConfig(shownRepo)?.commit?.pushAfterCommit === true
       : false,
@@ -579,6 +612,9 @@ export function AgentInfoSidebar() {
    * A planner that has NOT announced one yet keeps the ordinary column, which is why this
    * is keyed on `spec` and not on the agent's type: an empty frame where the document will
    * be is worse than the header the agent already has.
+   *
+   * A REVIEWER always gets its own column, repository or not: its type only arrives with the
+   * PR it reads.
    */
   const planning = Boolean(activeTerminal && spec)
   /* THE COLUMN AND EVERY CARD IN IT are the design system's — the ground, the fold, the face,
@@ -593,8 +629,17 @@ export function AgentInfoSidebar() {
       width={width}
       collapsed={!isOpen}
       animate={animateWidth}
-      usage={config?.agentContextEnabled !== false ? usageCard : undefined}
+      usage={shownUsage}
       spec={specCard}
+    />
+  ) : reviewerColumn ? (
+    <SidebarAgentReviewerInfo
+      width={width}
+      collapsed={!isOpen}
+      animate={animateWidth}
+      addRepository={{ label: t('agentInfo.addRepository'), onClick: () => setIsRepoModalOpen(true) }}
+      repositorySelector={repositorySelector}
+      {...reviewerColumn}
     />
   ) : (
     <SidebarAgentCoderInfo
@@ -606,7 +651,7 @@ export function AgentInfoSidebar() {
          of the agent once on. That second part is deliberate: the usage feed only lands after
          Claude's first response, and a bar that appears out of nowhere mid-session reads as a
          glitch. */
-      usage={activeTerminal && config?.agentContextEnabled !== false ? usageCard : undefined}
+      usage={activeTerminal ? shownUsage : undefined}
       ticket={activeTerminal ? ticketCard : undefined}
       toVerify={activeTerminal ? toVerifyCard : undefined}
       repositories={repositories}

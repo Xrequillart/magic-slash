@@ -1,0 +1,251 @@
+import type {
+  CoderRepository,
+  ContextAgentCardProps,
+  CurrentStepCardProps,
+  PRWatchCardProps,
+  RunningScriptsCardProps,
+  TitleAgentCardProps,
+} from '@ds/desktop'
+import { nextStageIndex, remainingAfterNext } from '@ds/desktop'
+import { Archive, ExternalLink } from '@ds/desktop/icons'
+import { useStore } from '../../store'
+import type { Translate } from '../../i18n'
+import type { TaskSelection } from '../../utils/taskSelection'
+import { usePendingQuestion } from '../../hooks/usePendingQuestion'
+import type { TerminalMetadata, TerminalState } from '../../../types'
+import type { RepoGitData } from './types'
+import { hasWatcherSnapshot } from './prCardModel'
+import { prUrlParts } from './prBadges'
+import { repoStanding } from './repoStanding'
+import {
+  REVIEWER_STEP_NAMES,
+  REVIEWER_TOTAL,
+  isReviewedPr,
+  reviewStanding,
+  reviewerRepoIds,
+  reviewerStage,
+  shownReview,
+  viewerVerdict,
+} from './reviewerModel'
+import { useAnswerQuestion } from './useAnswerQuestion'
+import { usePRWatchCard } from './usePRWatchCard'
+import { useRunningScripts } from './useRunningScripts'
+import { linkedTicketCard } from './useStageColumn'
+import { useTicketHeader } from './useTicketHeader'
+
+/**
+ * THE DATA OF THE REVIEWER COLUMN (#347), as `SidebarAgentReviewerInfo`'s props: the identity
+ * header, the review's three steps and the pull request being read.
+ *
+ * `useStageColumn`'s SIBLING, and it keeps its two rules: one call for the inspected agent,
+ * hooks unconditional, describing ONE repository, the one picked in the header's menu; and
+ * nothing memoised. The step is the SESSION's and does not move with the repository.
+ *
+ * THE PR COMES FROM GITHUB, NOT FROM THE CHECKOUT: the colleague's branch is never checked out
+ * (the skill reads it with `git show`), so the branches named in the toolbar are the PR's.
+ *
+ * `undefined` for anything but a reviewer.
+ */
+
+interface ReviewerColumnInput {
+  /** The inspected agent, '' when it is not a reviewer. */
+  agentId: string
+  agentName: string
+  metadata: TerminalMetadata | undefined
+  state: TerminalState | undefined
+  /** The agent's configured repositories, the primary first. */
+  repoPaths: string[]
+  /** Whether a path belongs to a configured repository, attached or not. */
+  isConfigured: (path: string) => boolean
+  /** The repository picked in the header's menu, if any was. */
+  pick: { path: string; at: number } | undefined
+  onShowRepository: (path: string) => void
+  /** Whether the skill posts without asking in this repository (`review.mode`). */
+  postsAlone: (path: string) => boolean
+  archive: TitleAgentCardProps['archive']
+  /** Each of `repoPaths` as the coder's column builds it, reused for its header. */
+  repositories: CoderRepository[]
+  repoGitData: Record<string, RepoGitData>
+  ticketCard: TitleAgentCardProps
+  taskSelection: TaskSelection | null
+  /** The usage card's arguments, or undefined when usage is switched off: names the model. */
+  usage: ContextAgentCardProps | undefined
+  copiedBranch: string | null
+  onCopyBranchName: (branch: string) => void
+  /** The column is open and describes a reviewer: off, nothing is read for it. */
+  enabled: boolean
+  t: Translate
+}
+
+export interface ReviewerColumnProps {
+  identity: TitleAgentCardProps
+  currentStep: CurrentStepCardProps
+  pullRequest?: PRWatchCardProps
+  scripts: RunningScriptsCardProps
+}
+
+export function useReviewerColumn({
+  agentId,
+  agentName,
+  metadata,
+  state,
+  repoPaths,
+  isConfigured,
+  pick,
+  onShowRepository,
+  postsAlone,
+  archive,
+  repositories,
+  repoGitData,
+  ticketCard,
+  taskSelection,
+  usage,
+  copiedBranch,
+  onCopyBranchName,
+  enabled,
+  t,
+}: ReviewerColumnInput): ReviewerColumnProps | undefined {
+  const openCloseAgentModal = useStore((s) => s.openCloseAgentModal)
+  const watcherOff = useStore((s) => s.config?.prReviews?.enabled) === false
+
+  const byRepo = metadata?.repositoryMetadata
+  const rowIds = reviewerRepoIds(repoPaths, byRepo, isConfigured)
+  const reviewed = rowIds.filter((id) => isReviewedPr(byRepo?.[id]))
+  const shownId = shownReview(rowIds, byRepo, pick)
+  const shownMetadata = shownId ? byRepo?.[shownId] : undefined
+  const pr = isReviewedPr(shownMetadata) ? shownMetadata : undefined
+  const prUrl = pr?.prUrl
+  const prNumber = prUrl ? prUrlParts(prUrl).prNumber : undefined
+
+  const question = usePendingQuestion(enabled ? agentId : '')
+  const { busy, answer } = useAnswerQuestion(agentId, question, t)
+  const pullRequest = usePRWatchCard({ prUrl: prUrl ?? '', agentId, metadata: pr, reviewing: true })
+  const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
+  const ticketHeader = useTicketHeader({ taskSelection, status: metadata?.status ?? '', enabled })
+
+  if (!agentId) return undefined
+
+  // ── The step ──────────────────────────────────────────────────────────────────────
+  const stage = reviewerStage({
+    status: metadata?.status ?? '',
+    state,
+    question,
+    author: pr?.prAuthor,
+    postsAlone: shownId ? postsAlone(shownId) : false,
+    hasPr: prNumber !== undefined,
+    verdict: viewerVerdict(pr),
+  })
+  const params = { count: stage.count ?? 0, pr: prNumber ? `#${prNumber}` : '', author: pr?.prAuthor ?? '' }
+  const sentence = t(stage.titleKey, params)
+  const subline = t('agentInfo.stage.subline', { n: stage.step, total: REVIEWER_TOTAL })
+  const next = nextStageIndex(stage.step, REVIEWER_TOTAL)
+  const more = remainingAfterNext(stage.step, REVIEWER_TOTAL)
+  const { answers, postKey } = stage
+  const currentStep: CurrentStepCardProps = {
+    label: t('agentInfo.stage.label'),
+    stepper: {
+      index: stage.step,
+      total: REVIEWER_TOTAL,
+      name: t(REVIEWER_STEP_NAMES[stage.step - 1]),
+      subline,
+      nextLabel: t('agentInfo.stage.next'),
+      nextName: next ? t(REVIEWER_STEP_NAMES[next - 1]) : undefined,
+      label: subline,
+    },
+    tone: stage.tone,
+    eyebrow: t(stage.eyebrowKey),
+    // With several PRs, the question is about one of them, and not always the one on screen.
+    title: reviewed.length > 1 && stage.askedPr
+      ? t('agentInfo.reviewer.comments.titleOn', { pr: stage.askedPr, title: sentence })
+      : sentence,
+    body: stage.bodyKey ? t(stage.bodyKey, params) : undefined,
+    doneSteps: stage.step > 1
+      ? REVIEWER_STEP_NAMES.slice(0, stage.step - 1).map((key) => t(key)).join(', ')
+      : undefined,
+    moreLabel: more > 0
+      ? t(more === 1 ? 'agentInfo.stage.thenMore.one' : 'agentInfo.stage.thenMore.other', { count: more })
+      : undefined,
+    primary: stage.step === 3
+      ? {
+          label: t('agentInfo.stage.action.closeAgent'),
+          icon: Archive,
+          onClick: () => openCloseAgentModal({ terminalId: agentId, terminalName: agentName }),
+        }
+      : answers && postKey
+        ? { label: t(postKey, params), busy, onClick: () => answer(answers.post) }
+        : undefined,
+    secondary: stage.step === 3
+      ? prUrl
+        ? [{
+            label: t('agentInfo.reviewer.posted.seeOnGitHub'),
+            icon: ExternalLink,
+            onClick: () => window.electronAPI.shell.openExternal(prUrl),
+          }]
+        : undefined
+      : answers
+        ? [{ label: t('agentInfo.reviewer.comments.postNothing'), disabled: busy, onClick: () => answer(answers.nothing) }]
+        : undefined,
+  }
+
+  // ── The header ────────────────────────────────────────────────────────────────────
+  const row = (id: string) => repositories.find((repo) => repo.id === id)
+  const nameOf = (id: string) => row(id)?.header.name ?? id.split('/').pop() ?? id
+  const shown = shownId ? row(shownId) : undefined
+  const branch = pr?.prHeadBranch
+  const repo: TitleAgentCardProps['repo'] = shownId
+    ? {
+        name: nameOf(shownId),
+        color: shown?.header.color,
+        branch: branch
+          ? {
+              branch,
+              base: pr.prBaseBranch,
+              copy: {
+                label: t('agentInfo.copyBranch'),
+                copied: copiedBranch === branch,
+                onCopy: () => onCopyBranchName(branch),
+              },
+            }
+          // Without a PR of somebody else's, the checkout's own branch is the right one.
+          : pr ? undefined : shown?.branch,
+        // Until the first read of the PR, which a watcher switched off never makes.
+        branchLoading: Boolean(pr) && !branch && !watcherOff && !hasWatcherSnapshot(pr) && !pr?.prWatchError,
+        scripts: shown?.header.scripts,
+        editor: shown?.header.editor,
+        remote: shown?.header.remote,
+        remove: shown?.header.remove,
+        switcher: {
+          label: t('agentInfo.repoSwitcher.label'),
+          repos: rowIds.map((id) => {
+            const standing = reviewStanding(byRepo?.[id], stage, reviewed.length > 1)
+            return {
+              id,
+              name: nameOf(id),
+              color: row(id)?.header.color,
+              ...(standing
+                ? { detail: t(standing.key, standing.params), alert: standing.alert }
+                : repoStanding(byRepo?.[id], repoGitData[id], t)),
+            }
+          }),
+          selectedId: shownId,
+          onSelect: onShowRepository,
+        },
+      }
+    : undefined
+
+  const title = ticketCard.title
+  const identity: TitleAgentCardProps = {
+    repo,
+    sessionLabel: t('agentInfo.reviewer.session'),
+    sessionMeta: usage?.model,
+    archive,
+    ticket: ticketCard.ticket,
+    trackerStatus: ticketHeader.trackerStatus,
+    linkedTicket: linkedTicketCard(metadata, taskSelection, ticketHeader, ticketCard.ticket?.onClick),
+    // A session nobody named yet is named by the PR it reads.
+    title: title.value ? title : { ...title, value: pr?.prTitle ?? title.value },
+    description: ticketCard.description,
+  }
+
+  return { identity, currentStep, pullRequest: prUrl ? pullRequest : undefined, scripts }
+}

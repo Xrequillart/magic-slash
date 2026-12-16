@@ -152,7 +152,7 @@ export function PRStatusRows({ rows, reviewers, className = '' }: PRStatusRowsPr
         <li key={reviewer.login} className={LINE}>
           <ReviewerAvatar reviewer={reviewer} />
           <Text size="sm" weight="medium" tone="inherit" className="min-w-0 truncate text-ink" title={reviewer.login}>
-            {reviewer.login}
+            {reviewer.name ?? reviewer.login}
           </Text>
           <Text size="sm" tone="inherit" className={`ml-auto flex-shrink-0 ${VERDICTS[reviewer.verdict]}`}>
             {reviewers?.labels[reviewer.verdict] ?? ''}

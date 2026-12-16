@@ -70,6 +70,12 @@ export interface UsePRWatchCardInput {
    */
   metadata: RepositoryMetadata | undefined
   /**
+   * A colleague's PR, read by a reviewer session (#347): nothing on the card asks the agent to
+   * handle its comments or to close it out, which are its author's to do, and the reader's own
+   * line among the reviewers says "you".
+   */
+  reviewing?: boolean
+  /**
    * A reader of the threads shared with another surface (the Review step's section, #396).
    * Given, the fold draws from it and this card reads nothing itself; absent, the card
    * reads on its own when the fold opens.
@@ -219,6 +225,7 @@ export function usePRWatchCard({
   metadata,
   comments: sharedFeed,
   underReviewSection = false,
+  reviewing = false,
 }: UsePRWatchCardInput): PRWatchCardProps {
   const t = useT()
   const [refreshing, setRefreshing] = useState(false)
@@ -503,7 +510,13 @@ export function usePRWatchCard({
       ? {
         rows,
         diff: diff ? { additions: diff.additions, deletions: diff.deletions } : undefined,
-        reviewers: reviewerList && hasReviewers ? { reviewers: reviewerList, labels: verdictLabels } : undefined,
+        reviewers: reviewerList && hasReviewers
+          ? {
+            reviewers: reviewerList.map(({ isViewer, ...reviewer }) =>
+              reviewing && isViewer ? { ...reviewer, name: t('agentInfo.pr.you') } : reviewer),
+            labels: verdictLabels,
+          }
+          : undefined,
       }
       : undefined
 
@@ -541,7 +554,7 @@ export function usePRWatchCard({
       // Only when there is something to send; disabled, with its reason, when the agent is
       // gone.
       sendAll:
-        unresolvedThreads.length > 0
+        !reviewing && unresolvedThreads.length > 0
           ? {
             label: t('agentInfo.pr.prepareAllThreads'),
             disabled: !canSendToAgent,
@@ -652,7 +665,7 @@ export function usePRWatchCard({
     body,
     comments: commentsProps,
     // Merged: the last box, and the only one with a command attached.
-    done: showDone
+    done: showDone && !reviewing
       ? {
         label: t('agentInfo.pr.state.merged'),
         actionLabel: t('agentInfo.launchDone'),

@@ -102,6 +102,7 @@ import { RepoPageHeaderEntry } from './entries/RepoPageHeaderEntry'
 import { ScriptCardEntry } from './entries/ScriptCardEntry'
 import { SidebarAgentCoderInfoEntry } from './entries/SidebarAgentCoderInfoEntry'
 import { SidebarAgentPlannerInfoEntry } from './entries/SidebarAgentPlannerInfoEntry'
+import { SidebarAgentReviewerInfoEntry } from './entries/SidebarAgentReviewerInfoEntry'
 import { SpecCardEntry } from './entries/SpecCardEntry'
 import { ModalEntry } from './entries/ModalEntry'
 import { RepositorySelectorEntry } from './entries/RepositorySelectorEntry'
@@ -311,6 +312,7 @@ const ENTRIES: Record<
   scriptcard: ScriptCardEntry,
   sidebaragentcoderinfo: SidebarAgentCoderInfoEntry,
   sidebaragentplannerinfo: SidebarAgentPlannerInfoEntry,
+  sidebaragentreviewerinfo: SidebarAgentReviewerInfoEntry,
   speccard: SpecCardEntry,
   modal: ModalEntry,
   repositoryselector: RepositorySelectorEntry,
