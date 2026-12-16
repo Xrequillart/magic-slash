@@ -50,7 +50,7 @@ import {
 } from './stageModel'
 import { usePendingQuestion } from '../../hooks/usePendingQuestion'
 import { usePlan } from '../../hooks/usePlan'
-import { showToast } from '../Toast'
+import { useAnswerQuestion } from './useAnswerQuestion'
 import { runSkill } from './runSkill'
 import { usePRWatchCard } from './usePRWatchCard'
 import { usePRComments } from './usePRComments'
@@ -180,7 +180,7 @@ const NAME_KEYS: Record<StageId, MessageKey> = {
  * no ticket, which leaves the header its "add a ticket" badge. Before the tracker answers
  * (or when it cannot), the title falls back to the agent's, its "394: " prefix dropped.
  */
-function linkedTicketCard(
+export function linkedTicketCard(
   metadata: TerminalMetadata | undefined,
   taskSelection: TaskSelection | null,
   header: TicketHeaderView,
@@ -228,8 +228,6 @@ export function useStageColumn({
   // The agents whose primary button has typed something not yet delivered: the button stays
   // busy (and so disabled) until `runSkill` resolves, so a second press cannot send it twice.
   const [inFlight, setInFlight] = useState<Record<string, boolean>>({})
-  // The plan's question being answered, by agent: both buttons stay busy until the answer is in.
-  const [answering, setAnswering] = useState<Record<string, boolean>>({})
 
   const status: WorkflowStatus = metadata?.status ?? ''
   const primaryPath = shownPath
@@ -251,6 +249,8 @@ export function useStageColumn({
   const liveId = enabled ? agentId : ''
   const agentPlan = usePlan(liveId)
   const question = usePendingQuestion(liveId)
+  // The order /magic:start asks it in: 0 approves the plan, 1 asks for changes.
+  const { busy: answeringPlan, answer: answerPlan } = useAnswerQuestion(agentId, question, t)
 
   // ── The step ──────────────────────────────────────────────────────────────────────
   // Worked out BEFORE the remaining hooks, from plain data: whether the step is Review
@@ -378,27 +378,6 @@ export function useStageColumn({
   const fixCiPrompt = failedChecks.length > 0
     ? t('agentInfo.stage.fixCi.prompt', { pr: prUrl ?? '', checks: failedChecks.join(', ') })
     : t('agentInfo.stage.fixCi.promptNoCheck', { pr: prUrl ?? '' })
-  /**
-   * Answers the plan's question with one of its options: 0 approves, 1 asks for changes (the
-   * order /magic:start asks it in). The token makes a stale click harmless: the main process
-   * refuses an answer to a question that is no longer the pending one.
-   */
-  const answerPlan = (index: number) => {
-    if (!question || answering[agentId]) return
-    setAnswering((current) => ({ ...current, [agentId]: true }))
-    window.electronAPI.tray.answerQuestion(agentId, question.token, { kind: 'option', index })
-      .catch(() => ({ ok: false }))
-      .then((result) => {
-        if (!result.ok) showToast(t('agentInfo.stage.plan.answerFailed'), 'error')
-      })
-      .finally(() =>
-        setAnswering((current) => {
-          const { [agentId]: _done, ...rest } = current
-          return rest
-        }),
-      )
-  }
-  const answeringPlan = Boolean(answering[agentId])
   // The review's remarks, counted as the board words them; the plan's own body without any.
   const reviewNotes = plan?.reviewNotes.length ?? 0
   const body = model.approval && reviewNotes > 0
