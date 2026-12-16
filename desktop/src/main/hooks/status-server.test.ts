@@ -36,6 +36,7 @@ import {
   setSpecPathCallback,
   setPlanSpecCallback,
   setToVerifyCallback,
+  setReviewSheetCallback,
   setPlanPathCallback,
   setPlanTicketsCallback,
   setPRUrlCallback,
@@ -897,6 +898,44 @@ describe('read-back endpoints', () => {
       })
       const { status } = await httpGet('/start/to-verify?id=term-1')
       expect(status).toBe(200)
+    })
+  })
+
+  describe('GET /review/sheet', () => {
+    const PR = 'https://github.com/acme/api/pull/527'
+    const ping = (id: string, prRepo = '/work/my api') =>
+      httpGet(`/review/sheet?id=${id}&prUrl=${encodeURIComponent(PR)}&prRepo=${encodeURIComponent(prRepo)}`)
+    let pinged: string[][] = []
+
+    beforeEach(() => {
+      pinged = []
+      setReviewSheetCallback((...args) => pinged.push(args))
+    })
+
+    it('forwards the agent and the PR, and nothing else', async () => {
+      const { status } = await ping('term-1')
+      expect(status).toBe(200)
+      expect(pinged).toEqual([['term-1', '/work/my api', PR]])
+    })
+
+    it('ignores sidebar terminals and a ping that lacks a part, always with a 200', async () => {
+      for (const path of [
+        '/review/sheet',
+        '/review/sheet?id=term-1',
+        '/review/sheet?id=term-1&prRepo=/api',
+        `/review/sheet?id=term-1&prUrl=${encodeURIComponent(PR)}`,
+      ]) {
+        expect((await httpGet(path)).status, path).toBe(200)
+      }
+      expect((await ping('sidebar-1')).status).toBe(200)
+      expect(pinged).toEqual([])
+    })
+
+    it('answers 200 even when the callback throws', async () => {
+      setReviewSheetCallback(() => {
+        throw new Error('boom')
+      })
+      expect((await ping('term-1')).status).toBe(200)
     })
   })
 

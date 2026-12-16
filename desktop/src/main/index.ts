@@ -6,7 +6,7 @@ import { setupTerminalHandlers, cleanupTerminals, submitToTerminal, interruptTer
 import { setChatListener, setInterruptListener, watchTranscript } from './chat/transcript-watcher'
 import { chatPush } from './chat/chat-push'
 import { commandEnded, commandStarting } from './chat/command-diff'
-import { startStatusServer, stopStatusServer, setStateCallback, setMetadataCallback, setCommandStartCallback, setCommandEndCallback, setCommandDiffCallback, setRepositoriesCallback, setUsageCallback, setSkillCallback, setQuestionCallback, setAskCallback, setClearQuestionCallback, setConfigProvider, setAgentProvider, setWorkflowProvider, setWorkflowNextProvider, setWorkflowActionProvider, setCustomSkillContextProvider, setUserPromptListener, setWorktreeFilesWriter, setPRUrlCallback, setSpecPathCallback, setPlanSpecCallback, setToVerifyCallback, setPlanPathCallback, setPlanTicketsCallback, setReporterCheck } from './hooks/status-server'
+import { startStatusServer, stopStatusServer, setStateCallback, setMetadataCallback, setCommandStartCallback, setCommandEndCallback, setCommandDiffCallback, setRepositoriesCallback, setUsageCallback, setSkillCallback, setQuestionCallback, setAskCallback, setClearQuestionCallback, setConfigProvider, setAgentProvider, setWorkflowProvider, setWorkflowNextProvider, setWorkflowActionProvider, setCustomSkillContextProvider, setUserPromptListener, setWorktreeFilesWriter, setPRUrlCallback, setSpecPathCallback, setPlanSpecCallback, setToVerifyCallback, setReviewSheetCallback, setPlanPathCallback, setPlanTicketsCallback, setReporterCheck } from './hooks/status-server'
 import { ingestQuestionPayload, getPendingQuestion, clearPendingQuestion, setPendingQuestionListener, holdAsk, answerHeld } from './questions/pending-questions'
 import { answerPendingQuestion } from './questions/answer-question'
 import { recordSkillInvocation } from './usage/skill-invocations'
@@ -38,6 +38,7 @@ import * as os from 'os'
 import { workflowForRepo } from './workflow/workflows'
 import { readAgents, rendererMetadataPatch } from './config/agents'
 import { collectToVerify } from './store/to-verify-file'
+import { reviewSheetUpdate } from './store/review-file'
 import { readAgentPlan } from './store/plan-file'
 import { TrayManager } from './tray/tray-manager'
 import { AgentStateAggregator } from './tray/agent-state-aggregator'
@@ -1034,6 +1035,14 @@ async function initializeHooksAndSessions() {
       if (!agent) return
       const toVerify = collectToVerify(agent.repositories?.map(expandPath), agent.metadata?.toVerify)
       if (toVerify) applyMetadata(terminalId, { toVerify })
+    })
+
+    // /magic:review wrote its sheet for one PR: read it into that PR's entry. A PR the agent
+    // does not hold, or no usable file: nothing changes.
+    setReviewSheetCallback((terminalId, prRepo, prUrl) => {
+      const agent = readAgents().find((a) => a.id === terminalId)
+      const update = agent && reviewSheetUpdate(agent.metadata, prRepo, prUrl, Date.now())
+      if (update) applyMetadata(terminalId, update)
     })
 
     // /magic:start wrote or ticked its plan (`.magic/plan.json`), the path already bound

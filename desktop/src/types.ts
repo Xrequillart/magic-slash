@@ -267,6 +267,12 @@ export interface RepositoryMetadata {
    * The reviewer column opens on the latest, and a verdict older than it is a previous round's.
    */
   reviewStartedAt?: number
+  /**
+   * What /magic:review understood of this PR: its ticket and what was asked of it, then how the
+   * code answers. Read from the file the skill writes (main/store/review-file.ts). Absent until
+   * then, and dropped with the entry when the repository moves to another PR.
+   */
+  review?: PrReviewSheet
   /** The branch the PR merges from, and the one it merges into. Absent on rows from older versions. */
   prHeadBranch?: string
   prBaseBranch?: string
@@ -283,6 +289,36 @@ export interface RepositoryMetadata {
    * read, and on rows from older versions (which fall back on the count reaching the cap).
    */
   prUnresolvedThreadCountIncomplete?: true
+}
+
+/** How the code answers one requirement, once /magic:review has checked it. */
+export type PrReviewVerdict = 'implemented' | 'partly' | 'missing' | 'unknown'
+
+export interface PrReviewRequirement {
+  text: string
+  /** Absent until the code has been checked. */
+  verdict?: PrReviewVerdict
+  /** Where it is implemented, what is missing, or why it cannot be told. */
+  detail?: string
+}
+
+/** The ticket a reviewed PR delivers, as its tracker spells it. */
+export interface PrReviewTicket {
+  id: string
+  title: string
+  description?: string
+  status?: string
+  /** http(s) only: it is opened in the browser. */
+  url?: string
+}
+
+export interface PrReviewSheet {
+  /** Where the requirements come from: the ticket (or its spec), or the PR's own claims. */
+  source: 'ticket' | 'pr'
+  ticket?: PrReviewTicket
+  requirements: PrReviewRequirement[]
+  /** Epoch ms, stamped by the app: verdicts older than `reviewStartedAt` are a previous round's. */
+  receivedAt: number
 }
 
 /**
