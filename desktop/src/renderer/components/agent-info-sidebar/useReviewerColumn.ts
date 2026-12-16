@@ -3,6 +3,7 @@ import type {
   ContextAgentCardProps,
   CurrentStepCardProps,
   PRWatchCardProps,
+  RequirementsCardProps,
   RunningScriptsCardProps,
   TitleAgentCardProps,
 } from '@ds/desktop'
@@ -10,7 +11,6 @@ import { nextStageIndex, remainingAfterNext } from '@ds/desktop'
 import { Archive, ExternalLink } from '@ds/desktop/icons'
 import { useStore } from '../../store'
 import type { Translate } from '../../i18n'
-import type { TaskSelection } from '../../utils/taskSelection'
 import { usePendingQuestion } from '../../hooks/usePendingQuestion'
 import type { TerminalMetadata, TerminalState } from '../../../types'
 import type { RepoGitData } from './types'
@@ -21,7 +21,9 @@ import {
   REVIEWER_STEP_NAMES,
   REVIEWER_TOTAL,
   isReviewedPr,
+  requirementsView,
   reviewStanding,
+  reviewSubject,
   reviewerRepoIds,
   reviewerStage,
   shownReview,
@@ -30,12 +32,10 @@ import {
 import { useAnswerQuestion } from './useAnswerQuestion'
 import { usePRWatchCard } from './usePRWatchCard'
 import { useRunningScripts } from './useRunningScripts'
-import { linkedTicketCard } from './useStageColumn'
-import { useTicketHeader } from './useTicketHeader'
 
 /**
  * THE DATA OF THE REVIEWER COLUMN (#347), as `SidebarAgentReviewerInfo`'s props: the identity
- * header, the review's three steps and the pull request being read.
+ * header, the review's three steps, what was asked and the pull request being read.
  *
  * `useStageColumn`'s SIBLING, and it keeps its two rules: one call for the inspected agent,
  * hooks unconditional, describing ONE repository, the one picked in the header's menu; and
@@ -66,8 +66,6 @@ interface ReviewerColumnInput {
   /** Each of `repoPaths` as the coder's column builds it, reused for its header. */
   repositories: CoderRepository[]
   repoGitData: Record<string, RepoGitData>
-  ticketCard: TitleAgentCardProps
-  taskSelection: TaskSelection | null
   /** The usage card's arguments, or undefined when usage is switched off: names the model. */
   usage: ContextAgentCardProps | undefined
   copiedBranch: string | null
@@ -80,6 +78,7 @@ interface ReviewerColumnInput {
 export interface ReviewerColumnProps {
   identity: TitleAgentCardProps
   currentStep: CurrentStepCardProps
+  requirements?: RequirementsCardProps
   pullRequest?: PRWatchCardProps
   scripts: RunningScriptsCardProps
 }
@@ -97,8 +96,6 @@ export function useReviewerColumn({
   archive,
   repositories,
   repoGitData,
-  ticketCard,
-  taskSelection,
   usage,
   copiedBranch,
   onCopyBranchName,
@@ -121,7 +118,6 @@ export function useReviewerColumn({
   const { busy, answer } = useAnswerQuestion(agentId, question, t)
   const pullRequest = usePRWatchCard({ prUrl: prUrl ?? '', agentId, metadata: pr, reviewing: true })
   const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
-  const ticketHeader = useTicketHeader({ taskSelection, status: metadata?.status ?? '', enabled })
 
   if (!agentId) return undefined
 
@@ -233,19 +229,36 @@ export function useReviewerColumn({
       }
     : undefined
 
-  const title = ticketCard.title
+  // Read-only, all of it: the words are the ticket's or the PR's, and neither is edited from here.
+  const { title, description, ticket } = reviewSubject(pr, { title: metadata?.title, description: metadata?.description })
   const identity: TitleAgentCardProps = {
     repo,
     sessionLabel: t('agentInfo.reviewer.session'),
     sessionMeta: usage?.model,
     archive,
-    ticket: ticketCard.ticket,
-    trackerStatus: ticketHeader.trackerStatus,
-    linkedTicket: linkedTicketCard(metadata, taskSelection, ticketHeader, ticketCard.ticket?.onClick),
-    // A session nobody named yet is named by the PR it reads.
-    title: title.value ? title : { ...title, value: pr?.prTitle ?? title.value },
-    description: ticketCard.description,
+    linkedTicket: ticket && {
+      tracker: ticket.tracker,
+      ticketId: ticket.ticketId,
+      title: ticket.title,
+      status: ticket.status ? { label: ticket.status } : undefined,
+      onOpen: () => window.electronAPI.shell.openExternal(ticket.url),
+    },
+    title: { readOnly: true, value: title },
+    description: description && {
+      readOnly: true,
+      value: 'text' in description ? description.text : t(description.key, description.params),
+    },
   }
 
-  return { identity, currentStep, pullRequest: prUrl ? pullRequest : undefined, scripts }
+  // ── What was asked ────────────────────────────────────────────────────────────────
+  const asked = requirementsView(pr)
+  const requirements: RequirementsCardProps | undefined = asked && {
+    title: t(asked.titleKey),
+    value: asked.covered === undefined
+      ? String(asked.total)
+      : t('agentInfo.reviewer.requirements.covered', { count: asked.covered, total: asked.total }),
+    items: asked.items,
+  }
+
+  return { identity, currentStep, requirements, pullRequest: prUrl ? pullRequest : undefined, scripts }
 }

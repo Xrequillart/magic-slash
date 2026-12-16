@@ -2431,6 +2431,11 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.toVerify.helper': 'L’agent n’a pas pu vérifier ces points. Ils seront repris dans la PR pour le reviewer.',
   // ── Agent info: the reviewer column (#347) ──
   'agentInfo.reviewer.session': 'Session review',
+  'agentInfo.reviewer.pr': 'PR {pr}',
+  'agentInfo.reviewer.prBy': 'PR {pr} de {author}',
+  'agentInfo.reviewer.requirements.ticket': 'Ce que le ticket demande',
+  'agentInfo.reviewer.requirements.pr': 'Ce que la PR annonce',
+  'agentInfo.reviewer.requirements.covered': '{count} sur {total}',
   'agentInfo.reviewer.name.reading': 'Lecture',
   'agentInfo.reviewer.name.comments': 'Retours',
   'agentInfo.reviewer.name.posted': 'Publiée',

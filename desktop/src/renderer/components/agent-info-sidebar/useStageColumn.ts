@@ -183,7 +183,7 @@ const NAME_KEYS: Record<StageId, MessageKey> = {
  * no ticket, which leaves the header its "add a ticket" badge. Before the tracker answers
  * (or when it cannot), the title falls back to the agent's, its "394: " prefix dropped.
  */
-export function linkedTicketCard(
+function linkedTicketCard(
   metadata: TerminalMetadata | undefined,
   taskSelection: TaskSelection | null,
   header: TicketHeaderView,

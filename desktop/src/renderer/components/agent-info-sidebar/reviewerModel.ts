@@ -1,6 +1,8 @@
 import type { StageTone } from '@ds/desktop/stage'
 import type { MessageKey } from '../../i18n'
-import type { PRReviewerVerdict, RepositoryMetadata, TerminalState, TrayQuestion } from '../../../types'
+import type { PrReviewRequirement, PRReviewerVerdict, RepositoryMetadata, TerminalState, TrayQuestion } from '../../../types'
+import { detectTicketProvider } from './utils'
+import { normalizeTicketId } from '../../utils/taskAgents'
 
 /**
  * WHERE A REVIEWER SESSION STANDS (#347): /magic:review on a colleague's PR, in three steps,
@@ -236,6 +238,77 @@ export function shownReview(
     .reduce<string | undefined>((best, id) => (best === undefined || startedAt(id) > startedAt(best) ? id : best), undefined)
   if (pick && rowIds.includes(pick.path) && (latest === undefined || pick.at >= startedAt(latest))) return pick.path
   return latest ?? rowIds[0]
+}
+
+export interface ReviewSubject {
+  title: string
+  /** The ticket's own words, or a sentence naming the PR. */
+  description?: { text: string } | { key: MessageKey; params: { pr: string; author: string } }
+  /** The ticket's card. Absent without a ticket, or without an address for the click to open. */
+  ticket?: { tracker: 'jira' | 'github'; ticketId: string; title: string; status?: string; url: string }
+}
+
+/**
+ * What the header names: the ticket the PR delivers, else the PR itself, else the session.
+ *
+ * THE TICKET COMES FROM THE REVIEW'S SHEET, never from `metadata.ticketId`: that one says which
+ * ticket a session WORKS on, and a reviewer works on none.
+ */
+export function reviewSubject(
+  pr: RepositoryMetadata | undefined,
+  session: { title?: string; description?: string },
+): ReviewSubject {
+  const ticket = pr?.review?.ticket
+  if (!ticket) {
+    const number = pr?.prUrl?.match(/\/pull\/(\d+)/)?.[1]
+    return {
+      title: pr?.prTitle || session.title || '',
+      description: number
+        ? {
+            key: pr?.prAuthor ? 'agentInfo.reviewer.prBy' : 'agentInfo.reviewer.pr',
+            params: { pr: `#${number}`, author: pr?.prAuthor ?? '' },
+          }
+        : session.description ? { text: session.description } : undefined,
+    }
+  }
+  const { title, description, status, url } = ticket
+  const id = normalizeTicketId(ticket.id)
+  const tracker = detectTicketProvider(id) ?? (url?.startsWith('https://github.com/') ? 'github' : 'jira')
+  return {
+    title,
+    description: description ? { text: description } : undefined,
+    ticket: url ? { tracker, ticketId: /^\d+$/.test(id) ? `#${id}` : id, title, status, url } : undefined,
+  }
+}
+
+export interface RequirementsView {
+  titleKey: MessageKey
+  total: number
+  /** How many are implemented. Absent while nothing has been checked. */
+  covered?: number
+  items: PrReviewRequirement[]
+}
+
+/**
+ * What was asked of this PR, and how its code answers once checked. Undefined with nothing to
+ * list: no card, rather than an empty one.
+ *
+ * Verdicts received before this round began are the previous one's: the requirements stay, their
+ * marks go until the code has been checked again.
+ */
+export function requirementsView(pr: RepositoryMetadata | undefined): RequirementsView | undefined {
+  const review = pr?.review
+  if (!review || review.requirements.length === 0) return undefined
+  const stale = review.receivedAt < (pr?.reviewStartedAt ?? 0)
+  const items: PrReviewRequirement[] = stale ? review.requirements.map(({ text }) => ({ text })) : review.requirements
+  return {
+    titleKey: review.source === 'ticket' ? 'agentInfo.reviewer.requirements.ticket' : 'agentInfo.reviewer.requirements.pr',
+    total: items.length,
+    covered: items.some((item) => item.verdict)
+      ? items.filter((item) => item.verdict === 'implemented').length
+      : undefined,
+    items,
+  }
 }
 
 /** The viewer's own line among the PR's reviewers. */
