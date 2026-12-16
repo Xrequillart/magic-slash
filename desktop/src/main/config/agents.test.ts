@@ -15,6 +15,7 @@ vi.mock('../store/pending-archives', () => ({
 import {
   createDefaultMetadata,
   mergeMetadata,
+  rendererMetadataPatch,
   readAgents,
   writeAgents,
   saveAgent,
@@ -121,6 +122,17 @@ describe('mergeMetadata', () => {
   it('should set repositoryMetadata to undefined when both are empty', () => {
     const result = mergeMetadata(undefined, {})
     expect(result.repositoryMetadata).toBeUndefined()
+  })
+})
+
+describe('rendererMetadataPatch', () => {
+  it('leaves the other PRs on screen when one of them is written', () => {
+    const existing = { ...createDefaultMetadata(), repositoryMetadata: { '/api': { prUrl: 'a' }, '/web': { prUrl: 'b' } } }
+    const write = { status: 'reviewing', repositoryMetadata: { '/web': { prUrl: 'b', prTitle: 'Web' } } } as const
+    // The renderer's own two merges, in order: the full metadata, then the patch.
+    const shown = { ...mergeMetadata(existing, write), ...rendererMetadataPatch(write) }
+    expect(shown.status).toBe('reviewing')
+    expect(shown.repositoryMetadata).toEqual({ '/api': { prUrl: 'a' }, '/web': { prUrl: 'b', prTitle: 'Web' } })
   })
 })
 

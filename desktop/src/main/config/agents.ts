@@ -53,6 +53,15 @@ export function mergeMetadata(existing: TerminalMetadata | undefined, incoming: 
 }
 
 /**
+ * What a partial write still has to say to the renderer once the merged metadata was sent to it
+ * (`onMetadataChange`): everything but `repositoryMetadata`. The renderer merges one level deep,
+ * so a partial map there replaces the whole one, and one PR's write erases the others.
+ */
+export function rendererMetadataPatch({ repositoryMetadata: _partial, ...rest }: Partial<TerminalMetadata>): Partial<TerminalMetadata> {
+  return rest
+}
+
+/**
  * Deduplicate + normalize a raw agent list (fill default metadata, repositories
  * and splitPane, drop entries without a valid id). Applied when hydrating from
  * the store.
