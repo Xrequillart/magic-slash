@@ -108,6 +108,9 @@ jobs:
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # electron-builder silently skips the upload (and exits 0) when the GitHub release
+          # is more than 2 hours old, which is exactly a build that waited for a machine.
+          EP_GH_IGNORE_TIME: "true"
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
