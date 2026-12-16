@@ -1,19 +1,19 @@
 import { ButtonIcon } from './ButtonIcon'
 import { Icon } from './Icon'
-import { ArrowRight, Check, Copy, GitBranch } from './icons'
+import { Check, Copy, GitBranch } from './icons'
 import { Text } from './Text'
 
 /**
  * Where the work is: the branch you are on, and the one it will go back to.
  *
- * TWO CHIPS AND AN ARROW, and the arrow is the component. Either chip on its own is
- * a name on a plate — something `Label` already does. What this draws is a
- * RELATION: `main → feat/loader` says at a glance that there is a branch beneath
- * this one and a merge ahead, which is the question anybody looking at an agent's
- * repository card is actually asking.
+ * ONE PLATE IN TWO COLOURS, the first ending in a triangle that points into the second,
+ * and the triangle is the component. Either half on its own is a name on a plate —
+ * something `Label` already does. What this draws is a RELATION: `main ▶ feat/loader`
+ * says at a glance that there is a branch beneath this one and a merge ahead, which is
+ * the question anybody looking at an agent's repository card is actually asking.
  *
- * THE BASE IS OPTIONAL AND SO IS THE ARROW WITH IT. A branch with no parent worth
- * naming is one chip, not one chip and a dangling arrow pointing at nothing — and
+ * THE BASE IS OPTIONAL AND SO IS THE TRIANGLE WITH IT. A branch with no parent worth
+ * naming is one plain plate — and
  * "no parent worth naming" includes being ON the base branch, where `main → main`
  * would spend a whole row saying the same word twice. Which of those the caller is
  * in is the caller's question; this one only draws what it is handed.
@@ -59,34 +59,36 @@ export interface BranchCardProps {
   className?: string
 }
 
+/** The triangle, 10px deep (`-ml-2.5` is the same 10px): out of the base, into the current. */
+const POINT = 'polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)'
+const NOTCH = 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%)'
+
 export function BranchCard({ branch, base, copy, className = '' }: BranchCardProps) {
-  // `bg-ink/5` and `rounded-xl`: the two values of `ButtonIcon`'s 32px rung, because the
-  // toolbar sets this chip beside those buttons at the same height. Ink rather than a surface: it
-  // is an OVERLAY, so it composes with the card beneath into a visible step up, where
-  // surface on surface paints the same value twice and needs a rule around it to be
-  // seen at all.
-  const chip = 'flex items-center gap-1.5 px-2 py-1.5 bg-ink/5 rounded-xl min-w-0'
+  // `rounded-xl` and 32px: `ButtonIcon`'s rung, because the toolbar sets this beside those
+  // buttons. The two grounds are overlays, so each half is CUT to its side of the triangle
+  // rather than laid over the other: two translucent tints on top of each other make a third.
+  const half = 'flex items-center gap-1.5 py-1.5'
 
   return (
-    <div className={`flex items-center gap-1.5 ${className}`.trim()}>
+    <div className={`flex items-stretch min-h-8 rounded-xl overflow-hidden ${className}`.trim()}>
       {base && (
-        <>
-          {/* `self-stretch` so the base chip matches the height of the current one,
-              which is taller whenever it carries the copy button. Two chips either
-              side of an arrow that did not line up would read as two rows. */}
-          <div className={`self-stretch ${chip} text-text-secondary`}>
-            <Icon glyph={GitBranch} tone="inherit" className="flex-shrink-0" />
-            <Text tone="inherit" className="truncate" title={base}>
-              {base}
-            </Text>
-          </div>
-          <Icon glyph={ArrowRight} size="xs" tone="muted" className="flex-shrink-0" />
-        </>
+        // Whole while there is room, up to just under half; then it gives way before the current
+        // branch does, down to that one's 90px: the branch you are on is the one worth reading.
+        <div
+          className={`${half} min-w-0 max-w-[45%] pl-2 pr-4 bg-ink/10 text-text-secondary`}
+          style={{ clipPath: POINT }}
+        >
+          <Icon glyph={GitBranch} tone="inherit" className="flex-shrink-0" />
+          <Text tone="inherit" className="truncate" title={base}>
+            {base}
+          </Text>
+        </div>
       )}
 
-      {/* `flex-1`: the current branch takes the room left over, so a long name gives
-          way on the base chip first — the one you are on is the one worth reading. */}
-      <div className={`flex-1 ${chip} text-green`}>
+      <div
+        className={`${half} flex-1 pr-2 text-green ${base ? '-ml-2.5 min-w-[90px] pl-[18px] bg-green/10' : 'min-w-0 pl-2 bg-ink/5'}`}
+        style={base ? { clipPath: NOTCH } : undefined}
+      >
         <Icon glyph={GitBranch} tone="inherit" className="flex-shrink-0" />
         <Text tone="inherit" className="truncate" title={branch}>
           {branch}

@@ -67,14 +67,14 @@ export function BranchCardEntry({
         uses={usesOf('branchcard')}
         onOpen={onOpen}
       >
-        Where the work is: the branch you are on, and the one it will go back to. Either chip
+        Where the work is: the branch you are on, and the one it will go back to. Either half
         alone is a name on a plate — something <code>Label</code> already does. What this draws
         is the <em>relation</em>.
       </EntryHeader>
 
       <EntrySection
-        title="The arrow is the component"
-        note="main → feat/loader says at a glance that there is a branch beneath this one and a merge ahead, which is the question anybody looking at an agent's repository card is actually asking. Press the copy button — it is live."
+        title="The triangle is the component"
+        note="One plate in two colours, the base ending in a triangle that points into the current branch. It says at a glance that there is a branch beneath this one and a merge ahead, which is the question anybody looking at an agent's repository card is actually asking. Press the copy button — it is live."
       >
         <Stage theme={theme} className="flex flex-col gap-4">
           <div className="max-w-sm">
@@ -88,7 +88,7 @@ export function BranchCardEntry({
 
       <EntrySection
         title="Without a base"
-        note="A branch with no parent worth naming is one chip, not one chip and a dangling arrow pointing at nothing. Being on the base branch counts as having none: the caller resolves that before it gets here."
+        note="A branch with no parent worth naming is one plain plate, with no triangle. Being on the base branch counts as having none: the caller resolves that before it gets here."
       >
         <Stage theme={theme} className="flex flex-col gap-4">
           <div className="max-w-sm">
@@ -105,7 +105,7 @@ export function BranchCardEntry({
 
       <EntrySection
         title="Both names truncate"
-        note="A branch name is as long as whoever typed it, and the sidebar it lives in is 288px at its narrowest. The current branch takes the room left over, so a long name gives way on the base chip first — the one you are on is the one worth reading. The title carries the whole thing either way."
+        note="A branch name is as long as whoever typed it, and the sidebar it lives in is 288px at its narrowest. The base takes just under half at most and gives way first, because the branch you are on is the one worth reading. The title carries the whole thing either way."
       >
         <Stage theme={theme} className="flex flex-col gap-4">
           <div className="max-w-[288px]">
