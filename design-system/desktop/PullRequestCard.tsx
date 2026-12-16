@@ -178,7 +178,7 @@ export function PullRequestCard({
                   )}
                   {line && <span className="truncate" title={line}>{line}</span>}
                   {diff && (
-                    <span className="flex-shrink-0 font-mono tabular-nums">
+                    <span className="flex-shrink-0 tabular-nums">
                       <span className="text-green">+{diff.additions}</span> <span className="text-red">-{diff.deletions}</span>
                     </span>
                   )}
