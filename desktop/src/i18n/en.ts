@@ -2432,7 +2432,7 @@ export const en = {
   'agentInfo.commitsLess': 'Show fewer',
   'agentInfo.viewOnGitHub': 'View on GitHub',
   'agentInfo.viewPullRequest': 'View Pull Request',
-  'agentInfo.addTicket': 'Add a ticket',
+  'agentInfo.addTicket': 'Link a ticket to the session',
   'agentInfo.addTicketHint': 'Pick a ticket to attach to this session',
   'agentInfo.plan': 'Plan',
   'agentInfo.planNumber': 'Plan #{number}',

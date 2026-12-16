@@ -1,7 +1,7 @@
 'use client'
 
 import { Card, SidebarAgentCoderInfo, Text, type SidebarStart, type TitleAgentCardProps } from '@ds/desktop'
-import { Github, Lightbulb, ListTodo, Play, VSCode } from '@ds/desktop/icons'
+import { Github, Lightbulb, ListTodo, Play, TicketPlus, VSCode } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -176,7 +176,7 @@ const switched = (board: StageBoard): TitleAgentCardProps => ({
 })
 
 const START: SidebarStart = {
-  subject: { sessionLabel: 'Code session', sessionMeta: 'Opus 5', title: FIELD('New agent'), hint: 'Pick where to begin, or write to the agent directly.' },
+  subject: { sessionLabel: 'Code session', sessionMeta: 'Opus 5', title: FIELD('New agent'), ticket: { children: 'Link a ticket to the session', icon: TicketPlus, quiet: true, onClick: () => undefined }, hint: 'Pick where to begin, or write to the agent directly.' },
   actionsTitle: 'Where do we begin?',
   actions: [
     { command: '/magic:start', icon: ListTodo, tone: 'accent', title: 'Start a ticket', description: 'Reads the ticket, creates the branch and proposes a plan', onClick: noop },

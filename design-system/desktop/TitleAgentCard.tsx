@@ -3,6 +3,7 @@ import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
 import { EditableText, type EditableTextProps } from './EditableText'
 import type { HeaderRepoAction } from './HeaderRepoCard'
+import { Icon } from './Icon'
 import { FolderPlus, X } from './icons'
 import { Label, type LabelProps } from './Label'
 import { RepoSwitcher, type RepoSwitcherProps } from './RepoSwitcher'
@@ -107,7 +108,8 @@ export interface TitleAgentCardProps {
   trackerStatus?: TitleAgentCardPill
   /**
    * The ticket, as the badge that opens it — or the invitation to pick one, which is
-   * the same badge wearing `quiet`. One prop for both, because the slot is the slot: a
+   * the same badge wearing `quiet` (the identity form draws that one as a dashed button, where
+   * the ticket's card will stand). One prop for both, because the slot is the slot: a
    * card whose header changed shape with the state would be two cards.
    *
    * Absent entirely only where there is no slot at all.
@@ -179,6 +181,17 @@ export function AgentSubject({
       </div>
       {linkedTicket ? (
         <TicketCard {...linkedTicket} inline />
+      ) : ticket?.quiet ? (
+        // No ticket yet: the place its card will take, at the card's own height and radius.
+        <button
+          type="button"
+          title={ticket.title}
+          onClick={ticket.onClick}
+          className="w-full h-10 flex items-center justify-center gap-2 px-3 rounded-xl border border-dashed border-ink/20 text-text-secondary hover:text-ink hover:border-ink/40 hover:bg-surface transition-colors"
+        >
+          {ticket.icon && <Icon glyph={ticket.icon} size="sm" tone="inherit" />}
+          <Text size="sm" tone="inherit" className="truncate">{ticket.children}</Text>
+        </button>
       ) : (
         (ticket || trackerStatus) && (
           <div className="flex items-center gap-2.5 min-w-0">

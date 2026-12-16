@@ -2325,7 +2325,7 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.commitsLess': 'Afficher moins',
   'agentInfo.viewOnGitHub': 'Voir sur GitHub',
   'agentInfo.viewPullRequest': 'Voir la pull request',
-  'agentInfo.addTicket': 'Ajouter un ticket',
+  'agentInfo.addTicket': 'Lier un ticket à la session',
   'agentInfo.addTicketHint': 'Choisir un ticket à rattacher à cette session',
   'agentInfo.plan': 'Plan',
   'agentInfo.planNumber': 'Plan #{number}',
