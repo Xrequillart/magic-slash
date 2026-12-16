@@ -145,7 +145,7 @@ export interface TitleAgentCardProps {
   className?: string
 }
 
-/** The header's first band: who the agent is. Shared with the column of an agent with no repository. */
+/** The header's first band: who the agent is, its title at 14px and everything else at 12. Shared with the column of an agent with no repository. */
 export function AgentSubject({
   sessionLabel,
   sessionMeta,
@@ -177,7 +177,7 @@ export function AgentSubject({
       <div className="min-w-0">
         <EditableText as="h2" variant="title" {...title} />
         {description && <EditableText multiline {...description} />}
-        {hint && <Text size="sm" tone="secondary" className="block px-2">{hint}</Text>}
+        {hint && <Text size="xs" tone="secondary" className="block px-2">{hint}</Text>}
       </div>
       {linkedTicket ? (
         <TicketCard {...linkedTicket} inline />
@@ -190,7 +190,7 @@ export function AgentSubject({
           className="w-full h-10 flex items-center justify-center gap-2 px-3 rounded-xl border border-dashed border-ink/20 text-text-secondary hover:text-ink hover:border-ink/40 hover:bg-surface transition-colors"
         >
           {ticket.icon && <Icon glyph={ticket.icon} size="sm" tone="inherit" />}
-          <Text size="sm" tone="inherit" className="truncate">{ticket.children}</Text>
+          <Text size="xs" tone="inherit" className="truncate">{ticket.children}</Text>
         </button>
       ) : (
         (ticket || trackerStatus) && (

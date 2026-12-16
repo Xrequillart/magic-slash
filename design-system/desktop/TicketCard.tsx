@@ -199,7 +199,7 @@ export const TicketCard = memo(function TicketCard({
         className={`flex items-center gap-2 min-w-0 p-2 pr-3 rounded-xl cursor-pointer transition-[filter] ${SOFT_PLATE} ${RAISED_PLATE_HOVER} ${className}`.trim()}
       >
         <TrackerBadge tracker={tracker} ticketId={ticketId} />
-        <Text size="sm" className="flex-1 min-w-0 truncate" title={title}>
+        <Text size="xs" className="flex-1 min-w-0 truncate" title={title}>
           {title}
         </Text>
         {status && (
