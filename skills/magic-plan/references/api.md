@@ -75,7 +75,7 @@ Updates the agent metadata in the sidebar.
 | `phase` | string | No | Where a coder agent is under `in progress`, one of `prep`, `plan`, `code`, `code-done`, `committing`. Any other value is refused (ignored, the rest of the call applies). **Not for this skill**: sent by `/magic:start`, `/magic:continue` and `/magic:commit` |
 | `planPath` | string | No | Absolute path (URL-encoded) to `/magic:start`'s `.magic/plan.json`. **Not for this skill** |
 | `autoMode` | boolean | No | `true` or `false`, the user's answer to the auto mode question of `/magic:start` (Step 0.4) |
-| `type` | string | No | `"coder"` or `"planner"`. Sent once, by the skill that establishes what the agent is; an unknown value is ignored |
+| `type` | string | No | `"coder"`, `"planner"` or `"reviewer"` (`/magic:review` only). Sent once, by the skill that establishes what the agent is; an unknown value is ignored |
 | `branchName` | string | No | Task branch actually checked out. Report it only from inside the worktree, once the branch exists — see the note below |
 | `baseBranch` | string | No | Dev branch (e.g.: `main`, `develop`) |
 | `fullStackTaskId` | string | No | Links multiple worktrees |
