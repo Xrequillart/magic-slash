@@ -193,9 +193,10 @@ export const TicketCard = memo(function TicketCard({
         tabIndex={0}
         onClick={onOpen}
         onKeyDown={onKeyDown}
+        // `rounded-xl`, the radius of every list and control of the column it stands in.
         // The raised plate, the theme's own ground lifted: `bg-surface` is a white veil that
         // reads as grey on a tinted theme (midnight).
-        className={`flex items-center gap-2 min-w-0 px-2.5 py-2 rounded-lg cursor-pointer transition-[filter] ${SOFT_PLATE} ${RAISED_PLATE_HOVER} ${className}`.trim()}
+        className={`flex items-center gap-2 min-w-0 p-2 pr-3 rounded-xl cursor-pointer transition-[filter] ${SOFT_PLATE} ${RAISED_PLATE_HOVER} ${className}`.trim()}
       >
         <TrackerBadge tracker={tracker} ticketId={ticketId} />
         <Text size="sm" className="flex-1 min-w-0 truncate" title={title}>
