@@ -10,13 +10,13 @@ import { TabStrip } from './TabStrip'
 import { Text } from './Text'
 
 /**
- * THE REVIEW'S COMMENTS, OUT OF THE FOLD: the section the Review step leads with (#396,
+ * THE REVIEW'S COMMENTS, OUT OF THE FOLD: the section under the pull request card (#396,
  * board 8 "In review: the comments up front").
  *
  * Until then the threads lived as one-line rows in a fold of the pull request card, which
  * is right at every other step and wrong at this one: on Review the comments ARE the work,
  * and a reader had to open a fold to find out what to do next. So the step draws this
- * section under the current step, and the pull request card, compact, under it.
+ * section of its own, right under the pull request card.
  *
  * THE MOCKUP'S STRUCTURE: a heading (a speech-bubble mark, the title, the count stepped back),
  * three tabs, and a list of `ReviewCommentCard`. The tabs are `TabStrip`, the app's one tab

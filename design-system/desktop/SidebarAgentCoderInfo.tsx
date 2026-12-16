@@ -113,9 +113,8 @@ export type CoderStageContent =
  * review comments as soon as there are any (every comment is listed there, never in the card's
  * fold). Committed with no PR open yet (board 6), the commits are a card of their
  * own, under the test list: they are what the PR is about to carry. Once the PR is open they are
- * the PR card's business. Review leads with the review comments, out of the PR card's fold and
- * under the current step since they are the work now (board 8, #396), then the
- * test list, and the pull request, compact, last. Nothing is folded at the bottom of the column.
+ * the PR card's business. Review keeps PR's order: whatever the verdict, the comments are
+ * read under the pull request they are about. Nothing is folded at the bottom of the column.
  * Merged and Done are the summary.
  *
  * ONE STEP, TWO MOMENTS, on Commit: "Code done" (board 4) is the test list and the changes,
@@ -132,7 +131,7 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
   code: ['plan', 'changes'],
   commit: ['toVerify', 'changes'],
   pr: ['toVerify', 'pullRequest', 'reviewComments', 'commits'],
-  review: ['reviewComments', 'toVerify', 'pullRequest'],
+  review: ['toVerify', 'pullRequest', 'reviewComments'],
   merged: ['summary'],
   done: ['summary'],
 }

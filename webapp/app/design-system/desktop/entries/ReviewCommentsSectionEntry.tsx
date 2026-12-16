@@ -97,13 +97,13 @@ export function ReviewCommentsSectionEntry({
   return (
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="ReviewCommentsSection" uses={usesOf('reviewcommentssection')} onOpen={onOpen}>
-        The review’s comments, out of the pull request card’s fold: the section the Review step
-        leads with. A heading, three tabs and a list of <code>ReviewCommentCard</code>.
+        The review’s comments, out of the pull request card’s fold: the section right
+        under it. A heading, three tabs and a list of <code>ReviewCommentCard</code>.
       </EntryHeader>
 
       <EntrySection
         title="On Review, the comments are the work"
-        note="At every other step the threads are one-line rows in a fold of the pull request card. On Review a reader had to open that fold to find out what to do next, so the step draws this section under the current step, and the pull request card, compact, under it."
+        note="At every other step the threads are one-line rows in a fold of the pull request card. On Review a reader had to open that fold to find out what to do next, so this section stands right under the pull request card."
       >
         <Live theme={theme} />
         <p className="max-w-2xl text-xs leading-relaxed text-muted">

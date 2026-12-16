@@ -70,7 +70,7 @@ const PROPS: PropRow[] = [
     description:
       'The fixed header, TitleAgentCard in its identity form. Given, the column draws the stage-driven arrangement: identity, the current step, the step’s cards. No folded footer. Gap 16, padding 8. Without it, the older column above.',
   },
-  { name: 'stage', type: 'StageId', fallback: "'code'", description: 'The session’s step. The column decides which of the cards below it shows, in the boards’ order: Code the changes; Commit the test list and the changes; PR the test list, the pull request and its review comments, or, before the PR is open, the test list and the commits; Review the review comments, the test list and the pull request; Merged and Done the summary.' },
+  { name: 'stage', type: 'StageId', fallback: "'code'", description: 'The session’s step. The column decides which of the cards below it shows, in the boards’ order: Code the changes; Commit the test list and the changes; PR the test list, the pull request and its review comments, or, before the PR is open, the test list and the commits; Review the test list, the pull request and the review comments; Merged and Done the summary.' },
   {
     name: 'otherRepositories',
     type: 'CoderRepository[]',
