@@ -1,6 +1,6 @@
-import { useInsertionEffect, useRef, type ReactNode } from 'react'
+import { useInsertionEffect, useRef } from 'react'
 import { Card } from './Card'
-import { CardHeading } from './CardHeading'
+import { CardHeading, type CardCollapse } from './CardHeading'
 import { CopyButton } from './CopyButton'
 import { ListChecks } from './icons'
 import { Reveal } from './Reveal'
@@ -66,6 +66,11 @@ export interface ToVerifyCardProps {
    * already the plate and already says the title and the count.
    */
   folded?: boolean
+  /**
+   * Folds the list under the heading, which keeps the title and the count. Controlled: the
+   * caller remembers it, per agent. Absent, no chevron and the list is always out.
+   */
+  collapse?: CardCollapse
   className?: string
 }
 
@@ -77,6 +82,7 @@ export function ToVerifyCard({
   onToggle,
   copyLabels = { copy: 'Copy', copied: 'Copied' },
   folded = false,
+  collapse,
   className = '',
 }: ToVerifyCardProps) {
   useCheckStyles()
@@ -84,16 +90,8 @@ export function ToVerifyCard({
 
   const checkedCount = items.filter((item) => item.checked).length
 
-  return (
-    <Shell folded={folded} className={className}>
-      {!folded && (
-        <CardHeading
-          icon={ListChecks}
-          title={title}
-          value={progress ?? `${checkedCount} / ${items.length}`}
-          tone={checkedCount === items.length ? 'green' : 'neutral'}
-        />
-      )}
+  const list = (
+    <>
       <ul className="list-none m-0 p-0 rounded-xl bg-ink/5 overflow-hidden divide-y divide-line-subtle">
         {items.map((item, index) => (
           <li key={index} className="px-3 py-3">
@@ -133,17 +131,24 @@ export function ToVerifyCard({
         ))}
       </ul>
       <p className={`m-0 text-[13px] leading-relaxed text-text-secondary ${folded ? '' : 'pl-9'}`.trim()}>{helper}</p>
-    </Shell>
+    </>
   )
-}
 
-/** The card's plate, or none when it is drawn folded into a row that already has one. */
-function Shell({ folded, className, children }: { folded: boolean; className: string; children: ReactNode }) {
-  return folded ? (
-    <div className={`flex flex-col gap-3 ${className}`.trim()}>{children}</div>
-  ) : (
-    <Card ground="raised" padding="none" className={`px-4 py-5 flex flex-col gap-4 ${className}`.trim()}>
-      {children}
+  if (folded) return <div className={`flex flex-col gap-3 ${className}`.trim()}>{list}</div>
+
+  return (
+    <Card ground="raised" padding="none" className={`px-4 py-5 ${className}`.trim()}>
+      <CardHeading
+        icon={ListChecks}
+        title={title}
+        value={progress ?? `${checkedCount} / ${items.length}`}
+        tone={checkedCount === items.length ? 'green' : 'neutral'}
+        collapse={collapse}
+      />
+      {/* The gap under the heading is INSIDE the fold, so it goes with the list. */}
+      <Reveal open={collapse?.open ?? true}>
+        <div className="pt-4 flex flex-col gap-4">{list}</div>
+      </Reveal>
     </Card>
   )
 }

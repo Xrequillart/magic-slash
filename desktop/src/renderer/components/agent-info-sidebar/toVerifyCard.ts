@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import type { ToVerifyCardProps } from '@ds/desktop'
 import { useStore } from '../../store'
 import { useT } from '../../i18n'
@@ -34,6 +34,9 @@ export function useToVerifyCard({
   updateTerminalMetadata,
 }: ToVerifyCardOptions): ToVerifyCardProps | undefined {
   const t = useT()
+  // PER AGENT: folding one agent's list says nothing about the next one's. In memory only, so
+  // a restart shows every list again.
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
   const onToggle = useCallback(
     (index: number, checked: boolean) => {
@@ -48,6 +51,8 @@ export function useToVerifyCard({
 
   if (!terminalId || !items || items.length === 0) return undefined
 
+  const open = !collapsed[terminalId]
+
   return {
     title: t('agentInfo.toVerify.title'),
     helper: t('agentInfo.toVerify.helper'),
@@ -58,5 +63,10 @@ export function useToVerifyCard({
     items,
     copyLabels: { copy: t('common.copy'), copied: t('common.copied') },
     onToggle,
+    collapse: {
+      open,
+      label: t(open ? 'usage.minimize' : 'usage.expand'),
+      onToggle: () => setCollapsed((previous) => ({ ...previous, [terminalId]: open })),
+    },
   }
 }

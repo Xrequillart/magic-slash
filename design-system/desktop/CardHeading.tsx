@@ -1,4 +1,5 @@
 import { DiffStat } from './DiffStat'
+import { ChevronDown } from './icons'
 import { Icon } from './Icon'
 import { Text } from './Text'
 import type { IconComponent } from './types'
@@ -18,6 +19,13 @@ export type CardHeadingTone = 'neutral' | 'orange' | 'green'
 const MARK: Record<CardHeadingTone, string> = { neutral: 'text-icon', orange: 'text-orange', green: 'text-green' }
 const VALUE: Record<CardHeadingTone, string> = { neutral: 'text-text-secondary', orange: 'text-orange', green: 'text-green' }
 
+export interface CardCollapse {
+  open: boolean
+  /** What a press does, translated: "Fold", "Unfold". */
+  label: string
+  onToggle: () => void
+}
+
 export interface CardHeadingProps {
   icon: IconComponent
   /** Already translated, and counted when the count is the title: "3 files changed". */
@@ -29,11 +37,13 @@ export interface CardHeadingProps {
   tone?: CardHeadingTone
   /** At the far end, instead of words: the lines added and removed. */
   diff?: { additions: number; deletions: number }
+  /** The card folds under its heading: a chevron at the far end, and the whole line is the target. */
+  collapse?: CardCollapse
 }
 
-export function CardHeading({ icon, title, note, value, tone = 'neutral', diff }: CardHeadingProps) {
+export function CardHeading({ icon, title, note, value, tone = 'neutral', diff, collapse }: CardHeadingProps) {
   return (
-    <div className="flex items-center gap-3 min-w-0">
+    <div className="group relative flex items-center gap-3 min-w-0">
       <span className="w-6 flex-shrink-0 flex justify-center">
         <Icon glyph={icon} size="md" tone="inherit" className={MARK[tone]} />
       </span>
@@ -43,6 +53,25 @@ export function CardHeading({ icon, title, note, value, tone = 'neutral', diff }
       </h3>
       {value && <Text size="sm" tone="inherit" className={`flex-shrink-0 tabular-nums ${VALUE[tone]}`}>{value}</Text>}
       {diff && <DiffStat additions={diff.additions} deletions={diff.deletions} mono size="sm" />}
+      {collapse && (
+        // `after:inset-0` stretches the button over the whole heading, so the title stays a
+        // heading instead of being swallowed by a button.
+        <button
+          type="button"
+          onClick={collapse.onToggle}
+          aria-expanded={collapse.open}
+          aria-label={collapse.label}
+          title={collapse.label}
+          className="flex-shrink-0 p-0 rounded-md border-none bg-transparent cursor-pointer text-icon group-hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 after:absolute after:inset-0 after:content-['']"
+        >
+          <Icon
+            glyph={ChevronDown}
+            size="md"
+            tone="inherit"
+            className={`block transition-transform duration-300 motion-reduce:transition-none ${collapse.open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      )}
     </div>
   )
 }

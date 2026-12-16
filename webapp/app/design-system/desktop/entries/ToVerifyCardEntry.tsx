@@ -28,6 +28,7 @@ const PROPS: PropRow[] = [
     description:
       'Called with the row and its new state. The card holds no state of its own: the desktop writes the tick into the agent’s metadata, so it survives a restart. Absent, the boxes are read-only.',
   },
+  { name: 'collapse', type: '{ open, label, onToggle }', description: 'Folds the list under its heading, with a chevron at the far end. Controlled: the desktop remembers it per agent. Absent, no chevron.' },
   {
     name: 'folded',
     type: 'boolean',
@@ -52,6 +53,7 @@ const ITEMS: ToVerifyCardItem[] = [
 
 /** A specimen that ticks for real, the way the app does: the state lives outside the card. */
 function Live({ ticked, folded = false }: { ticked: number[]; folded?: boolean }) {
+  const [open, setOpen] = useState(true)
   const [items, setItems] = useState(() => ITEMS.map((item, index) => ({ ...item, checked: ticked.includes(index) })))
 
   return (
@@ -60,6 +62,7 @@ function Live({ ticked, folded = false }: { ticked: number[]; folded?: boolean }
       helper="The agent could not verify these points. They will be carried into the PR for the reviewer."
       items={items}
       folded={folded}
+      collapse={{ open, label: open ? 'Fold' : 'Unfold', onToggle: () => setOpen(!open) }}
       onToggle={(index, checked) =>
         setItems((previous) => previous.map((item, i) => (i === index ? { ...item, checked } : item)))
       }
