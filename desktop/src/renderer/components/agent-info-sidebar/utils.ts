@@ -276,3 +276,22 @@ export interface ToVerifyFold {
 export function isToVerifyOpen(fold: ToVerifyFold | undefined, done: boolean): boolean {
   return fold && fold.done === done ? fold.open : !done
 }
+
+/** The reader's last press on the commits card's chevron, and what the default was then. */
+export interface CommitsFold {
+  open: boolean
+  byDefault: boolean
+}
+
+/**
+ * Whether the commits are out when the reader has said nothing: until the pull request is
+ * open, and again while more of them are being written.
+ */
+export function commitsOutByDefault(hasPullRequest: boolean, committing: boolean): boolean {
+  return !hasPullRequest || committing
+}
+
+/** As `isToVerifyOpen`: the reader's choice holds until the default itself changes. */
+export function isCommitsOpen(fold: CommitsFold | undefined, byDefault: boolean): boolean {
+  return fold && fold.byDefault === byDefault ? fold.open : byDefault
+}

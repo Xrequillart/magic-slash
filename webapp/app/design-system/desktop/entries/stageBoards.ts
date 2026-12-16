@@ -7,6 +7,7 @@
  * so every page shows the same figures.
  */
 import type {
+  CardCollapse,
   ChangesCardProps,
   CoderStageContent,
   CommitCardProps,
@@ -123,6 +124,9 @@ const COMMITS: CommitCardProps = {
     { hash: '19c5e08', shortHash: '19c5e08', subject: 'feat(start): list what could not be verified', relativeDate: '14 min', copyLabel: 'Copy hash' },
   ],
 }
+
+/** The fold once the pull request is open. */
+const FOLDED: CardCollapse = { open: false, label: 'Unfold', onToggle: noop }
 
 const commits = (value: string): FoldedFooterProps['commits'] => ({ label: 'Commits', value, content: COMMITS })
 
@@ -353,6 +357,7 @@ export interface StageBoard {
   setup?: SetupChecklistCardProps
   plan?: PlanCardProps
   commitsPending?: StepStatusItem[]
+  commitsCollapse?: CardCollapse
   contentOverride?: readonly CoderStageContent[]
   scripts?: RunningScriptsCardProps
   footer: FoldedFooterProps
@@ -541,6 +546,7 @@ export const BOARDS: StageBoard[] = [
       primary: { label: 'Fix the CI', onClick: noop },
     },
     pullRequest: PR_CI_RED,
+    commitsCollapse: FOLDED,
     toVerify: toVerify(2),
     footer: { ticket: ticket('In Progress'), commits: commits('3'), usage: usage(64) },
   },
@@ -562,6 +568,7 @@ export const BOARDS: StageBoard[] = [
       primary: { label: 'Address all with the agent', skill: '/magic:resolve', icon: Bot, onClick: noop },
     },
     pullRequest: PR_REVIEW,
+    commitsCollapse: FOLDED,
     reviewComments: REVIEW_COMMENTS,
     toVerify: toVerify(4),
     footer: { toVerifyValue: '4 of 4', commits: commits('3'), usage: usage(64) },

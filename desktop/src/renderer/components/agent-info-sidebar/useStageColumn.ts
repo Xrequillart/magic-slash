@@ -1,4 +1,5 @@
 import type {
+  CardCollapse,
   ChangesCardProps,
   CoderRepository,
   CoderStageContent,
@@ -61,7 +62,7 @@ import { useTicketHeader, type TicketHeaderView } from './useTicketHeader'
 import { prUrlParts } from './prBadges'
 import { ciSummary, checksProgress, diffFigure } from './prCardModel'
 import { repoStanding } from './repoStanding'
-import { formatRelativeDate } from './utils'
+import { commitsOutByDefault, formatRelativeDate, isCommitsOpen, type CommitsFold } from './utils'
 import type { RepoGitData } from './types'
 import type { AgentPlan, RepositoryMetadata, TerminalMetadata, TerminalState } from '../../../types'
 import type { TaskSelection } from '../../utils/taskSelection'
@@ -131,6 +132,8 @@ export interface StageColumnProps {
   plan?: PlanCardProps
   /** What is still to come after the commits being written: "Push to origin". */
   commitsPending?: StepStatusItem[]
+  /** The commits card folds: shut by default once the pull request is open. */
+  commitsCollapse: CardCollapse
   /** "Commit in progress": the commits and the test list, instead of Commit's own cards. */
   contentOverride?: readonly CoderStageContent[]
   footer: FoldedFooterProps
@@ -228,6 +231,9 @@ export function useStageColumn({
   // The agents whose primary button has typed something not yet delivered: the button stays
   // busy (and so disabled) until `runSkill` resolves, so a second press cannot send it twice.
   const [inFlight, setInFlight] = useState<Record<string, boolean>>({})
+  // The commits card's fold, per agent and repository. In memory only: a restart goes back to
+  // the default.
+  const [commitsFolds, setCommitsFolds] = useState<Record<string, CommitsFold | undefined>>({})
 
   const status: WorkflowStatus = metadata?.status ?? ''
   const primaryPath = shownPath
@@ -582,6 +588,15 @@ export function useStageColumn({
     ? [{ label: t('agentInfo.stage.commit.push'), state: 'pending', detail: t('agentInfo.stage.commit.pushNext') }]
     : undefined
 
+  const commitsKey = `${agentId}:${primaryPath}`
+  const commitsByDefault = commitsOutByDefault(hasPr(primaryPath), model.committing === true)
+  const commitsOpen = isCommitsOpen(commitsFolds[commitsKey], commitsByDefault)
+  const commitsCollapse: CardCollapse = {
+    open: commitsOpen,
+    label: t(commitsOpen ? 'usage.minimize' : 'usage.expand'),
+    onToggle: () => setCommitsFolds((previous) => ({ ...previous, [commitsKey]: { open: !commitsOpen, byDefault: commitsByDefault } })),
+  }
+
   return {
     stage: model.stage,
     identity,
@@ -593,6 +608,7 @@ export function useStageColumn({
     setup,
     plan: planCard,
     commitsPending,
+    commitsCollapse,
     contentOverride: model.committing ? ['commits', 'toVerify'] : undefined,
     footer,
     scripts,

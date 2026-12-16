@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { CommitsCard, type CommitsCardProps } from '@ds/desktop'
 import { Github } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
@@ -13,6 +14,7 @@ const PROPS: PropRow[] = [
   { name: 'pending', type: 'StepStatusItem[]', description: 'What is still to come after the commits, as rows like the others: the push.' },
   { name: 'copiedHash · onCopyHash', type: 'string | null · (hash) => void', required: true, description: 'The copy button’s state and its click.' },
   { name: 'open', type: '{ label, icon, onOpen }', description: 'Opens a commit on its host. Drawn only on the commits that are openable.' },
+  { name: 'collapse', type: '{ open, label, onToggle }', description: 'Folds the list under the heading, which keeps the count. The app folds it once the pull request is open.' },
   { name: 'className', type: 'string', description: 'Margins and placement, and the column’s band.' },
 ]
 
@@ -25,6 +27,7 @@ const COMMITS: CommitsCardProps['commits'] = [
 const OPEN = { label: 'Open on GitHub', icon: Github, onOpen: () => {} }
 
 export function CommitsCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id: string) => void }) {
+  const [out, setOut] = useState(false)
   return (
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="CommitsCard" uses={usesOf('commitscard')} onOpen={onOpen}>
@@ -54,6 +57,16 @@ export function CommitsCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpe
               fold={{ shown: 2, label: '+1 more commit', lessLabel: 'Show fewer' }}
               onCopyHash={() => {}}
               open={OPEN}
+            />
+          </Specimen>
+          <Specimen label="folded, the pull request is open">
+            <CommitsCard
+              title="3 commits"
+              note="pushed to origin"
+              commits={COMMITS}
+              onCopyHash={() => {}}
+              open={OPEN}
+              collapse={{ open: out, label: out ? 'Fold' : 'Unfold', onToggle: () => setOut(!out) }}
             />
           </Specimen>
         </Stage>

@@ -13,6 +13,8 @@ import {
   resolveAgentType,
   isToVerifyDone,
   isToVerifyOpen,
+  isCommitsOpen,
+  commitsOutByDefault,
   toggleToVerify,
 } from './utils'
 import { t as translate, type MessageKey } from '../../../i18n'
@@ -332,6 +334,20 @@ describe('isToVerifyOpen', () => {
 
   it('never calls an empty list done', () => {
     expect(isToVerifyDone([])).toBe(false)
+  })
+})
+
+describe('isCommitsOpen', () => {
+  it('is out until the pull request is open, and while more commits are being written', () => {
+    expect(isCommitsOpen(undefined, commitsOutByDefault(false, false))).toBe(true)
+    expect(isCommitsOpen(undefined, commitsOutByDefault(true, false))).toBe(false)
+    expect(isCommitsOpen(undefined, commitsOutByDefault(true, true))).toBe(true)
+  })
+
+  it('follows the reader, until the pull request opens', () => {
+    expect(isCommitsOpen({ open: false, byDefault: true }, true)).toBe(false)
+    expect(isCommitsOpen({ open: true, byDefault: false }, false)).toBe(true)
+    expect(isCommitsOpen({ open: true, byDefault: true }, false)).toBe(false)
   })
 })
 

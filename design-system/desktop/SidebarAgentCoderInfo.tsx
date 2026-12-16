@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import type { CardCollapse } from './CardHeading'
 import { ChangesCard, type ChangesCardProps } from './ChangesCard'
 import { BAND, ColumnBands, ColumnFrame } from './columnFrame'
 import { CommitsCard } from './CommitsCard'
@@ -114,9 +115,8 @@ export type CoderStageContent =
  * write no plan simply has no plan card. Commit adds what to test before committing, above them.
  * PR leads with the test list, what is left for the person to do, then the pull request and its
  * review comments as soon as there are any (every comment is listed there, never in the card's
- * fold). Committed with no PR open yet (board 6), the commits are a card of their
- * own, under the test list: they are what the PR is about to carry. Once the PR is open they are
- * the PR card's business. Review keeps PR's order: whatever the verdict, the comments are
+ * fold). THE COMMITS ARE LISTED AT EVERY STEP, as soon as there is one, and right above the
+ * pull request that carries them; the caller folds them once it is open. Review keeps PR's order: whatever the verdict, the comments are
  * read under the pull request they are about. Nothing is folded at the bottom of the column.
  * Merged and Done are the summary.
  *
@@ -129,14 +129,14 @@ export type CoderStageContent =
  * show, the data says what can.
  */
 const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
-  prep: ['setup'],
-  plan: ['plan'],
-  code: ['plan', 'changes'],
-  commit: ['toVerify', 'changes'],
-  pr: ['toVerify', 'pullRequest', 'reviewComments', 'commits'],
-  review: ['toVerify', 'pullRequest', 'reviewComments'],
-  merged: ['summary'],
-  done: ['summary'],
+  prep: ['setup', 'commits'],
+  plan: ['plan', 'commits'],
+  code: ['plan', 'changes', 'commits'],
+  commit: ['toVerify', 'changes', 'commits'],
+  pr: ['toVerify', 'commits', 'pullRequest', 'reviewComments'],
+  review: ['toVerify', 'commits', 'pullRequest', 'reviewComments'],
+  merged: ['summary', 'commits'],
+  done: ['summary', 'commits'],
 }
 
 /** The column of an agent with no repository. */
@@ -252,6 +252,8 @@ export interface SidebarAgentCoderInfoProps {
    * before the first commit lands.
    */
   commitsPending?: StepStatusItem[]
+  /** Folds the commits card under its heading. Absent, the list is always out. */
+  commitsCollapse?: CardCollapse
   /**
    * The cards to draw instead of the step's own (`STAGE_CONTENT`), in this order: for a moment
    * the step alone cannot say, like "Commit in progress" (`['commits', 'toVerify']`) under the
@@ -261,8 +263,7 @@ export interface SidebarAgentCoderInfoProps {
   /** "Ticket at a glance" (Merged) or "What was done" (Done). */
   summary?: TicketSummaryCardProps
   /**
-   * The commits, read for the commits card the column draws on PR before the pull request is
-   * open. NOTHING ELSE IS DRAWN FROM IT: the column has no folded footer any more (usage
+   * The commits, read for the commits card. NOTHING ELSE IS DRAWN FROM IT: the column has no folded footer any more (usage
    * and the ticket were rows nobody opened), and the type is kept for that one field.
    */
   footer?: FoldedFooterProps
@@ -303,6 +304,7 @@ function StageColumn({
   setup,
   plan,
   commitsPending,
+  commitsCollapse,
   contentOverride,
   footer,
   scripts,
@@ -319,6 +321,7 @@ function StageColumn({
   | 'setup'
   | 'plan'
   | 'commitsPending'
+  | 'commitsCollapse'
   | 'contentOverride'
   | 'footer'
   | 'scripts'
@@ -329,12 +332,9 @@ function StageColumn({
   // the person has to see. The card draws only with changes (`changes` is undefined at zero).
   const stepContent = contentOverride ?? STAGE_CONTENT[stage]
   const content = stepContent.includes('changes') ? stepContent : [...stepContent, 'changes' as const]
-  // The commits are a step card only while the PR is not open yet (committed, board 6; being
-  // written, board 5), and only with commits to list or a step still to come after them;
-  // otherwise they are not drawn (PR, Review, Merged boards).
+  // Only with commits to list, or a step still to come after them.
   const commitsAsCard =
     content.includes('commits') &&
-    !pullRequest &&
     Boolean(footer?.commits) &&
     Boolean(footer?.commits?.content.commits.length || commitsPending?.length)
   // The panel's own fold, when its three words are there.
@@ -366,6 +366,7 @@ function StageColumn({
             copiedHash={footer.commits.content.copiedHash}
             onCopyHash={footer.commits.content.onCopyHash}
             open={footer.commits.content.open}
+            collapse={commitsCollapse}
             className={BAND}
           />
         )
@@ -424,6 +425,7 @@ export function SidebarAgentCoderInfo({
   setup,
   plan,
   commitsPending,
+  commitsCollapse,
   contentOverride,
   footer,
   scripts,
@@ -448,6 +450,7 @@ export function SidebarAgentCoderInfo({
           setup={setup}
           plan={plan}
           commitsPending={commitsPending}
+          commitsCollapse={commitsCollapse}
           contentOverride={contentOverride}
           footer={footer}
           scripts={scripts}
