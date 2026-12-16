@@ -80,6 +80,20 @@ interface Target {
   existing: RepositoryMetadata
 }
 
+/**
+ * The targets as they stand once GitHub has answered. A skill can write on the same entry
+ * during the read (a review that starts again dates itself on it), and the entry is written
+ * back whole: built from the copy taken before the read, it would undo that. One that moved
+ * to another PR meanwhile is left out, this answer is not about it.
+ */
+function afterRead(group: Target[]): Target[] {
+  const terminals = getAllTerminals()
+  return group.flatMap((target) => {
+    const existing = terminals.find((t) => t.id === target.terminalId)?.metadata?.repositoryMetadata?.[target.repoPath]
+    return existing?.prUrl === target.prUrl ? [{ ...target, existing }] : []
+  })
+}
+
 /** Backoff bookkeeping for a PR whose last read failed. */
 interface RetryState {
   /** Consecutive failures, feeding the backoff ladder. */
@@ -321,7 +335,7 @@ export class PRReviewWatcher {
           }
 
           this.retries.delete(prUrl)
-          for (const target of group) {
+          for (const target of afterRead(group)) {
             // `force` is only ever set by the card's refresh button, and a click is
             // the one case where an unchanged PR still has something to report:
             // the freshness stamp. See `applySnapshot`.
@@ -397,9 +411,9 @@ export class PRReviewWatcher {
 
     // Every card showing this PR must name the failure, not just the first one:
     // the backoff is per URL, but the error is rendered per target.
-    for (const target of group) {
-      // `existing` is re-read from the terminal metadata on every tick, so it is
-      // the authoritative record of what was last persisted.
+    for (const target of afterRead(group)) {
+      // `existing` is re-read from the terminal metadata, so it is the authoritative
+      // record of what was last persisted.
       if (target.existing.prWatchError === error) continue
       updateTerminalMetadataFromHook(target.terminalId, {
         repositoryMetadata: {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PRStatusSnapshot, TerminalMetadata } from '../../types'
+import type { PRStatusError, PRStatusSnapshot, TerminalMetadata } from '../../types'
 
 /**
  * What a read does to the session holding the PR. The rules themselves (which event, which
@@ -8,7 +8,9 @@ import type { PRStatusSnapshot, TerminalMetadata } from '../../types'
  */
 const h = vi.hoisted(() => ({
   terminals: [] as { id: string; name: string; repositories: string[]; metadata: TerminalMetadata }[],
-  snapshot: {} as PRStatusSnapshot,
+  snapshot: {} as PRStatusSnapshot | PRStatusError,
+  /** Runs while GitHub is being asked. */
+  during: () => {},
   history: vi.fn(),
 }))
 
@@ -17,7 +19,10 @@ vi.mock('../config/config', () => ({ readConfig: () => ({}) }))
 vi.mock('../config/activity-history', () => ({ addHistoryEntry: h.history }))
 vi.mock('../github', async (original) => ({
   ...(await original<typeof import('../github')>()),
-  fetchPRStatus: async () => h.snapshot,
+  fetchPRStatus: async () => {
+    h.during()
+    return h.snapshot
+  },
 }))
 vi.mock('../pty/terminal-manager', () => ({
   getAllTerminals: () => h.terminals,
@@ -80,13 +85,14 @@ const actions = () => h.history.mock.calls.map(([entry]) => entry.action)
 describe('a read of the PR', () => {
   const notify = vi.fn()
   let watcher: PRReviewWatcher
-  const read = async (next: PRStatusSnapshot) => {
+  const read = async (next: PRStatusSnapshot | PRStatusError) => {
     h.snapshot = next
     await watcher.tick({ prUrl: PR_URL })
   }
 
   beforeEach(() => {
     vi.clearAllMocks()
+    h.during = () => {}
     watcher = new PRReviewWatcher(() => null, notify)
   })
 
@@ -122,5 +128,27 @@ describe('a read of the PR', () => {
     metadata().repositoryMetadata = { '/api': { prUrl: PR_URL } }
     await read(snapshot())
     expect(metadata().repositoryMetadata?.['/api'].prTitle).toBe('Round once')
+  })
+
+  it.each([
+    ['an answer', () => snapshot()],
+    ['a failure', (): PRStatusError => ({ error: 'network', message: 'offline' })],
+  ])('keeps what a review wrote on the entry during the read, on %s', async (_name, next) => {
+    session('reviewer', 'reviewing')
+    h.during = () => {
+      metadata().repositoryMetadata = { '/api': { prUrl: PR_URL, reviewStartedAt: 42 } }
+    }
+    await read(next())
+    expect(metadata().repositoryMetadata?.['/api'].reviewStartedAt).toBe(42)
+  })
+
+  it('leaves alone an entry that moved to another PR during the read', async () => {
+    session('reviewer', 'reviewing')
+    const other = { prUrl: 'https://github.com/acme/api/pull/528' }
+    h.during = () => {
+      metadata().repositoryMetadata = { '/api': other }
+    }
+    await read(snapshot())
+    expect(metadata().repositoryMetadata?.['/api']).toEqual(other)
   })
 })
