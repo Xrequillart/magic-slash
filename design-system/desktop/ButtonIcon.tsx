@@ -45,7 +45,7 @@ import type { IconComponent } from './types'
  * other two are the app's real exceptions — removing a repository, and opening one in
  * VS Code, whose blue is the editor's own and not a token.
  */
-export type ButtonIconTone = 'neutral' | 'danger' | 'vscode' | 'ghost' | 'success' | 'solid' | 'paper' | 'accent'
+export type ButtonIconTone = 'neutral' | 'danger' | 'vscode' | 'ghost' | 'success' | 'solid' | 'paper' | 'accent' | 'purple'
 
 /**
  * Three on the shared ladder — `Label`'s and `Status`'s 24 / 28 / 32 — and one below
@@ -180,6 +180,8 @@ const TONES: Record<ButtonIconTone, string> = {
    * nothing (a disabled accent square reads as broken, not as waiting).
    */
   accent: 'bg-accent text-on-brand hover:bg-accent-hover',
+  /** Goes to something that is RUNNING: the address a live command answers on. */
+  purple: 'bg-purple/15 text-purple hover:bg-purple/25',
 }
 
 /**

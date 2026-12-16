@@ -152,6 +152,7 @@ export type EntryId =
   | 'prwatchcard'
   | 'statuspill'
   | 'runningscripts'
+  | 'runningscriptscard'
 
 export const ENTRY_LABELS: Record<EntryId, string> = {
   colors: 'Colours',
@@ -299,6 +300,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   prwatchcard: 'PRWatchCard',
   statuspill: 'StatusPill',
   runningscripts: 'RunningScripts',
+  runningscriptscard: 'RunningScriptsCard',
 }
 
 /**
@@ -488,6 +490,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'reviewcommentssection',
     'changescard',
     'commitscard',
+    'runningscriptscard',
     'ticketsummarycard',
     'foldedfooter',
     'card',
@@ -533,6 +536,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   prwatchcard: ['pullrequestcard', 'banner', 'collapsibleline', 'prstatusrows', 'reviewthreadline', 'tally', 'icon'],
   statuspill: ['status'],
   runningscripts: ['scriptcard'],
+  runningscriptscard: ['card', 'buttonicon', 'loader', 'icon', 'text'],
 }
 
 /** The graph as `EntryHeader` wants it: an id and the label to print on the chip. */
@@ -764,4 +768,5 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   prwatchcard: 'The pull request an agent works on, watched',
   statuspill: 'An agent’s workflow status, and its picker',
   runningscripts: 'The scripts one agent runs on one repository',
+  runningscriptscard: 'The commands still running, as a card of the column',
 }

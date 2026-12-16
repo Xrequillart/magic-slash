@@ -5,7 +5,7 @@ import type {
   CommitCardProps,
   CurrentStepCardProps,
   FoldedFooterProps,
-  RunningScriptsProps,
+  RunningScriptsCardProps,
   PRWatchCardProps,
   ReviewCommentsSectionProps,
   StageId,
@@ -134,7 +134,7 @@ export interface StageColumnProps {
   /** "Commit in progress": the commits and the test list, instead of Commit's own cards. */
   contentOverride?: readonly CoderStageContent[]
   footer: FoldedFooterProps
-  scripts: RunningScriptsProps
+  scripts: RunningScriptsCardProps
 }
 
 /** The tile's mark, per meaning. */

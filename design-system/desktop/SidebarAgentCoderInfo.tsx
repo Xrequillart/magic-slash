@@ -9,7 +9,7 @@ import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
 import { ReviewCommentsSection, type ReviewCommentsSectionProps } from './ReviewCommentsSection'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
-import { RunningScripts, type RunningScriptsProps } from './RunningScripts'
+import { RunningScriptsCard, type RunningScriptsCardProps } from './RunningScriptsCard'
 import { SetupChecklistCard, type SetupChecklistCardProps } from './SetupChecklistCard'
 import type { StageId } from './stage'
 import { StartAgentCard, type StartAgentCardProps } from './StartAgentCard'
@@ -242,7 +242,7 @@ export interface SidebarAgentCoderInfoProps {
   /** The uncommitted changes (Code and Commit). */
   changes?: ChangesCardProps
   /** The commands running on the attached repositories, under the repository's row at every step. */
-  scripts?: RunningScriptsProps
+  scripts?: RunningScriptsCardProps
   /** What the agent has set up before it plans (Prep). */
   setup?: SetupChecklistCardProps
   /** The agent's plan: a proposal on Plan, a to-do on Code. */
@@ -423,9 +423,7 @@ function StageColumn({
         repo={identity.repo && addRepository ? { ...identity.repo, add: { title: addRepository.label, onClick: addRepository.onClick } } : identity.repo}
       />
       {/* Under the row whose menu launches them, so a server started there answers there. */}
-      {scripts && scripts.scripts.length > 0 && (
-        <RunningScripts {...scripts} className="px-4 py-3 border-b border-line-subtle" />
-      )}
+      {scripts && scripts.scripts.length > 0 && <RunningScriptsCard {...scripts} className={BAND} />}
       {currentStep && <CurrentStepCard {...currentStep} />}
       {content.map(card)}
       {/* NO FOOTER: nothing is folded at the bottom of this column. Usage, the ticket and the

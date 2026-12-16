@@ -14,10 +14,10 @@ import type { IconComponent } from './types'
  */
 
 /** Nothing to do is grey; orange waits on the reader; green is settled. */
-export type CardHeadingTone = 'neutral' | 'orange' | 'green'
+export type CardHeadingTone = 'neutral' | 'orange' | 'green' | 'purple'
 
-const MARK: Record<CardHeadingTone, string> = { neutral: 'text-icon', orange: 'text-orange', green: 'text-green' }
-const VALUE: Record<CardHeadingTone, string> = { neutral: 'text-text-secondary', orange: 'text-orange', green: 'text-green' }
+const MARK: Record<CardHeadingTone, string> = { neutral: 'text-icon', orange: 'text-orange', green: 'text-green', purple: 'text-purple' }
+const VALUE: Record<CardHeadingTone, string> = { neutral: 'text-text-secondary', orange: 'text-orange', green: 'text-green', purple: 'text-purple' }
 
 export interface CardCollapse {
   open: boolean

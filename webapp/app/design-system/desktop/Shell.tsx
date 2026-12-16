@@ -151,6 +151,7 @@ import { TicketSummaryCardEntry } from './entries/TicketSummaryCardEntry'
 import { PRWatchCardEntry } from './entries/PRWatchCardEntry'
 import { StatusPillEntry } from './entries/StatusPillEntry'
 import { RunningScriptsEntry } from './entries/RunningScriptsEntry'
+import { RunningScriptsCardEntry } from './entries/RunningScriptsCardEntry'
 import { ENTRY_LABELS, ENTRY_NOTES, FAMILIES, FOUNDATION_PAGES, usedByOf, type EntryId } from './entries/ids'
 
 /**
@@ -335,6 +336,7 @@ const ENTRIES: Record<
   prwatchcard: PRWatchCardEntry,
   statuspill: StatusPillEntry,
   runningscripts: RunningScriptsEntry,
+  runningscriptscard: RunningScriptsCardEntry,
 }
 
 /**

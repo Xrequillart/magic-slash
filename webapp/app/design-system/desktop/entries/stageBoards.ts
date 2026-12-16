@@ -17,7 +17,7 @@ import type {
   PRWatchCardProps,
   ReviewCommentCardProps,
   ReviewCommentsSectionProps,
-  RunningScriptsProps,
+  RunningScriptsCardProps,
   SetupChecklistCardProps,
   StageId,
   StepStatusItem,
@@ -107,8 +107,10 @@ const usage = (percent: number): FoldedFooterProps['usage'] => ({
   } satisfies ContextAgentCardProps,
 })
 
-export const SCRIPTS: RunningScriptsProps = {
-  scripts: [{ id: 'dev', name: 'npm run dev', workspace: 'desktop', state: 'running', stop: { label: 'Stop', title: 'Stop the script', onStop: noop } }],
+export const SCRIPTS: RunningScriptsCardProps = {
+  title: 'Running commands',
+  value: '1',
+  scripts: [{ id: 'dev', name: 'npm run dev', workspace: 'desktop', state: 'running', status: 'Running', stop: { label: 'Stop', title: 'Stop the script', onStop: noop } }],
 }
 
 const COMMITS: CommitCardProps = {
@@ -352,7 +354,7 @@ export interface StageBoard {
   plan?: PlanCardProps
   commitsPending?: StepStatusItem[]
   contentOverride?: readonly CoderStageContent[]
-  scripts?: RunningScriptsProps
+  scripts?: RunningScriptsCardProps
   footer: FoldedFooterProps
 }
 
