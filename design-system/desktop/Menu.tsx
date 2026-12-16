@@ -4,7 +4,9 @@ import { Avatar } from './Avatar'
 import { ChevronRight } from './icons'
 import { Icon } from './Icon'
 import { Loader } from './Loader'
+import { Label } from './Label'
 import { Text } from './Text'
+import { UsageLimitBars, type UsageLimitBarsProps } from './UsageLimitBars'
 import type { IconComponent } from './types'
 
 /**
@@ -110,6 +112,14 @@ export interface MenuHeader {
   icon?: IconComponent
 }
 
+/** A Claude Code account's gauges, under the header: read, never pressed. */
+export interface MenuUsage extends Omit<UsageLimitBarsProps, 'transition'> {
+  /** Whose usage: the Claude account, which is not always the person in the header. */
+  account: string
+  /** What is said while no agent has reported a limit yet. Translated. */
+  emptyHint: string
+}
+
 /** Sized to a row's longest word, not to the anchor — a menu is read at its text. */
 const DEFAULT_WIDTH = 248
 const MAX_HEIGHT = 480
@@ -130,6 +140,7 @@ export interface MenuProps {
   /** Names the menu for a screen reader — "Account". Translated. */
   label: string
   header?: MenuHeader
+  usage?: MenuUsage
   groups: MenuGroup[]
   onSelect: (item: MenuItem) => void
   /** In pixels — the panel is positioned by hand, so the arithmetic needs the number. */
@@ -144,6 +155,7 @@ export function Menu({
   anchor,
   label,
   header,
+  usage,
   groups,
   onSelect,
   width = DEFAULT_WIDTH,
@@ -181,7 +193,7 @@ export function Menu({
     setPosition((previous) =>
       previous && previous.top === top && previous.left === left ? previous : { top, left },
     )
-  }, [open, anchor, groups, header, width])
+  }, [open, anchor, groups, header, usage, width])
 
   // Forget where it was as soon as it shuts, so the next opening measures again rather
   // than painting one frame at the position the anchor used to be in.
@@ -247,6 +259,7 @@ export function Menu({
       className="z-[60] overflow-y-auto overflow-x-hidden rounded-xl bg-bg-tertiary shadow-xl"
     >
       {header && <Header {...header} />}
+      {usage && <Usage {...usage} ruled={!!header} />}
       {groups.map((group, groupIndex) =>
         group.items.length === 0 ? null : (
           // Keyed by POSITION and not by label: two groups may perfectly well carry the
@@ -258,7 +271,7 @@ export function Menu({
             // NO MARGIN AND NO PADDING AROUND IT: the rows either side already carry
             // their own, and adding more here put a visible band of nothing on both
             // sides of every rule — which made two adjacent groups read as two menus.
-            className={groupIndex > 0 || header ? 'border-t border-line' : ''}
+            className={groupIndex > 0 || header || usage ? 'border-t border-line' : ''}
           >
             {group.label && (
               <Text
@@ -306,6 +319,20 @@ function Header({ title, subtitle, avatar, icon }: MenuHeader) {
           <Text size="2xs" tone="secondary" className="truncate">{subtitle}</Text>
         )}
       </span>
+    </div>
+  )
+}
+
+/** The account's gauges, under Claude Code's own chip. */
+function Usage({ account, limits, thresholds, emptyHint, ruled }: MenuUsage & { ruled: boolean }) {
+  return (
+    <div className={`flex flex-col items-start gap-2 px-3 py-2.5 ${ruled ? 'border-t border-line' : ''}`}>
+      <Label tone="claude-code" title={account} truncate className="max-w-full">{account}</Label>
+      {limits.length > 0 ? (
+        <div className="w-full"><UsageLimitBars limits={limits} thresholds={thresholds} /></div>
+      ) : (
+        <Text size="2xs" tone="secondary" className="leading-snug opacity-60">{emptyHint}</Text>
+      )}
     </div>
   )
 }

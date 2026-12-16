@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useState } from 'react'
 import { Menu, type MenuGroup, type MenuItem } from '@ds/desktop'
 import {
   Building2, CircleUserRound, Cog, Download, Info, LogOut, Plug, SquareTerminal,
 } from '@ds/desktop/icons'
 import { useAccountIdentity } from './SidebarAccount'
 import { showToast } from './Toast'
+import { useAccountUsage } from './useAccountUsage'
 import { useAuth } from '../hooks/useAuth'
 import { useStore } from '../store'
 import { useT } from '../i18n'
 import type { SettingsTab } from './SettingsModal'
 
 /**
- * THE ACCOUNT, AS A DROPDOWN under the label at the end of the title bar.
+ * THE ACCOUNT, AS A DROPDOWN under the face at the top of the left sidebar, or under the
+ * label at the end of the title bar while that sidebar is folded away.
  *
  * It was a second `ControlCenter` — a frosted sheet of cards hanging from the same
  * corner as the quick settings sheet the bar had then. Two sheets from one bar was one
@@ -22,6 +24,8 @@ import type { SettingsTab } from './SettingsModal'
  *
  * THE FIRST TWO LINES ARE NOT ROWS. The face, the name and the address are the menu's
  * header: they say whose menu this is and nothing happens when they are pressed.
+ *
+ * THEN THE CLAUDE ACCOUNT'S GAUGES, which stood at the foot of the left sidebar.
  *
  * THEN THE DESTINATIONS, every one of them a page of the settings window — the row
  * picks which one it opens on. Settings is the odd one by name only: it opens the same
@@ -63,6 +67,8 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
   const open = useStore((s) => s.accountMenuOpen)
   const setOpen = useStore((s) => s.setAccountMenuOpen)
   const setSettingsTab = useStore((s) => s.setSettingsTab)
+  const usageEnabled = useStore((s) => s.config?.usageCardEnabled !== false)
+  const usage = useAccountUsage({ enabled: usageEnabled, visible: open })
   // The wait on the update check, and nothing else — a row that spins is the whole of
   // what this component has to remember between the press and the answer.
   const [checking, setChecking] = useState(false)
@@ -159,6 +165,7 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
       anchor={anchor}
       label={t('accountMenu.title')}
       header={{ title: name, subtitle: status.user?.email, avatar: { src: avatar, alt: '' } }}
+      usage={usage}
       groups={groups}
       onSelect={(item) => void handleSelect(item)}
     />
@@ -166,28 +173,23 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
 }
 
 /**
- * The account as the title bar's own control — the label at the far right, the element
- * the menu hangs from, and whatever the label opens.
+ * The account's control, for whichever surface draws it: the round face at the top of the
+ * left sidebar, or the title bar's label while that sidebar is folded away (`active` says
+ * which of the two is on duty).
  *
- * A HOOK AND NOT A COMPONENT, for the reason `useRepositoriesMenuEntry` gives next
- * door: `AppTitleBar` draws its own controls, so what this hands over is the PROP it
- * draws one from. The anchor comes back with it because a portalled menu has to be
- * positioned against an element somebody else rendered.
+ * A HOOK AND NOT A COMPONENT: the design system draws the control, so what this hands over
+ * is its arguments, with the element the menu hangs from.
  *
- * THREE STATES, the sidebar's own three. Signed in, the label is the person and it
- * opens the dropdown. Signed OUT with the cloud on, it is a way in — the caller renders
- * the login screen, which is why `login` comes back rather than being rendered here.
- * Cloud off entirely, there is no account to name and the bar simply ends at the
- * sliders: an invitation to sign in to something that is not configured is worse than
- * silence.
+ * THREE STATES. Signed in, it opens the dropdown. Signed OUT with the cloud on, it is a way
+ * in, and the caller renders the login screen. Cloud off entirely, there is no control.
  */
-export function useAccountTitleBarControl(): {
+export function useAccountControl(active: boolean): {
   account: {
     label: string
     title: string
     onClick: () => void
     avatar?: { src: string | null; alt: string }
-    anchorRef: RefObject<HTMLSpanElement>
+    anchorRef: (element: HTMLElement | null) => void
   } | undefined
   anchor: HTMLElement | null
   login: { open: boolean; onClose: () => void }
@@ -198,37 +200,17 @@ export function useAccountTitleBarControl(): {
   const menuOpen = useStore((s) => s.accountMenuOpen)
   const setMenuOpen = useStore((s) => s.setAccountMenuOpen)
   const [loginOpen, setLoginOpen] = useState(false)
-
-  /**
-   * The label's own element, for `Menu` to hang off.
-   *
-   * A ref AND a state copy, which looks like one too many until you ask when the menu
-   * gets to measure. A ref does not re-render when it is filled, so on the first paint
-   * the menu would be handed `null`, decide it has nothing to position against, and
-   * never hear that the label had arrived. The effect copies it into state once, which
-   * is the render the menu needs.
-   */
-  const anchorRef = useRef<HTMLSpanElement>(null)
+  // State and not a ref: the menu has to render again once there is something to hang from.
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  useEffect(() => { setAnchor(anchorRef.current) }, [signedIn])
 
-  /**
-   * THE DEBUG MENU'S WAY IN, and it is here rather than in `LoginScreen` because this is
-   * where the screen's open state lives.
-   *
-   * Without it the sign-in card is only reachable by signing OUT: the label in the title
-   * bar opens the account menu once there is an account, so anyone working on the screen
-   * had to end their session to look at it, and then end it again after every change.
-   * The event is what the debug menu dispatches (`UpdateOverlay`).
-   *
-   * MOUNTED UNCONDITIONALLY, signed in or not: the screen is rendered by `TitleBar`
-   * whatever this hook returns for `account`, so the fixture works in every state.
-   */
+  // THE DEBUG MENU'S WAY IN to the login screen (`UpdateOverlay`), which is otherwise only
+  // reachable by signing out.
   useEffect(() => {
+    if (!active) return
     const show = () => setLoginOpen(true)
     window.addEventListener('debug:login-screen', show)
     return () => window.removeEventListener('debug:login-screen', show)
-  }, [])
+  }, [active])
 
   const login = { open: loginOpen, onClose: () => setLoginOpen(false) }
 
@@ -239,7 +221,7 @@ export function useAccountTitleBarControl(): {
         title: t('titlebar.account'),
         // `alt: ''` — the name is on the plate beside the face.
         avatar: { src: avatar, alt: '' },
-        anchorRef,
+        anchorRef: setAnchor,
         onClick: () => setMenuOpen(!menuOpen),
       },
       anchor,
@@ -252,7 +234,7 @@ export function useAccountTitleBarControl(): {
       account: {
         label: t('sidebar.login'),
         title: t('sidebar.login'),
-        anchorRef,
+        anchorRef: setAnchor,
         onClick: () => setLoginOpen(true),
       },
       anchor,

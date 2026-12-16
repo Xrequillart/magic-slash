@@ -9,13 +9,12 @@ import {
   UsageTable,
   type FactListRow,
 } from '@ds/desktop'
-import { Coins, Gauge, PanelLeft, User } from '@ds/desktop/icons'
+import { CircleUserRound, Coins, Gauge, User } from '@ds/desktop/icons'
 import { formatReset } from '../../components/agent-info-sidebar/LimitGauge'
 import { latestUsage } from '../../components/usage/latestUsage'
 import { useStore } from '../../store'
 import { useConfig } from '../../hooks/useConfig'
 import { useToggleRow } from './ToggleRow'
-import { useFormatSelect } from './FormatSelect'
 import { formatUsd } from '../../utils/usageStats'
 import { useLocale, useT, type Translate } from '../../i18n'
 import type { ClaudeAccount, SpendSummary } from '../../../types'
@@ -74,34 +73,20 @@ export function ClaudeCodePage() {
   const t = useT()
   const locale = useLocale()
   const terminals = useStore((s) => s.terminals)
-  const { config, updateUsageCardEnabled, updateUsageCardMinimized } = useConfig()
+  const { config, updateUsageCardEnabled } = useConfig()
 
-  // The left sidebar's usage card: the plan limits below, kept in view. It was a row of
-  // Appearance, beside panels it had nothing in common with but being optional; it reads
-  // here beside the very gauges it repeats.
-  //
-  // Both hooks at the top, not inside `trailing`: a hook called from a callback is a hook
-  // called conditionally. What the row decides is whether to OFFER the format.
-  const usageCardFormat = useFormatSelect({
-    minimized: config?.usageCardMinimized,
-    onChange: updateUsageCardMinimized,
-    ariaLabel: `${t('settings.appearance.sidebars.usageCard.label')} · ${t('settings.appearance.sidebars.format.label')}`,
-    errorMessage: t('toast.sidebarPanelFailed'),
-  })
+  // The account menu's gauges: the plan limits below, one click away from anywhere.
   const usageCardRow = useToggleRow({
     label: t('settings.appearance.sidebars.usageCard.label'),
     help: t('settings.appearance.sidebars.usageCard.help'),
     value: config?.usageCardEnabled,
     onChange: updateUsageCardEnabled,
     errorMessage: t('toast.sidebarPanelFailed'),
-    // Hidden card, hidden format: asking how to lay out something that is not on screen
-    // is a question with no answer. The choice stays in the config for when it returns.
-    trailing: (enabled) => enabled && usageCardFormat,
   })
 
   // Latest known Claude account usage (plan rate limits). These are account-global, so
   // they're identical across agents — pick the most recently reported one that actually
-  // carries plan limits (Claude.ai Pro/Max only). The same pick as the sidebar card and
+  // carries plan limits (Claude.ai Pro/Max only). The same pick as the account menu and
   // the status panel, from the one function (#381).
   const accountUsage = useMemo(() => latestUsage(terminals), [terminals])
 
@@ -193,9 +178,9 @@ export function ClaudeCodePage() {
         </Card>
       </div>
 
-      {/* The sidebar card that keeps the gauges above in view */}
+      {/* The same gauges, in the account menu */}
       <div>
-        <SectionHeader icon={PanelLeft} title={t('settings.claude.usageCard.section')} />
+        <SectionHeader icon={CircleUserRound} title={t('settings.claude.usageCard.section')} />
         <SettingsCard rows={[{ id: 'usageCard', ...usageCardRow }]} />
       </div>
 

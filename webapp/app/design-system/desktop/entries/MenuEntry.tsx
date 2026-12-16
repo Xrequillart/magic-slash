@@ -47,6 +47,11 @@ const PROPS: PropRow[] = [
       'Who or what the menu is about: a face or a mark, a name, and a line under it. NOT a row — it has no id, nothing happens when it is pressed, and it carries two lines where a row carries one. A menu that made its own subject pressable would be offering an action it has no name for.',
   },
   {
+    name: 'usage',
+    type: 'MenuUsage',
+    description: 'A Claude Code account’s gauges, under the header: its chip, then one bar per rate limit (UsageLimitBars, the usage card’s own). Read, never pressed.',
+  },
+  {
     name: 'groups · onSelect',
     type: 'MenuGroup[] · (item: MenuItem) => void',
     description:
@@ -109,6 +114,7 @@ export function MenuEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id
               onClose={() => setOpen(false)}
               anchor={anchorRef.current}
               label="Account"
+              usage={{ account: 'camille', limits: [{ id: 'session', label: 'Session (5h)', shortLabel: 'session', percent: 38, reset: '2h14' }, { id: 'weekly', label: 'Weekly (7d)', shortLabel: 'weekly', percent: 71, reset: '3d' }], thresholds: { warning: 65, danger: 85 }, emptyHint: '' }}
               header={{
                 title: 'Xavier',
                 subtitle: 'xavier@example.com',

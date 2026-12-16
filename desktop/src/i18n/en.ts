@@ -293,7 +293,6 @@ export const en = {
   'usage.sessionShort': 'session',
   'usage.weeklyShort': 'weekly',
   'usage.claudeAccount': 'Claude account',
-  'usage.noData': 'No usage data',
   'usage.noDataHint': 'No usage data yet — Claude.ai Pro/Max after the first session activity.',
   'usage.expand': 'Expand',
   'usage.minimize': 'Minimize',
@@ -366,7 +365,7 @@ export const en = {
     'Security warning: Bypass mode disables all permission checks. Only use in sandboxed environments with no internet access.',
   'settings.launchMode.bypassConfirm': 'I understand, enable Bypass',
 
-  'settings.claude.usageCard.section': 'Usage card',
+  'settings.claude.usageCard.section': 'Account menu',
   'settings.rate.section': 'Rate usage',
   'settings.rate.empty':
     'No live rate-limit data yet — available for Claude.ai Pro/Max after the first session activity.',
@@ -1747,9 +1746,9 @@ export const en = {
   'settings.appearance.followsAccount':
     'The theme follows your account — every machine you sign in on uses it.',
   'settings.appearance.sidebars.section': 'Sidebars',
-  'settings.appearance.sidebars.usageCard.label': 'Usage card',
+  'settings.appearance.sidebars.usageCard.label': 'Usage gauges',
   'settings.appearance.sidebars.usageCard.help':
-    'The connected account and the Session (5h) / Weekly (7d) gauges, at the bottom of the left sidebar.',
+    'The Claude account and its Session (5h) / Weekly (7d) gauges, in the menu under your avatar.',
   'settings.appearance.sidebars.agentContext.label': 'Session context',
   'settings.appearance.sidebars.agentContext.help':
     'The selected session’s context gauge, model, cost and elapsed time, at the top of the right sidebar.',

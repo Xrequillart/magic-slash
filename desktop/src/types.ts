@@ -2485,8 +2485,8 @@ export interface Config {
    * survive the process being killed.
    */
   plansRepo?: string
-  usageCardEnabled?: boolean    // show the Claude usage card in the left sidebar
-  usageCardMinimized?: boolean  // left sidebar usage card collapsed to gauges only
+  usageCardEnabled?: boolean    // show the Claude usage gauges in the account menu
+  usageCardMinimized?: boolean  // unused since the gauges moved to the account menu; kept for the cloud row
   agentContextEnabled?: boolean // show the agent's context/session card in the right sidebar
   agentContextMinimized?: boolean // that card collapsed to its context gauge only
   // Activity recording, ON by default: an aggregated usage snapshot is written to

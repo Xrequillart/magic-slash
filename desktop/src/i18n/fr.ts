@@ -254,7 +254,6 @@ export const fr: Record<keyof typeof en, string> = {
   'usage.sessionShort': 'session',
   'usage.weeklyShort': 'semaine',
   'usage.claudeAccount': 'Compte Claude',
-  'usage.noData': 'Aucune donnée d’usage',
   'usage.noDataHint':
     'Aucune donnée d’usage pour l’instant — Claude.ai Pro/Max, après la première activité d’une session.',
   'usage.expand': 'Déplier',
@@ -328,7 +327,7 @@ export const fr: Record<keyof typeof en, string> = {
     'Avertissement de sécurité : le mode Bypass désactive toutes les vérifications de permission. À n’utiliser que dans un environnement isolé, sans accès à Internet.',
   'settings.launchMode.bypassConfirm': 'J’ai compris, activer Bypass',
 
-  'settings.claude.usageCard.section': 'Carte d’usage',
+  'settings.claude.usageCard.section': 'Menu du compte',
   'settings.rate.section': 'Consommation du forfait',
   'settings.rate.empty':
     'Aucune donnée de limite en temps réel — disponible sur Claude.ai Pro/Max après la première activité d’une session.',
@@ -1705,9 +1704,9 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.appearance.followsAccount':
     'Le thème suit votre compte — il s’applique sur toutes les machines où vous vous connectez.',
   'settings.appearance.sidebars.section': 'Barres latérales',
-  'settings.appearance.sidebars.usageCard.label': 'Carte d’usage',
+  'settings.appearance.sidebars.usageCard.label': 'Jauges d’usage',
   'settings.appearance.sidebars.usageCard.help':
-    'Le compte connecté et les jauges Session (5 h) / Semaine (7 j), en bas de la barre latérale gauche.',
+    'Le compte Claude et ses jauges Session (5 h) / Semaine (7 j), dans le menu sous votre avatar.',
   'settings.appearance.sidebars.agentContext.label': 'Contexte de la session',
   'settings.appearance.sidebars.agentContext.help':
     'La jauge de contexte de la session sélectionnée, son modèle, son coût et sa durée, en haut de la barre latérale droite.',

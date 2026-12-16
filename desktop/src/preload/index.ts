@@ -97,8 +97,6 @@ const configApi = {
 
   setUsageCardEnabled: (enabled: boolean): Promise<{ config: Config }> =>
     ipcRenderer.invoke('config:setUsageCardEnabled', { enabled }),
-  setUsageCardMinimized: (minimized: boolean): Promise<{ config: Config }> =>
-    ipcRenderer.invoke('config:setUsageCardMinimized', { minimized }),
   setAgentContextEnabled: (enabled: boolean): Promise<{ config: Config }> =>
     ipcRenderer.invoke('config:setAgentContextEnabled', { enabled }),
   setAgentContextMinimized: (minimized: boolean): Promise<{ config: Config }> =>

@@ -549,14 +549,6 @@ export function setupConfigHandlers() {
     return { config }
   })
 
-  // Collapse/expand the sidebar usage card (gauges-only)
-  ipcMain.handle('config:setUsageCardMinimized', async (_event, { minimized }: { minimized: boolean }) => {
-    const config = readConfig()
-    config.usageCardMinimized = minimized
-    writeConfig(config)
-    return { config }
-  })
-
   // Activity recording (default ON, explicit false opts out). Gates WRITING only.
   ipcMain.handle('config:setUsageLogsEnabled', async (_event, { enabled }: { enabled: boolean }) => {
     const config = updateUsageLogsEnabled(enabled)

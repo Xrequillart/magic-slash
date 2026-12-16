@@ -6,7 +6,8 @@ import { useTerminals } from '../hooks/useTerminals'
 import { useOrderedTerminals, useSplitOrderedTerminals, type TerminalWithRepos } from '../hooks/useOrderedTerminals'
 import { groupKeyOf, isGroupStart, repoLabel } from '../hooks/terminalOrder'
 import { useAgentSortAction } from './AgentSort'
-import { useSidebarUsageCard } from './SidebarUsageCard'
+import { AccountMenu, useAccountControl } from './AccountMenu'
+import { LoginScreen } from './LoginScreen'
 import { useRepositoriesMenuEntry } from './SidebarAccount'
 import { useT } from '../i18n'
 import { isSidebarPageShown, sidebarPageOrder, type SidebarPageId } from '../../types'
@@ -63,12 +64,8 @@ export function Sidebar() {
 
   // Agents in the order the person picked from the header control — newest first
   // unless they said otherwise (see hooks/terminalOrder.ts).
-  /* The card's numbers, resolved unconditionally — React's rule. `usageCardEnabled` has to
-     travel INTO the hook rather than only gating the prop below: the effects behind it are
-     an IPC call and a 30s timer, and a hook that is always called would otherwise run both
-     behind a card the reader has switched off. */
-  const usageCardEnabled = config?.usageCardEnabled !== false
-  const usageCard = useSidebarUsageCard({ enabled: usageCardEnabled })
+  const { account, anchor: accountAnchor, login } = useAccountControl(leftSidebarVisible)
+  const accountMenuOpen = useStore((state) => state.accountMenuOpen)
 
   const { ordered, colorMap, sort } = useOrderedTerminals()
   const { leftTerminals, rightTerminals, colorMap: splitColorMap } = useSplitOrderedTerminals()
@@ -355,10 +352,10 @@ export function Sidebar() {
         menu={menu}
         lists={lists}
         emptyLabel={t('sidebar.empty')}
-        /* Claude usage card — opt-out: shown unless explicitly disabled. The CARD is the
-           column's; this is only where its numbers come from. */
-        usage={usageCardEnabled ? usageCard : undefined}
+        account={account && { ...account, open: accountMenuOpen }}
       />
+      {leftSidebarVisible && <AccountMenu anchor={accountAnchor} />}
+      <LoginScreen isOpen={login.open} onClose={login.onClose} />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode, RefObject } from 'react'
+import type { CSSProperties, ReactNode, Ref } from 'react'
 import { ButtonIcon } from './ButtonIcon'
 import { Archive, CircleUserRound, History, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Settings2 } from './icons'
 import { Label } from './Label'
@@ -239,7 +239,7 @@ export interface TitleBarAccount {
    * `Label` forwards no ref and growing one on it would be a change to the app's one
    * badge for the sake of one call site.
    */
-  anchorRef?: RefObject<HTMLSpanElement>
+  anchorRef?: Ref<HTMLSpanElement>
 }
 
 export interface AppTitleBarProps {

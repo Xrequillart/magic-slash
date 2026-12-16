@@ -267,14 +267,8 @@ export function useConfig() {
     return result
   }, [setConfig])
 
-  // Expanded/compact for those same two cards. The ± button inside each card
-  // writes the same setting, so Settings and the sidebars cannot disagree.
-  const updateUsageCardMinimized = useCallback(async (minimized: boolean) => {
-    const result = await window.electronAPI.config.setUsageCardMinimized(minimized)
-    setConfig(result.config)
-    return result
-  }, [setConfig])
-
+  // Expanded/compact for the session context card. The ± button inside it writes the
+  // same setting, so Settings and the sidebar cannot disagree.
   const updateAgentContextMinimized = useCallback(async (minimized: boolean) => {
     const result = await window.electronAPI.config.setAgentContextMinimized(minimized)
     setConfig(result.config)
@@ -362,7 +356,6 @@ export function useConfig() {
     updateQuickLaunch,
     updateSidebarPages,
     updateUsageCardEnabled,
-    updateUsageCardMinimized,
     updateAgentContextEnabled,
     updateAgentContextMinimized,
     updateNotifications,

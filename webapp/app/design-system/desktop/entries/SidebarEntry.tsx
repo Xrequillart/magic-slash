@@ -66,6 +66,8 @@ const GROUPED: SidebarAgentRow[] = [
   { ...AGENTS[3], heading: { label: 'No repository' } },
 ]
 
+const ACCOUNT = { title: 'Account', avatar: { src: null }, onClick: noop }
+
 /** The foot: the account's two rate limits, which is what hangs there in the app. */
 const USAGE = {
   account: 'camille@acme.dev',
@@ -91,6 +93,11 @@ function Column({ children }: { children: React.ReactNode }) {
 }
 
 const PROPS: PropRow[] = [
+  {
+    name: 'account',
+    type: 'SidebarAccountButton',
+    description: 'Who is signed in: a round 32px button at the top of the column, their face and no name, which the caller hangs its Menu from (anchorRef). No avatar draws the glyph of somebody to sign in.',
+  },
   {
     name: 'menu',
     type: 'MenuSidebarEntry[]',
@@ -234,7 +241,7 @@ export function SidebarEntry({
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
-            <Sidebar menu={MENU} lists={[list({ agents: GROUPED })]} />
+            <Sidebar account={ACCOUNT} menu={MENU} lists={[list({ agents: GROUPED })]} />
           </Column>
           <Snippet>{`{ id, name, state, heading: { label: 'checkout', color } }`}</Snippet>
         </Stage>
@@ -246,7 +253,7 @@ export function SidebarEntry({
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
-            <Sidebar compact menu={MENU} lists={[list({ agents: [...GROUPED, { id: 'idle', name: 'onboarding copy', state: 'idle' }] })]} />
+            <Sidebar compact account={ACCOUNT} menu={MENU} lists={[list({ agents: [...GROUPED, { id: 'idle', name: 'onboarding copy', state: 'idle' }] })]} />
           </Column>
           <Snippet>{`<Sidebar compact menu={…} lists={…} />`}</Snippet>
         </Stage>
@@ -260,7 +267,7 @@ export function SidebarEntry({
   collapsed={!leftSidebarVisible}
   menu={[plans, tasks, skills, accountEntry]}
   lists={[{ id: 'agents', label: t('sidebar.agents'), actions, agents: rows }]}
-  usage={usageCardEnabled ? usageCard : undefined}
+  account={{ title: 'Account', avatar, open: menuOpen, anchorRef: setAnchor, onClick: toggleMenu }}
 />`}</Snippet>
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
           The app’s own <code>Sidebar.tsx</code> is now the other half and nothing else:

@@ -7,7 +7,7 @@ import { startSetupHealthSync, useSetupHealth } from '../store/setupHealth'
 import { statusPanelModel } from './statusPanel/statusRows'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useT } from '../i18n'
-import { AccountMenu, useAccountTitleBarControl } from './AccountMenu'
+import { AccountMenu, useAccountControl } from './AccountMenu'
 import { StatusPanelMenu } from './StatusPanelMenu'
 import { LoginScreen } from './LoginScreen'
 import { Activity, BellOff, MessageSquare, SquareTerminal } from '@ds/desktop/icons'
@@ -123,11 +123,11 @@ export function TitleBar() {
     [healthSetup, healthSetupFailed, healthMcp, healthGh, appVersion, appStatus, appPending],
   )
 
-  // THE ACCOUNT — the label at the far right, the element its dropdown hangs from, and
-  // the login overlay the signed-out label needs. Closing the dropdown when the settings
+  // THE ACCOUNT is the left sidebar's, and the bar's only while that one is folded away: the
+  // label, the element its dropdown hangs from, and the login overlay. Closing the dropdown when the settings
   // window opens is the store's, not this file's, so a surface that opens the window
   // from somewhere else cannot forget to.
-  const { account, anchor: accountAnchor, login } = useAccountTitleBarControl()
+  const { account, anchor: accountAnchor, login } = useAccountControl(!leftSidebarVisible)
 
   // THE INTERFACE SCALE, shown only while it is not 100%: a window nobody resized has
   // nothing to say about it. Rounded the way Settings → Appearance prints it, which also
@@ -240,14 +240,10 @@ export function TitleBar() {
         title: t('settings.appearance.zoomReset'),
         onClick: () => setZoom(DEFAULT_ZOOM),
       } : undefined}
-      // Last in the bar, where the platform keeps its own account: the person, and the
-      // sheet of everything they are signed in to.
-      account={account}
+      account={leftSidebarVisible ? undefined : account}
     />
     <StatusPanelMenu />
-    <AccountMenu anchor={accountAnchor} />
-    {/* Signed out with the cloud on, the label is a way in — see `useAccountTitleBarControl`.
-        Rendered here because the hook hands back state, not overlays. */}
+    {!leftSidebarVisible && <AccountMenu anchor={accountAnchor} />}
     <LoginScreen isOpen={login.open} onClose={login.onClose} />
     </>
   )

@@ -1,8 +1,10 @@
 import { Fragment } from 'react'
-import type { DragEvent, MouseEvent, ReactNode } from 'react'
+import type { DragEvent, MouseEvent, ReactNode, Ref } from 'react'
 import { Agent, type AgentProps } from './Agent'
+import { Avatar } from './Avatar'
 import { ButtonIcon } from './ButtonIcon'
-import { AlertTriangle, FolderGit2, Plus } from './icons'
+import { Icon } from './Icon'
+import { AlertTriangle, CircleUserRound, FolderGit2, Plus } from './icons'
 import { Label } from './Label'
 import { MenuSidebar, type MenuSidebarEntry } from './MenuSidebar'
 import { UsageClaudeCodeCard, type UsageClaudeCodeCardProps } from './UsageClaudeCodeCard'
@@ -160,7 +162,22 @@ export interface SidebarList {
   }
 }
 
+/** Who is signed in: a round button at the top of the column, their face and no name. */
+export interface SidebarAccountButton {
+  /** The tooltip and the accessible name: the face says nothing to a screen reader. */
+  title: string
+  onClick: () => void
+  /** `{ src: null }` is a person with no photo. ABSENT: nobody is signed in, a glyph. */
+  avatar?: { src: string | null }
+  /** Its menu is down. */
+  open?: boolean
+  /** Filled with the button, for a `Menu` to hang from. */
+  anchorRef?: Ref<HTMLButtonElement>
+}
+
 export interface SidebarProps {
+  /** The account, first in the column, over the menu. */
+  account?: SidebarAccountButton
   /** The rows that take you somewhere, the account among them. `MenuSidebar`'s own
    *  shape, passed straight through: the menu is already a component. */
   menu: MenuSidebarEntry[]
@@ -178,7 +195,10 @@ export interface SidebarProps {
   /** There is no agent at all, anywhere — centred in the space the lists would fill.
    *  Distinct from a list's `emptyHint`, which is one empty zone beside a full one. */
   emptyLabel?: string
-  /** The account's rate limits, under the scroll. Absent when the reader switched it off. */
+  /**
+   * The account's rate limits, under the scroll. The app shows them in the account's `Menu`
+   * and passes nothing here; the site's and the film's mock-ups still do.
+   */
   usage?: UsageClaudeCodeCardProps
   /** Folded away: it slides out by its own width rather than unmounting, so the
    *  agents are where they were when it comes back. */
@@ -194,6 +214,7 @@ export interface SidebarProps {
 }
 
 export function Sidebar({
+  account,
   menu,
   menuAriaLabel,
   listsAriaLabel,
@@ -217,7 +238,25 @@ export function Sidebar({
           border would take its pixel out of the width, and the compact width is measured to
           hold a 40px row exactly. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-px bg-line-subtle" />
-      {/* THE MENU IS FIRST and the order inside it is the caller's: in the app it is
+      {account && (
+        <div className={`flex px-2 pt-2 ${compact ? 'justify-center' : ''}`}>
+          <button
+            ref={account.anchorRef}
+            type="button"
+            title={account.title}
+            aria-label={account.title}
+            aria-haspopup={account.avatar ? 'menu' : undefined}
+            aria-expanded={account.avatar ? account.open ?? false : undefined}
+            onClick={account.onClick}
+            className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-strong ${account.open ? 'bg-surface-strong' : 'bg-surface'}`}
+          >
+            {account.avatar
+              ? <Avatar src={account.avatar.src} alt="" size="md" fallback="portrait" />
+              : <Icon glyph={CircleUserRound} size="md" tone="muted" />}
+          </button>
+        </div>
+      )}
+      {/* THE MENU COMES NEXT and the order inside it is the caller's: in the app it is
           the order the work happens in — you plan something, then you pick it up, and
           the reference material is for doing so. This column would have no way to know
           that, so it does not try. */}

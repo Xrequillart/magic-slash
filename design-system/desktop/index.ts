@@ -307,7 +307,7 @@ export type { PageModalSize } from './modalSizes'
 export { MetaBlock } from './MetaBlock'
 export type { MetaBlockProps } from './MetaBlock'
 export { Menu } from './Menu'
-export type { MenuGroup, MenuHeader, MenuItem, MenuProps } from './Menu'
+export type { MenuGroup, MenuHeader, MenuUsage, MenuItem, MenuProps } from './Menu'
 export { MenuSidebar } from './MenuSidebar'
 export { SettingsRail } from './SettingsRail'
 export { findSettingTarget, spotlightSetting } from './settingSpotlight'
@@ -369,7 +369,7 @@ export type {
   SidebarAction,
   SidebarAgentRow,
   SidebarList,
-  SidebarProps,
+  SidebarAccountButton, SidebarProps,
   SidebarSelectAction,
 } from './Sidebar'
 export { placeQuickSetting } from './quickSettingsOrder'
@@ -401,7 +401,9 @@ export type {
   WhatsNewHue,
 } from './WhatsNewDialog'
 export { UsageClaudeCodeCard } from './UsageClaudeCodeCard'
-export type { UsageClaudeCodeCardProps, UsageLimit } from './UsageClaudeCodeCard'
+export type { UsageClaudeCodeCardProps } from './UsageClaudeCodeCard'
+export { UsageLimitBars } from './UsageLimitBars'
+export type { UsageLimit, UsageLimitBarsProps } from './UsageLimitBars'
 export type { StartAction, StartAgentCardProps, StartRepository } from './StartAgentCard'
 export { TitleAgentCard } from './TitleAgentCard'
 export type { TitleAgentCardPill, TitleAgentCardProps, TitleAgentCardRepo } from './TitleAgentCard'
