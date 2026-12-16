@@ -23,7 +23,7 @@ const STYLE_ID = 'ds-typing-bubble-styles'
 const TYPING_CSS = `
 @keyframes ds-typing-hop {
   0%, 60%, 100% { transform: none; opacity: .45 }
-  30% { transform: translateY(-5px); opacity: 1 }
+  30% { transform: translateY(-4px); opacity: 1 }
 }
 .ds-typing-dot { animation: ds-typing-hop 1.2s ease-in-out infinite; opacity: .45 }
 .ds-typing-dot:nth-child(2) { animation-delay: .15s }
@@ -49,10 +49,10 @@ export function TypingBubble({ label, className = '' }: TypingBubbleProps) {
   return (
     <div
       role="status"
-      className={`inline-flex h-9 items-center gap-1.5 rounded-full bg-ink/10 px-4 text-ink ${className}`.trim()}
+      className={`inline-flex h-9 items-center gap-1 rounded-full bg-ink/10 px-4 text-ink ${className}`.trim()}
     >
       {[0, 1, 2].map((dot) => (
-        <span key={dot} aria-hidden="true" className="ds-typing-dot h-2 w-2 rounded-full bg-current" />
+        <span key={dot} aria-hidden="true" className="ds-typing-dot h-1.5 w-1.5 rounded-full bg-current" />
       ))}
       <span className="sr-only">{label}</span>
     </div>
