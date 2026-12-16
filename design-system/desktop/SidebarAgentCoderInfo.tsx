@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { ChangesCard, type ChangesCardProps } from './ChangesCard'
 import { CommitsCard } from './CommitsCard'
 import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard'
@@ -299,6 +299,35 @@ function AddRepositoryBox({ label, onClick, className }: NonNullable<SidebarAgen
  */
 const BAND = '!rounded-none !bg-transparent border-b border-line-subtle'
 
+/**
+ * THE SCROLL THE TOOLBAR NEEDS to be pinned to the very top. A column that overflows by less
+ * than the subject's height runs out of scroll with the toolbar a few pixels short of the top,
+ * and a strip of the subject left above it. This is the height to add under the cards so that
+ * it gets there; 0 for a column that fits, which must not start to scroll over nothing.
+ */
+function useToolbarReach() {
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [reach, setReach] = useState(0)
+  useEffect(() => {
+    const content = contentRef.current
+    const scroller = content?.closest<HTMLElement>('[data-column-scroller]')
+    if (!content || !scroller) return
+    const measure = () => {
+      const subject = content.querySelector('[data-column-toolbar]')?.previousElementSibling
+      const overflow = content.offsetHeight - scroller.clientHeight
+      // One more pixel than the sum: the heights are fractions and `overflow` is rounded.
+      const missing = subject instanceof HTMLElement ? subject.offsetHeight + 1 - overflow : 0
+      setReach(overflow > 0 && missing > 0 ? missing : 0)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(content)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [])
+  return { contentRef, reach }
+}
+
 /** The stage-driven column's content: see `STAGE_CONTENT`. */
 function StageColumn({
   stage = 'code',
@@ -333,6 +362,7 @@ function StageColumn({
   | 'scripts'
   | 'addRepository'
 > & { identity: TitleAgentCardProps }) {
+  const { contentRef, reach } = useToolbarReach()
   // UNCOMMITTED CHANGES ARE SHOWN AT EVERY STEP: a step that does not lead with them (PR,
   // Review, Merged…) still lists them last, since files left behind after a commit are work
   // the person has to see. The card draws only with changes (`changes` is undefined at zero).
@@ -384,7 +414,8 @@ function StageColumn({
   }
   return (
     // Every card is a full-width band (see `BAND`): no padding around them, no gap between.
-    <div className="min-h-full flex flex-col">
+    <div style={{ paddingBottom: reach }}>
+    <div ref={contentRef} className="flex flex-col">
       {/* Attaching a repository is the header's: a button on its repository row, not a
           dashed box after the cards. */}
       <TitleAgentCard
@@ -399,6 +430,7 @@ function StageColumn({
       {content.map(card)}
       {/* NO FOOTER: nothing is folded at the bottom of this column. Usage, the ticket and the
           commits were rows nobody opened; the test list is a step card on Review. */}
+    </div>
     </div>
   )
 }
@@ -461,7 +493,7 @@ export function SidebarAgentCoderInfo({
       {/* Pinned at the full width so nothing inside reflows while the box above it
           collapses. See the note on the two boxes. */}
       <div className={`flex flex-col h-full ${TEXT_FACE}`} style={{ width }}>
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        <div data-column-scroller="" className="flex-1 min-h-0 overflow-y-auto overscroll-none">
           {identity ? (
             <StageColumn
               stage={stage}

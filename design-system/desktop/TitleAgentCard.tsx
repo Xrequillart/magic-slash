@@ -251,7 +251,7 @@ function IdentityHeader({
         title={title}
         description={description}
       />
-      <div className={COLUMN_TOOLBAR} style={{ height: PANEL_BAR_HEIGHT }}>
+      <div data-column-toolbar="" className={COLUMN_TOOLBAR} style={{ height: PANEL_BAR_HEIGHT }}>
         {repo.switcher ? (
           <RepoSwitcher {...repo.switcher} add={repo.add} className="max-w-[40%]" />
         ) : (
