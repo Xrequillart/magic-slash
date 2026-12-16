@@ -191,7 +191,7 @@ function Location({
   onOpen?: () => void
 }) {
   // NOT A `Text`: `Text` pins Cera Pro, and a file and a line number are read in the mono face.
-  const face = 'self-start max-w-full truncate text-left font-mono text-[13px]'
+  const face = 'ml-auto min-w-0 truncate text-right font-mono text-[13px]'
   if (href) {
     return (
       <a
@@ -266,18 +266,13 @@ export function ReviewCommentCard({
 
   return (
     <li className={`flex flex-col gap-3 rounded-xl bg-ink/5 p-4 ${className}`.trim()}>
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
         <Avatar src={avatarUrl ?? null} alt="" size="md" fallback="initials" name={author} />
-        <div className="min-w-0 flex-1 flex flex-col">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Text size="sm" weight="bold" tone="inherit" className={`truncate ${resolved ? 'text-ink/60' : 'text-ink'}`}>
-              {author}
-            </Text>
-            {resolved && <Icon glyph={CheckCircle2} size="sm" tone="inherit" className="flex-shrink-0 text-green" />}
-            {age && <span className="flex-shrink-0 text-[13px] text-text-secondary">{age}</span>}
-          </div>
-          {location && <Location location={location} href={locationHref} onOpen={onOpenLocation} />}
-        </div>
+        <Text size="sm" weight="bold" tone="inherit" className={`truncate ${resolved ? 'text-ink/60' : 'text-ink'}`}>
+          {author}
+        </Text>
+        {resolved && <Icon glyph={CheckCircle2} size="sm" tone="inherit" className="flex-shrink-0 text-green" />}
+        {age && <span className="flex-shrink-0 text-[13px] text-text-secondary">{age}</span>}
         {badge && (
           <span
             className={`flex-shrink-0 inline-flex items-center h-6 px-2 rounded-lg text-xs font-semibold ${PR_BADGE[badge.tone]}`}
@@ -285,6 +280,7 @@ export function ReviewCommentCard({
             {badge.label}
           </span>
         )}
+        {location && <Location location={location} href={locationHref} onOpen={onOpenLocation} />}
       </div>
 
       {excerpt && excerpt.length > 0 && (
