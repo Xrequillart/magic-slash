@@ -66,6 +66,7 @@ const GROUPED: SidebarAgentRow[] = [
   { ...AGENTS[3], heading: { label: 'No repository' } },
 ]
 
+const SETTINGS = { title: 'Settings', onClick: noop }
 const ACCOUNT = { title: 'Account', avatar: { src: null }, onClick: noop }
 
 /** The foot: the account's two rate limits, which is what hangs there in the app. */
@@ -94,9 +95,14 @@ function Column({ children }: { children: React.ReactNode }) {
 
 const PROPS: PropRow[] = [
   {
+    name: 'settings',
+    type: '{ title, onClick, open? }',
+    description: 'The settings: a round 32px cog at the left of the column’s foot. In compact it stands over the account.',
+  },
+  {
     name: 'account',
     type: 'SidebarAccountButton',
-    description: 'Who is signed in: a round 32px button at the top of the column, their face and no name, which the caller hangs its Menu from (anchorRef). No avatar draws the glyph of somebody to sign in.',
+    description: 'Who is signed in: a round 32px button at the right of the column’s foot, their face and no name, which the caller hangs its Menu from (anchorRef). No avatar draws the glyph of somebody to sign in.',
   },
   {
     name: 'menu',
@@ -241,7 +247,7 @@ export function SidebarEntry({
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
-            <Sidebar account={ACCOUNT} menu={MENU} lists={[list({ agents: GROUPED })]} />
+            <Sidebar account={ACCOUNT} settings={SETTINGS} menu={MENU} lists={[list({ agents: GROUPED })]} />
           </Column>
           <Snippet>{`{ id, name, state, heading: { label: 'checkout', color } }`}</Snippet>
         </Stage>
@@ -253,7 +259,7 @@ export function SidebarEntry({
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
-            <Sidebar compact account={ACCOUNT} menu={MENU} lists={[list({ agents: [...GROUPED, { id: 'idle', name: 'onboarding copy', state: 'idle' }] })]} />
+            <Sidebar compact account={ACCOUNT} settings={SETTINGS} menu={MENU} lists={[list({ agents: [...GROUPED, { id: 'idle', name: 'onboarding copy', state: 'idle' }] })]} />
           </Column>
           <Snippet>{`<Sidebar compact menu={…} lists={…} />`}</Snippet>
         </Stage>

@@ -66,6 +66,7 @@ export function Sidebar() {
   // unless they said otherwise (see hooks/terminalOrder.ts).
   const { account, anchor: accountAnchor, login } = useAccountControl(leftSidebarVisible)
   const accountMenuOpen = useStore((state) => state.accountMenuOpen)
+  const settingsOpen = useStore((state) => state.settingsTab !== null)
 
   const { ordered, colorMap, sort } = useOrderedTerminals()
   const { leftTerminals, rightTerminals, colorMap: splitColorMap } = useSplitOrderedTerminals()
@@ -352,6 +353,7 @@ export function Sidebar() {
         menu={menu}
         lists={lists}
         emptyLabel={t('sidebar.empty')}
+        settings={{ title: `${t('accountMenu.settings')} ⌘,`, open: settingsOpen, onClick: () => setSettingsTab('application') }}
         account={account && { ...account, open: accountMenuOpen }}
       />
       {leftSidebarVisible && <AccountMenu anchor={accountAnchor} />}

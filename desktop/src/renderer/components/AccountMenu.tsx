@@ -12,7 +12,7 @@ import { useT } from '../i18n'
 import type { SettingsTab } from './SettingsModal'
 
 /**
- * THE ACCOUNT, AS A DROPDOWN under the face at the top of the left sidebar, or under the
+ * THE ACCOUNT, AS A DROPDOWN over the face at the foot of the left sidebar, or under the
  * label at the end of the title bar while that sidebar is folded away.
  *
  * It was a second `ControlCenter` — a frosted sheet of cards hanging from the same
@@ -173,7 +173,7 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
 }
 
 /**
- * The account's control, for whichever surface draws it: the round face at the top of the
+ * The account's control, for whichever surface draws it: the round face at the foot of the
  * left sidebar, or the title bar's label while that sidebar is folded away (`active` says
  * which of the two is on duty).
  *

@@ -4,7 +4,7 @@ import { Agent, type AgentProps } from './Agent'
 import { Avatar } from './Avatar'
 import { ButtonIcon } from './ButtonIcon'
 import { Icon } from './Icon'
-import { AlertTriangle, CircleUserRound, FolderGit2, Plus } from './icons'
+import { AlertTriangle, CircleUserRound, Cog, FolderGit2, Plus } from './icons'
 import { Label } from './Label'
 import { MenuSidebar, type MenuSidebarEntry } from './MenuSidebar'
 import { UsageClaudeCodeCard, type UsageClaudeCodeCardProps } from './UsageClaudeCodeCard'
@@ -162,7 +162,7 @@ export interface SidebarList {
   }
 }
 
-/** Who is signed in: a round button at the top of the column, their face and no name. */
+/** Who is signed in: a round button at the foot of the column, its right side, their face and no name. */
 export interface SidebarAccountButton {
   /** The tooltip and the accessible name: the face says nothing to a screen reader. */
   title: string
@@ -176,8 +176,10 @@ export interface SidebarAccountButton {
 }
 
 export interface SidebarProps {
-  /** The account, first in the column, over the menu. */
+  /** The account, at the right of the column's foot. */
   account?: SidebarAccountButton
+  /** The settings, at the left of the column's foot: a round button with a cog. `open` while their window is up. */
+  settings?: { title: string; onClick: () => void; open?: boolean }
   /** The rows that take you somewhere, the account among them. `MenuSidebar`'s own
    *  shape, passed straight through: the menu is already a component. */
   menu: MenuSidebarEntry[]
@@ -213,8 +215,12 @@ export interface SidebarProps {
   className?: string
 }
 
+/** A round control of the column's foot, 32px. */
+const FOOT_BUTTON = 'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-strong'
+
 export function Sidebar({
   account,
+  settings,
   menu,
   menuAriaLabel,
   listsAriaLabel,
@@ -238,25 +244,7 @@ export function Sidebar({
           border would take its pixel out of the width, and the compact width is measured to
           hold a 40px row exactly. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-px bg-line-subtle" />
-      {account && (
-        <div className={`flex px-2 pt-2 ${compact ? 'justify-center' : ''}`}>
-          <button
-            ref={account.anchorRef}
-            type="button"
-            title={account.title}
-            aria-label={account.title}
-            aria-haspopup={account.avatar ? 'menu' : undefined}
-            aria-expanded={account.avatar ? account.open ?? false : undefined}
-            onClick={account.onClick}
-            className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-strong ${account.open ? 'bg-surface-strong' : 'bg-surface'}`}
-          >
-            {account.avatar
-              ? <Avatar src={account.avatar.src} alt="" size="md" fallback="portrait" />
-              : <Icon glyph={CircleUserRound} size="md" tone="muted" />}
-          </button>
-        </div>
-      )}
-      {/* THE MENU COMES NEXT and the order inside it is the caller's: in the app it is
+      {/* THE MENU IS FIRST and the order inside it is the caller's: in the app it is
           the order the work happens in — you plan something, then you pick it up, and
           the reference material is for doing so. This column would have no way to know
           that, so it does not try. */}
@@ -306,6 +294,40 @@ export function Sidebar({
       </nav>
 
       {usage && !compact && <UsageClaudeCodeCard {...usage} />}
+
+      {(settings || account) && (
+        // Last in the column: the settings at its left, the person at its right. Compact, the
+        // two stack. Pushed right by `ml-auto`, so the face keeps its corner when alone.
+        <div className={`flex flex-shrink-0 items-center gap-2 p-2 ${compact ? 'flex-col' : ''}`}>
+          {settings && (
+            <button
+              type="button"
+              title={settings.title}
+              aria-label={settings.title}
+              onClick={settings.onClick}
+              className={`${FOOT_BUTTON} text-icon hover:text-ink ${settings.open ? 'bg-surface-strong' : 'bg-surface'}`}
+            >
+              <Icon glyph={Cog} size="lg" tone="inherit" />
+            </button>
+          )}
+          {account && (
+            <button
+              ref={account.anchorRef}
+              type="button"
+              title={account.title}
+              aria-label={account.title}
+              aria-haspopup={account.avatar ? 'menu' : undefined}
+              aria-expanded={account.avatar ? account.open ?? false : undefined}
+              onClick={account.onClick}
+              className={`${FOOT_BUTTON} ${compact ? '' : 'ml-auto'} ${account.open ? 'bg-surface-strong' : 'bg-surface'}`}
+            >
+              {account.avatar
+                ? <Avatar src={account.avatar.src} alt="" size="md" fallback="portrait" />
+                : <Icon glyph={CircleUserRound} size="md" tone="muted" />}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
