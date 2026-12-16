@@ -2,14 +2,9 @@ import { Banner } from './Banner'
 import { CollapsibleLine } from './CollapsibleLine'
 import { CheckCircle, CheckCircle2, EyeOff, Loader2, MessagesSquare, SendHorizontal, Users } from './icons'
 import { PRCardBody, PRCardNote } from './PRCardBody'
-import { PRChecksPanel, type PRChecksPanelProps } from './PRChecksPanel'
 import { PRCommentCounts } from './PRCommentCounts'
-import type { PRFactProps } from './PRFact'
-import { PRFactRow } from './PRFactRow'
-import { PRPreview, type PRPreviewProps } from './PRPreview'
-import { PRStatTiles, type PRStatTile } from './PRStatTiles'
+import { PRStatusRows, type PRStatusRowsProps } from './PRStatusRows'
 import { PullRequestCard, type PullRequestCardProps, type PullRequestState } from './PullRequestCard'
-import { ReviewerVerdicts, type ReviewerVerdictsProps } from './ReviewerVerdicts'
 import { ReviewThreadLine, type ReviewThreadLineProps } from './ReviewThreadLine'
 import { Tally, type TallyCount } from './Tally'
 import { UnresolvedThreadList, type UnresolvedThreadListProps } from './UnresolvedThreadList'
@@ -25,26 +20,21 @@ import { UnresolvedThreadList, type UnresolvedThreadListProps } from './Unresolv
  * band is drawn, and in which order, is decided here.
  *
  * THE ORDER, top to bottom: the watcher-off prompt REPLACES everything else (nothing below
- * would ever move again); otherwise the watch error, the stale note, the body (tiles or
- * facts, checks, preview, reviewers), the comments fold with the unresolved threads under
+ * would ever move again); otherwise the watch error, the stale note, the status rows (CI,
+ * merge, preview, feedback, reviewers), the comments fold with the unresolved threads under
  * it, and the merged line with its one command.
  */
 
-/** Board 7 (`full`) until someone has reviewed, board 8 (`compact`) from then on. */
+/**
+ * Where the pull request stands: the size of the change, which the header carries, then one
+ * line per question and one per reviewer (`PRStatusRows`).
+ */
 export interface PRWatchCardBody {
-  variant: 'full' | 'compact'
-  /** Board 7's three tiles — the diff, the conflict verdict, the review tally. `full` only. */
-  tiles?: PRStatTile[]
-  /** Board 8's line of facts. `compact` only. */
-  facts?: readonly PRFactProps[]
-  /** Board 8's diff, at the end of the fact row. `compact` only. */
   diff?: { additions: number; deletions: number }
-  /** Under the checks on `full`, at the end of the fact row on `compact`. */
-  preview?: PRPreviewProps
-  /** Every check and its duration, when the run is worth listing. */
-  checks?: Omit<PRChecksPanelProps, 'className'>
+  /** CI, the merge, the feedback to handle, the preview: whichever the app knows about. */
+  rows: PRStatusRowsProps['rows']
   /** Who was asked and what each said. */
-  reviewers?: Omit<ReviewerVerdictsProps, 'className'>
+  reviewers?: PRStatusRowsProps['reviewers']
 }
 
 /** One thread of the comments fold. `id` is the React key. */
@@ -86,11 +76,11 @@ export interface PRWatchCardProps {
   state?: PullRequestState
   /** The PR's title, or "Pull request #N" before the watcher read one. */
   title: string
-  /** "#418 · magic-slash · by you", in parts. */
+  /** "#418 · 9 files", in parts. */
   meta?: readonly string[]
-  /** The state or the verdict, whichever the header says right now. */
+  /** Draft, merged or closed. An open PR needs no pill: its mark says it, and the reviewers speak for themselves. */
   badge?: PullRequestCardProps['badge']
-  /** The header is the link. */
+  /** Opening it on GitHub: the header's last button. */
   open: PullRequestCardProps['open']
   /** How old the snapshot is and the refresh button. Absent while the watcher is off. */
   footer?: PullRequestCardProps['footer']
@@ -107,7 +97,7 @@ export interface PRWatchCardProps {
   error?: { label: string; fix: string }
   /** "Last read 5 min ago": what is on screen is a memory. */
   staleLabel?: string
-  /** Boards 7 and 8's panels. Absent when there is nothing to say yet. */
+  /** The status rows and the diff. Absent when there is nothing to say yet. */
   body?: PRWatchCardBody
   /** The comments line and its fold. Absent when nobody has commented. */
   comments?: PRWatchCardComments
@@ -118,7 +108,7 @@ export interface PRWatchCardProps {
 }
 
 /**
- * The bulk hand-off control of the comments fold, at the sidebar's `[10px]` scale.
+ * The bulk hand-off control of the comments fold, at the comments' 12px scale.
  *
  * Bespoke rather than a `Button`: it sits INSIDE an already-bordered row, where a second
  * border reads as a box in a box. A base plus a suffix so no Tailwind group overrides
@@ -129,40 +119,7 @@ const SEND_BASE =
   'text-text-secondary/70 hover:text-ink hover:bg-surface-strong ' +
   'disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-text-secondary/70'
 
-const THREADS_SEND = `${SEND_BASE} gap-1 py-1 px-1.5 text-[10px] font-medium`
-
-/**
- * THE REVIEWERS HAVE THE RIGHT SIDE: tiles or facts, checks and preview stack down the
- * left, and who was asked to review stands down the right, one person per line. A column
- * of its own rather than a row under the checks, so a reader takes in "what the build
- * says" and "who I am waiting on" side by side.
- */
-function Body({ body }: { body: PRWatchCardBody }) {
-  const reviewers = body.reviewers && body.reviewers.reviewers.length > 0 ? body.reviewers : null
-  const left = (
-    <>
-      {body.variant === 'full' ? (
-        <PRStatTiles tiles={body.tiles ?? []} />
-      ) : (
-        <PRFactRow facts={body.facts} diff={body.diff} preview={body.preview} />
-      )}
-      {body.checks && <PRChecksPanel {...body.checks} />}
-      {body.variant === 'full' && body.preview && <PRPreview {...body.preview} className="self-start" />}
-    </>
-  )
-  return (
-    <PRCardBody>
-      {reviewers ? (
-        <div className="flex items-start gap-3">
-          <div className="flex-1 min-w-0 flex flex-col gap-2.5">{left}</div>
-          <ReviewerVerdicts {...reviewers} stacked className="w-40 flex-shrink-0" />
-        </div>
-      ) : (
-        left
-      )}
-    </PRCardBody>
-  )
-}
+const THREADS_SEND = `${SEND_BASE} gap-1 py-1 px-1.5 text-xs font-medium`
 
 function Comments({ comments }: { comments: PRWatchCardComments }) {
   const { threads, sendAll, unresolvedList } = comments
@@ -171,6 +128,7 @@ function Comments({ comments }: { comments: PRWatchCardComments }) {
        A wrapper so the card rules one hairline over both rather than one between them. */
     <div>
       <CollapsibleLine
+        size="md"
         icon={MessagesSquare}
         tone="blue"
         label={comments.label}
@@ -184,21 +142,21 @@ function Comments({ comments }: { comments: PRWatchCardComments }) {
         toggle={{ open: comments.open, onToggle: comments.onToggle }}
       >
         <div className="space-y-1">
-          {comments.tally && comments.tally.length > 0 && <Tally counts={comments.tally} />}
+          {comments.tally && comments.tally.length > 0 && <Tally size="md" counts={comments.tally} />}
           {comments.authors && (
-            <div className="flex items-start gap-1.5 text-[10px] text-text-secondary/70">
-              <Users className="w-3 h-3 flex-shrink-0 mt-0.5 text-icon" />
+            <div className="flex items-start gap-1.5 text-xs text-text-secondary/70">
+              <Users className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-icon" />
               <span className="min-w-0">{comments.authors}</span>
             </div>
           )}
           {comments.loadingLabel && (
-            <div className="flex items-center gap-1.5 text-[10px] text-icon">
-              <Loader2 className="w-3 h-3 animate-spin" />
+            <div className="flex items-center gap-1.5 text-xs text-icon">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
               {comments.loadingLabel}
             </div>
           )}
           {comments.error && (
-            <div className="text-[10px] text-red">
+            <div className="text-xs text-red">
               {comments.error.label}
               <span className="block text-text-secondary/70">{comments.error.fix}</span>
             </div>
@@ -224,13 +182,13 @@ function Comments({ comments }: { comments: PRWatchCardComments }) {
                 title={sendAll.disabled ? sendAll.disabledTitle : undefined}
                 className={THREADS_SEND}
               >
-                <SendHorizontal className="w-3 h-3" />
+                <SendHorizontal className="w-3.5 h-3.5" />
                 {sendAll.label}
               </button>
             </div>
           )}
           {comments.emptyLabel && (
-            <div className="text-[10px] text-text-secondary/50">{comments.emptyLabel}</div>
+            <div className="text-xs text-text-secondary/50">{comments.emptyLabel}</div>
           )}
         </div>
       </CollapsibleLine>
@@ -262,6 +220,7 @@ export function PRWatchCard({
       state={state}
       title={title}
       meta={meta}
+      diff={watcherOff ? undefined : body?.diff}
       badge={badge}
       open={open}
       footer={watcherOff ? undefined : footer}
@@ -301,12 +260,17 @@ export function PRWatchCard({
 
           {staleLabel && <PRCardNote label={staleLabel} />}
 
-          {body && <Body body={body} />}
+          {body && (body.rows.length > 0 || (body.reviewers?.reviewers.length ?? 0) > 0) && (
+            <PRCardBody>
+              <PRStatusRows rows={body.rows} reviewers={body.reviewers} />
+            </PRCardBody>
+          )}
 
           {comments && <Comments comments={comments} />}
 
           {done && (
             <CollapsibleLine
+              size="md"
               // Ticked box, merge colour: the shape says the work is done, the purple keeps
               // GitHub's association the header badge already uses.
               icon={CheckCircle2}
@@ -317,10 +281,9 @@ export function PRWatchCard({
                 <button
                   type="button"
                   onClick={done.onDone}
-                  // Fixed 20 px so this chip is exactly as tall as the ones carrying a word.
-                  className="flex h-5 items-center gap-1.5 px-2 bg-green/10 hover:bg-green/20 rounded-lg text-green text-[11px] font-medium transition-colors"
+                  className="flex h-7 items-center gap-1.5 px-2.5 bg-green/10 hover:bg-green/20 rounded-lg text-green text-xs font-medium transition-colors"
                 >
-                  <CheckCircle className="w-3 h-3" />
+                  <CheckCircle className="w-3.5 h-3.5" />
                   {done.actionLabel}
                 </button>
               )}

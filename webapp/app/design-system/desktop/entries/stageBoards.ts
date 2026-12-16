@@ -31,12 +31,16 @@ import {
   ClipboardCheck,
   GitCommitHorizontal,
   GitPullRequest,
+  CheckCircle2,
+  GitMerge,
   Github,
   Loader2,
+  MessagesSquare,
   PartyPopper,
   Sparkles,
   TriangleAlert,
   VSCode,
+  XCircle,
 } from '@ds/desktop/icons'
 
 const noop = () => undefined
@@ -167,28 +171,32 @@ const PR_BASE = {
 
 export const PR_CI_RED: PRWatchCardProps = {
   ...PR_BASE,
-  meta: ['#418', 'magic-slash', 'by you'],
+  meta: ['#418', '9 files'],
   state: 'open',
-  badge: { label: 'Open', tone: 'green' },
   body: {
-    variant: 'full',
-    tiles: [
-      { value: '+214 -51', label: '9 files', mono: true },
-      { value: 'None', label: 'conflicts', tone: 'green' },
-      { value: '0 / 2', label: 'reviews' },
+    diff: { additions: 214, deletions: 51 },
+    rows: [
+      {
+        id: 'ci',
+        icon: XCircle,
+        tone: 'red',
+        label: 'CI',
+        value: 'Lint fails',
+        alert: true,
+        checks: {
+          open: true,
+          entries: [
+            { name: 'Lint', state: 'failed', stateLabel: 'Failed', duration: '0:48' },
+            { name: 'Test (macos-latest)', state: 'running', stateLabel: 'Queued', duration: 'queued 4:10', queued: true },
+            { name: 'Vercel Preview', state: 'running', stateLabel: 'Running', duration: '1:05' },
+            { name: 'Typecheck', state: 'passed', stateLabel: 'Passed', duration: '1:12' },
+            { name: 'Test (ubuntu-latest)', state: 'passed', stateLabel: 'Passed', duration: '2:31' },
+          ],
+        },
+      },
+      { id: 'merge', icon: GitMerge, tone: 'green', label: 'Merge', value: 'No conflicts' },
+      { id: 'preview', icon: Loader2, tone: 'blue', spin: true, label: 'Preview', value: 'Deploying' },
     ],
-    checks: {
-      title: 'Checks',
-      progressLabel: '3 of 5 done',
-      checks: [
-        { name: 'Lint', state: 'failed', stateLabel: 'Failed', duration: '0:48' },
-        { name: 'Typecheck', state: 'passed', stateLabel: 'Passed', duration: '1:12' },
-        { name: 'Test (ubuntu-latest)', state: 'passed', stateLabel: 'Passed', duration: '2:31' },
-        { name: 'Test (macos-latest)', state: 'running', stateLabel: 'Queued', duration: '4:10', queued: true },
-        { name: 'Vercel Preview', state: 'running', stateLabel: 'Running', duration: '1:05' },
-      ],
-    },
-    preview: { state: 'deploying', label: 'Preview deploying' },
   },
 }
 
@@ -196,17 +204,20 @@ export const PR_REVIEW: PRWatchCardProps = {
   ...PR_BASE,
   meta: ['#418', '9 files'],
   state: 'open',
-  badge: { label: 'Changes requested', tone: 'yellow' },
   body: {
-    variant: 'compact',
     diff: { additions: 214, deletions: 51 },
+    rows: [
+      { id: 'ci', icon: CheckCircle2, tone: 'green', label: 'CI', value: '5 checks passed' },
+      { id: 'merge', icon: GitMerge, tone: 'green', label: 'Merge', value: 'No conflicts' },
+      { id: 'feedback', icon: MessagesSquare, tone: 'orange', label: 'Feedback', value: '3 to address', alert: true },
+    ],
     reviewers: {
       reviewers: [
         { login: 'alice', verdict: 'changes_requested' },
         { login: 'bob', verdict: 'approved' },
         { login: 'claire', verdict: 'pending' },
       ],
-      labels: { approved: 'Approved', changes_requested: 'Changes', commented: 'Commented', pending: 'Pending' },
+      labels: { approved: 'Approved', changes_requested: 'Changes requested', commented: 'Commented', pending: 'Pending' },
     },
   },
 }

@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { ButtonIcon } from './ButtonIcon'
-import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, RefreshCw } from './icons'
+import { ExternalLink, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, RefreshCw } from './icons'
 import { Icon } from './Icon'
 import { PR_BADGE, PR_MARK, type PRTone } from './prTones'
 import { Text } from './Text'
@@ -92,6 +92,8 @@ export interface PullRequestCardProps {
    * boards draw exactly this line: `#418 · 9 fichiers`, `#418 · magic-slash · par toi`.
    */
   meta?: readonly string[]
+  /** The size of the change, at the end of the meta line. Drawn on `raised` only. */
+  diff?: { additions: number; deletions: number }
   /**
    * The one word in the top-right slot, already translated and already toned.
    *
@@ -137,6 +139,7 @@ export function PullRequestCard({
   title,
   subtitle,
   meta,
+  diff,
   badge,
   open,
   children,
@@ -151,11 +154,52 @@ export function PullRequestCard({
   return (
     <SurfaceContext.Provider value={surface}>
       <div
-        className={`${raised ? 'bg-surface rounded-xl p-4 flex flex-col gap-3' : 'bg-ink/5 rounded-lg'} overflow-hidden ${className}`.trim()}
+        className={`${raised ? 'bg-surface rounded-xl px-4 py-5 flex flex-col gap-4' : 'bg-ink/5 rounded-lg'} overflow-hidden ${className}`.trim()}
       >
-        {/* Raised: no padding of its own, the card's `p-4` is the gutter; the button's
-            `-m-2 p-2` lets its hover surface reach 8px past the text, as it does inset. */}
-        <div className={raised ? 'flex items-center' : 'flex items-center p-2'}>
+        {raised ? (
+          /* RAISED: THE SIDEBAR'S OWN SECTION. The title is read in full, on two lines, where
+             the inset chip truncates it; and the two things to do with the pull request,
+             read it again and open it, are buttons of the header's toolbar size. How old the
+             reading is lives in the refresh button's tooltip. */
+          <div className="flex items-start gap-3">
+            <span className="w-6 h-6 flex-shrink-0 flex items-center justify-center">
+              <Icon glyph={mark.icon} size="md" tone="inherit" className={PR_MARK[mark.tone]} />
+            </span>
+            <div className="min-w-0 flex-1 flex flex-col gap-1">
+              <h3 className="m-0" title={title}>
+                <Text size="md" weight="bold" className="line-clamp-2 break-words leading-snug">{title}</Text>
+              </h3>
+              {(line || diff || badge) && (
+                <div className="flex items-center gap-2 min-w-0 text-[13px] text-text-secondary">
+                  {badge && (
+                    <span className={`flex-shrink-0 h-5 inline-flex items-center px-2 rounded-lg text-[11px] font-semibold ${PR_BADGE[badge.tone]}`}>
+                      {badge.label}
+                    </span>
+                  )}
+                  {line && <span className="truncate" title={line}>{line}</span>}
+                  {diff && (
+                    <span className="flex-shrink-0 font-mono tabular-nums">
+                      <span className="text-green">+{diff.additions}</span> <span className="text-red">-{diff.deletions}</span>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-1 flex-shrink-0">
+              {footer && (
+                <ButtonIcon
+                  icon={RefreshCw}
+                  title={`${footer.refresh.label} (${footer.label})`}
+                  onClick={footer.refresh.onRefresh}
+                  busy={footer.refresh.busy}
+                  size="lg"
+                />
+              )}
+              <ButtonIcon icon={ExternalLink} title={open.label} onClick={open.onOpen} size="lg" />
+            </div>
+          </div>
+        ) : (
+        <div className="flex items-center p-2">
           {/* ONE GENEROUS HIT AREA. The negative margin lets the hover surface reach past
               the container's padding to 4px from the card edge, while the button's own
               padding keeps the text off that edge. */}
@@ -163,7 +207,7 @@ export function PullRequestCard({
             type="button"
             onClick={open.onOpen}
             title={open.label}
-            className={`group flex items-center gap-2 min-w-0 flex-1 text-left rounded-lg ${raised ? '-m-2' : '-m-1'} p-2 border-none bg-transparent cursor-pointer hover:bg-ink/10 transition-colors`}
+            className={`group flex items-center gap-2 min-w-0 flex-1 text-left rounded-lg -m-1 p-2 border-none bg-transparent cursor-pointer hover:bg-ink/10 transition-colors`}
           >
             <span className="w-4 flex-shrink-0 flex items-center justify-center">
               <Icon glyph={mark.icon} size="md" tone="inherit" className={PR_MARK[mark.tone]} />
@@ -199,6 +243,7 @@ export function PullRequestCard({
             )}
           </button>
         </div>
+        )}
 
         {/* EVERY BAND GETS THE HAIRLINE, drawn from here rather than by each band: a
             caller spelling its own `border-t` is a caller that can forget one, and an
@@ -213,8 +258,8 @@ export function PullRequestCard({
           <div className="[&>*]:border-t [&>*]:border-line-subtle">{children}</div>
         ))}
 
-        {footer && (
-          <div className={raised ? 'flex items-center gap-2' : 'border-t border-line-subtle px-2 py-1.5 flex items-center gap-2'}>
+        {footer && !raised && (
+          <div className="border-t border-line-subtle px-2 py-1.5 flex items-center gap-2">
             <span className="min-w-0 text-[10px] text-text-secondary/50 truncate">{footer.label}</span>
             {/* THE WORD IS GONE, and that is the trade this button made to become a
                 `ButtonIcon`: that component is icon-only by construction, and a spinning

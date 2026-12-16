@@ -49,7 +49,7 @@ export function PRCardNote({ label, className = '' }: PRCardNoteProps) {
   const raised = usePullRequestCardSurface() === 'raised'
   return (
     <div className={`${raised ? 'px-3' : 'px-3 py-1.5'} ${className}`.trim()}>
-      <Text size="2xs" tone="inherit" className="block truncate text-text-secondary/60" title={label}>
+      <Text size={raised ? 'xs' : '2xs'} tone="inherit" className="block truncate text-text-secondary/60" title={label}>
         {label}
       </Text>
     </div>

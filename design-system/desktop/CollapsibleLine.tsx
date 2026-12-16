@@ -56,6 +56,11 @@ export interface CollapsibleLineProps {
   toggle?: { open: boolean; onToggle: () => void }
   /** What unfolds. Drawn when there is no toggle, or when the toggle is open. */
   children?: ReactNode
+  /**
+   * `sm` is the 36px line of the inset card. `md` is the sidebar's own section: 44px, 14px
+   * type and a 24px gutter, level with the rows of `PRStatusRows`.
+   */
+  size?: 'sm' | 'md'
   /** Margins and placement. Not the height, the gutter or either ground. */
   className?: string
 }
@@ -69,18 +74,22 @@ export function CollapsibleLine({
   detail,
   toggle,
   children,
+  size = 'sm',
   className = '',
 }: CollapsibleLineProps) {
   const open = Boolean(toggle?.open)
+  const large = size === 'md'
+  const height = large ? 'h-11' : 'h-9'
 
   const line = (
     <>
       {/* The mark is a flex item OF the header line and not centred in a box beside
           it: that box only lines up while the line happens to be exactly as tall as
           it is. */}
-      <span className="w-4 flex-shrink-0 flex items-center justify-center">
+      <span className={`${large ? 'w-6' : 'w-4'} flex-shrink-0 flex items-center justify-center`}>
         <Icon
           glyph={icon}
+          size={large ? 'md' : undefined}
           tone="inherit"
           className={`${PR_MARK[tone]} ${spin ? 'animate-spin' : ''}`}
         />
@@ -91,6 +100,7 @@ export function CollapsibleLine({
             Tailwind emitted them in, not the order they are written. `Text` states
             that rule for its own props and this is the same rule. */}
         <Text
+          size={large ? 'sm' : undefined}
           tone="inherit"
           className={`block truncate ${muted ? 'text-text-secondary/70' : PR_MARK[tone]}`}
           title={label}
@@ -107,7 +117,7 @@ export function CollapsibleLine({
       {toggle && (
         <Icon
           glyph={ChevronDown}
-          size="xs"
+          size={large ? 'md' : 'xs'}
           tone="inherit"
           className={`flex-shrink-0 text-icon group-hover:text-ink transition-all ${open ? '' : '-rotate-90'}`}
         />
@@ -130,12 +140,12 @@ export function CollapsibleLine({
           type="button"
           onClick={toggle.onToggle}
           aria-expanded={open}
-          className="group w-full h-9 flex items-center gap-2 text-left border-none bg-transparent p-0 cursor-pointer"
+          className={`group w-full ${height} flex items-center gap-2 text-left border-none bg-transparent p-0 cursor-pointer`}
         >
           {line}
         </button>
       ) : (
-        <div className="h-9 flex items-center gap-2">{line}</div>
+        <div className={`${height} flex items-center gap-2`}>{line}</div>
       )}
       {/* NOT INDENTED TO THE GUTTER. What unfolds under a header is that header's own
           detail — the named checks under "Checks", the threads under "Comments" — and

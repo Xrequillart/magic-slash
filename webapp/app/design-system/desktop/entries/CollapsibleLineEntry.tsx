@@ -9,6 +9,7 @@ import { usesOf } from './ids'
 
 const PROPS: PropRow[] = [
   { name: 'icon', type: 'IconComponent', required: true, description: 'The mark in the gutter.' },
+  { name: 'size', type: "'sm' | 'md'", fallback: "'sm'", description: '36px in the inset card; 44px and 14px type in the sidebar’s own section.' },
   {
     name: 'tone',
     type: 'PRTone',

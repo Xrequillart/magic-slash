@@ -91,10 +91,7 @@ import { FieldTableEntry } from './entries/FieldTableEntry'
 import { SectionHeaderEntry } from './entries/SectionHeaderEntry'
 import { ProfileCardEntry } from './entries/ProfileCardEntry'
 import { PullRequestCardEntry } from './entries/PullRequestCardEntry'
-import { PRStatTilesEntry } from './entries/PRStatTilesEntry'
-import { ReviewerVerdictsEntry } from './entries/ReviewerVerdictsEntry'
-import { PRChecksPanelEntry } from './entries/PRChecksPanelEntry'
-import { PRFactEntry } from './entries/PRFactEntry'
+import { PRStatusRowsEntry } from './entries/PRStatusRowsEntry'
 import { RepositoryCardEntry } from './entries/RepositoryCardEntry'
 import { ItemEntry } from './entries/ItemEntry'
 import { PlanItemEntry } from './entries/PlanItemEntry'
@@ -296,10 +293,7 @@ const ENTRIES: Record<
   reviewcommentcard: ReviewCommentCardEntry,
   reviewcommentssection: ReviewCommentsSectionEntry,
   pullrequestcard: PullRequestCardEntry,
-  prstattiles: PRStatTilesEntry,
-  reviewerverdicts: ReviewerVerdictsEntry,
-  prcheckspanel: PRChecksPanelEntry,
-  prfact: PRFactEntry,
+  prstatusrows: PRStatusRowsEntry,
   checklistcard: ChecklistCardEntry,
   toverifycard: ToVerifyCardEntry,
   fieldtable: FieldTableEntry,

@@ -17,29 +17,9 @@ import type {
   PRChecksSummary,
   PRDiffSize,
   PRPreview,
-  PRReviewer,
   RepositoryMetadata,
 } from '../../../types'
 import { THREADS_READ_CAP } from '../../../types'
-
-/**
- * Board 7 (`full`) until someone has reviewed, board 8 (`compact`) from then on.
- *
- * "Reviewed" is a reviewer whose verdict is not `pending`: a requested review that was
- * never posted is still the waiting stage, where the checks are what the author watches.
- * Rows written before `prReviewerList` existed fall back on the aggregated verdict, which
- * only ever says `approved`, `changes-requested` or `commented` once a review exists.
- */
-export type PRCardVariant = 'full' | 'compact'
-
-export function prCardVariant(
-  metadata: Pick<RepositoryMetadata, 'prReviewerList' | 'prReviewStatus'> | undefined,
-): PRCardVariant {
-  const reviewers = metadata?.prReviewerList
-  if (reviewers) return reviewers.some((reviewer) => reviewer.verdict !== 'pending') ? 'compact' : 'full'
-  const status = metadata?.prReviewStatus
-  return status && status !== 'pending' ? 'compact' : 'full'
-}
 
 /**
  * How far the run is: finished checks over all of them.
@@ -84,36 +64,23 @@ export function ciSummary(progress: ChecksProgress): CISummary {
 }
 
 /**
- * Whether the card lists every check with its duration, or folds the run to one sentence.
+ * What the header pill says.
  *
- * The full card always lists them. The compact one folds them only when there is nothing
- * left to watch — every check passed (or skipped), or there are none: then "CI green, 5
- * checks" is the whole story. While a check still runs, waits in the queue or has failed,
- * which one and for how long is what the author needs, review or not.
- */
-export function showsChecksDetail(variant: PRCardVariant, ci: CISummary): boolean {
-  return variant === 'full' || ci === 'running' || ci === 'failing'
-}
-
-/**
- * What the header pill says, as boards 7 and 8 draw it.
- *
- * On an OPEN PR, the state ("Open", board 7) until a reviewer has actually spoken, then
- * the verdict ("Changes requested", board 8): a pending request is not a verdict, and
- * "Pending" in that slot would hide that the PR is open. Draft, merged and closed always
- * keep the slot — those say something a verdict cannot. With no state known at all, a
- * posted verdict is still worth showing; nothing is guessed otherwise.
+ * Draft, merged and closed: those change what can be done with the PR. An open one needs no
+ * pill, and each reviewer's line already says their verdict. The aggregated verdict is the
+ * fallback of rows written before the reviewer list existed, which would otherwise say it
+ * nowhere.
  */
 export type HeaderPill = 'state' | 'verdict' | 'none'
 
 export function headerPill(
   state: PRState | undefined,
   reviewStatus: RepositoryMetadata['prReviewStatus'],
+  hasReviewers: boolean,
 ): HeaderPill {
+  if (state && state !== 'open') return 'state'
   const verdict = reviewStatus !== undefined && reviewStatus !== 'pending'
-  if (state === 'open') return verdict ? 'verdict' : 'state'
-  if (state) return 'state'
-  return verdict ? 'verdict' : 'none'
+  return verdict && !hasReviewers ? 'verdict' : 'none'
 }
 
 /**
@@ -145,17 +112,6 @@ export function checkTiming(check: PRCheck, now: number): CheckTiming {
 /** The diff tile's figure, `+214 -51`. Both halves always: a `-0` is still an answer. */
 export function diffFigure(diff: PRDiffSize): string {
   return `+${diff.additions} -${diff.deletions}`
-}
-
-/**
- * The reviews tile: approvals over everyone with a say, pending requests included —
- * `0 / 2` before anyone has spoken.
- */
-export function reviewTally(reviewers: readonly PRReviewer[]): { approved: number; total: number } {
-  return {
-    approved: reviewers.filter((reviewer) => reviewer.verdict === 'approved').length,
-    total: reviewers.length,
-  }
 }
 
 /**
@@ -273,47 +229,29 @@ export function staleNoteReadAt(metadata: RepositoryMetadata | undefined): numbe
 }
 
 /**
- * The header's quiet line, per board, as parts the card joins with middle dots.
+ * The header's quiet line, as parts the card joins with middle dots: "#418 · 9 files", with
+ * "by alice" between the two when someone else opened it.
  *
- *  - `full` (board 7): "#418 · magic-slash · by you" — or "by alice" when someone else
- *    opened it. The repository is its NAME, not `owner/repo`: the owner is the same on
- *    every card of a workspace and the column is 500 px.
- *  - `compact` (board 8): "#418 · 9 files" — the review is in, so what is left to know
- *    is the size of what is being read.
- *
- * A part whose data is unknown is dropped, never guessed: a row from an older version
- * has no author, a PR whose diff GitHub did not compute has no file count. "By you" needs
- * the watcher to have said so (`authoredByViewer === true`); without that, the author's
- * login when there is one, and nothing otherwise.
- *
- * The words come from the caller, already translated, so this stays free of the catalogue.
+ * A part whose data is unknown is dropped, never guessed: the author is only named when the
+ * watcher has said it is not the viewer. The words come from the caller, already translated.
  */
 export interface PRMetaInput {
   prNumber?: string
-  /** `owner/repo`, as parsed from the URL. Only the repository's name is drawn. */
-  repoSlug?: string
   author?: string
   authoredByViewer?: boolean
   changedFiles?: number
 }
 
 export interface PRMetaWords {
-  byYou: string
   byAuthor: (author: string) => string
   files: (count: number) => string
 }
 
-export function prMetaParts(variant: PRCardVariant, input: PRMetaInput, words: PRMetaWords): string[] {
+export function prMetaParts(input: PRMetaInput, words: PRMetaWords): string[] {
   const parts: string[] = []
   if (input.prNumber) parts.push(`#${input.prNumber}`)
-  if (variant === 'full') {
-    const name = input.repoSlug?.split('/').pop()
-    if (name) parts.push(name)
-    if (input.authoredByViewer === true) parts.push(words.byYou)
-    else if (input.author) parts.push(words.byAuthor(input.author))
-  } else if (typeof input.changedFiles === 'number') {
-    parts.push(words.files(input.changedFiles))
-  }
+  if (input.author && input.authoredByViewer === false) parts.push(words.byAuthor(input.author))
+  if (typeof input.changedFiles === 'number') parts.push(words.files(input.changedFiles))
   return parts
 }
 

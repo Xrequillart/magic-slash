@@ -52,7 +52,7 @@ const PROPS: PropRow[] = [
     type: "'inset' | 'raised'",
     fallback: "'inset'",
     description:
-      'inset is the chip in the repository card: bg-ink/5, rounded-lg, a hairline over every band. raised is the pull request section of boards 7 and 8: the card surface, rounded-xl, p-4, 12px between the parts and no rule between them. The sidebar’s PRWatchCard asks for raised; the site’s drawings keep the chip.',
+      'inset is the chip in the repository card: bg-ink/5, rounded-lg, a hairline over every band. raised is the pull request section : the card surface, rounded-xl, 16px between the parts, no rule between them, and its actions as two header buttons. The sidebar’s PRWatchCard asks for raised; the site’s drawings keep the chip.',
   },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins and width. Not the ground, the radius or the dividers.' },
 ]
@@ -215,27 +215,30 @@ export function PullRequestCardEntry({
 
       <EntrySection
         title="The title row, as the boards draw it"
-        note="The PR’s own title on the first line, and a meta line under it: the number and the file count on the compact card, the number, the repository and the author on the full one. meta takes the parts and the card joins them — the separator is the card’s, the words are the caller’s. Drawn on surface=“raised”, the boards’ own section: the card surface, 16px of padding, air rather than rules between the parts."
+        note="surface=“raised” is the sidebar’s own section. The title is read in full on two lines, the meta line carries the diff, and refresh and open are two buttons of the header. How old the reading is sits in the refresh tooltip, so the raised card has no status bar. An open PR carries no badge; draft, merged and closed do."
       >
         <Stage theme={theme} className="flex max-w-[420px] flex-col gap-3">
-          <Specimen label="board 7 — the full card, CI running">
-            <PullRequestCard
-              surface="raised"
-              state="open"
-              title="feat(desktop): add the « to test by you » checklist"
-              meta={['#418', 'magic-slash', 'by you']}
-              badge={{ label: 'Open', tone: 'green' }}
-              open={{ label: 'View pull request', onOpen: () => {} }}
-            />
-          </Specimen>
-          <Specimen label="board 8 — the compact card, in review">
+          <Specimen label="open">
             <PullRequestCard
               surface="raised"
               state="open"
               title="feat(desktop): add the « to test by you » checklist"
               meta={['#418', '9 files']}
-              badge={{ label: 'Changes requested', tone: 'yellow' }}
+              diff={{ additions: 214, deletions: 51 }}
               open={{ label: 'View pull request', onOpen: () => {} }}
+              footer={{ label: 'checked 3 min ago', refresh: { label: 'Refresh now', onRefresh: () => {} } }}
+            />
+          </Specimen>
+          <Specimen label="draft">
+            <PullRequestCard
+              surface="raised"
+              state="draft"
+              badge={{ label: 'Draft', tone: 'neutral' }}
+              title="feat(desktop): add the « to test by you » checklist"
+              meta={['#418', '9 files']}
+              diff={{ additions: 214, deletions: 51 }}
+              open={{ label: 'View pull request', onOpen: () => {} }}
+              footer={{ label: 'checked 3 min ago', refresh: { label: 'Refresh now', onRefresh: () => {} } }}
             />
           </Specimen>
         </Stage>
@@ -278,7 +281,8 @@ export function PullRequestCardEntry({
   surface="raised"
   state={state}
   title={prTitle}
-  meta={[\`#\${number}\`, t('agentInfo.pr.files', { count: diff.changedFiles })]}
+  meta={[\`#\${number}\`, filesLabel]}
+  diff={diff}
   badge={badge}
   open={{ label: t('agentInfo.viewPullRequest'), onOpen: () => shell.openExternal(prUrl) }}
   footer={watcherOff ? undefined : {

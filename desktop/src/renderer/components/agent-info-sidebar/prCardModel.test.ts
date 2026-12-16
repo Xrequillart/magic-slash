@@ -8,45 +8,14 @@ import {
   hasLiveCheck,
   hasWatcherSnapshot,
   headerPill,
-  prCardVariant,
   prMetaParts,
   previewLink,
-  reviewTally,
-  showsChecksDetail,
   showsStaleNote,
   staleNoteReadAt,
   threadPlace,
   unresolvedFigures,
 } from './prCardModel'
 import { THREADS_READ_CAP, type PRCheck } from '../../../types'
-
-describe('prCardVariant', () => {
-  it('is full while nobody has reviewed', () => {
-    expect(prCardVariant(undefined)).toBe('full')
-    expect(prCardVariant({ prReviewerList: [] })).toBe('full')
-    expect(prCardVariant({ prReviewerList: [{ login: 'al', verdict: 'pending' }] })).toBe('full')
-  })
-
-  it('is compact once a review has been posted', () => {
-    expect(
-      prCardVariant({
-        prReviewerList: [
-          { login: 'al', verdict: 'pending' },
-          { login: 'bo', verdict: 'commented' },
-        ],
-      }),
-    ).toBe('compact')
-  })
-
-  it('trusts the reviewer list over the aggregated verdict', () => {
-    expect(prCardVariant({ prReviewerList: [{ login: 'al', verdict: 'pending' }], prReviewStatus: 'approved' })).toBe('full')
-  })
-
-  it('falls back on the aggregated verdict for rows without a reviewer list', () => {
-    expect(prCardVariant({ prReviewStatus: 'changes-requested' })).toBe('compact')
-    expect(prCardVariant({ prReviewStatus: 'pending' })).toBe('full')
-  })
-})
 
 describe('checksProgress', () => {
   const list: PRCheck[] = [
@@ -79,42 +48,23 @@ describe('ciSummary', () => {
   })
 })
 
-describe('showsChecksDetail', () => {
-  it('always lists the checks on the full card', () => {
-    for (const ci of ['none', 'passing', 'running', 'failing'] as const) {
-      expect(showsChecksDetail('full', ci)).toBe(true)
-    }
-  })
-
-  it('lists them on the compact card while a check runs, waits or failed', () => {
-    expect(showsChecksDetail('compact', 'running')).toBe(true)
-    expect(showsChecksDetail('compact', 'failing')).toBe(true)
-  })
-
-  it('folds them to one sentence on the compact card once every check passed', () => {
-    expect(showsChecksDetail('compact', 'passing')).toBe(false)
-    expect(showsChecksDetail('compact', 'none')).toBe(false)
-  })
-})
-
 describe('headerPill', () => {
-  it('shows the state of an open PR until a verdict is posted', () => {
-    expect(headerPill('open', undefined)).toBe('state')
-    expect(headerPill('open', 'pending')).toBe('state')
-    expect(headerPill('open', 'changes-requested')).toBe('verdict')
-    expect(headerPill('open', 'approved')).toBe('verdict')
+  it('says nothing on an open PR whose reviewers are listed', () => {
+    expect(headerPill('open', undefined, false)).toBe('none')
+    expect(headerPill('open', 'changes-requested', true)).toBe('none')
+    expect(headerPill('open', 'approved', true)).toBe('none')
   })
 
   it('keeps the state of a draft, merged or closed PR', () => {
-    expect(headerPill('draft', 'approved')).toBe('state')
-    expect(headerPill('merged', 'approved')).toBe('state')
-    expect(headerPill('closed', 'changes-requested')).toBe('state')
+    expect(headerPill('draft', 'approved', true)).toBe('state')
+    expect(headerPill('merged', 'approved', false)).toBe('state')
+    expect(headerPill('closed', 'changes-requested', false)).toBe('state')
   })
 
-  it('shows a posted verdict when the state is unknown, and guesses nothing else', () => {
-    expect(headerPill(undefined, 'commented')).toBe('verdict')
-    expect(headerPill(undefined, 'pending')).toBe('none')
-    expect(headerPill(undefined, undefined)).toBe('none')
+  it('falls back on the aggregated verdict when no reviewer is listed', () => {
+    expect(headerPill('open', 'approved', false)).toBe('verdict')
+    expect(headerPill(undefined, 'commented', false)).toBe('verdict')
+    expect(headerPill(undefined, 'pending', false)).toBe('none')
   })
 })
 
@@ -157,23 +107,14 @@ describe('checkTiming', () => {
   })
 })
 
-describe('tiles', () => {
-  it('writes the diff figure with both halves', () => {
+describe('diffFigure', () => {
+  it('writes both halves', () => {
     expect(diffFigure({ additions: 214, deletions: 51, changedFiles: 9 })).toBe('+214 -51')
     expect(diffFigure({ additions: 3, deletions: 0, changedFiles: 1 })).toBe('+3 -0')
   })
+})
 
-  it('counts approvals over everyone asked, pending included', () => {
-    expect(
-      reviewTally([
-        { login: 'a', verdict: 'approved' },
-        { login: 'b', verdict: 'pending' },
-        { login: 'c', verdict: 'changes_requested' },
-      ]),
-    ).toEqual({ approved: 1, total: 3 })
-    expect(reviewTally([])).toEqual({ approved: 0, total: 0 })
-  })
-
+describe('conflictState', () => {
   it('never reads an unknown mergeability as a conflict', () => {
     expect(conflictState(true)).toBe('none')
     expect(conflictState(false)).toBe('conflict')
@@ -214,32 +155,25 @@ describe('threadPlace', () => {
 
 describe('prMetaParts', () => {
   const words = {
-    byYou: 'by you',
     byAuthor: (author: string) => `by ${author}`,
     files: (count: number) => `${count} files`,
   }
-  const input = { prNumber: '418', repoSlug: 'acme/magic-slash', author: 'alice', changedFiles: 9 }
+  const input = { prNumber: '418', author: 'alice', changedFiles: 9 }
 
-  it('draws board 7 as number, repository name and "by you"', () => {
-    expect(prMetaParts('full', { ...input, authoredByViewer: true }, words)).toEqual(['#418', 'magic-slash', 'by you'])
+  it('gives the number and the file count', () => {
+    expect(prMetaParts({ ...input, authoredByViewer: true }, words)).toEqual(['#418', '9 files'])
   })
 
-  it('names the author when someone else opened the PR, or when the viewer is unknown', () => {
-    expect(prMetaParts('full', { ...input, authoredByViewer: false }, words)).toEqual(['#418', 'magic-slash', 'by alice'])
-    expect(prMetaParts('full', input, words)).toEqual(['#418', 'magic-slash', 'by alice'])
-  })
-
-  it('draws board 8 as number and file count', () => {
-    expect(prMetaParts('compact', { ...input, authoredByViewer: true }, words)).toEqual(['#418', '9 files'])
+  it('names the author only when someone else is known to have opened the PR', () => {
+    expect(prMetaParts({ ...input, authoredByViewer: false }, words)).toEqual(['#418', 'by alice', '9 files'])
+    expect(prMetaParts(input, words)).toEqual(['#418', '9 files'])
   })
 
   it('drops every part it does not know', () => {
-    expect(prMetaParts('full', {}, words)).toEqual([])
-    expect(prMetaParts('full', { prNumber: '7' }, words)).toEqual(['#7'])
-    expect(prMetaParts('full', { repoSlug: 'acme/web' }, words)).toEqual(['web'])
-    expect(prMetaParts('compact', { prNumber: '7', author: 'alice' }, words)).toEqual(['#7'])
+    expect(prMetaParts({}, words)).toEqual([])
+    expect(prMetaParts({ prNumber: '7' }, words)).toEqual(['#7'])
     // Zero files is still an answer.
-    expect(prMetaParts('compact', { changedFiles: 0 }, words)).toEqual(['0 files'])
+    expect(prMetaParts({ changedFiles: 0 }, words)).toEqual(['0 files'])
   })
 })
 

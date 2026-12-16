@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   REVIEWER_VERDICT_TONE,
-  type PRFactProps,
-  type PRPreviewProps,
-  type PRStatTile,
+  type PRStatusRow,
   type PRTone,
   type PRWatchCardBody,
   type PRWatchCardComments,
@@ -12,7 +10,7 @@ import {
   type PullRequestState,
   type ReviewerVerdict,
 } from '@ds/desktop'
-import { AlertTriangle, CheckCircle2, GitMerge, Loader2, MinusCircle, XCircle } from '@ds/desktop/icons'
+import { AlertTriangle, CheckCircle2, GitMerge, Globe, Loader2, MessagesSquare, MinusCircle, XCircle } from '@ds/desktop/icons'
 import type { IconComponent } from '@ds/desktop/types'
 import { formatTimestamp } from './utils'
 import { usePRComments, type PRCommentsFeed } from './usePRComments'
@@ -21,15 +19,11 @@ import {
   checksProgress,
   ciSummary,
   conflictState,
-  diffFigure,
   hasLiveCheck,
   hasWatcherSnapshot,
   headerPill,
-  prCardVariant,
   prMetaParts,
   previewLink,
-  reviewTally,
-  showsChecksDetail,
   showsStaleNote,
   staleNoteReadAt,
   threadPlace,
@@ -51,7 +45,7 @@ import type { PRCheck, PRReviewThread, PRState, PRWatchError, RepositoryMetadata
  * comments read on demand, the clock, the store, the terminal a command is typed into,
  * the toasts, and the catalogue every string comes out of.
  *
- * The decisions themselves (which variant, how far the run is, when the clock ticks every
+ * The decisions themselves (how far the run is, when the clock ticks every
  * second) are `prCardModel`'s, as plain functions a test can import. What is left here is
  * the React state around them and the translation.
  */
@@ -82,16 +76,14 @@ export interface UsePRWatchCardInput {
    */
   comments?: PRCommentsFeed
   /**
-   * The Review step's comments section is on screen above the card: the card turns compact,
-   * a summary, and drops its comments fold, since the section already lists the threads.
+   * The Review step's comments section is on screen above the card: the card drops its
+   * comments fold, since the section already lists the threads.
    */
   underReviewSection?: boolean
 }
 
 /**
- * The header pill's tint for a verdict, as board 8 draws it: the same tints as the
- * reviewers' own pills below, so "Changes requested" is yellow in the header and on the
- * reviewer who asked for them. `REVIEW_BADGE` keeps its tones for the comments panel and
+ * The header pill's tint for a verdict, on the rows too old to list their reviewers. `REVIEW_BADGE` keeps its tones for the comments panel and
  * the thread rows, which mark a review summary rather than the PR's standing.
  */
 const HEADER_VERDICT_TONE: Record<NonNullable<RepositoryMetadata['prReviewStatus']>, PRTone> = {
@@ -136,15 +128,15 @@ const CHECK_STATE_LABELS = {
   skipped: 'agentInfo.pr.checkSkipped',
 } as const satisfies Record<PRCheck['state'], MessageKey>
 
-/** The compact card's CI verdict (board 8): a mark; the sentence is `ciLabel`'s. */
-const CI_FACT: Record<CISummary, { icon: IconComponent; tone: PRTone; spin?: boolean }> = {
+/** The CI row's mark; its answer is `ciValue`'s. */
+const CI_MARK: Record<CISummary, { icon: IconComponent; tone: PRTone; spin?: boolean }> = {
   passing: { icon: CheckCircle2, tone: 'green' },
   running: { icon: Loader2, tone: 'blue', spin: true },
   failing: { icon: XCircle, tone: 'red' },
   none: { icon: MinusCircle, tone: 'muted' },
 }
 
-/** The word on each reviewer's pill — board 8's "Approuvé", "Changements", "En attente". */
+/** The word at the end of each reviewer's line. */
 const VERDICT_LABELS: Record<ReviewerVerdict, MessageKey> = {
   approved: 'agentInfo.pr.verdict.approved',
   changes_requested: 'agentInfo.pr.verdict.changesRequested',
@@ -294,7 +286,7 @@ export function usePRWatchCard({
   // The clock every relative label and every live duration is drawn against.
   const [now, setNow] = useState(() => Date.now())
 
-  const { repoSlug, prNumber } = prUrlParts(prUrl)
+  const { prNumber } = prUrlParts(prUrl)
 
   // `prState` is the field to trust, but it is absent from every row written before this
   // feature — those only ever carried the two booleans. When nothing at all is known the
@@ -303,9 +295,9 @@ export function usePRWatchCard({
     metadata?.prState ??
     (metadata?.prMerged === true ? 'merged' : metadata?.prClosed === true ? 'closed' : undefined)
 
-  // The header badge, as boards 7 and 8 draw it — see `headerPill` for the whole rule.
+  // The header badge: see `headerPill` for the whole rule.
   const reviewStatus = metadata?.prReviewStatus
-  const pill = headerPill(state, reviewStatus)
+  const pill = headerPill(state, reviewStatus, (metadata?.prReviewerList?.length ?? 0) > 0)
   const badge =
     pill === 'verdict' && reviewStatus
       ? { label: t(REVIEW_BADGE[reviewStatus].label), tone: HEADER_VERDICT_TONE[reviewStatus] }
@@ -322,11 +314,9 @@ export function usePRWatchCard({
 
   // The "checked X ago" label goes stale on its own, so the card re-renders every 30 s,
   // and every second for exactly as long as a listed check is live.
-  const variant = underReviewSection ? 'compact' : prCardVariant(metadata)
   const progress = checksProgress(checks, checkList)
   const ci = ciSummary(progress)
-  const checksDetail = showsChecksDetail(variant, ci)
-  const liveChecks = checksDetail && hasLiveCheck(checkList)
+  const liveChecks = hasLiveCheck(checkList)
   // No PR, no card on screen: no clock either, so the sidebar is not re-rendered for nothing.
   useEffect(() => {
     if (!prUrl) return
@@ -398,9 +388,6 @@ export function usePRWatchCard({
   }, [prUrl])
 
   const diff = metadata?.prDiff
-  const filesLabel = diff
-    ? t(diff.changedFiles === 1 ? 'agentInfo.pr.fileCount' : 'agentInfo.pr.filesCount', { count: diff.changedFiles })
-    : undefined
   const reviewerList = metadata?.prReviewerList
   const conflict = conflictState(metadata?.prMergeable)
   const preview = previewLink(metadata?.prPreview)
@@ -413,27 +400,9 @@ export function usePRWatchCard({
   // The compact list stands in for the threads until the fold has read them.
   const showUnresolvedList = unresolvedList.length > 0 && !(commentsOpen && comments !== null)
 
-  // Board 7's three tiles, each only when the watcher has said something about it.
-  const tiles: PRStatTile[] = []
-  if (diff && filesLabel) tiles.push({ value: diffFigure(diff), label: filesLabel, mono: true })
-  if (showMergeable) {
-    const label = t('agentInfo.pr.conflictLabel')
-    tiles.push(
-      conflict === 'none'
-        ? { value: t('agentInfo.pr.conflictNone'), label, tone: 'green' }
-        : conflict === 'conflict'
-          ? { value: t('agentInfo.pr.conflictFound'), label, tone: 'red', title: t('agentInfo.pr.conflicts') }
-          : { value: t('agentInfo.pr.conflictUnknown'), label, title: t('agentInfo.pr.mergeableUnknown') },
-    )
-  }
-  if (reviewerList) {
-    const tally = reviewTally(reviewerList)
-    tiles.push({ value: `${tally.approved} / ${tally.total}`, label: t('agentInfo.pr.reviewsLabel') })
-  }
-
-  // Board 7's checks panel: one row per check, its state, and how long it ran — or, for a
+  // Under the CI row: one line per check, its state, and how long it ran — or, for a
   // queued one, how long it has waited, said as such.
-  const showChecksPanel = checks !== undefined || checkList.length > 0
+  const hasChecks = checks !== undefined || checkList.length > 0
   const checkRows = checkList.map((check) => {
     const timing = checkTiming(check, now)
     return {
@@ -448,74 +417,92 @@ export function usePRWatchCard({
         : timing.time,
     }
   })
-  const progressLabel =
-    progress.total === 0
-      ? t('agentInfo.pr.noChecks')
-      : t('agentInfo.pr.checksDone', { done: progress.done, total: progress.total })
-
-  // Board 8's CI fact: one sentence for the whole run.
-  const ciLabel =
+  // The answer at the end of the CI row. One failure is named, several are counted.
+  const failedNames = checkList.filter((check) => check.state === 'failed').map((check) => check.name)
+  const passedCount = checks?.passed ?? checkList.filter((check) => check.state === 'passed').length
+  const ciValue =
     ci === 'none'
-      ? t('agentInfo.pr.ciNone')
+      ? t('agentInfo.pr.noChecks')
       : ci === 'failing'
-        ? t('agentInfo.pr.ciFailing', { failed: progress.failed, total: progress.total })
+        ? progress.failed === 1
+          ? failedNames[0]
+            ? t('agentInfo.pr.checkFailsNamed', { check: failedNames[0] })
+            : t('agentInfo.pr.checksFailOne')
+          : t('agentInfo.pr.checksFailMany', { count: progress.failed })
         : ci === 'running'
-          ? t('agentInfo.pr.ciRunning', { done: progress.done, total: progress.total })
-          : t(progress.total === 1 ? 'agentInfo.pr.ciPassingOne' : 'agentInfo.pr.ciPassing', { count: progress.total })
+          ? t('agentInfo.pr.checksDone', { done: progress.done, total: progress.total })
+          : passedCount === 0
+            ? t('agentInfo.pr.checkSkipped')
+            : t(passedCount === 1 ? 'agentInfo.pr.checksPassedOne' : 'agentInfo.pr.checksPassed', { count: passedCount })
 
   const verdictLabels = Object.fromEntries(
     (Object.keys(VERDICT_LABELS) as ReviewerVerdict[]).map((verdict) => [verdict, t(VERDICT_LABELS[verdict])]),
   ) as Record<ReviewerVerdict, string>
 
-  // The preview: the words are picked here; which shape it takes is `PRPreview`'s.
-  const previewProps: PRPreviewProps | undefined = preview
-    ? preview.state === 'failed'
-      ? { state: 'failed', label: t('agentInfo.pr.previewFailed') }
-      : {
-        state: preview.state,
-        label: t(preview.state === 'ready' ? 'agentInfo.pr.preview' : 'agentInfo.pr.previewDeploying'),
-        url: preview.url,
-        onOpen: (url) => void window.electronAPI.shell.openExternal(url),
-      }
-    : undefined
-
-  // Board 8's line of facts. The CI sentence only when the checks are folded into it.
-  // Unknown mergeability is left out: on one line of facts, "unknown" reads as a problem.
-  const facts: PRFactProps[] = []
-  if (showChecksPanel && !checksDetail) {
-    facts.push({ icon: CI_FACT[ci].icon, tone: CI_FACT[ci].tone, spin: CI_FACT[ci].spin, label: ciLabel })
+  // One row per question, each only when the watcher has said something about it.
+  const rows: PRStatusRow[] = []
+  if (hasChecks) {
+    rows.push({
+      id: 'ci',
+      ...CI_MARK[ci],
+      label: t('agentInfo.pr.row.ci'),
+      value: ciValue,
+      alert: ci === 'failing',
+      // Worst first and capped, both by the watcher: `more` says what the cap left out.
+      checks: {
+        entries: checkRows,
+        more: hiddenChecks > 0 ? t('agentInfo.pr.checksMore', { count: hiddenChecks }) : undefined,
+        open: ci === 'running' || ci === 'failing',
+      },
+    })
   }
-  if (showMergeable && conflict === 'none') facts.push({ icon: GitMerge, tone: 'green', label: t('agentInfo.pr.mergeable') })
-  if (showMergeable && conflict === 'conflict') facts.push({ icon: AlertTriangle, tone: 'red', label: t('agentInfo.pr.conflicts') })
+  if (showMergeable) {
+    const label = t('agentInfo.pr.row.merge')
+    rows.push(
+      conflict === 'none'
+        ? { id: 'merge', icon: GitMerge, tone: 'green', label, value: t('agentInfo.pr.mergeable') }
+        : conflict === 'conflict'
+          ? { id: 'merge', icon: AlertTriangle, tone: 'red', label, value: t('agentInfo.pr.conflicts'), alert: true }
+          : {
+            id: 'merge',
+            icon: GitMerge,
+            tone: 'muted',
+            label,
+            value: t('agentInfo.pr.conflictUnknown'),
+            title: t('agentInfo.pr.mergeableUnknown'),
+          },
+    )
+  }
+  if (preview) {
+    const label = t('agentInfo.pr.preview')
+    const url = preview.state === 'failed' ? undefined : preview.url
+    const onOpen = url ? () => void window.electronAPI.shell.openExternal(url) : undefined
+    rows.push(
+      preview.state === 'failed'
+        ? { id: 'preview', icon: AlertTriangle, tone: 'red', label, value: t('agentInfo.pr.previewFailed'), alert: true }
+        : preview.state === 'deploying'
+          ? { id: 'preview', icon: Loader2, tone: 'blue', spin: true, label, value: t('agentInfo.pr.previewDeploying'), onOpen, title: url }
+          : { id: 'preview', icon: Globe, tone: 'neutral', label, onOpen, title: url },
+    )
+  }
+  if (showUnresolved) {
+    rows.push({
+      id: 'feedback',
+      icon: MessagesSquare,
+      tone: 'orange',
+      label: t('agentInfo.pr.row.feedback'),
+      value: t('agentInfo.pr.toAddress', { count: unresolved.total }),
+      alert: true,
+    })
+  }
 
   const hasReviewers = (reviewerList?.length ?? 0) > 0
 
-  const fullHasContent = tiles.length > 0 || showChecksPanel || preview !== undefined || hasReviewers
-  const compactHasContent =
-    showChecksPanel ||
-    (showMergeable && conflict !== 'unknown') ||
-    diff !== undefined ||
-    preview !== undefined ||
-    hasReviewers
-
   const body: PRWatchCardBody | undefined =
-    (variant === 'full' && fullHasContent) || (variant === 'compact' && compactHasContent)
+    rows.length > 0 || diff !== undefined || hasReviewers
       ? {
-        variant,
-        tiles: variant === 'full' ? tiles : undefined,
-        facts: variant === 'compact' ? facts : undefined,
-        diff: variant === 'compact' && diff ? { additions: diff.additions, deletions: diff.deletions } : undefined,
-        preview: previewProps,
-        // Worst first and capped, both by the watcher: `more` says what the cap left out.
-        checks:
-          showChecksPanel && checksDetail
-            ? {
-              title: t('agentInfo.pr.checksTitle'),
-              progressLabel,
-              checks: checkRows,
-              more: hiddenChecks > 0 ? t('agentInfo.pr.checksMore', { count: hiddenChecks }) : undefined,
-            }
-            : undefined,
+        rows,
+        diff: diff ? { additions: diff.additions, deletions: diff.deletions } : undefined,
         reviewers: reviewerList && hasReviewers ? { reviewers: reviewerList, labels: verdictLabels } : undefined,
       }
       : undefined
@@ -532,9 +519,6 @@ export function usePRWatchCard({
         commentTotal > 0
           ? t(commentTotal === 1 ? 'agentInfo.pr.commentCount' : 'agentInfo.pr.commentsCount', { count: commentTotal })
           : undefined,
-      unresolved: showUnresolved
-        ? t(unresolved.one ? 'agentInfo.pr.unresolvedOne' : 'agentInfo.pr.unresolvedMany', { count: unresolved.total })
-        : undefined,
       open: commentsOpen,
       onToggle: () => {
         // Opening after a failed read is a retry. A shared reader stays enabled while the
@@ -621,18 +605,15 @@ export function usePRWatchCard({
     state: state as PullRequestState | undefined,
     // The PR's own title; before the watcher has read one, "Pull request #N".
     title: metadata?.prTitle ?? (prNumber ? t('agentInfo.pr.number', { number: prNumber }) : t('agentInfo.pr.title')),
-    // "#418 · magic-slash · by you" on board 7, "#418 · 9 files" on board 8.
+    // "#418 · 9 files".
     meta: prMetaParts(
-      variant,
       {
         prNumber,
-        repoSlug,
         author: metadata?.prAuthor,
         authoredByViewer: metadata?.prAuthoredByViewer,
         changedFiles: diff?.changedFiles,
       },
       {
-        byYou: t('agentInfo.pr.byYou'),
         byAuthor: (author) => t('agentInfo.pr.byAuthor', { author }),
         files: (count) => t(count === 1 ? 'agentInfo.pr.fileCount' : 'agentInfo.pr.filesCount', { count }),
       },

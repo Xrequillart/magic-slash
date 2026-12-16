@@ -23,12 +23,12 @@ export function PRCommentCounts({ total, unresolved, className = '' }: PRComment
   return (
     <span className={`flex items-center gap-1.5 ${className}`.trim()}>
       {total && (
-        <Text size="2xs" tone="inherit" className="text-text-secondary/60 tabular-nums">
+        <Text size="xs" tone="inherit" className="text-text-secondary/60 tabular-nums">
           {total}
         </Text>
       )}
       {unresolved && (
-        <Text size="2xs" tone="inherit" className="text-blue tabular-nums">
+        <Text size="xs" tone="inherit" className="text-blue tabular-nums">
           {unresolved}
         </Text>
       )}

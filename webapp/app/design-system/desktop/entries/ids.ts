@@ -49,10 +49,7 @@ export type EntryId =
   | 'tabstrip'
   | 'tally'
   | 'pullrequestcard'
-  | 'prstattiles'
-  | 'reviewerverdicts'
-  | 'prcheckspanel'
-  | 'prfact'
+  | 'prstatusrows'
   | 'checklistcard'
   | 'toverifycard'
   | 'fieldtable'
@@ -216,10 +213,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   tabstrip: 'TabStrip',
   tally: 'Tally',
   pullrequestcard: 'PullRequestCard',
-  prstattiles: 'PRStatTiles',
-  reviewerverdicts: 'ReviewerVerdicts',
-  prcheckspanel: 'PRChecksPanel',
-  prfact: 'PRFact',
+  prstatusrows: 'PRStatusRows',
   checklistcard: 'ChecklistCard',
   toverifycard: 'ToVerifyCard',
   fieldtable: 'FieldTable',
@@ -422,10 +416,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   reviewcommentssection: ['card', 'banner', 'icon', 'loader', 'reviewcommentcard', 'tabstrip', 'text'],
   tally: ['text'],
   pullrequestcard: ['buttonicon', 'collapsibleline', 'icon', 'text'],
-  prstattiles: ['text'],
-  reviewerverdicts: ['avatar', 'text'],
-  prcheckspanel: ['checklist', 'icon', 'text'],
-  prfact: ['icon', 'text'],
+  prstatusrows: ['checklist', 'avatar', 'icon', 'text'],
   checklistcard: ['collapsibleline', 'icon', 'text'],
   toverifycard: ['card', 'icon', 'text'],
   fieldtable: ['button', 'text'],
@@ -533,7 +524,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   plancard: ['card', 'stepstatuslist', 'icon', 'text'],
   foldedfooter: ['card', 'button', 'icon', 'text', 'toverifycard', 'runningscripts', 'commitcard', 'contextagentcard'],
   ticketsummarycard: ['card', 'icon', 'text'],
-  prwatchcard: ['pullrequestcard', 'banner', 'collapsibleline', 'prstattiles', 'prfact', 'prcheckspanel', 'reviewerverdicts', 'reviewthreadline', 'tally', 'icon'],
+  prwatchcard: ['pullrequestcard', 'banner', 'collapsibleline', 'prstatusrows', 'reviewthreadline', 'tally', 'icon'],
   statuspill: ['status'],
   runningscripts: ['scriptcard'],
 }
@@ -695,10 +686,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   tabstrip: 'A pill rail that slides to the tab you pick',
   tally: 'A total, broken into the parts it is made of',
   pullrequestcard: 'A pull request, as the sidebar watches it',
-  prstattiles: 'How big, whether it merges, how far through review',
-  reviewerverdicts: 'Who was asked to review, and what each one said',
-  prcheckspanel: 'Every check of the run, and how far it is',
-  prfact: 'One fact about a pull request, its mark in its tone',
+  prstatusrows: 'Where a pull request stands, one line per question',
   checklistcard: 'What is left to do, and how far through you are',
   toverifycard: 'What the agent could not check, for you to test. Nothing without items',
   fieldtable: 'A list of settings, as a table',
