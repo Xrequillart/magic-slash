@@ -145,7 +145,7 @@ export interface TitleAgentCardProps {
   className?: string
 }
 
-/** The header's first band: who the agent is, its title at 14px and everything else at 12. Shared with the column of an agent with no repository. */
+/** The header's first band: who the agent is, its title at 18px and everything else at 12. Shared with the column of an agent with no repository. */
 export function AgentSubject({
   sessionLabel,
   sessionMeta,

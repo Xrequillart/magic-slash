@@ -48,13 +48,13 @@ const VARIANTS: Record<
   { type: string; empty: string; pencil: IconSize; editPad: string }
 > = {
   title: {
-    type: 'text-sm font-semibold text-ink leading-tight',
+    type: 'text-lg font-semibold text-ink leading-snug',
     /**
      * SPELLED OUT and not derived from `type` — the size is all an empty field keeps.
      * Building it by subtracting a colour from the string above would be a class
      * Tailwind never sees in the source, which is rule 2 of this folder's README.
      */
-    empty: 'text-sm',
+    empty: 'text-lg',
     pencil: 'sm',
     /** 8px of padding, plus the 14px pencil and its 8px gap. */
     editPad: 'pr-[30px]',
