@@ -235,6 +235,17 @@ describe('taskAgentRefs', () => {
 
     expect(terminalAgentRefs(terminals).map((ref) => ref.ticketId)).toEqual(['9'])
   })
+
+  it('never counts a reviewer, here or on a teammate’s machine, as working on the ticket', () => {
+    const terminals = [
+      { id: 't1', name: 'Claude 1', state: 'idle', repositories: ['/a/magic-slash'], metadata: { ticketId: '7', type: 'reviewer' } },
+    ] as unknown as TerminalInfo[]
+    const orgAgents = [
+      { id: 'a1', ownerId: null, orgId: null, name: 'Claude 2', ticketId: '7', type: 'reviewer', repositories: [], repositoryIds: ['r1'] },
+    ] as OrgAgent[]
+
+    expect(taskAgentRefs(orgAgents, terminals)).toEqual([])
+  })
 })
 
 describe('terminalAgentSignature', () => {
@@ -289,6 +300,14 @@ describe('findAgentTerminalId', () => {
     ]
 
     expect(findAgentTerminalId(terminals, '234', HERE)).toBe('b')
+  })
+
+  it('never opens a reviewer as the ticket’s agent', () => {
+    const on = (id: string, type?: string) =>
+      terminal({ id, repositories: ['/Users/x/Documents/magic-slash'], metadata: { ticketId: '234', type } })
+
+    expect(findAgentTerminalId([on('review', 'reviewer')], '234', HERE)).toBeUndefined()
+    expect(findAgentTerminalId([on('review', 'reviewer'), on('code', 'coder')], '234', HERE)).toBe('code')
   })
 
   it('folds the ticket the way the marker does', () => {

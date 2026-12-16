@@ -262,6 +262,12 @@ describe('mapOrgAgentRow', () => {
     expect(mapOrgAgentRow({ ...row, type: null }).type).toBeUndefined()
   })
 
+  it('leaves a reviewer without a ticket, whichever column carries it', () => {
+    const row = { id: 'u', owner_id: null, name: 'A', ticket_id: 'T-1', status: 'reviewing', repositories: [], metadata: { ticketId: 'T-1' } }
+    expect(mapOrgAgentRow({ ...row, type: 'reviewer' }).ticketId).toBeUndefined()
+    expect(mapOrgAgentRow({ ...row, type: 'coder' }).ticketId).toBe('T-1')
+  })
+
   it('prefers top-level columns and falls back to metadata for ticket/status', () => {
     expect(
       mapOrgAgentRow({

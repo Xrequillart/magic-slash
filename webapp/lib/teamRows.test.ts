@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildTeamRows, pathBelongsToRepo, repoBasename, type TeamAgent, type TeamRepo } from './teamRows'
+import { agentTicket, buildTeamRows, pathBelongsToRepo, repoBasename, type TeamAgent, type TeamRepo } from './teamRows'
 
 function agent(overrides: Partial<TeamAgent> = {}): TeamAgent {
   return {
@@ -48,6 +48,15 @@ describe('pathBelongsToRepo', () => {
 
   it('falls back to the local folder name when it differs from the repo name', () => {
     expect(pathBelongsToRepo('/home/b-drey/poppins-pex', 'Poppins PEX', 'poppins-pex')).toBe(true)
+  })
+})
+
+describe('agentTicket', () => {
+  it('shows the ticket of every session but a reviewer', () => {
+    expect(agentTicket('coder', 'PAY-88')).toBe('PAY-88')
+    expect(agentTicket(null, 'PAY-88')).toBe('PAY-88')
+    expect(agentTicket('reviewer', 'PAY-88')).toBeUndefined()
+    expect(agentTicket('coder', null)).toBeUndefined()
   })
 })
 

@@ -75,7 +75,8 @@ export function mapOrgAgentRow(row: OrgAgentRow): OrgAgent {
     name: row.name,
     // Empty string is the unset default the app writes, so `||` not `??`.
     title: meta.title || undefined,
-    ticketId: row.ticket_id ?? meta.ticketId ?? undefined,
+    // A reviewer works on no ticket: the one its row may carry already has its agent.
+    ticketId: row.type === 'reviewer' ? undefined : row.ticket_id ?? meta.ticketId ?? undefined,
     status: row.status ?? meta.status ?? undefined,
     type: row.type ?? undefined,
     repositories: Array.isArray(row.repositories) ? (row.repositories as string[]) : [],

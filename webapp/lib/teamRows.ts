@@ -40,6 +40,14 @@ export interface TeamAgent {
   prUrl?: string
 }
 
+/**
+ * The ticket an agent is shown on. None for a reviewer (/magic:review): it reads somebody else's
+ * work, and the ticket its row may carry would show a second session working on it.
+ */
+export function agentTicket(type: string | null, ticketId: string | null): string | undefined {
+  return type === 'reviewer' ? undefined : ticketId ?? undefined
+}
+
 export interface TeamRepo {
   id: string
   /** Null for a personal repository. */
