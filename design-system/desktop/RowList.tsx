@@ -6,8 +6,8 @@ import { Text } from './Text'
 
 /**
  * The column's list: one plate, a hairline between rows, and the rows past `shown` folded
- * under a last line that says how many there are. `ChangesCard` and `CommitsCard` draw
- * their rows in it.
+ * under a last line that says how many there are. `ChangesCard`, `CommitsCard`,
+ * `PlanCard` and `StepStatusList` draw their rows in it.
  *
  * A CONTAINER, so it takes `children`: one `<li>` per row, already keyed.
  */

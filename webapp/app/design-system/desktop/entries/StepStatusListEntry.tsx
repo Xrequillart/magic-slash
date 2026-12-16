@@ -12,16 +12,15 @@ const PROPS: PropRow[] = [
     type: '{ label: string; state: StepStatus; detail?: string }[]',
     required: true,
     description:
-      'The steps, each done, running or pending. The label arrives translated; the detail is a figure at the end of the row in the mono face, an elapsed time. Empty, nothing is drawn.',
+      'The steps, each done, running or pending. The label arrives translated; the detail ends the row, a word or an elapsed time. Empty, nothing is drawn.',
   },
   {
     name: 'highlight',
     type: 'boolean',
     fallback: 'false',
     description:
-      'Read as a to-do: what is done dims, the running step is lifted onto a plate, what is ahead is quieter still. Off, every row stands at one ink, a checklist of facts.',
+      'Read as a to-do: what is done is struck through, the running step is lifted, what is ahead is quieter. Off, every row stands at one ink, a checklist of facts.',
   },
-  { name: 'className', type: 'string', fallback: "''", description: 'Margins.' },
 ]
 
 export function StepStatusListEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id: string) => void }) {
@@ -29,8 +28,8 @@ export function StepStatusListEntry({ theme, onOpen }: { theme: DesktopTheme; on
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="StepStatusList" uses={usesOf('stepstatuslist')} onOpen={onOpen}>
         A short list of steps, each done, under way or still ahead, read by its mark: a green
-        tick, a turning arc, an empty ring. The rows of Prep’s checklist, of the plan as a
-        to-do, and of the push still to come under the commits being written.
+        tick, a turning arc, an empty ring. Prep’s checklist, the plan as a
+        to-do, and, as a single row, the push still to come under the commits being written.
       </EntryHeader>
 
       <EntrySection

@@ -406,7 +406,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   branchcard: ['buttonicon', 'icon', 'text'],
   commitline: ['buttonicon', 'icon', 'text'],
   commitcard: ['commitline', 'text'],
-  commitscard: ['buttonicon', 'card', 'icon', 'text'],
+  commitscard: ['buttonicon', 'card', 'stepstatuslist', 'text'],
   changescard: ['card', 'diffstat', 'icon', 'text'],
   timelineline: ['avatar', 'icon', 'label', 'text'],
   diffstat: ['text'],

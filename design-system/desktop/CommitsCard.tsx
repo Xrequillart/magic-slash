@@ -2,12 +2,10 @@ import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
 import { CardHeading } from './CardHeading'
 import type { CommitCardCommit, CommitCardProps } from './CommitCard'
-import { Check, Circle, CircleCheck, Copy, ExternalLink, GitCommitHorizontal, Loader2 } from './icons'
-import { Icon } from './Icon'
+import { Check, Copy, ExternalLink, GitCommitHorizontal } from './icons'
 import { RowList, type RowListFold } from './RowList'
-import type { StepStatus, StepStatusItem } from './StepStatusList'
+import { StepStatusRow, type StepStatusItem } from './StepStatusList'
 import { Text } from './Text'
-import type { IconComponent } from './types'
 
 /**
  * The branch's commits as a card of the coder's column: one line per commit, its whole
@@ -34,12 +32,6 @@ export interface CommitsCardProps {
   className?: string
 }
 
-const STEP: Record<StepStatus, { icon: IconComponent; ink: string }> = {
-  done: { icon: CircleCheck, ink: 'text-green' },
-  running: { icon: Loader2, ink: 'text-accent animate-spin' },
-  pending: { icon: Circle, ink: 'text-icon-muted' },
-}
-
 export function CommitsCard({
   title,
   note,
@@ -51,15 +43,7 @@ export function CommitsCard({
   open,
   className = '',
 }: CommitsCardProps) {
-  const steps = (pending ?? []).map((step) => (
-    <li key={step.label} className="min-h-[44px] flex items-center gap-3 px-3 py-2">
-      <span className="w-6 flex-shrink-0 flex justify-center">
-        <Icon glyph={STEP[step.state].icon} size="md" tone="inherit" className={STEP[step.state].ink} />
-      </span>
-      <Text size="sm">{step.label}</Text>
-      {step.detail && <Text size="sm" tone="secondary" className="ml-auto flex-shrink-0">{step.detail}</Text>}
-    </li>
-  ))
+  const steps = (pending ?? []).map((step) => <StepStatusRow key={step.label} item={step} />)
 
   return (
     <Card ground="raised" padding="none" className={`px-4 py-5 flex flex-col gap-4 ${className}`.trim()}>

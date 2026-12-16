@@ -27,7 +27,7 @@ export function PlanCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?:
 
       <EntrySection
         title="Proposed, then a to-do"
-        note="The proposal numbers the steps, names what each touches, and says how the work will be run. The to-do drops the files and the plate: what is done dims, the step under way is lifted, and the heading counts the step being worked on, the figure “Step 3 of 5” repeats above it."
+        note="The proposal numbers the steps, names what each touches, and says how the work will be run. The to-do drops the files and those two lines: what is done is struck through, the step under way is lifted, and the heading counts the step being worked on, the figure “Step 3 of 5” repeats above it."
       >
         <Stage theme={theme} className="flex flex-col gap-5 max-w-sm">
           <Specimen label="proposal, board 2">

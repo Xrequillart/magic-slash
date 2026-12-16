@@ -1,6 +1,6 @@
 import { Card } from './Card'
+import { CardHeading } from './CardHeading'
 import { ListChecks } from './icons'
-import { SectionHeader } from './SectionHeader'
 import { StepStatusList, type StepStatusItem } from './StepStatusList'
 
 /**
@@ -15,7 +15,7 @@ import { StepStatusList, type StepStatusItem } from './StepStatusList'
  *
  * THE COUNT IS DRAWN HERE, from the rows, so the heading and the ticks cannot disagree.
  *
- * Built on `StepStatusList`, in its flat reading: a checklist of facts, all at one ink.
+ * The other cards' heading and list (`CardHeading`, `StepStatusList`), one line per fact.
  */
 
 export interface SetupChecklistCardProps {
@@ -30,8 +30,8 @@ export function SetupChecklistCard({ title, items, className = '' }: SetupCheckl
   const done = items.filter((item) => item.state === 'done').length
 
   return (
-    <Card ground="raised" className={`flex flex-col gap-3 ${className}`.trim()}>
-      <SectionHeader icon={ListChecks} title={title} count={`${done} / ${items.length}`} spacing="none" />
+    <Card ground="raised" padding="none" className={`px-4 py-5 flex flex-col gap-4 ${className}`.trim()}>
+      <CardHeading icon={ListChecks} title={title} value={`${done} / ${items.length}`} />
       <StepStatusList items={items} />
     </Card>
   )
