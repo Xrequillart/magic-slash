@@ -36,9 +36,9 @@ function FileRow({ file, onOpen }: { file: UnCommittedChangesFile; onOpen?: () =
     <>
       <span className="min-w-0 flex-1 flex flex-col">
         <Text size="sm" className="truncate">{file.name}</Text>
-        {folder && <span className="truncate text-[13px] text-text-secondary">{folder}</span>}
+        {folder && <span className="truncate text-[11px] text-text-secondary">{folder}</span>}
       </span>
-      <DiffStat additions={file.additions} deletions={file.deletions} mono size="sm" />
+      <DiffStat additions={file.additions} deletions={file.deletions} mono />
     </>
   )
   return (

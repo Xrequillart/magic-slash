@@ -52,7 +52,7 @@ export function CardHeading({ icon, title, note, value, tone = 'neutral', diff, 
         {note && <Text size="sm" tone="secondary" className="truncate">{note}</Text>}
       </h3>
       {value && <Text size="sm" tone="inherit" className={`flex-shrink-0 tabular-nums ${VALUE[tone]}`}>{value}</Text>}
-      {diff && <DiffStat additions={diff.additions} deletions={diff.deletions} mono size="sm" />}
+      {diff && <DiffStat additions={diff.additions} deletions={diff.deletions} mono />}
       {collapse && (
         // `after:inset-0` stretches the button over the whole heading, so the title stays a
         // heading instead of being swallowed by a button.
