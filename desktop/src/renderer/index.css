@@ -203,6 +203,15 @@ fieldset:disabled button {
   -webkit-app-region: no-drag;
 }
 
+/* A layer over the app takes the top of the window back from what drags it (the left sidebar,
+   the discussion's header): a drag region swallows every click, even under something else. */
+.fixed,
+[role='dialog'],
+[role='menu'],
+[role='listbox'] {
+  -webkit-app-region: no-drag;
+}
+
 /* Animation utilities */
 @keyframes spin {
   to {

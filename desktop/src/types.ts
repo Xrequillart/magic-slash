@@ -2599,7 +2599,7 @@ export type InvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired'
  * agent" are renderer state — so these four travel over IPC and are replayed
  * against the store, exactly as the tray already does with its own commands.
  */
-export type MenuCommand = 'new-agent' | 'tasks' | 'skills' | 'plans' | 'account'
+export type MenuCommand = 'new-agent' | 'tasks' | 'skills' | 'plans' | 'account' | 'toggle-sessions' | 'toggle-info' | 'archive-session'
 
 /** Signed-in cloud user identity (subset of the Supabase session). */
 export interface CloudUser {

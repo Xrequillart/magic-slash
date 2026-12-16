@@ -554,8 +554,11 @@ const windowApi = {
   close: () => ipcRenderer.invoke('window:close'),
   isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
 
-  // Native fullscreen hides the macOS traffic lights; the title bar reads this to
-  // drop the gutter it keeps for them.
+  // The macOS window buttons, hidden while the left sidebar is folded away.
+  setButtonsVisible: (visible: boolean): Promise<void> => ipcRenderer.invoke('window:setButtonsVisible', visible),
+
+  // Native fullscreen hides the macOS traffic lights; the left sidebar reads this to
+  // drop the room it keeps for them.
   isFullScreen: (): Promise<boolean> => ipcRenderer.invoke('window:isFullScreen'),
 
   onFullScreenChanged: (callback: (isFullScreen: boolean) => void) => {

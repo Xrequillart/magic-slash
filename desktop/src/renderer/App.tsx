@@ -10,7 +10,7 @@ import type { LucideIcon } from '@ds/desktop/icons'
 import { useConfig } from './hooks/useConfig'
 import { useTerminals } from './hooks/useTerminals'
 import { useOrderedTerminals } from './hooks/useOrderedTerminals'
-import { TitleBar } from './components/TitleBar'
+import { WindowChrome } from './components/WindowChrome'
 import { Sidebar } from './components/Sidebar'
 import { AgentInfoSidebar } from './components/AgentInfoSidebar'
 import { ToastContainer, showToast } from './components/Toast'
@@ -288,6 +288,16 @@ export function App() {
           // list of pages.
           store.setSettingsTab('account')
           break
+        // With no bar, the way back for a mouse once a side is folded away.
+        case 'toggle-sessions':
+          store.toggleLeftSidebar()
+          break
+        case 'toggle-info':
+          if (store.terminals.length > 0) store.toggleInfoSidebar()
+          break
+        case 'archive-session':
+          window.dispatchEvent(new Event('archive-session'))
+          break
       }
     })
     return () => { unsubscribe() }
@@ -498,20 +508,18 @@ export function App() {
 
   return (
     <div className="flex flex-col h-screen text-ink overflow-hidden">
-      {/* Title Bar */}
-      <TitleBar />
+      <WindowChrome />
 
-      {/* Main Layout. `app-body` is what a `ControlCenter` sheet blurs while it is down —
-          see `index.css` and the note on the component: a `backdrop-filter` in this
-          transparent window renders almost no blur, so the sheet asks the app to blur this
-          region instead. The title bar stays outside it, sharp, because the button that
-          closes the sheet is on it. No sheet is mounted today (#377); the class stays. */}
+      {/* Main Layout. `app-body` is what a `ControlCenter` sheet blurs while it is down: see
+          `index.css` and the note on the component. */}
       <div className="app-body flex flex-1 overflow-hidden">
         {/* Sidebar */}
         <Sidebar />
 
         {/* Main Content — Agents is the only page; everything else is an overlay */}
         <main className="flex-1 overflow-hidden relative">
+          {/* With no agent there is no discussion header to drag the window by. */}
+          {terminals.length === 0 && <div aria-hidden="true" className="electron-drag absolute inset-x-0 top-0 z-10 h-10" />}
           <div className="absolute inset-0">
             <ErrorBoundary fallbackLabel="Terminal error">
               <TerminalsPage />

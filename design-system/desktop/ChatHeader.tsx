@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { ButtonIcon } from './ButtonIcon'
 import { ClaudeCodeMascot } from './ClaudeCodeMascot'
 import { History, MessageSquare, SquareTerminal } from './icons'
@@ -63,14 +64,15 @@ export function ChatHeader({ version, status, tone = 'neutral', working = false,
   return (
     <header
       className="flex items-center gap-3 border-b border-line-subtle bg-surface-sunken pl-5 pr-3"
-      style={{ height: CHAT_HEADER_HEIGHT }}
+      // The window is dragged by it: the app has no title bar. A browser ignores the property.
+      style={{ height: CHAT_HEADER_HEIGHT, WebkitAppRegion: 'drag' } as CSSProperties}
     >
       <ClaudeCodeMascot activity={working ? 'typing' : 'still'} className="h-8 w-8 flex-shrink-0" />
       <div className="min-w-0 flex-1">
         <ClaudeCodeTitle version={version} className="truncate text-sm leading-tight" />
         <p role="status" className={`truncate text-xs leading-tight ${TONES[tone]}`}>{status}</p>
       </div>
-      <div className="flex flex-shrink-0 items-center gap-2">
+      <div className="flex flex-shrink-0 items-center gap-2" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
         {history && <SelectIcon {...history} icon={history.icon ?? History} size="lg" panelSize="sm" />}
         {/* The mark is where the click goes, so it changes with the view. */}
         <ButtonIcon

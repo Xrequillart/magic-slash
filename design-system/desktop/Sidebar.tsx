@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
-import type { DragEvent, MouseEvent, ReactNode, Ref } from 'react'
+import type { CSSProperties, DragEvent, MouseEvent, ReactNode, Ref } from 'react'
 import { Agent, type AgentProps } from './Agent'
-import type { TitleBarBadge, TitleBarToggle } from './AppTitleBar'
+import { TITLE_BAR_HEIGHT, type TitleBarBadge, type TitleBarToggle } from './AppTitleBar'
 import { Avatar } from './Avatar'
 import { ButtonIcon } from './ButtonIcon'
 import { CornerCount, withCount } from './CornerCount'
@@ -60,9 +60,9 @@ import type { IconComponent } from './types'
  *  `Sidebar.tsx`. A number and not a class, because the collapse is the negative of it. */
 export const SIDEBAR_WIDTH = 230
 
-/** The compact column: a 40px row inside the column's `px-2`, and nothing else. Every
- *  mark in it (menu, agent state, list control) is a square that fits that row. */
-export const SIDEBAR_COMPACT_WIDTH = 56
+/** The compact column: 40px squares, centred, in the width the macOS window buttons take
+ *  with their margins (16px, 54px of buttons, and about as much after them). */
+export const SIDEBAR_COMPACT_WIDTH = 80
 
 /** One mark in a list's header that ACTS when pressed — the control that adds to the
  *  list. The shape `ButtonIcon` needs, and nothing more; a control that opens a menu
@@ -183,8 +183,8 @@ export interface SidebarProps {
   /** The settings, at the left of the column's foot: a round button with a cog. `open` while their window is up. */
   settings?: { title: string; onClick: () => void; open?: boolean }
   /**
-   * The app's health, right after the settings. `AppTitleBar`'s sheet toggle, which draws the
-   * same button while this column is folded away: the count on its corner, nothing at zero.
+   * The app's health, right after the settings. It opens the status sheet, with
+   * a count on its corner and nothing at zero.
    */
   health?: TitleBarToggle & { icon: IconComponent; badge?: TitleBarBadge }
   /** The rows that take you somewhere, the account among them. `MenuSidebar`'s own
@@ -218,6 +218,11 @@ export interface SidebarProps {
    * shrink to. Every name moves to a tooltip. The reader's choice, on the Application page.
    */
   compact?: boolean
+  /**
+   * Keeps the column's first 40px free for the macOS window buttons, and makes them the place
+   * the window is dragged by. Off in a drawing with no window, and in native fullscreen.
+   */
+  trafficLights?: boolean
   /** Margins. Not the width, the ground, or the order of the regions. */
   className?: string
 }
@@ -237,6 +242,7 @@ export function Sidebar({
   usage,
   collapsed = false,
   compact = false,
+  trafficLights = false,
   className = '',
 }: SidebarProps) {
   const empty = lists.every((list) => list.agents.length === 0)
@@ -249,9 +255,11 @@ export function Sidebar({
       style={{ width, marginLeft: collapsed ? -width : 0 }}
     >
       {/* THE INNER EDGE, as a 1px line laid OVER the column rather than a border on it: a
-          border would take its pixel out of the width, and the compact width is measured to
-          hold a 40px row exactly. */}
+          border would take its pixel out of the width. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-px bg-line-subtle" />
+      {trafficLights && (
+        <div aria-hidden="true" className="flex-shrink-0" style={{ height: TITLE_BAR_HEIGHT, WebkitAppRegion: 'drag' } as CSSProperties} />
+      )}
       {/* THE MENU IS FIRST and the order inside it is the caller's: in the app it is
           the order the work happens in — you plan something, then you pick it up, and
           the reference material is for doing so. This column would have no way to know

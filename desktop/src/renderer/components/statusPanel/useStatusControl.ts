@@ -7,12 +7,11 @@ import { useSetupHealth } from '../../store/setupHealth'
 import { statusPanelModel } from './statusRows'
 
 /**
- * The button that opens the Magic Slash status sheet, as data: the left sidebar's foot draws
- * it, and the title bar while that sidebar is folded away.
+ * The button that opens the Magic Slash status sheet, as data: the left sidebar's foot draws it.
  *
  * Its badge (#379) counts the rows the sheet would show in red or orange. `statusPanelModel`
  * decides what counts, so the badge and the sheet cannot disagree. The readings are kept
- * fresh by `TitleBar`, mounted for as long as the window is.
+ * fresh by `WindowChrome`, mounted for as long as the window is.
  */
 export function useStatusControl() {
   const t = useT()

@@ -148,6 +148,7 @@ function createMenu() {
       label: t('menu.file'),
       submenu: [
         { label: t('menu.newAgent'), click: () => sendMenuCommand('new-agent') },
+        { label: t('menu.archiveSession'), click: () => sendMenuCommand('archive-session') },
         { type: 'separator' as const },
         { label: t('menu.plans'), click: () => sendMenuCommand('plans') },
         { label: t('menu.tasks'), click: () => sendMenuCommand('tasks') },
@@ -186,6 +187,10 @@ function createMenu() {
         { label: t('menu.zoomIn'), accelerator: 'CmdOrCtrl+Plus', click: () => stepZoom(1) },
         { label: t('menu.zoomOut'), accelerator: 'CmdOrCtrl+-', click: () => stepZoom(-1) },
         { type: 'separator' as const },
+        // No accelerators, as in the File menu: ⌘B and ⌘I are the renderer's.
+        { label: t('menu.toggleSessions'), click: () => sendMenuCommand('toggle-sessions') },
+        { label: t('menu.toggleInfo'), click: () => sendMenuCommand('toggle-info') },
+        { type: 'separator' as const },
         { role: 'togglefullscreen' as const },
       ],
     },
@@ -207,6 +212,14 @@ function createMenu() {
 
   const menu = Menu.buildFromTemplate(template)
   Menu.setApplicationMenu(menu)
+}
+
+// The macOS window buttons, which leave with the left sidebar they stand over.
+let windowButtonsVisible = true
+
+function applyWindowButtons() {
+  if (process.platform !== 'darwin' || !mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.setWindowButtonVisibility(windowButtonsVisible)
 }
 
 function createWindow() {
@@ -273,14 +286,23 @@ function createWindow() {
     mainWindow = null
   })
 
-  // In native fullscreen macOS hides the traffic lights, so the gutter the title
-  // bar reserves for them becomes a hole. The renderer closes it, and only the
-  // main process knows when to.
+  // In native fullscreen macOS hides the traffic lights, so the room the left sidebar
+  // keeps for them becomes a hole. The renderer closes it, and only the main process
+  // knows when to.
   const sendFullScreen = (isFullScreen: boolean) => {
     mainWindow?.webContents.send('window:fullscreen-changed', isFullScreen)
   }
   mainWindow.on('enter-full-screen', () => sendFullScreen(true))
-  mainWindow.on('leave-full-screen', () => sendFullScreen(false))
+  mainWindow.on('leave-full-screen', () => {
+    sendFullScreen(false)
+    applyWindowButtons()
+  })
+  // A reloaded page starts over, and asks again once its left sidebar is known.
+  mainWindow.webContents.on('did-start-navigation', (details) => {
+    if (!details.isMainFrame || details.isSameDocument) return
+    windowButtonsVisible = true
+    applyWindowButtons()
+  })
 
 
   // Intercept navigation to external URLs and open them in the default browser
@@ -413,6 +435,11 @@ function setupHandlers() {
 
   ipcMain.handle('window:isMaximized', () => {
     return mainWindow?.isMaximized() ?? false
+  })
+
+  ipcMain.handle('window:setButtonsVisible', (_event, visible: boolean) => {
+    windowButtonsVisible = visible === true
+    applyWindowButtons()
   })
 
   ipcMain.handle('window:isFullScreen', () => {

@@ -18,7 +18,10 @@ export const fr: Record<keyof typeof en, string> = {
   'menu.actualSize': 'Taille réelle',
   'menu.zoomIn': 'Agrandir',
   'menu.zoomOut': 'Réduire',
+  'menu.toggleSessions': 'Afficher ou masquer la liste des sessions',
+  'menu.toggleInfo': 'Afficher ou masquer les infos de la session',
   'menu.newAgent': 'Nouvelle session',
+  'menu.archiveSession': 'Archiver la session',
   'menu.tasks': 'Tâches',
   'menu.skills': 'Skills',
   'menu.plans': 'Plans',
@@ -119,12 +122,6 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.language.error': 'Impossible de changer la langue',
 
   // ── Barre de titre (chrome du terminal) ──────────────────────────────────
-  'titlebar.normalView': 'Normal',
-  'titlebar.splitView': 'Vue divisée',
-  'titlebar.toggleAgentsList': 'Afficher/masquer la liste des sessions (⌘B)',
-  'titlebar.normalViewTitle': 'Vue normale (⌘/)',
-  'titlebar.splitViewTitle': 'Vue divisée (⌘/)',
-  'titlebar.info': 'Infos',
   'titlebar.account': 'Compte',
 
   // ── Account menu (the dropdown under the title bar's account label) ──────
@@ -138,7 +135,6 @@ export const fr: Record<keyof typeof en, string> = {
 
 
   // ── Avis de la barre de titre ────────────────────────────────────────────
-  'controlCenter.notificationsOff': 'Notifications coupées',
 
   // ── État de Magic Slash (le panneau d'état de la barre de titre) ─────────
   'statusPanel.title': 'État de Magic Slash',
@@ -1621,7 +1617,7 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.agents.panel.section': 'Panneau de la session',
   'settings.agents.archive.section': 'Archivage',
   'settings.agents.archive.confirm.label': 'Confirmer avant d’archiver',
-  'settings.agents.archive.confirm.help': 'Demander avant que ⌘W ou le bouton de la barre de titre archive une session. Désactivé, la session est archivée tout de suite.',
+  'settings.agents.archive.confirm.help': 'Demander avant que ⌘W ou le bouton Archiver la session archive une session. Désactivé, la session est archivée tout de suite.',
 
   // ── Réglages → Workflow ──────────────────────────────────────────────────
   'settings.workflow.section': 'Enchaînement automatique',
@@ -2411,7 +2407,7 @@ export const fr: Record<keyof typeof en, string> = {
   'agentType.coderHint': 'Cycle d’implémentation : start, commit, PR, review, done',
   'agentType.plannerHint': 'Planification : transformer une idée en spec, puis en tickets',
   'settings.defaultAgentType.title': 'Type de session par défaut',
-  'settings.defaultAgentType.description': 'Ce qu’est une nouvelle session, avant qu’une skill n’en décide autrement. Tu peux encore le changer depuis la barre de titre tant que la session n’a pas remonté de statut.',
+  'settings.defaultAgentType.description': 'Ce qu’est une nouvelle session, avant qu’une skill n’en décide autrement.',
   'agentInfo.spec.open': 'Ouvrir la spec en plein écran',
   'agentInfo.spec.scrollToTop': 'Revenir en haut',
   'agentInfo.toVerify.title': 'À tester par toi',

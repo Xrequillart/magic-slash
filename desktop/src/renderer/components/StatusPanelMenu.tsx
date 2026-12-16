@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { StatusPanel, TITLE_BAR_HEIGHT, type RepairAction, type StatusPanelGroup } from '@ds/desktop'
+import { StatusPanel, type RepairAction, type StatusPanelGroup } from '@ds/desktop'
 import { Download, RotateCw } from '@ds/desktop/icons'
 import type { McpServerId, PrerequisiteId } from '../../types'
 import { useLocale, useT } from '../i18n'
@@ -318,7 +318,6 @@ export const StatusPanelMenu = memo(function StatusPanelMenu() {
     <StatusPanel
       open={open}
       onClose={() => setOpen(false)}
-      top={TITLE_BAR_HEIGHT}
       title={t('statusPanel.title')}
       state={busy ? 'checking' : model.verdict}
       message={busy ? t('statusPanel.checking') : say(model.message)}

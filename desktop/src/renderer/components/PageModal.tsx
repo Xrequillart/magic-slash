@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { PageModal as PageModalGround, type ModalHeaderProps, type PageModalSize, type SettingsRailProps } from '@ds/desktop'
 import type { IconComponent } from '@ds/desktop/types'
-import { useIsFullScreen } from '../hooks/useIsFullScreen'
+import { useTrafficLights } from '../hooks/useTrafficLights'
 import { useModalExit } from '../hooks/useModalExit'
 import { useStore } from '../store'
 import { useT } from '../i18n'
@@ -132,7 +132,7 @@ export function PageModal({ title, titleIcon, onClose, tabs, headerRight, size, 
    * and a gutter kept for them would be 64px of nothing. `TitleBar` asks the same
    * question for the same reason.
    */
-  const windowFullScreen = useIsFullScreen()
+  const trafficLights = useTrafficLights()
 
   /**
    * The parent renders this conditionally, so calling onClose straight away would
@@ -195,7 +195,7 @@ export function PageModal({ title, titleIcon, onClose, tabs, headerRight, size, 
   return (
     <PageModalGround
       fullScreen={fullScreen}
-      trafficLightGutter={!windowFullScreen}
+      trafficLightGutter={trafficLights}
       size={size}
       bodyKey={bodyKey}
       rail={rail}

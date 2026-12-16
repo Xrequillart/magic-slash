@@ -9,6 +9,7 @@ import { useAgentSortAction } from './AgentSort'
 import { AccountMenu, useAccountControl } from './AccountMenu'
 import { LoginScreen } from './LoginScreen'
 import { useRepositoriesMenuEntry } from './SidebarAccount'
+import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useStatusControl } from './statusPanel/useStatusControl'
 import { useT } from '../i18n'
 import { isSidebarPageShown, sidebarPageOrder, type SidebarPageId } from '../../types'
@@ -60,6 +61,7 @@ function attentionCount(terminals: TerminalWithRepos[]): number {
 
 export function Sidebar() {
   const statusControl = useStatusControl()
+  const fullScreen = useIsFullScreen()
   const { terminals, activeTerminalId, config, leftSidebarVisible, isSplitMode, splitTerminalId, focusedPane, setSplitTerminalId, setFocusedPane, moveTerminalToPane, rightPaneTerminalIds, openModal, closeModal, toggleModal, setSettingsTab } = useStore()
   const { setActiveTerminal } = useTerminals()
   const t = useT()
@@ -180,7 +182,7 @@ export function Sidebar() {
       // the keystroke away from the process the user is typing into. CMD chords are
       // left alone — nothing in the shell listens for them, and gating those on
       // focus would kill the shortcuts where they are actually used. Same guard,
-      // and same reasoning, as TitleBar.tsx's ⌘W handler.
+      // and same reasoning, as WindowChrome.tsx's ⌘W handler.
       // (`.xterm` is the class the library puts on the element it is opened into.)
       if (!e.metaKey && e.target instanceof Element && e.target.closest('.xterm')) return
       // ⌘, IS THE SETTINGS WINDOW, on Application: the platform's own "preferences" chord.
@@ -345,6 +347,7 @@ export function Sidebar() {
     <>
       <SidebarColumn
         collapsed={!leftSidebarVisible}
+        trafficLights={!fullScreen}
         compact={config?.sidebarCompact === true}
         menuAriaLabel={t('sidebar.menu.aria')}
         listsAriaLabel={t('sidebar.agents')}

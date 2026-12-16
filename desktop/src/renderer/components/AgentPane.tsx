@@ -17,7 +17,7 @@ import { showToast } from './Toast'
 
 /**
  * One agent's pane: its terminal, and the chat view over it when that is the view chosen
- * (the switch is in the title bar, see TitleBar.tsx).
+ * (the switch is in the discussion's header, `ChatHeader`).
  *
  * THE TERMINAL STAYS MOUNTED UNDER THE CHAT, hidden. It is not a fallback: it is the
  * session. The chat types into it, and keeping it laid out means it keeps its size, so

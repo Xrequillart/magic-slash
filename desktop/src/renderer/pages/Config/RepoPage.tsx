@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../../hooks/useAuth'
 import { useConfig } from '../../hooks/useConfig'
 import { useOrg } from '../../hooks/useOrg'
-import { useIsFullScreen } from '../../hooks/useIsFullScreen'
+import { useTrafficLights } from '../../hooks/useTrafficLights'
 import { Modal } from '../../components/Modal'
 import { showToast } from '../../components/Toast'
 import { getProjectColorMap } from '../../utils/projectColors'
@@ -570,7 +570,7 @@ function WorkflowPanel({
   startVersion: string
 }) {
   const t = useT()
-  const windowFullScreen = useIsFullScreen()
+  const trafficLights = useTrafficLights()
   // null while loading. `saved` is what the backend holds, `source` whether it is the
   // repository's own flow or the default (the header's hint).
   const [loaded, setLoaded] = useState<
@@ -1656,7 +1656,7 @@ function WorkflowPanel({
                 readOnly={readOnly}
                 leaving={leavingEditor}
                 onLeft={left}
-                trafficLightGutter={!windowFullScreen}
+                trafficLightGutter={trafficLights}
               />
             </div>,
             document.body,

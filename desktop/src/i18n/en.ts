@@ -20,7 +20,10 @@ export const en = {
   'menu.actualSize': 'Actual Size',
   'menu.zoomIn': 'Zoom In',
   'menu.zoomOut': 'Zoom Out',
+  'menu.toggleSessions': 'Show or Hide the Session List',
+  'menu.toggleInfo': 'Show or Hide the Session Info',
   'menu.newAgent': 'New Session',
+  'menu.archiveSession': 'Archive Session',
   'menu.tasks': 'Tasks',
   'menu.skills': 'Skills',
   'menu.plans': 'Plans',
@@ -140,12 +143,6 @@ export const en = {
   'settings.language.error': 'Failed to change language',
 
   // ── Title bar (terminal chrome) ──────────────────────────────────────────
-  'titlebar.normalView': 'Normal',
-  'titlebar.splitView': 'Split view',
-  'titlebar.toggleAgentsList': 'Toggle sessions list (⌘B)',
-  'titlebar.normalViewTitle': 'Normal view (⌘/)',
-  'titlebar.splitViewTitle': 'Split view (⌘/)',
-  'titlebar.info': 'Info',
   /** The title bar's account label, and the sheet it pulls down. */
   'titlebar.account': 'Account',
 
@@ -166,7 +163,6 @@ export const en = {
   /** The title bar's standing notice while notifications are off; pressing it opens
    *  Settings on the Notifications page. The key keeps the name of the sheet it was
    *  first drawn for. */
-  'controlCenter.notificationsOff': 'Notifications off',
 
   // ── Magic Slash status (the title bar's status sheet) ────────────────────
   // Read by `components/statusPanel/statusRows.ts`, drawn by `StatusPanel`. NO EM DASH
@@ -1663,7 +1659,7 @@ export const en = {
   'settings.agents.panel.section': 'Session panel',
   'settings.agents.archive.section': 'Archiving',
   'settings.agents.archive.confirm.label': 'Confirm before archiving',
-  'settings.agents.archive.confirm.help': 'Ask before ⌘W or the title bar button archives a session. Off, the session is archived at once.',
+  'settings.agents.archive.confirm.help': 'Ask before ⌘W or the Archive session button archives a session. Off, the session is archived at once.',
 
   // ── Settings → Workflow ──────────────────────────────────────────────────
   'settings.workflow.section': 'Automatic chaining',
@@ -2523,7 +2519,7 @@ export const en = {
   'agentType.coderHint': 'Implementation cycle: start, commit, PR, review, done',
   'agentType.plannerHint': 'Planning: turn an idea into a spec, then into tickets',
   'settings.defaultAgentType.title': 'Default session type',
-  'settings.defaultAgentType.description': 'What a new session is, before any skill says otherwise. You can still switch it from the title bar until the session reports a status.',
+  'settings.defaultAgentType.description': 'What a new session is, before any skill says otherwise.',
   'agentInfo.spec.open': 'Open the spec full screen',
   'agentInfo.spec.scrollToTop': 'Back to top',
   'agentInfo.toVerify.title': 'To test by you',

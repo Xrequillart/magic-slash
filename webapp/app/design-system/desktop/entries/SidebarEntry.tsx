@@ -103,7 +103,13 @@ const PROPS: PropRow[] = [
   {
     name: 'health',
     type: 'TitleBarToggle & { icon, badge? }',
-    description: 'The app’s health, right after the settings, with a count on its corner and nothing at zero. AppTitleBar draws the same button while this column is folded away.',
+    description: 'The app’s health, right after the settings, with a count on its corner and nothing at zero.',
+  },
+  {
+    name: 'trafficLights',
+    type: 'boolean',
+    fallback: 'false',
+    description: 'Keeps the first 40px free for the macOS window buttons, and drags the window by them. The app passes it outside native fullscreen.',
   },
   {
     name: 'account',
