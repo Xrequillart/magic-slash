@@ -242,7 +242,25 @@ If the "Done" transition doesn't exist, try:
 
 ### For GitHub issues
 
-If the ticket is a GitHub issue, add a comment using **MSG_GITHUB_DONE_COMMENT** (see `references/messages.md`). Do NOT close the issue — let the PR auto-close handle it.
+If the ticket is a GitHub issue, add a comment using **MSG_GITHUB_DONE_COMMENT** (see `references/messages.md`), then make sure it ends up closed.
+
+GitHub's closing keyword (`Closes #123`) only works for a PR merged into the repository's **default** branch. A PR merged into a separate development branch (`develop`) leaves its issue open, and the later release does not close it either: the keyword sits in the PR body, not in the commits. So read both the issue's state and where the PR went:
+
+```bash
+gh issue view {ISSUE_NUMBER} -R {OWNER}/{REPO} --json state --jq .state
+gh repo view {OWNER}/{REPO} --json defaultBranchRef --jq .defaultBranchRef.name
+```
+
+The PR's base branch is the `base.ref` read in Step 3. The development branch is `.repositories.<name>.branches.development` in the live config.
+
+| Situation | Action |
+| --- | --- |
+| The issue is already closed | Nothing |
+| A PR of this ticket is still open (partial merge, Step 3) | Leave it open |
+| Every PR is merged, and at least one went into the development branch of its repo, which is not that repo's default branch | Close it: `gh issue close {ISSUE_NUMBER} -R {OWNER}/{REPO} --reason completed` |
+| Anything else (default branch, or a base that is neither) | Do NOT close it: the keyword handles it, or the user left it open on purpose |
+
+If closing fails (permissions), display a warning with the error and continue: the issue counts as still open in Step 5.
 
 ## Step 5: Update Magic Slash metadata (desktop app only)
 
@@ -250,13 +268,13 @@ This step only applies when the Magic Slash desktop app is running (the environm
 
 **Pick the status from what Steps 3 and 4 actually did.** `done` tells the desktop the work is finished and the agent can be closed, so it is sent only when that is true.
 
-**Every associated PR is merged and the ticket is closed** (the Jira transition to Done succeeded or the ticket was already Done, or the GitHub issue is closed by the merged PR's closing keyword): send `done`.
+**Every associated PR is merged and the ticket is closed** (the Jira transition to Done succeeded or the ticket was already Done, or the GitHub issue is closed, by the merged PR's closing keyword or by Step 4): send `done`.
 
 ```bash
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(echo -n 'Done - {TICKET_ID}' | jq -sRr @uri)&status=done" > /dev/null 2>&1 || true
 ```
 
-**Anything else** (a partial merge in Step 3 with PRs still open, a Jira transition that failed or was skipped, no ticket found): keep `PR merged`.
+**Anything else** (a partial merge in Step 3 with PRs still open, a Jira transition that failed or was skipped, a GitHub issue still open, no ticket found): keep `PR merged`.
 
 ```bash
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(echo -n 'Done - {TICKET_ID}' | jq -sRr @uri)&status=PR%20merged" > /dev/null 2>&1 || true
@@ -350,7 +368,7 @@ Display a summary based on `.languages.discussion`. The summary must reflect wha
 
 | Field | Success | Skipped / Partial | Failed |
 |-------|---------|-------------------|--------|
-| Ticket | `{TICKET-ID} → Done` | `{TICKET-ID} → already Done` or `{TICKET-ID} → ⚠️ transition skipped` | `{TICKET-ID} → ⚠️ transition failed` |
+| Ticket | `{TICKET-ID} → Done`, or `{TICKET-ID} → closed` for a GitHub issue | `{TICKET-ID} → already Done` or `{TICKET-ID} → ⚠️ transition skipped` | `{TICKET-ID} → ⚠️ transition failed` |
 | Cleanup | `Worktree removed, branch deleted` | `⚠️ Skipped (uncommitted changes)` or `N/A (no worktree)` | `⚠️ Failed (see warning above)` |
 
 Display **MSG_DONE_SUMMARY** (see `references/messages.md`) based on `.languages.discussion`, replacing the dynamic fields from the table above.
