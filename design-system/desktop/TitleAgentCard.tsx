@@ -279,7 +279,6 @@ function IdentityHeader({
               <ButtonIcon icon={repo.editor.icon} title={repo.editor.title} onClick={repo.editor.onClick} tone="vscode" size="lg" />
             )}
             {repo.remote && <ButtonIcon icon={repo.remote.icon} title={repo.remote.title} onClick={repo.remote.onClick} size="lg" />}
-            {tools && membership && <span aria-hidden="true" className="w-px h-4 mx-1 bg-line-subtle" />}
             {add && <ButtonIcon icon={FolderPlus} title={add.title} onClick={add.onClick} size="lg" />}
             {repo.remove && (
               <ButtonIcon icon={X} title={repo.remove.title} onClick={repo.remove.onClick} tone="danger" size="lg" />
