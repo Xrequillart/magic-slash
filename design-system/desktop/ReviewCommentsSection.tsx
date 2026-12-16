@@ -1,11 +1,11 @@
 import { Banner } from './Banner'
 import { Card } from './Card'
+import { CardHeading } from './CardHeading'
 import type { CardAlert } from './cardAlert'
 import { ChatCodeCopyContext } from './ChatMarkdown'
-import { MessagesSquare } from './icons'
+import { CheckCircle2, MessagesSquare } from './icons'
 import { Loader } from './Loader'
 import { ReviewCommentCard, type ReviewCommentCardProps } from './ReviewCommentCard'
-import { SectionHeader } from './SectionHeader'
 import { TabStrip } from './TabStrip'
 import { Text } from './Text'
 
@@ -43,13 +43,15 @@ export type ReviewCommentsTab = 'toHandle' | 'resolved' | 'general'
 export interface ReviewCommentsSectionProps {
   /** The heading: "Review comments". Translated. */
   title: string
-  /** After the heading, stepped back: "3 to handle". Already counted and pluralised. */
+  /** At the far end of the heading: "3 to handle", or "All handled". Counted and translated. */
   count?: string
+  /** Nothing is left to handle: the heading turns green. Otherwise a `count` is orange. */
+  settled?: boolean
   /**
-   * The three tabs, in order, each with its label already counted: "To handle 3". The keys
-   * are what `onSelectTab` reports.
+   * The three tabs, in order, each with how many threads it holds. The keys are what
+   * `onSelectTab` reports.
    */
-  tabs: { key: ReviewCommentsTab; label: string }[]
+  tabs: { key: ReviewCommentsTab; label: string; count?: number }[]
   /** The tab in force. CONTROLLED: the caller filters `threads` by it. */
   activeTab: ReviewCommentsTab
   onSelectTab: (key: ReviewCommentsTab) => void
@@ -74,6 +76,7 @@ export interface ReviewCommentsSectionProps {
 export function ReviewCommentsSection({
   title,
   count,
+  settled = false,
   tabs,
   activeTab,
   onSelectTab,
@@ -90,14 +93,20 @@ export function ReviewCommentsSection({
 
   return (
     <ChatCodeCopyContext.Provider value={codeCopyLabels}>
-      <Card ground="raised" className={`flex flex-col gap-3 ${className}`.trim()}>
-        <SectionHeader icon={MessagesSquare} title={title} count={count || undefined} spacing="none" />
+      <Card ground="raised" padding="none" className={`px-4 py-5 flex flex-col gap-4 ${className}`.trim()}>
+        <CardHeading
+          icon={settled ? CheckCircle2 : MessagesSquare}
+          title={title}
+          value={count || undefined}
+          tone={settled ? 'green' : count ? 'orange' : 'neutral'}
+        />
 
         <TabStrip
           items={tabs}
           activeKey={activeTab}
           onSelect={(key) => onSelectTab(key as ReviewCommentsTab)}
           ariaLabel={tabsLabel}
+          stretch
         />
 
         {alert && (
@@ -118,19 +127,19 @@ export function ReviewCommentsSection({
             {/* Decorative when the words beside it say it; the only voice when they do not. */}
             <Loader variant="spin" size="sm" tone="muted" label={loadingLabel ? undefined : title} />
             {loadingLabel && (
-              <Text size="xs" tone="inherit">
+              <Text size="sm" tone="inherit">
                 {loadingLabel}
               </Text>
             )}
           </div>
         ) : threads.length === 0 ? (
           empty && (
-            <Text size="xs" tone="secondary" className="py-2 opacity-60">
+            <Text size="sm" tone="secondary" className="py-1">
               {empty}
             </Text>
           )
         ) : (
-          <ul className="flex flex-col gap-2.5">
+          <ul className="list-none m-0 p-0 flex flex-col gap-3">
             {threads.map(({ id, ...thread }) => (
               <ReviewCommentCard key={id} {...thread} />
             ))}

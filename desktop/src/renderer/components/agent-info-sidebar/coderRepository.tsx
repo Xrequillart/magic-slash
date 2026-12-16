@@ -204,7 +204,7 @@ export function toCoderRepository({
               shortHash: commit.shortHash,
               subject: commit.subject,
               relativeDate: formatRelativeDate(commit.relativeDate, t),
-              copyLabel: `Copy full hash: ${commit.hash}`,
+              copyLabel: t('agentInfo.copyHash', { hash: commit.hash }),
               openable: commit.isPushed && Boolean(gitData.gitHubUrl),
             })),
             more:

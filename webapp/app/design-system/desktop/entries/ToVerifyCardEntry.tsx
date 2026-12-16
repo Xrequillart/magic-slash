@@ -12,8 +12,9 @@ const PROPS: PropRow[] = [
     type: 'string · string',
     required: true,
     description:
-      'The heading, and the one line under it saying where the points came from and where they go. Both translated by the caller: the design system has no translator.',
+      'The heading, and the one line under the list saying where the points came from and where they go. Both translated by the caller: the design system has no translator.',
   },
+  { name: 'progress', type: 'string', description: 'How many are ticked, at the far end of the heading: “1 of 4”. Absent, “1 / 4”.' },
   {
     name: 'items',
     type: '{ text: string; kind: string; checked: boolean }[]',
@@ -76,7 +77,7 @@ export function ToVerifyCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOp
 
       <EntrySection
         title="The person is the one checking"
-        note="ChecklistCard is a verdict the app computes, and nobody ticks its rows. Here every row is a control: a native checkbox inside its label, so the whole row is the hit area and the keyboard gets Space for free. A ticked point is struck through and dimmed, and the counter in the header follows."
+        note="ChecklistCard is a verdict the app computes, and nobody ticks its rows. Here every row is a control: a native checkbox inside its label, so the whole row is the hit area and the keyboard gets Space for free. A ticked point is struck through, dimmed, and folds how to check it away; the counter in the header follows."
       >
         <Stage theme={theme} className="flex flex-col gap-5 max-w-sm">
           <Specimen label="nothing ticked yet, 0 / 4">

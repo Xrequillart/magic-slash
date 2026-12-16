@@ -9,10 +9,11 @@ import { REVIEW_COMMENTS, REVIEW_THREADS } from './stageBoards'
 
 const PROPS: PropRow[] = [
   { name: 'title', type: 'string', required: true, description: 'The heading, “Review comments”. Translated.' },
-  { name: 'count', type: 'string', description: 'After the heading, stepped back: “3 to handle”. Already counted and pluralised.' },
+  { name: 'count', type: 'string', description: 'At the far end of the heading: “3 to handle”. Already counted and pluralised.' },
+  { name: 'settled', type: 'boolean', fallback: 'false', description: 'Nothing is left to handle: the heading turns green.' },
   {
     name: 'tabs / activeTab / onSelectTab / tabsLabel',
-    type: "{ key: 'toHandle' | 'resolved' | 'general'; label }[] / ReviewCommentsTab / (key) => void / string",
+    type: "{ key: 'toHandle' | 'resolved' | 'general'; label; count? }[] / ReviewCommentsTab / (key) => void / string",
     required: true,
     description: 'The three tabs, through TabStrip. Controlled: the caller filters the threads by the active tab, this section never does.',
   },

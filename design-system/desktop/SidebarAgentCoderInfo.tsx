@@ -1,10 +1,8 @@
-import { Card } from './Card'
-import { CommitCard } from './CommitCard'
+import { ChangesCard, type ChangesCardProps } from './ChangesCard'
+import { CommitsCard } from './CommitsCard'
 import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard'
 import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
 import type { FoldedFooterProps } from './FoldedFooter'
-import { Icon } from './Icon'
-import { FilePen, GitCommitHorizontal } from './icons'
 import { PlanCard, type PlanCardProps } from './PlanCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
@@ -12,12 +10,11 @@ import { ReviewCommentsSection, type ReviewCommentsSectionProps } from './Review
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
 import { SetupChecklistCard, type SetupChecklistCardProps } from './SetupChecklistCard'
 import type { StageId } from './stage'
-import { StepStatusList, type StepStatusItem } from './StepStatusList'
-import { Text, TEXT_FACE } from './Text'
+import type { StepStatusItem } from './StepStatusList'
+import { TEXT_FACE } from './Text'
 import { TicketSummaryCard, type TicketSummaryCardProps } from './TicketSummaryCard'
 import { TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
 import { ToVerifyCard, type ToVerifyCardProps } from './ToVerifyCard'
-import { UnCommittedChangesCard, type UnCommittedChangesCardProps } from './UnCommittedChangesCard'
 
 /**
  * THE RIGHT COLUMN OF A CODER AGENT, WHOLE — and it still knows nothing.
@@ -93,12 +90,6 @@ export interface CoderRepository extends RepositoryCardProps {
    * NOT the name: the same repository can be attached twice from two clones.
    */
   id: string
-}
-
-/** The uncommitted changes as a card of their own: a heading over `UnCommittedChangesCard`. */
-export interface CoderChangesProps extends UnCommittedChangesCardProps {
-  /** The card's heading: "Changes in progress". The inner `label` is the file count. */
-  title: string
 }
 
 /** A card the stage-driven column can draw under the current step. */
@@ -243,7 +234,7 @@ export interface SidebarAgentCoderInfoProps {
    */
   reviewComments?: ReviewCommentsSectionProps
   /** The uncommitted changes (Code and Commit). */
-  changes?: CoderChangesProps
+  changes?: ChangesCardProps
   /** What the agent has set up before it plans (Prep). */
   setup?: SetupChecklistCardProps
   /** The agent's plan: a proposal on Plan, a to-do on Code. */
@@ -270,50 +261,6 @@ export interface SidebarAgentCoderInfoProps {
   footer?: FoldedFooterProps
   /** Margins. Not the width, the ground, or the order of the regions. */
   className?: string
-}
-
-/** The changes as a card of their own: the boards' "Changes in progress". */
-function ChangesCard({ title, className = '', ...changes }: CoderChangesProps & { className?: string }) {
-  return (
-    <Card ground="raised" className={`flex flex-col gap-3 ${className}`.trim()}>
-      <div className="flex items-center gap-2 h-5 text-text-secondary">
-        <Icon glyph={FilePen} size="md" tone="inherit" className="flex-shrink-0" />
-        <Text size="sm" tone="inherit">
-          {title}
-        </Text>
-      </div>
-      <UnCommittedChangesCard {...changes} />
-    </Card>
-  )
-}
-
-/** The commits as a card of their own: the boards' "Commits", on PR before it is opened. */
-function CommitsCard({
-  title,
-  commits,
-  pending,
-  className = '',
-}: {
-  title: string
-  commits: NonNullable<FoldedFooterProps['commits']>['content']
-  pending?: StepStatusItem[]
-  className?: string
-}) {
-  return (
-    <Card ground="raised" className={`flex flex-col gap-2 ${className}`.trim()}>
-      <div className="flex items-center gap-2 h-5 text-text-secondary">
-        <Icon glyph={GitCommitHorizontal} size="md" tone="inherit" className="flex-shrink-0" />
-        <Text size="sm" tone="inherit">
-          {title}
-        </Text>
-      </div>
-      {/* The heading already says "Commits": the panel leads with the count instead ("3 commits"). */}
-      {commits.commits.length > 0 && (
-        <CommitCard {...commits} label={commits.summary ?? commits.label} summary={undefined} />
-      )}
-      {pending && <StepStatusList items={pending} />}
-    </Card>
-  )
 }
 
 /**
@@ -391,6 +338,9 @@ function StageColumn({
     !pullRequest &&
     Boolean(footer?.commits) &&
     Boolean(footer?.commits?.content.commits.length || commitsPending?.length)
+  // The panel's own fold, when its three words are there.
+  const more = footer?.commits?.content.more
+  const commitsFold = more?.lessLabel ? { shown: more.shown, label: more.label, lessLabel: more.lessLabel } : undefined
   const card = (kind: CoderStageContent) => {
     switch (kind) {
       case 'setup':
@@ -409,9 +359,14 @@ function StageColumn({
         return commitsAsCard && footer?.commits && (
           <CommitsCard
             key={kind}
-            title={footer.commits.label}
-            commits={footer.commits.content}
+            title={footer.commits.content.label}
+            note={footer.commits.content.summary}
+            commits={footer.commits.content.commits}
+            fold={commitsFold}
             pending={commitsPending}
+            copiedHash={footer.commits.content.copiedHash}
+            onCopyHash={footer.commits.content.onCopyHash}
+            open={footer.commits.content.open}
             className={BAND}
           />
         )

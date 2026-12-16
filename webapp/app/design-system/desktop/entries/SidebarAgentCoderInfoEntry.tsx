@@ -89,7 +89,7 @@ const PROPS: PropRow[] = [
     description:
       'The review threads as a section of their own, on Review: out of the pull request card’s fold and above it, since on that step the comments are the work. Absent, no section, and the pull request card stands alone.',
   },
-  { name: 'changes', type: 'CoderChangesProps', description: 'The uncommitted changes, as a card: a heading over UnCommittedChangesCard’s own arguments.' },
+  { name: 'changes', type: 'ChangesCardProps', description: 'The uncommitted files, as a card: the count and the total, then one line per file.' },
   { name: 'summary', type: 'TicketSummaryCardProps', description: '“Ticket at a glance” on Merged, “What was done” on Done.' },
   { name: 'footer', type: 'FoldedFooterProps', description: 'The commits, read only for the commits card drawn on PR before the pull request is open. Nothing is folded at the bottom of the column.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the width, the ground, or the order of the regions.' },

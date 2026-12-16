@@ -1,5 +1,5 @@
 import type {
-  CoderChangesProps,
+  ChangesCardProps,
   CoderRepository,
   CoderStageContent,
   CommitCardProps,
@@ -123,7 +123,7 @@ export interface StageColumnProps {
   pullRequest?: PRWatchCardProps
   /** Review's comments, above the pull request card (#396). Undefined: no section. */
   reviewComments?: ReviewCommentsSectionProps
-  changes?: CoderChangesProps
+  changes?: ChangesCardProps
   summary?: TicketSummaryCardProps
   /** Prep's setup checklist (#395). */
   setup?: SetupChecklistCardProps
@@ -137,6 +137,9 @@ export interface StageColumnProps {
 }
 
 /** The tile's mark, per meaning. */
+/** The uncommitted files drawn before the rest folds. */
+const SHOWN_FILES = 5
+
 const ICONS: Record<StageIcon, IconComponent> = {
   working: Loader2,
   plan: ClipboardCheck,
@@ -478,19 +481,28 @@ export function useStageColumn({
 
   // ── The step's cards ──────────────────────────────────────────────────────────────
   const filesChanged = primaryGit?.stats?.isGitRepo ? primaryGit.stats.filesChanged : 0
-  const changes: CoderChangesProps | undefined =
+  const changes: ChangesCardProps | undefined =
     primary.changes && filesChanged > 0
       ? {
-          ...primary.changes,
-          title: t(model.stage === 'commit' ? 'agentInfo.stage.changes.titleCommit' : 'agentInfo.stage.changes.title'),
+          additions: primary.changes.additions,
+          deletions: primary.changes.deletions,
+          files: primary.changes.files,
+          onOpenFile: primary.changes.onOpenFile,
           // From the Commit step on, the files are what is LEFT uncommitted: said so.
-          label: t(
+          title: t(
             !['prep', 'plan', 'code'].includes(model.stage)
               ? filesChanged === 1 ? 'agentInfo.stage.changes.uncommitted.one' : 'agentInfo.stage.changes.uncommitted.other'
               : filesChanged === 1 ? 'agentInfo.stage.changes.files.one' : 'agentInfo.stage.changes.files.other',
             { count: filesChanged },
           ),
-          summary: undefined,
+          fold: {
+            shown: SHOWN_FILES,
+            label: t(
+              primary.changes.files.length - SHOWN_FILES === 1 ? 'agentInfo.stage.changes.more.one' : 'agentInfo.stage.changes.more.other',
+              { count: primary.changes.files.length - SHOWN_FILES },
+            ),
+            lessLabel: t('agentInfo.commitsLess'),
+          },
         }
       : undefined
 
@@ -511,7 +523,11 @@ export function useStageColumn({
 
   // ── The footer ────────────────────────────────────────────────────────────────────
   const commitsCard: CommitCardProps | undefined =
-    primary.commits ??
+    (primary.commits && {
+      ...primary.commits,
+      label: t(branchCommits === 1 ? 'agentInfo.stage.summary.commits.one' : 'agentInfo.stage.summary.commits.other', { count: branchCommits }),
+      summary: primaryGit?.commits?.commits.every((commit) => commit.isPushed) ? t('agentInfo.stage.commits.pushed') : undefined,
+    }) ??
     (primaryGit?.commits
       ? { label: t('agentInfo.commits'), commits: [], onCopyHash: () => undefined }
       : undefined)
@@ -574,7 +590,7 @@ export function useStageColumn({
     ? buildPlanCard(plan, model.stage === 'plan' ? 'proposal' : 'todo', t)
     : undefined
   const commitsPending: StepStatusItem[] | undefined = model.committing && pushAfterCommit
-    ? [{ label: t('agentInfo.stage.commit.push'), state: 'pending' }]
+    ? [{ label: t('agentInfo.stage.commit.push'), state: 'pending', detail: t('agentInfo.stage.commit.pushNext') }]
     : undefined
 
   return {

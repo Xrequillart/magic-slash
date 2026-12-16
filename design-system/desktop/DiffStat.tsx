@@ -1,4 +1,4 @@
-import { Text } from './Text'
+import { Text, TEXT_SIZES, type TextSize } from './Text'
 
 /**
  * How much was added and how much was taken away, and the balance between them.
@@ -82,6 +82,8 @@ export interface DiffStatProps {
    * headings — keeps the app's own face. The pull request card opts in.
    */
   mono?: boolean
+  /** The figures' size, mono only. `xs` unless a 14px row asks for `sm`. */
+  size?: TextSize
   /** Margins and placement. Not the two colours, the sizes or the squares. */
   className?: string
 }
@@ -92,6 +94,7 @@ export function DiffStat({
   gauge = false,
   steps = GAUGE_STEPS,
   mono = false,
+  size = 'xs',
   className = '',
 }: DiffStatProps) {
   // Nothing to say. See the note above: this is also what keeps the ratio below
@@ -104,7 +107,7 @@ export function DiffStat({
 
   if (mono) {
     return (
-      <span className={`flex items-center gap-1 flex-shrink-0 text-xs font-mono tabular-nums ${className}`.trim()}>
+      <span className={`flex items-center gap-1 flex-shrink-0 ${TEXT_SIZES[size]} font-mono tabular-nums ${className}`.trim()}>
         {/* MONO, as the pull request board draws its diff count. A plain span and not a
             `Text`: `Text` names the sans face outright, and a `font-mono` beside it would
             be two font-family classes settled by emission order. One colour class each,

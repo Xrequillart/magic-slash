@@ -36,9 +36,8 @@ import { Text } from './Text'
  * review's mark on the code.
  *
  * THE BODY IS MARKDOWN, through `ChatMarkdown`, because a review comment is markdown and a
- * suggestion block drawn as plain text is a wall of backticks. Its prose is brought down to
- * 13px: the chat's `text-sm` reads as a turn of conversation, and at that size three notes
- * fill a 500px column. The fenced blocks' copy button takes its words from
+ * suggestion block drawn as plain text is a wall of backticks. Its prose is the
+ * column's 14px, the size of every row around it. The fenced blocks' copy button takes its words from
  * `ChatCodeCopyContext`, which `ReviewCommentsSection` provides.
  *
  * IT KNOWS NOTHING OF GITHUB. Every string arrives translated, every action is a callback,
@@ -156,25 +155,25 @@ const LINE_TINT: Record<ReviewCommentExcerptLine['kind'], string> = {
 const COMMENTED = 'shadow-[inset_2px_0_0_rgb(var(--c-orange))]'
 
 /**
- * The note's prose at 13px, and its line height at 1.5. ON THE CHILD, `[&>div]`, because
+ * The note's prose at 14px, the size of the column's rows. ON THE CHILD, `[&>div]`, because
  * `ChatMarkdown` sets `text-sm` on its own root and a class on the parent would lose to it;
  * a child selector outranks a bare utility.
  */
-const PROSE_13 = '[&>div]:text-[13px] [&>div]:leading-normal [&>div]:text-ink/90 min-w-0 break-words'
+const PROSE = '[&>div]:text-sm [&>div]:leading-relaxed [&>div]:text-ink min-w-0 break-words'
 
 /** The lines the thread is about: a gutter of numbers, the diff's tints, the commented edge. */
 function Excerpt({ lines }: { lines: ReviewCommentExcerptLine[] }) {
   return (
-    <div className="rounded-md bg-surface-sunken py-1.5 font-mono text-[11px] leading-[18px] text-ink/80 overflow-hidden">
+    <div className="rounded-lg bg-surface-sunken py-2 font-mono text-xs leading-5 text-ink/90 overflow-hidden">
       {lines.map((line, index) => (
         <div
           key={index}
           className={`flex ${LINE_TINT[line.kind]} ${line.commented ? COMMENTED : ''}`.trim()}
         >
-          <span aria-hidden="true" className="w-6 flex-shrink-0 pr-1 text-right text-text-secondary/40 select-none tabular-nums">
+          <span aria-hidden="true" className="w-10 flex-shrink-0 pr-2 text-right text-icon-muted select-none tabular-nums">
             {line.number ?? ''}
           </span>
-          <span className="min-w-0 flex-1 pl-2 pr-2 whitespace-pre overflow-hidden text-ellipsis">{line.text}</span>
+          <span className="min-w-0 flex-1 pl-1 pr-2 whitespace-pre overflow-hidden text-ellipsis">{line.text}</span>
         </div>
       ))}
     </div>
@@ -192,7 +191,7 @@ function Location({
   onOpen?: () => void
 }) {
   // NOT A `Text`: `Text` pins Cera Pro, and a file and a line number are read in the mono face.
-  const face = 'ml-auto min-w-0 truncate font-mono text-[11px]'
+  const face = 'self-start max-w-full truncate text-left font-mono text-[13px]'
   if (href) {
     return (
       <a
@@ -227,7 +226,7 @@ function Location({
     )
   }
   return (
-    <span title={location} className={`${face} text-text-secondary/70`}>
+    <span title={location} className={`${face} text-text-secondary`}>
       {location}
     </span>
   )
@@ -266,22 +265,26 @@ export function ReviewCommentCard({
   }
 
   return (
-    <li className={`flex flex-col gap-2.5 rounded-[10px] bg-surface p-3 ${className}`.trim()}>
-      <div className="flex items-center gap-2 min-w-0">
+    <li className={`flex flex-col gap-3 rounded-xl bg-ink/5 p-4 ${className}`.trim()}>
+      <div className="flex items-center gap-2.5 min-w-0">
         <Avatar src={avatarUrl ?? null} alt="" size="md" fallback="initials" name={author} />
-        <Text weight="bold" tone="inherit" className={`truncate ${resolved ? 'text-ink/60' : 'text-ink'}`}>
-          {author}
-        </Text>
-        {resolved && <Icon glyph={CheckCircle2} size="xs" tone="inherit" className="flex-shrink-0 text-green" />}
-        {age && <span className="flex-shrink-0 text-[11px] text-text-secondary/60">{age}</span>}
+        <div className="min-w-0 flex-1 flex flex-col">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Text size="sm" weight="bold" tone="inherit" className={`truncate ${resolved ? 'text-ink/60' : 'text-ink'}`}>
+              {author}
+            </Text>
+            {resolved && <Icon glyph={CheckCircle2} size="sm" tone="inherit" className="flex-shrink-0 text-green" />}
+            {age && <span className="flex-shrink-0 text-[13px] text-text-secondary">{age}</span>}
+          </div>
+          {location && <Location location={location} href={locationHref} onOpen={onOpenLocation} />}
+        </div>
         {badge && (
           <span
-            className={`flex-shrink-0 inline-flex items-center h-5 px-1.5 rounded-lg text-[10px] font-semibold ${PR_BADGE[badge.tone]}`}
+            className={`flex-shrink-0 inline-flex items-center h-6 px-2 rounded-lg text-xs font-semibold ${PR_BADGE[badge.tone]}`}
           >
             {badge.label}
           </span>
         )}
-        {location && <Location location={location} href={locationHref} onOpen={onOpenLocation} />}
       </div>
 
       {excerpt && excerpt.length > 0 && (
@@ -290,7 +293,7 @@ export function ReviewCommentCard({
         </div>
       )}
 
-      <div className={`${PROSE_13} ${dim}`.trim()}>
+      <div className={`${PROSE} ${dim}`.trim()}>
         {/* The HTML bots put in their notes (badges, comments) turned into markdown first. */}
         <ChatMarkdown text={reviewBodyToMarkdown(body)} />
       </div>
@@ -301,11 +304,11 @@ export function ReviewCommentCard({
         // replies, so each keeps its author.
         <ul className={`flex flex-col rounded-lg bg-ink/5 px-3 divide-y divide-line-subtle ${dim}`.trim()}>
           {replies.map((reply) => (
-            <li key={reply.id} className="flex gap-2 min-w-0 py-2.5">
+            <li key={reply.id} className="flex gap-2.5 min-w-0 py-2.5">
               <Avatar src={reply.avatarUrl ?? null} alt="" size="md" fallback="initials" name={reply.author} />
               <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                <span className="flex items-center gap-1 min-w-0 text-[11px] text-text-secondary/60">
-                  <Text weight="bold" tone="inherit" className="truncate text-ink">
+                <span className="flex items-center gap-1 min-w-0 text-[13px] text-text-secondary">
+                  <Text size="sm" weight="bold" tone="inherit" className="truncate text-ink">
                     {reply.author}
                   </Text>
                   {reply.age && (
@@ -315,7 +318,7 @@ export function ReviewCommentCard({
                     </>
                   )}
                 </span>
-                <div className={PROSE_13}>
+                <div className={PROSE}>
                   <ChatMarkdown text={reviewBodyToMarkdown(reply.body)} />
                 </div>
               </div>
@@ -337,11 +340,12 @@ export function ReviewCommentCard({
             onKeyDown={onComposerKey}
           />
           <div className="flex flex-wrap items-center justify-end gap-1.5">
-            <Button size="sm" tone="neutral" onClick={composer.onCancel} disabled={composer.busy}>
+            <Button size="md" pill tone="neutral" onClick={composer.onCancel} disabled={composer.busy}>
               {composer.cancelLabel}
             </Button>
             <Button
-              size="sm"
+              size="md"
+              pill
               tone="accent"
               onClick={composer.onSend}
               busy={composer.busy}
@@ -354,10 +358,11 @@ export function ReviewCommentCard({
       )}
 
       {hasActions && actions && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {actions.fix && (
             <Button
-              size="sm"
+              size="md"
+              pill
               tone="accent"
               icon={Play}
               onClick={actions.fix.onClick}
@@ -368,12 +373,12 @@ export function ReviewCommentCard({
             </Button>
           )}
           {actions.reply && (
-            <Button size="sm" tone="neutral" icon={MessageSquare} onClick={actions.reply.onClick} busy={actions.reply.busy}>
+            <Button size="md" pill tone="neutral" icon={MessageSquare} onClick={actions.reply.onClick} busy={actions.reply.busy}>
               {actions.reply.label}
             </Button>
           )}
           {actions.resolve && (
-            <Button size="sm" tone="neutral" icon={Check} onClick={actions.resolve.onClick} busy={actions.resolve.busy}>
+            <Button size="md" pill tone="neutral" icon={Check} onClick={actions.resolve.onClick} busy={actions.resolve.busy}>
               {actions.resolve.label}
             </Button>
           )}

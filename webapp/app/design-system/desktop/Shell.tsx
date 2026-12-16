@@ -74,6 +74,8 @@ import { CommitLineEntry } from './entries/CommitLineEntry'
 import { TimelineLineEntry } from './entries/TimelineLineEntry'
 import { DiffStatEntry } from './entries/DiffStatEntry'
 import { FileModifiedLineEntry } from './entries/FileModifiedLineEntry'
+import { ChangesCardEntry } from './entries/ChangesCardEntry'
+import { CommitsCardEntry } from './entries/CommitsCardEntry'
 import { UnCommittedChangesCardEntry } from './entries/UnCommittedChangesCardEntry'
 import { CheckListEntry } from './entries/CheckListEntry'
 import { CollapsibleLineEntry } from './entries/CollapsibleLineEntry'
@@ -282,6 +284,8 @@ const ENTRIES: Record<
   timelineline: TimelineLineEntry,
   diffstat: DiffStatEntry,
   filemodifiedline: FileModifiedLineEntry,
+  changescard: ChangesCardEntry,
+  commitscard: CommitsCardEntry,
   uncommittedchangescard: UnCommittedChangesCardEntry,
   checklist: CheckListEntry,
   collapsibleline: CollapsibleLineEntry,

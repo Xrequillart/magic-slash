@@ -1,0 +1,75 @@
+'use client'
+
+import { CommitsCard, type CommitsCardProps } from '@ds/desktop'
+import { Github } from '@ds/desktop/icons'
+import type { DesktopTheme } from '@/lib/desktopTheme'
+import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
+import { usesOf } from './ids'
+
+const PROPS: PropRow[] = [
+  { name: 'title · note', type: 'string · string', required: true, description: 'The heading, already counted, and what is true of them all: “pushed to origin”.' },
+  { name: 'commits', type: 'CommitCardCommit[]', required: true, description: 'Newest first, all of them. The message is never cut.' },
+  { name: 'fold', type: '{ shown, label, lessLabel }', description: 'How many rows stay out, and the words of the line that opens the rest.' },
+  { name: 'pending', type: 'StepStatusItem[]', description: 'What is still to come after the commits, as rows like the others: the push.' },
+  { name: 'copiedHash · onCopyHash', type: 'string | null · (hash) => void', required: true, description: 'The copy button’s state and its click.' },
+  { name: 'open', type: '{ label, icon, onOpen }', description: 'Opens a commit on its host. Drawn only on the commits that are openable.' },
+  { name: 'className', type: 'string', description: 'Margins and placement, and the column’s band.' },
+]
+
+const COMMITS: CommitsCardProps['commits'] = [
+  { hash: 'a3f91c2', shortHash: 'a3f91c2', subject: 'feat(desktop): store the test checklist in the repository metadata', relativeDate: '4 min ago', copyLabel: 'Copy hash', openable: true },
+  { hash: '7be0d44', shortHash: '7be0d44', subject: 'feat(desktop): draw the checklist card', relativeDate: '9 min ago', copyLabel: 'Copy hash', openable: true },
+  { hash: '19c5e08', shortHash: '19c5e08', subject: 'fix(start): list what could not be verified', relativeDate: '14 min ago', copyLabel: 'Copy hash', openable: true },
+]
+
+const OPEN = { label: 'Open on GitHub', icon: Github, onOpen: () => {} }
+
+export function CommitsCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id: string) => void }) {
+  return (
+    <article className="flex flex-col divide-y divide-hairline">
+      <EntryHeader title="CommitsCard" uses={usesOf('commitscard')} onOpen={onOpen}>
+        The branch’s commits as a card of the coder’s column: one line per commit with its
+        whole message, then its hash and its age.
+      </EntryHeader>
+
+      <EntrySection
+        title="The push is a row like the others"
+        note="While the agent commits, what is still to come closes the list. Once everything is pushed the heading says so, and each commit can be opened on GitHub."
+      >
+        <Stage theme={theme} className="grid gap-5 md:grid-cols-2">
+          <Specimen label="committing">
+            <CommitsCard
+              title="2 commits"
+              commits={COMMITS.slice(1).map((commit) => ({ ...commit, openable: false }))}
+              pending={[{ label: 'Push to origin', state: 'pending', detail: 'Next' }]}
+              onCopyHash={() => {}}
+              open={OPEN}
+            />
+          </Specimen>
+          <Specimen label="pushed">
+            <CommitsCard
+              title="3 commits"
+              note="pushed to origin"
+              commits={COMMITS}
+              fold={{ shown: 2, label: '+1 more commit', lessLabel: 'Show fewer' }}
+              onCopyHash={() => {}}
+              open={OPEN}
+            />
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection title="Props">
+        <PropsTable rows={PROPS} />
+        <Snippet>{`import { CommitsCard } from '@ds/desktop'
+
+<CommitsCard
+  title={t('agentInfo.stage.summary.commits.other', { count: commits.length })}
+  commits={commits}
+  onCopyHash={copyHash}
+  copiedHash={copiedHash}
+/>`}</Snippet>
+      </EntrySection>
+    </article>
+  )
+}

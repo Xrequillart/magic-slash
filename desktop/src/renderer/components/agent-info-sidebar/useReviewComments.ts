@@ -62,7 +62,7 @@ interface ThreadUi {
 
 const IDLE: ThreadUi = { replyOpen: false, draft: '', busy: null }
 
-/** The tab labels, "To handle 3". */
+/** The tab labels, "To handle". */
 const TAB_LABELS: Record<ReviewCommentsTab, MessageKey> = {
   toHandle: 'agentInfo.reviewComments.tab.toHandle',
   resolved: 'agentInfo.reviewComments.tab.resolved',
@@ -175,6 +175,8 @@ export function useReviewComments({
 
   const now = Date.now()
   const split = splitThreads(feed.threads ?? [])
+  // Every thread answered, as opposed to none ever opened (a general comment alone).
+  const settled = split.toHandle.length === 0 && split.resolved.length > 0
 
   const replyOf = (comment: PRComment) => ({
     id: comment.id,
@@ -249,8 +251,11 @@ export function useReviewComments({
   const readError = feed.error
   return {
     title: t('agentInfo.reviewComments.title'),
-    count: split.toHandle.length > 0 ? t('agentInfo.reviewComments.count', { count: split.toHandle.length }) : undefined,
-    tabs: REVIEW_TABS.map((key) => ({ key, label: t(TAB_LABELS[key], { count: split[key].length }) })),
+    count: split.toHandle.length > 0
+      ? t('agentInfo.reviewComments.count', { count: split.toHandle.length })
+      : settled ? t('agentInfo.reviewComments.settled') : undefined,
+    settled,
+    tabs: REVIEW_TABS.map((key) => ({ key, label: t(TAB_LABELS[key]), count: split[key].length })),
     activeTab,
     onSelectTab: setActiveTab,
     tabsLabel: t('agentInfo.reviewComments.tabsLabel'),

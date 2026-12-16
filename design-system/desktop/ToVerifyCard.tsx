@@ -1,8 +1,9 @@
 import { useInsertionEffect, useRef, type ReactNode } from 'react'
 import { Card } from './Card'
+import { CardHeading } from './CardHeading'
 import { CopyButton } from './CopyButton'
-import { Icon } from './Icon'
 import { ListChecks } from './icons'
+import { Reveal } from './Reveal'
 import { Text } from './Text'
 
 /**
@@ -53,6 +54,8 @@ export interface ToVerifyCardProps {
   title: string
   /** One line under the heading saying where these points came from and where they go. */
   helper: string
+  /** How many are ticked, at the far end of the heading: "1 of 4". Absent, "1 / 4". */
+  progress?: string
   items: ToVerifyCardItem[]
   /** Called with the row's index and its new state. Absent, the boxes are read-only. */
   onToggle?: (index: number, checked: boolean) => void
@@ -69,6 +72,7 @@ export interface ToVerifyCardProps {
 export function ToVerifyCard({
   title,
   helper,
+  progress,
   items,
   onToggle,
   copyLabels = { copy: 'Copy', copied: 'Copied' },
@@ -81,36 +85,24 @@ export function ToVerifyCard({
   const checkedCount = items.filter((item) => item.checked).length
 
   return (
-    <Shell folded={folded} className={`flex flex-col gap-[10px] ${className}`.trim()}>
+    <Shell folded={folded} className={className}>
       {!folded && (
-        <div className="flex items-center justify-between h-5">
-          <div className="flex items-center gap-2 text-text-secondary">
-            <Icon glyph={ListChecks} size="md" tone="inherit" className="flex-shrink-0" />
-            <Text size="sm" tone="inherit">
-              {title}
-            </Text>
-            <Text size="sm" tone="inherit" className="opacity-40">
-              {`${checkedCount} / ${items.length}`}
-            </Text>
-          </div>
-        </div>
+        <CardHeading
+          icon={ListChecks}
+          title={title}
+          value={progress ?? `${checkedCount} / ${items.length}`}
+          tone={checkedCount === items.length ? 'green' : 'neutral'}
+        />
       )}
-      <p className="m-0 text-ink/60">
-        {/* The leading on the Text itself: `text-xs` carries a line-height of its own,
-            which would beat one inherited from the paragraph. */}
-        <Text size="xs" tone="inherit" className="leading-relaxed">
-          {helper}
-        </Text>
-      </p>
-      <ul className="list-none m-0 p-0 flex flex-col gap-1">
+      <ul className="list-none m-0 p-0 rounded-xl bg-ink/5 overflow-hidden divide-y divide-line-subtle">
         {items.map((item, index) => (
-          <li key={index} className="flex flex-col gap-1 px-2 py-1.5 rounded-lg bg-ink/5">
+          <li key={index} className="px-3 py-3">
             {/* `relative`: the hidden input is `sr-only`, so absolute, and a click focuses it.
                 With no positioned box near, it sat wherever the column's first positioned
                 ancestor put it, and the browser scrolled the column's `overflow-hidden`
                 boxes to reach it: every card slid out of view and the column read as
                 empty. Anchored to its own row, the focus has nothing to scroll. */}
-            <label className={`relative flex gap-2.5 ${onToggle ? 'cursor-pointer' : 'cursor-default'}`}>
+            <label className={`relative flex gap-3 ${onToggle ? 'cursor-pointer' : 'cursor-default'}`}>
               <input
                 type="checkbox"
                 className="peer sr-only"
@@ -120,25 +112,27 @@ export function ToVerifyCard({
                 onChange={(event) => onToggle?.(index, event.target.checked)}
               />
               <RoundCheck checked={item.checked} />
-              <span className="flex flex-col gap-0.5 min-w-0">
-                <span className={`transition-colors duration-200 ${item.checked ? 'text-text-secondary/60 line-through' : 'text-ink/85'}`}>
-                  <Text size="xs" tone="inherit" className="leading-[1.45]">
-                    {item.text}
-                  </Text>
-                </span>
-                {item.kind && (
-                  <span className="text-text-secondary/50">
-                    <Text size="2xs" tone="inherit">
-                      {item.kind}
-                    </Text>
-                  </span>
-                )}
-              </span>
+              <Text
+                size="sm"
+                tone="inherit"
+                className={`min-w-0 break-words leading-snug transition-colors duration-200 ${item.checked ? 'text-text-secondary line-through' : 'text-ink'}`}
+              >
+                {item.text}
+              </Text>
             </label>
-            {item.command && <CommandBlock command={item.command} labels={copyLabels} />}
+            {/* How to check it is only worth its room until it is checked. */}
+            {(item.kind || item.command) && (
+              <Reveal open={!item.checked}>
+                <div className="pl-9 pt-1 flex flex-col gap-2">
+                  {item.kind && <span className="text-[13px] text-text-secondary">{item.kind}</span>}
+                  {item.command && <CommandBlock command={item.command} labels={copyLabels} />}
+                </div>
+              </Reveal>
+            )}
           </li>
         ))}
       </ul>
+      <p className={`m-0 text-[13px] leading-relaxed text-text-secondary ${folded ? '' : 'pl-9'}`.trim()}>{helper}</p>
     </Shell>
   )
 }
@@ -146,9 +140,9 @@ export function ToVerifyCard({
 /** The card's plate, or none when it is drawn folded into a row that already has one. */
 function Shell({ folded, className, children }: { folded: boolean; className: string; children: ReactNode }) {
   return folded ? (
-    <div className={className}>{children}</div>
+    <div className={`flex flex-col gap-3 ${className}`.trim()}>{children}</div>
   ) : (
-    <Card ground="raised" className={className}>
+    <Card ground="raised" padding="none" className={`px-4 py-5 flex flex-col gap-4 ${className}`.trim()}>
       {children}
     </Card>
   )
@@ -206,11 +200,11 @@ function RoundCheck({ checked }: { checked: boolean }) {
       aria-hidden="true"
       data-checked={checked ? '' : undefined}
       data-animate={animate ? '' : undefined}
-      className={`ds-tvc-disc mt-[1px] w-4 h-4 shrink-0 flex items-center justify-center rounded-full border transition-colors duration-200
+      className={`ds-tvc-disc w-5 h-5 shrink-0 flex items-center justify-center rounded-full border-2 transition-colors duration-200
         peer-focus-visible:ring-2 peer-focus-visible:ring-accent/50
-        ${checked ? 'bg-green border-green' : 'border-ink/30 bg-transparent peer-hover:border-ink/50'}`}
+        ml-0.5 mr-0.5 ${checked ? 'bg-green border-green' : 'border-ink/30 bg-transparent peer-hover:border-ink/50'}`}
     >
-      <svg viewBox="0 0 12 12" className="w-2.5 h-2.5" fill="none">
+      <svg viewBox="0 0 12 12" className="w-3 h-3" fill="none">
         <path
           className="ds-tvc-tick"
           d="M2.5 6.2 L5 8.6 L9.5 3.6"
@@ -232,11 +226,11 @@ function RoundCheck({ checked }: { checked: boolean }) {
  */
 function CommandBlock({ command, labels }: { command: string; labels: { copy: string; copied: string } }) {
   return (
-    <div className="relative ml-[26px] rounded-md bg-surface-sunken border border-line-subtle">
-      <pre className="m-0 py-1.5 pl-2 pr-8 font-mono text-[11px] leading-[1.5] text-ink/85 whitespace-pre-wrap break-all select-text">
+    <div className="relative rounded-lg bg-surface-sunken border border-line-subtle">
+      <pre className="m-0 py-2 pl-3 pr-10 font-mono text-[13px] leading-5 text-ink whitespace-pre-wrap break-all select-text">
         {command}
       </pre>
-      <CopyButton value={command} label={labels.copy} copiedLabel={labels.copied} size="sm" className="absolute top-0.5 right-0.5" />
+      <CopyButton value={command} label={labels.copy} copiedLabel={labels.copied} size="md" className="absolute top-1 right-1" />
     </div>
   )
 }

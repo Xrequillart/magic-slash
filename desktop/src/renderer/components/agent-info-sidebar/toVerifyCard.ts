@@ -51,6 +51,10 @@ export function useToVerifyCard({
   return {
     title: t('agentInfo.toVerify.title'),
     helper: t('agentInfo.toVerify.helper'),
+    progress: t('agentInfo.stage.footer.tally', {
+      checked: items.filter((item) => item.checked).length,
+      total: items.length,
+    }),
     items,
     copyLabels: { copy: t('common.copy'), copied: t('common.copied') },
     onToggle,

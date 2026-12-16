@@ -3,6 +3,7 @@ import { CheckList, type CheckListEntry } from './CheckList'
 import { ChevronDown, ExternalLink } from './icons'
 import { Icon } from './Icon'
 import { PR_MARK, type PRTone } from './prTones'
+import { Reveal } from './Reveal'
 import { ReviewerAvatar, type ReviewerVerdict, type ReviewerVerdictEntry } from './ReviewerAvatar'
 import { Text } from './Text'
 import type { IconComponent } from './types'
@@ -70,9 +71,6 @@ export interface PRStatusRowsProps {
   className?: string
 }
 
-/** Spread rather than written: React 18 does not type `inert`. */
-const SHUT = { inert: '' } as object
-
 const LINE = 'w-full min-h-[44px] flex items-center gap-3 px-3 py-2 text-left'
 
 function StatusRow({ row }: { row: PRStatusRow }) {
@@ -131,25 +129,11 @@ function StatusRow({ row }: { row: PRStatusRow }) {
       ) : (
         <div className={LINE}>{content}</div>
       )}
-      {/* The same reveal as `CommitCard`: the track goes from 0fr to 1fr, so the fold opens to
-          its own height without measuring it. The list stays mounted, hence `inert` while it
-          is shut. 17px puts the checks' 14px marks on the axis of the row's own. */}
+      {/* 17px puts the checks' 14px marks on the axis of the row's own. */}
       {checks && (
-        <div
-          aria-hidden={!open}
-          {...(open ? {} : SHUT)}
-          className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${
-            open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-          }`}
-        >
-          <div
-            className={`min-h-0 overflow-hidden transition-opacity duration-200 ease-out motion-reduce:transition-none ${
-              open ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <CheckList size="lg" checks={checks.entries} more={checks.more} className="pl-[17px] pr-3 pt-2 pb-3" />
-          </div>
-        </div>
+        <Reveal open={open}>
+          <CheckList size="lg" checks={checks.entries} more={checks.more} className="pl-[17px] pr-3 pt-2 pb-3" />
+        </Reveal>
       )}
     </li>
   )

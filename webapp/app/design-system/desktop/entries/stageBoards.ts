@@ -7,7 +7,7 @@
  * so every page shows the same figures.
  */
 import type {
-  CoderChangesProps,
+  ChangesCardProps,
   CoderStageContent,
   CommitCardProps,
   ContextAgentCardProps,
@@ -114,8 +114,8 @@ export const SCRIPTS: RunningScriptsProps = {
 }
 
 const COMMITS: CommitCardProps = {
-  label: 'Commits',
-  summary: '3 commits',
+  label: '3 commits',
+  summary: 'pushed to origin',
   onCopyHash: noop,
   commits: [
     { hash: 'a3f91c2', shortHash: 'a3f91c2', subject: 'feat(desktop): store the test checklist', relativeDate: '4 min', copyLabel: 'Copy hash' },
@@ -151,9 +151,8 @@ export const toVerify = (checked: number): ToVerifyCardProps => ({
   onToggle: noop,
 })
 
-export const CHANGES: CoderChangesProps = {
-  title: 'Changes in progress',
-  label: '6 files changed',
+export const CHANGES: ChangesCardProps = {
+  title: '3 files changed',
   additions: 142,
   deletions: 38,
   files: [
@@ -286,9 +285,9 @@ export const REVIEW_COMMENTS: ReviewCommentsSectionProps = {
   title: 'Review comments',
   count: '3 to handle',
   tabs: [
-    { key: 'toHandle', label: 'To handle 3' },
-    { key: 'resolved', label: 'Resolved 2' },
-    { key: 'general', label: 'General 1' },
+    { key: 'toHandle', label: 'To handle', count: 3 },
+    { key: 'resolved', label: 'Resolved', count: 2 },
+    { key: 'general', label: 'General', count: 1 },
   ],
   activeTab: 'toHandle',
   onSelectTab: noop,
@@ -336,7 +335,7 @@ export const PLAN_TODO: PlanCardProps = {
 }
 
 /** Board 5: the step still to come once the commits are written. */
-export const PUSH_PENDING: StepStatusItem[] = [{ label: 'Push to origin', state: 'pending' }]
+export const PUSH_PENDING: StepStatusItem[] = [{ label: 'Push to origin', state: 'pending', detail: 'Next' }]
 
 /** One board: the step, the current-step card, and what the column draws for it. */
 export interface StageBoard {
@@ -346,7 +345,7 @@ export interface StageBoard {
   identity: TitleAgentCardProps
   currentStep: CurrentStepCardProps
   toVerify?: ToVerifyCardProps
-  changes?: CoderChangesProps
+  changes?: ChangesCardProps
   pullRequest?: PRWatchCardProps
   reviewComments?: ReviewCommentsSectionProps
   summary?: TicketSummaryCardProps
@@ -472,7 +471,7 @@ export const BOARDS: StageBoard[] = [
       hint: HINT,
     },
     toVerify: toVerify(0),
-    changes: { ...CHANGES, title: 'Changes', label: '9 uncommitted files', additions: 214, deletions: 51 },
+    changes: { ...CHANGES, title: '3 files changed' },
     footer: { usage: usage(58) },
   },
   {
@@ -498,7 +497,7 @@ export const BOARDS: StageBoard[] = [
     commitsPending: PUSH_PENDING,
     footer: {
       ticket: ticket('In Progress'),
-      commits: { label: 'Commits', value: '2', content: { ...COMMITS, summary: '2 commits', commits: COMMITS.commits.slice(1) } },
+      commits: { label: 'Commits', value: '2', content: { ...COMMITS, label: '2 commits', summary: undefined, commits: COMMITS.commits.slice(1) } },
       usage: usage(60),
     },
   },

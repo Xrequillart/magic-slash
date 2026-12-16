@@ -34,6 +34,8 @@ export type EntryId =
   | 'branchcard'
   | 'commitline'
   | 'commitcard'
+  | 'commitscard'
+  | 'changescard'
   | 'timelineline'
   | 'diffstat'
   | 'filemodifiedline'
@@ -198,6 +200,8 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   branchcard: 'BranchCard',
   commitline: 'CommitLine',
   commitcard: 'CommitCard',
+  commitscard: 'CommitsCard',
+  changescard: 'ChangesCard',
   timelineline: 'TimelineLine',
   diffstat: 'DiffStat',
   filemodifiedline: 'FileModifiedLine',
@@ -402,6 +406,8 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   branchcard: ['buttonicon', 'icon', 'text'],
   commitline: ['buttonicon', 'icon', 'text'],
   commitcard: ['commitline', 'text'],
+  commitscard: ['buttonicon', 'card', 'icon', 'text'],
+  changescard: ['card', 'diffstat', 'icon', 'text'],
   timelineline: ['avatar', 'icon', 'label', 'text'],
   diffstat: ['text'],
   filemodifiedline: ['diffstat', 'text'],
@@ -478,10 +484,10 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'currentstepcard',
     'setupchecklistcard',
     'plancard',
-    'stepstatuslist',
     'prwatchcard',
     'reviewcommentssection',
-    'uncommittedchangescard',
+    'changescard',
+    'commitscard',
     'ticketsummarycard',
     'foldedfooter',
     'card',
@@ -671,6 +677,8 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   branchcard: 'Where the work is, and where it goes',
   commitline: 'One commit, on the branch’s rail',
   commitcard: 'What this branch has that its base does not',
+  changescard: 'The uncommitted files, one line each, as a card',
+  commitscard: 'The commits, one line each, as a card',
   timelineline: 'Who did what, and how, on a history’s rail',
   diffstat: 'How much was added, how much was taken away',
   filemodifiedline: 'One file that has changed, and by how much',

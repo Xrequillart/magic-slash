@@ -87,6 +87,8 @@ export interface TabStripItem {
    * for everyone who never uploads a picture.
    */
   avatar?: { src: string | null; alt: string }
+  /** How many things are behind the tab, stepped back after its label. */
+  count?: number
 }
 
 /**
@@ -141,11 +143,16 @@ export interface TabStripProps {
   onSelect?: (key: string) => void
   /** Names the set for a screen reader — "Settings pages". Translated. */
   ariaLabel: string
+  /**
+   * The strip takes the full width and its tabs share it, on a card's corners: a switch
+   * inside a card of the coder's column, whose rows are full width too.
+   */
+  stretch?: boolean
   /** Margins and placement. Not the ground, the radius or the type. */
   className?: string
 }
 
-export function TabStrip({ items, activeKey, onSelect, ariaLabel, className = '' }: TabStripProps) {
+export function TabStrip({ items, activeKey, onSelect, ariaLabel, stretch = false, className = '' }: TabStripProps) {
   const listRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -261,14 +268,16 @@ export function TabStrip({ items, activeKey, onSelect, ariaLabel, className = ''
           whose whole point is to be quiet. */}
       <div
         ref={listRef}
-        className="relative inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface-subtle p-1"
+        className={`relative gap-1 p-1 ${
+          stretch ? 'flex rounded-xl bg-ink/5' : 'inline-flex max-w-full overflow-x-auto rounded-full bg-surface-subtle'
+        }`}
       >
         {/* The moving background. `aria-hidden` because the active tab already says it is
             active — to a screen reader this is decoration. */}
         {pill && (
           <span
             aria-hidden
-            className="absolute bottom-1 top-1 rounded-full bg-surface-strong motion-reduce:transition-none"
+            className={`absolute bottom-1 top-1 bg-surface-strong motion-reduce:transition-none ${stretch ? 'rounded-lg' : 'rounded-full'}`}
             style={{
               left: pill.left,
               right: pill.right,
@@ -292,7 +301,9 @@ export function TabStrip({ items, activeKey, onSelect, ariaLabel, className = ''
               // `aria-current` is for the current PAGE; a view-state tab is a pressed
               // control instead, and the two are read out differently.
               aria-pressed={active}
-              className={`relative z-10 flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5
+              className={`relative z-10 flex items-center ${
+                stretch ? 'h-8 min-w-0 flex-1 justify-center gap-1.5 rounded-lg px-2' : 'shrink-0 gap-2 rounded-full px-3.5 py-1.5'
+              }
                 border-none bg-transparent cursor-pointer transition-colors ${
                 active ? 'text-ink' : 'text-text-secondary hover:text-ink'
               }`}
@@ -302,9 +313,12 @@ export function TabStrip({ items, activeKey, onSelect, ariaLabel, className = ''
               ) : (
                 item.icon && <Icon glyph={item.icon} size="sm" tone="inherit" className="shrink-0" />
               )}
-              <Text size="xs" weight="medium" tone="inherit" className="whitespace-nowrap">
+              <Text size={stretch ? 'sm' : 'xs'} weight="medium" tone="inherit" className={stretch ? 'truncate' : 'whitespace-nowrap'}>
                 {item.label}
               </Text>
+              {item.count !== undefined && (
+                <Text size={stretch ? 'sm' : 'xs'} tone="secondary" className="tabular-nums">{String(item.count)}</Text>
+              )}
             </button>
           )
         })}
