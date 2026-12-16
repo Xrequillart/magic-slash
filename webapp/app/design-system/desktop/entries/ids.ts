@@ -104,6 +104,7 @@ export type EntryId =
   | 'planitem'
   | 'sidebaragentcoderinfo'
   | 'sidebaragentplannerinfo'
+  | 'sidebaragentreviewerinfo'
   | 'speccard'
   | 'modal'
   | 'repositoryselector'
@@ -270,6 +271,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   planitem: 'PlanItem',
   sidebaragentcoderinfo: 'SidebarAgentCoderInfo',
   sidebaragentplannerinfo: 'SidebarAgentPlannerInfo',
+  sidebaragentreviewerinfo: 'SidebarAgentReviewerInfo',
   speccard: 'SpecCard',
   modal: 'Modal',
   repositoryselector: 'RepositorySelector',
@@ -496,6 +498,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'text',
   ],
   sidebaragentplannerinfo: ['contextagentcard', 'speccard'],
+  sidebaragentreviewerinfo: ['titleagentcard', 'runningscriptscard', 'currentstepcard', 'prwatchcard', 'repositoryselector'],
   modal: [],
   repositoryselector: ['modal', 'card', 'label', 'buttonicon'],
   speccard: ['card', 'label', 'status', 'editabletext', 'buttonicon'],
@@ -655,6 +658,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   repopageheader: 'The top of one repository’s settings',
   planitem: 'One plan, as one dense line',
   sidebaragentplannerinfo: 'The right column of a planner',
+  sidebaragentreviewerinfo: 'The right column of a reviewer, in three steps',
   apptitlebar: 'The bar across the top, and it knows nothing either',
   togglebutton: 'A feature, on or off, in one circle',
   stepper: 'A value walked up and down',

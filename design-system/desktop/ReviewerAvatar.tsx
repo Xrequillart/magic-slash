@@ -17,6 +17,8 @@ export const REVIEWER_VERDICT_TONE: Record<ReviewerVerdict, PRTone> = {
 export interface ReviewerVerdictEntry {
   /** The GitHub login: the key, the tooltip and the initial when there is no photo. */
   login: string
+  /** What the line reads instead of the login: "you". The login stays the tooltip. */
+  name?: string
   /**
    * The avatar URL GitHub reports. Absent, or failing to load, draws the initial instead,
    * never the app's default portrait, which would make every reviewer the same stranger.
