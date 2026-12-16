@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest'
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import type { TerminalMetadata } from '../../types'
+
+// Reaches `electron` through the session store, which the CI's test job does not install.
+vi.mock('./pending-archives', () => ({ pendingArchiveIds: () => [] }))
+
 import { mergeMetadata } from '../config/agents'
 import {
   MAX_REVIEW_BYTES,
