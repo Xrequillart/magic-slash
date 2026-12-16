@@ -470,6 +470,7 @@ export function AgentInfoSidebar() {
   })
   const openRepoSettings = useStore(s => s.openRepoSettings)
   const openRepoReview = useStore(s => s.openRepoReview)
+  const openCloseAgentModal = useStore(s => s.openCloseAgentModal)
 
   /* Gone entirely at `planning`: a planning agent has no branch, no diff and no PR, so
      every row in these cards is empty — the repository NAME is all that is left to say,
@@ -530,6 +531,12 @@ export function AgentInfoSidebar() {
   const showRepository = (path: string) => {
     if (inspectedTerminalId) setShownRepos(current => ({ ...current, [inspectedTerminalId]: path }))
   }
+  // The title bar carries it instead while this header is off screen (see `TitleBar`).
+  const archive = activeTerminal && {
+    label: t('agentInfo.closeAgent'),
+    title: `${t('agentInfo.closeAgent')} ⌘W`,
+    onClick: () => openCloseAgentModal({ terminalId: activeTerminal.id, terminalName: activeTerminal.name }),
+  }
   const startColumn = useStartColumn({
     agentId: inspectedTerminalId ?? '',
     metadata,
@@ -537,6 +544,7 @@ export function AgentInfoSidebar() {
     repositories: availableRepos,
     ticketCard,
     model: config?.agentContextEnabled !== false ? usageCard.model : undefined,
+    archive,
     onSelectRepository: handleToggleRepository,
   })
   const stageColumn = useStageColumn({
@@ -547,6 +555,7 @@ export function AgentInfoSidebar() {
     repoPaths: configuredAttachedRepos,
     shownPath: shownRepo,
     onShowRepository: showRepository,
+    archive,
     repositories,
     repoGitData,
     ticketCard,

@@ -97,6 +97,8 @@ export interface TitleAgentCardProps {
    * model ("Opus 4.7"). Absent, the pill stands alone.
    */
   sessionMeta?: string
+  /** Archives the session: a label at the far end of the session row, identity form only. */
+  archive?: { label: string; title: string; onClick: () => void }
   /**
    * Where the ticket stands IN ITS TRACKER — "In Progress", "Done" — at the end of the
    * ticket row. Never the workflow status: that is `status`. Absent, no pill (offline, no
@@ -151,22 +153,28 @@ const SUNKEN_LAYER = 'linear-gradient(var(--c-surface-sunken), var(--c-surface-s
 export function AgentSubject({
   sessionLabel,
   sessionMeta,
+  archive,
   trackerStatus,
   ticket,
   linkedTicket,
   title,
   description,
   hint,
-}: Pick<TitleAgentCardProps, 'sessionLabel' | 'sessionMeta' | 'trackerStatus' | 'ticket' | 'linkedTicket' | 'title' | 'description'> & {
+}: Pick<TitleAgentCardProps, 'sessionLabel' | 'sessionMeta' | 'archive' | 'trackerStatus' | 'ticket' | 'linkedTicket' | 'title' | 'description'> & {
   /** One line under the title, where there is no description yet. */
   hint?: string
 }) {
   return (
     <div className="p-4 flex flex-col gap-2.5 border-b border-line-subtle">
-      {(sessionLabel || sessionMeta) && (
+      {(sessionLabel || sessionMeta || archive) && (
         <div className="flex items-center gap-2 min-w-0">
           {sessionLabel && <Status label={sessionLabel} tone="accent" strength="soft" className="flex-shrink-0" />}
           {sessionMeta && <Text size="xs" tone="secondary" className="truncate">{sessionMeta}</Text>}
+          {archive && (
+            <span className="ml-auto flex-shrink-0 flex">
+              <Label tone="neutral" size="sm" title={archive.title} onClick={archive.onClick}>{archive.label}</Label>
+            </span>
+          )}
         </div>
       )}
       {/* The title and the description sit together: both fields carry their own `py-1.5`. */}
@@ -211,6 +219,7 @@ function IdentityHeader({
   repo,
   sessionLabel,
   sessionMeta,
+  archive,
   trackerStatus,
   ticket,
   linkedTicket,
@@ -265,6 +274,7 @@ function IdentityHeader({
       <AgentSubject
         sessionLabel={sessionLabel}
         sessionMeta={sessionMeta}
+        archive={archive}
         trackerStatus={trackerStatus}
         ticket={ticket}
         linkedTicket={linkedTicket}
@@ -279,6 +289,7 @@ export function TitleAgentCard({
   repo,
   sessionLabel,
   sessionMeta,
+  archive,
   trackerStatus,
   ticket,
   linkedTicket,
@@ -293,6 +304,7 @@ export function TitleAgentCard({
         repo={repo}
         sessionLabel={sessionLabel}
         sessionMeta={sessionMeta}
+        archive={archive}
         trackerStatus={trackerStatus}
         ticket={ticket}
         linkedTicket={linkedTicket}

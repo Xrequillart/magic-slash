@@ -95,6 +95,7 @@ interface StageColumnInput {
   /** The one the column shows, among `repoPaths`. */
   shownPath: string | undefined
   onShowRepository: (path: string) => void
+  archive: TitleAgentCardProps['archive']
   /** Each of them as the older column builds it — reused for its header, diff and commits. */
   repositories: CoderRepository[]
   repoGitData: Record<string, RepoGitData>
@@ -209,6 +210,7 @@ export function useStageColumn({
   repoPaths,
   shownPath,
   onShowRepository,
+  archive,
   repositories,
   repoGitData,
   ticketCard,
@@ -486,6 +488,7 @@ export function useStageColumn({
     sessionLabel: t('agentInfo.stage.sessionCode'),
     // The model the agent runs on, beside the session pill: the usage card's own reading.
     sessionMeta: usage?.model,
+    archive,
     ticket: ticketCard.ticket,
     trackerStatus,
     linkedTicket: linkedTicketCard(metadata, taskSelection, ticketHeader, ticketCard.ticket?.onClick),

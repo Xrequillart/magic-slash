@@ -19,6 +19,7 @@ const STATUSES: StatusOption[] = [
 ]
 
 const PROPS: PropRow[] = [
+  { name: 'archive', type: '{ label, title, onClick }', description: 'Archives the session: a label at the far end of the session row, in the identity form.' },
   {
     name: 'repo',
     type: '{ name, initial?, color?, branch?, editor?, remote?, switcher? }',

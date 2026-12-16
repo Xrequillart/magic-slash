@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { resolveAgentType } from './agent-info-sidebar/utils'
 import { AppTitleBar, type TitleBarTitle } from '@ds/desktop'
 import { useStore, selectInfoSidebarOpen } from '../store'
 import { startAppUpdateSync, useAppUpdate } from '../store/appUpdate'
@@ -60,6 +61,9 @@ export function TitleBar() {
   // only guard.
   const inspectedTerminal = isSplitMode && focusedPane === 'secondary' ? splitTerminal : activeTerminal
   const closeableTerminal = inspectedTerminal ?? null
+  // The info sidebar's header has the archive button for a coder. The bar keeps it for when
+  // that header is not there: the panel folded away, or a planner, whose column has none.
+  const archiveInSidebar = infoSidebarOpen && resolveAgentType(inspectedTerminal?.metadata?.type) === 'coder'
 
   // ⌘W lives here rather than in the sidebar now that the button does: it used to be
   // gated on the info sidebar being open, which meant the shortcut silently did
@@ -190,16 +194,13 @@ export function TitleBar() {
       // THE VIEW SWITCH IS GONE FROM THE BAR: ⌘/ toggles the split from `App.tsx`, and
       // Settings → Split view has the switch.
       titles={titles}
-      // Closing the agent is offered here, next to the sidebar toggle, because the
-      // info sidebar no longer has a header to carry it — and the action belongs
-      // to the agent, not to a panel that may be collapsed.
       // The agent's view, beside its archive: the mark is where the click takes you.
       history={history}
       view={inspectedTerminal ? (resolveDisplayMode(inspectedTerminal, config) === 'chat'
         ? { icon: SquareTerminal, title: `${t('chat.mode.toTerminal')} ⌘E`, onClick: () => setDisplayMode(inspectedTerminal.id, 'terminal') }
         : { icon: MessageSquare, title: `${t('chat.mode.toChat')} ⌘E`, onClick: () => setDisplayMode(inspectedTerminal.id, 'chat') }
       ) : undefined}
-      action={closeableTerminal ? {
+      action={closeableTerminal && !archiveInSidebar ? {
         label: t('agentInfo.closeAgent'),
         title: `${t('agentInfo.closeAgent')} ⌘W`,
         onClick: () => openCloseAgentModal({

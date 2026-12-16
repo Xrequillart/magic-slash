@@ -26,10 +26,11 @@ interface StartColumnInput {
   repositories: { name: string; path: string }[]
   ticketCard: TitleAgentCardProps
   model: string | undefined
+  archive: TitleAgentCardProps['archive']
   onSelectRepository: (path: string) => void
 }
 
-export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, onSelectRepository }: StartColumnInput): SidebarStart {
+export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, archive, onSelectRepository }: StartColumnInput): SidebarStart {
   const t = useT()
   const colors = useRepoColors()
   const lock = primaryLock(state)
@@ -46,6 +47,7 @@ export function useStartColumn({ agentId, metadata, state, repositories, ticketC
     subject: {
       sessionLabel: t('agentInfo.stage.sessionCode'),
       sessionMeta: model,
+      archive,
       ticket: ticketCard.ticket,
       title: ticketCard.title,
       description: metadata?.description ? ticketCard.description : undefined,
