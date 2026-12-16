@@ -25,7 +25,7 @@ const NOT_SETTINGS = new Set(['user_id', 'created_at', 'updated_at'])
  * the quick settings sheet (#377): older builds still write them, nothing reads them.
  * Dropping one in a migration is the way off this list.
  */
-const RETIRED = new Set(['code_theme', 'quick_settings_enabled', 'quick_settings_items'])
+const RETIRED = new Set(['code_theme', 'quick_settings_enabled', 'quick_settings_items', 'sidebar_order', 'sidebar_hidden', 'sidebar_shown'])
 
 const HINT =
   'Classify the column in SETTINGS_ACCESS (desktop/src/main/store/user-settings-access.ts), ' +

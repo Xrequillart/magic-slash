@@ -43,7 +43,7 @@ import { reRegisterSpotlightShortcut } from '../spotlight-shortcut'
 import { isValidSpotlightShortcut, isValidLaunchMode, isValidAgentType } from '../config/defaults'
 import {
   AGENT_SORT_MODES, EMPTY_WORKFLOW_HISTORY, codeSyntaxTheme, DEFAULT_CODE_SYNTAX, DEFAULT_CODE_FONT_SIZE, DEFAULT_MAX_SESSIONS, DEFAULT_SESSION_SLEEP_MINUTES, isValidAgentSort,
-  cleanSidebarPages, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme,
+  isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme,
   isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps, isValidChatPromptColor,
   type CodeSample, type Config, type FilePreviewResult, type ChangedLines, type RepositoryWorkflowOverlay, type RepositoryWorkflowSaveResult, type WorkflowHistoryRead,
   isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, type WorkflowSettings,
@@ -704,31 +704,11 @@ export function setupConfigHandlers() {
     return { config }
   })
 
-  // The sidebar: which pages its menu draws, in which order, and whether it is drawn as
-  // icons only. Any of them may come alone.
-  ipcMain.handle('config:setSidebarPages', async (_event, patch: unknown) => {
-    if (typeof patch !== 'object' || patch === null) throw new Error('Invalid sidebar pages')
-    const { order, hidden, shown, compact } = patch as Record<string, unknown>
+  // The left sidebar, drawn wide or as icons only.
+  ipcMain.handle('config:setSidebarCompact', async (_event, { compact }: { compact: unknown }) => {
+    if (typeof compact !== 'boolean') throw new Error('Invalid sidebar compact value')
     const config = readConfig()
-    if (order !== undefined) {
-      const cleaned = cleanSidebarPages(order)
-      if (!cleaned) throw new Error('Invalid sidebar order')
-      config.sidebarOrder = cleaned
-    }
-    if (hidden !== undefined) {
-      const cleaned = cleanSidebarPages(hidden)
-      if (!cleaned) throw new Error('Invalid sidebar hidden pages')
-      config.sidebarHidden = cleaned
-    }
-    if (shown !== undefined) {
-      const cleaned = cleanSidebarPages(shown)
-      if (!cleaned) throw new Error('Invalid sidebar shown pages')
-      config.sidebarShown = cleaned
-    }
-    if (compact !== undefined) {
-      if (typeof compact !== 'boolean') throw new Error('Invalid sidebar compact value')
-      config.sidebarCompact = compact
-    }
+    config.sidebarCompact = compact
     writeConfig(config)
     return { config }
   })

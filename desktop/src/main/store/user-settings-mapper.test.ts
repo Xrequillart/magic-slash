@@ -16,23 +16,18 @@ const emptyRow = (): UserSettingsRow =>
 
 describe('diffSettingsRow', () => {
   it('returns nothing for two equal rows', () => {
-    const row = { ...emptyRow(), theme: 'light', sidebar_order: ['plans', 'tasks'] }
-    expect(diffSettingsRow(row, { ...row, sidebar_order: ['plans', 'tasks'] })).toEqual({})
+    const row = { ...emptyRow(), theme: 'light', sidebar_compact: true }
+    expect(diffSettingsRow(row, { ...row })).toEqual({})
   })
 
   it('returns only the columns that moved, with the new values', () => {
     const base = { ...emptyRow(), theme: 'light', notifications_enabled: true }
-    const next = { ...base, notifications_enabled: false, sidebar_hidden: ['skills'] }
-    expect(diffSettingsRow(base, next)).toEqual({ notifications_enabled: false, sidebar_hidden: ['skills'] })
+    const next = { ...base, notifications_enabled: false, sidebar_compact: true }
+    expect(diffSettingsRow(base, next)).toEqual({ notifications_enabled: false, sidebar_compact: true })
   })
 
   it('sees a column going back to NULL', () => {
     expect(diffSettingsRow({ ...emptyRow(), language: 'fr' }, emptyRow())).toEqual({ language: null })
-  })
-
-  it('compares lists by content and order', () => {
-    const base = { ...emptyRow(), sidebar_order: ['plans', 'tasks'] }
-    expect(diffSettingsRow(base, { ...base, sidebar_order: ['tasks', 'plans'] })).toEqual({ sidebar_order: ['tasks', 'plans'] })
   })
 })
 
@@ -60,7 +55,7 @@ describe('normalizeSettingsRow', () => {
       spotlight_enabled: true,
       spotlight_shortcut: 'Alt+Space',
       atlassian_integration_enabled: false,
-      sidebar_order: ['plans', 'tasks'],
+      sidebar_compact: true,
       workflow_chain_limit: 3,
     }
     const config = { version: '1.0.0', repositories: {} } as Config

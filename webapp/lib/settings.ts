@@ -71,9 +71,6 @@ export interface UserSettings {
   quickLaunchRepo: string | null
   quickLaunchBackground: boolean | null
   quickLaunchLaunchMode: string | null
-  sidebarOrder: string[] | null
-  sidebarHidden: string[] | null
-  sidebarShown: string[] | null
   sidebarCompact: boolean | null
 }
 
@@ -111,14 +108,11 @@ interface UserSettingsRow {
   quick_launch_repo: string | null
   quick_launch_background: boolean | null
   quick_launch_launch_mode: string | null
-  sidebar_order: string[] | null
-  sidebar_hidden: string[] | null
-  sidebar_shown: string[] | null
   sidebar_compact: boolean | null
 }
 
 const COLUMNS =
-  'theme, sync_claude_theme, code_syntax, code_font_size, language, usage_card_enabled, usage_card_minimized, agent_context_enabled, agent_context_minimized, usage_logs_enabled, plan_sync_enabled, notifications_enabled, notification_agent_waiting, notification_agent_completed, notification_pr_review, notification_pr_changes_requested, daily_digest_enabled, split_active, spotlight_enabled, pr_reviews_enabled, pr_reviews_poll_interval_ms, pr_reviews_auto_launch_skills, launch_mode, default_agent_type, default_model, confirm_agent_archive, split_new_agent_pane, default_display_mode, quick_launch_repo, quick_launch_background, quick_launch_launch_mode, sidebar_order, sidebar_hidden, sidebar_shown, sidebar_compact'
+  'theme, sync_claude_theme, code_syntax, code_font_size, language, usage_card_enabled, usage_card_minimized, agent_context_enabled, agent_context_minimized, usage_logs_enabled, plan_sync_enabled, notifications_enabled, notification_agent_waiting, notification_agent_completed, notification_pr_review, notification_pr_changes_requested, daily_digest_enabled, split_active, spotlight_enabled, pr_reviews_enabled, pr_reviews_poll_interval_ms, pr_reviews_auto_launch_skills, launch_mode, default_agent_type, default_model, confirm_agent_archive, split_new_agent_pane, default_display_mode, quick_launch_repo, quick_launch_background, quick_launch_launch_mode, sidebar_compact'
 
 /** Maps a camelCase field to its column. Also the list of writable fields. */
 const FIELD_TO_COLUMN: Record<keyof UserSettings, keyof UserSettingsRow> = {
@@ -153,9 +147,6 @@ const FIELD_TO_COLUMN: Record<keyof UserSettings, keyof UserSettingsRow> = {
   quickLaunchRepo: 'quick_launch_repo',
   quickLaunchBackground: 'quick_launch_background',
   quickLaunchLaunchMode: 'quick_launch_launch_mode',
-  sidebarOrder: 'sidebar_order',
-  sidebarHidden: 'sidebar_hidden',
-  sidebarShown: 'sidebar_shown',
   sidebarCompact: 'sidebar_compact',
 }
 
@@ -192,9 +183,6 @@ export const EMPTY_SETTINGS: UserSettings = {
   quickLaunchRepo: null,
   quickLaunchBackground: null,
   quickLaunchLaunchMode: null,
-  sidebarOrder: null,
-  sidebarHidden: null,
-  sidebarShown: null,
   sidebarCompact: null,
 }
 
@@ -232,9 +220,6 @@ function toSettings(row: UserSettingsRow): UserSettings {
     quickLaunchRepo: row.quick_launch_repo,
     quickLaunchBackground: row.quick_launch_background,
     quickLaunchLaunchMode: row.quick_launch_launch_mode,
-    sidebarOrder: row.sidebar_order,
-    sidebarHidden: row.sidebar_hidden,
-    sidebarShown: row.sidebar_shown,
     sidebarCompact: row.sidebar_compact,
   }
 }

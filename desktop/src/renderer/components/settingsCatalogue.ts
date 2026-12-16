@@ -186,7 +186,6 @@ export const SETTINGS_CATALOGUE: readonly SettingsSearchEntry[] = [
     labelKey: 'settings.application.background.menuBarLabel',
     helpKey: 'settings.application.background.menuBarHelp',
   },
-  { tab: 'application', labelKey: 'settings.application.sidebar.label', helpKey: 'settings.application.sidebar.help' },
   {
     tab: 'application',
     labelKey: 'settings.application.sidebar.compact.label',

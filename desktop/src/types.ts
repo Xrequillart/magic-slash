@@ -2153,56 +2153,6 @@ export function isValidSplitNewAgentPane(value: unknown): value is SplitNewAgent
 }
 
 /**
- * The pages of the sidebar's menu, in the order it drew them before it could be arranged:
- * the order the work happens in (plan, pick up, reference), then the account's entry,
- * then the two the menu only draws on request (see SIDEBAR_OPT_IN_PAGES).
- */
-export const SIDEBAR_PAGE_IDS = ['plans', 'tasks', 'skills', 'repositories', 'settings', 'account'] as const
-
-export type SidebarPageId = (typeof SIDEBAR_PAGE_IDS)[number]
-
-/**
- * THE PAGES THE MENU LEAVES OUT UNTIL ASKED. Settings and Account have their own way in
- * (the title bar's account menu), so a menu that drew them for everyone would be two rows
- * nobody asked for. Their visibility is `sidebarShown`'s, never `sidebarHidden`'s: the
- * other pages are shown unless taken off, these are hidden unless put on.
- */
-export const SIDEBAR_OPT_IN_PAGES: readonly SidebarPageId[] = ['settings', 'account']
-
-/** Whether the menu draws a page, by the rule `SIDEBAR_OPT_IN_PAGES` gives. */
-export function isSidebarPageShown(
-  id: SidebarPageId,
-  hidden: readonly SidebarPageId[] | undefined,
-  shown: readonly SidebarPageId[] | undefined,
-): boolean {
-  return SIDEBAR_OPT_IN_PAGES.includes(id) ? Boolean(shown?.includes(id)) : !hidden?.includes(id)
-}
-
-export function isValidSidebarPageId(value: unknown): value is SidebarPageId {
-  return typeof value === 'string' && (SIDEBAR_PAGE_IDS as readonly string[]).includes(value)
-}
-
-/**
- * A stored page list, cleaned: unknown ids (a newer build's) and repeats dropped, order
- * kept. It is an order, not a selection of a few among many, so it is NOT completed
- * here: `sidebarPageOrder` puts the missing pages back when the menu is drawn.
- */
-export function cleanSidebarPages(value: unknown): SidebarPageId[] | undefined {
-  if (!Array.isArray(value)) return undefined
-  return value.filter((id, index): id is SidebarPageId => isValidSidebarPageId(id) && value.indexOf(id) === index)
-}
-
-/**
- * Every page, in the stored order: the ones the stored list names first, then any it does
- * not (a page this account has never arranged, like one a newer release added) in their
- * default place. A page is hidden by `sidebarHidden`, never by being absent from here.
- */
-export function sidebarPageOrder(stored: readonly SidebarPageId[] | undefined): SidebarPageId[] {
-  const known = cleanSidebarPages(stored) ?? []
-  return [...known, ...SIDEBAR_PAGE_IDS.filter((id) => !known.includes(id))]
-}
-
-/**
  * How many Claude Code sessions may run at once, in steps of 5. Each one is a CLI process
  * with its own PTY, so the ceiling is the machine's, and 30 is as far as the setting goes.
  */
@@ -2416,12 +2366,6 @@ export interface Config {
   quickLaunchBackground?: boolean
   /** A launch mode for Quick Launch alone. Absent = the Agents page's `launchMode`. */
   quickLaunchLaunchMode?: LaunchMode
-  /** The sidebar menu's pages, in order. Absent = SIDEBAR_PAGE_IDS; see sidebarPageOrder. */
-  sidebarOrder?: SidebarPageId[]
-  /** The pages the sidebar menu leaves out. Absent or empty = all shown. */
-  sidebarHidden?: SidebarPageId[]
-  /** The opt-in pages (SIDEBAR_OPT_IN_PAGES) the menu draws. Absent or empty = none. */
-  sidebarShown?: SidebarPageId[]
   /** The sidebar drawn as icons only. Absent = false, the wide column. */
   sidebarCompact?: boolean
   launchMode?: LaunchMode

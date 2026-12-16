@@ -111,7 +111,6 @@ export type EntryId =
   | 'agent'
   | 'livepill'
   | 'menubarpanel'
-  | 'sidebarpageseditor'
   | 'contextagentcard'
   | 'headerrepocard'
   | 'menusidebar'
@@ -278,7 +277,6 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   agent: 'Agent',
   livepill: 'LivePill',
   menubarpanel: 'MenuBarPanel',
-  sidebarpageseditor: 'SidebarPagesEditor',
   workflowcanvas: 'WorkflowCanvas',
   workflownode: 'WorkflowNode',
   workflowedge: 'WorkflowEdge',
@@ -505,7 +503,6 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   agent: ['loader', 'icon', 'text'],
   livepill: [],
   menubarpanel: ['agent', 'buttonicon', 'icon', 'label', 'menusidebaritem', 'text'],
-  sidebarpageseditor: ['card', 'icon', 'select', 'text'],
   accountcard: ['fieldtable', 'avatar', 'banner', 'button', 'marktile', 'text'],
   // The canvas draws its cards, its links and its minimap itself (nothing is a slot),
   // plus the legend's two words.
@@ -749,7 +746,6 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   agent: 'What it is called, and what it is doing',
   livepill: 'Something is happening right now',
   menubarpanel: 'The window that drops from the menu bar',
-  sidebarpageseditor: 'Which pages the sidebar draws, in order',
   workflowcanvas: 'A repository’s workflow, on an infinite canvas',
   workflownode: 'One step, and a port for every way it ends',
   workflowedge: 'What runs next, on its own or only offered',

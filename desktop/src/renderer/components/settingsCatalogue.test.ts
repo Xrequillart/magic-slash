@@ -47,9 +47,6 @@ const NOT_SETTINGS: readonly string[] = [
   'settings.spend.today', 'settings.spend.week', 'settings.spend.allTime',
   // A column of the invite modal.
   'org.colRole',
-  // The pages listed in the sidebar modal, behind the catalogued sidebar row.
-  'sidebar.plans', 'sidebar.tasks', 'sidebar.skills', 'settings.tab.repositories',
-  'accountMenu.settings', 'settings.tab.account',
 ]
 
 /** Each tab's files: the page the modal mounts for it, and what that page imports from its folder. */

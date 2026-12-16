@@ -2508,9 +2508,6 @@ describe('user settings', () => {
       quick_launch_repo: null,
       quick_launch_background: null,
       quick_launch_launch_mode: null,
-      sidebar_order: null,
-      sidebar_hidden: null,
-      sidebar_shown: null,
       sidebar_compact: null,
     })
   })

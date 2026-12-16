@@ -3,7 +3,6 @@ import { BarChart3, Lightbulb, MonitorSmartphone, PanelLeft } from '@ds/desktop/
 import { DisclosureCard, SectionHeader, SettingsCard } from '@ds/desktop'
 import { TelemetryHealthCard } from './TelemetryHealthCard'
 import { SetupHealthCard } from './SetupHealthCard'
-import { SidebarPagesModal } from './SidebarPagesModal'
 import { useToggleRow } from './ToggleRow'
 import { useStore } from '../../store'
 import { useConfig } from '../../hooks/useConfig'
@@ -68,7 +67,6 @@ export function ApplicationPage() {
   const { config, setConfig } = useStore()
 
   const [autoStart, setAutoStart] = useState(false)
-  const [sidebarEditorOpen, setSidebarEditorOpen] = useState(false)
   const [usageLogsEnabled, setUsageLogsEnabled] = useState(config?.usageLogsEnabled ?? true)
 
   useEffect(() => {
@@ -85,13 +83,13 @@ export function ApplicationPage() {
   // is the one that reaches for the hook. The others each do something particular on the
   // way — registering a global shortcut with the OS, pushing the result into the store —
   // and spell their own handler above.
-  const { updateSidebarPages } = useConfig()
+  const { updateSidebarCompact } = useConfig()
   const sidebarCompactRow = useToggleRow({
     label: t('settings.application.sidebar.compact.label'),
     help: t('settings.application.sidebar.compact.help'),
     value: config?.sidebarCompact === true,
     onChange: async (next) => {
-      await updateSidebarPages({ compact: next })
+      await updateSidebarCompact(next)
     },
     errorMessage: t('toast.settingUpdateFailed'),
   })
@@ -160,28 +158,12 @@ export function ApplicationPage() {
         />
       </div>
 
-      {/* The sidebar's menu: its pages' order and which of them it draws. The editor is a
-          dialog rather than rows here, on the reference the reader gave: four rows with a
-          grip and a select each would push every card below it down the page. */}
+      {/* The left sidebar: wide, or icons only. */}
       <div>
         <SectionHeader icon={PanelLeft} title={t('settings.application.sidebar.section')} />
         <SettingsCard
-          rows={[
-            {
-              id: 'sidebarPages',
-              label: t('settings.application.sidebar.label'),
-              hint: t('settings.application.sidebar.help'),
-              control: {
-                kind: 'button',
-                size: 'sm',
-                children: t('settings.application.sidebar.customize'),
-                onClick: () => setSidebarEditorOpen(true),
-              },
-            },
-            { id: 'sidebarCompact', ...sidebarCompactRow },
-          ]}
+          rows={[{ id: 'sidebarCompact', ...sidebarCompactRow }]}
         />
-        <SidebarPagesModal isOpen={sidebarEditorOpen} onClose={() => setSidebarEditorOpen(false)} />
       </div>
 
       {/* Plan session sync (ON by default — an explicit false opts out) */}

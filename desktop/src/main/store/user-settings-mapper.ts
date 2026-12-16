@@ -1,5 +1,5 @@
 import type { Config, SpotlightConfig } from '../../types'
-import { cleanSidebarPages, isValidAgentSort, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme, isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps, isValidChatPromptColor } from '../../types'
+import { isValidAgentSort, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme, isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps, isValidChatPromptColor } from '../../types'
 import { SETTINGS_ACCESS } from './user-settings-access'
 import { applySettingsDefaults, isValidAgentType, isValidLaunchMode, isValidSpotlightShortcut } from '../config/defaults'
 
@@ -57,10 +57,7 @@ export interface UserSettingsRow {
   quick_launch_repo: string | null
   quick_launch_background: boolean | null
   quick_launch_launch_mode: string | null
-  sidebar_order: string[] | null
-  sidebar_hidden: string[] | null
   sidebar_compact: boolean | null
-  sidebar_shown: string[] | null
   auto_start_at_login: boolean | null
   launch_mode: string | null
   atlassian_integration_enabled: boolean | null
@@ -127,9 +124,6 @@ export const SETTINGS_KEYS = [
   'quickLaunchRepo',
   'quickLaunchBackground',
   'quickLaunchLaunchMode',
-  'sidebarOrder',
-  'sidebarHidden',
-  'sidebarShown',
   'sidebarCompact',
   'autoStartAtLogin',
   'launchMode',
@@ -194,9 +188,6 @@ export function configToSettingsRow(config: Config): UserSettingsRow {
     quick_launch_repo: orNull(config.quickLaunchRepo),
     quick_launch_background: orNull(config.quickLaunchBackground),
     quick_launch_launch_mode: orNull(config.quickLaunchLaunchMode),
-    sidebar_order: orNull(config.sidebarOrder),
-    sidebar_hidden: orNull(config.sidebarHidden),
-    sidebar_shown: orNull(config.sidebarShown),
     sidebar_compact: orNull(config.sidebarCompact),
     auto_start_at_login: orNull(config.autoStartAtLogin),
     launch_mode: orNull(config.launchMode),
@@ -256,13 +247,6 @@ export function applySettingsRow(config: Config, row: UserSettingsRow): void {
   if (isValidQuickLaunchRepo(row.quick_launch_repo)) config.quickLaunchRepo = row.quick_launch_repo
   if (isSet(row.quick_launch_background)) config.quickLaunchBackground = row.quick_launch_background
   if (isValidLaunchMode(row.quick_launch_launch_mode)) config.quickLaunchLaunchMode = row.quick_launch_launch_mode
-  // Cleaned rather than trusted: a page a newer build has is not one this build can draw.
-  const sidebarOrder = cleanSidebarPages(row.sidebar_order)
-  if (sidebarOrder) config.sidebarOrder = sidebarOrder
-  const sidebarHidden = cleanSidebarPages(row.sidebar_hidden)
-  if (sidebarHidden) config.sidebarHidden = sidebarHidden
-  const sidebarShown = cleanSidebarPages(row.sidebar_shown)
-  if (sidebarShown) config.sidebarShown = sidebarShown
   if (isSet(row.sidebar_compact)) config.sidebarCompact = row.sidebar_compact
   // Re-validated rather than trusted: a newer version may have stored a theme
   // this build has never heard of, and it must read as "unset", not as a theme.

@@ -36,7 +36,6 @@ import { WorkflowSkillPickerEntry } from './entries/WorkflowSkillPickerEntry'
 import { WorkflowProblemsEntry } from './entries/WorkflowProblemsEntry'
 import { WorkflowEditorEntry } from './entries/WorkflowEditorEntry'
 import { MenuBarPanelEntry } from './entries/MenuBarPanelEntry'
-import { SidebarPagesEditorEntry } from './entries/SidebarPagesEditorEntry'
 import { SettingsCardEntry } from './entries/SettingsCardEntry'
 import { DisclosureCardEntry } from './entries/DisclosureCardEntry'
 import { HealthCardEntry } from './entries/HealthCardEntry'
@@ -243,7 +242,6 @@ const ENTRIES: Record<
   settingrow: SettingRowEntry,
   livepill: LivePillEntry,
   menubarpanel: MenuBarPanelEntry,
-  sidebarpageseditor: SidebarPagesEditorEntry,
   settingscard: SettingsCardEntry,
   disclosurecard: DisclosureCardEntry,
   healthcard: HealthCardEntry,

@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useMemo, useState } from 'react'
-import { Plus, Sparkles, NotebookPen, ListTodo, Cog, CircleUserRound } from '@ds/desktop/icons'
+import { Plus, Sparkles, NotebookPen, ListTodo } from '@ds/desktop/icons'
 import { Sidebar as SidebarColumn, type MenuSidebarEntry, type SidebarAgentRow, type SidebarList } from '@ds/desktop'
 import { useStore, type ModalId } from '../store'
 import { useTerminals } from '../hooks/useTerminals'
@@ -12,7 +12,6 @@ import { useRepositoriesMenuEntry } from './SidebarAccount'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useStatusControl } from './statusPanel/useStatusControl'
 import { useT } from '../i18n'
-import { isSidebarPageShown, sidebarPageOrder, type SidebarPageId } from '../../types'
 
 /**
  * The left column, WIRED — and nothing else.
@@ -257,8 +256,7 @@ export function Sidebar() {
    * empty drop zones explaining where to put agents that do not exist.
    *
    * The pane chip is passed in BOTH cases and hidden in the single one, because it
-   * holds its width open: the `+` sits flush against the right edge, and a chip that
-   * came and went would shunt it sideways every time the window was split.
+   * holds its width open: the `+` sits flush against the right edge.
    */
   const lists = useMemo<SidebarList[]>(() => {
     const splitting = isSplitMode && terminals.length > 0
@@ -324,24 +322,14 @@ export function Sidebar() {
     ]
   }, [isSplitMode, terminals.length, sortAction, t, shortcutKey, ordered, activeTerminalId, colorMap, toRows, handleSelectTerminal, leftTerminals, rightTerminals, splitColorMap, focusedPane, splitTerminalId, rightPaneTerminalIds.length, dragOverZone, handleSelectLeftTerminal, handleSelectRightTerminal, handleAgentDragStart, handleDragOverZone, handleDropOnZone])
 
-  /* The pages, in the order the reader arranged them on the Application page, minus the
-     ones they took off (`sidebarOrder`, `sidebarHidden`). A hidden page keeps its
-     shortcut: taking Tasks off the column is not taking ⌘J away. */
-  const menu = useMemo<MenuSidebarEntry[]>(() => {
-    const entries: Record<SidebarPageId, MenuSidebarEntry> = {
-      plans: { id: 'plans', icon: NotebookPen, label: t('sidebar.plans'), shortcut: plansShortcutKey, onClick: () => openModal('plans') },
-      tasks: { id: 'tasks', icon: ListTodo, label: t('sidebar.tasks'), shortcut: tasksShortcutKey, onClick: () => openModal('tasks') },
-      skills: { id: 'skills', icon: Sparkles, label: t('sidebar.skills'), shortcut: skillsShortcutKey, onClick: () => openModal('skills') },
-      repositories: accountEntry,
-      // Opt-in: drawn only once put on the menu (SIDEBAR_OPT_IN_PAGES). The pages the
-      // account menu opens, by the same doors.
-      settings: { id: 'settings', icon: Cog, label: t('accountMenu.settings'), onClick: () => setSettingsTab('application') },
-      account: { id: 'account', icon: CircleUserRound, label: t('settings.tab.account'), onClick: () => setSettingsTab('account') },
-    }
-    return sidebarPageOrder(config?.sidebarOrder)
-      .filter((id) => isSidebarPageShown(id, config?.sidebarHidden, config?.sidebarShown))
-      .map((id) => entries[id])
-  }, [t, plansShortcutKey, tasksShortcutKey, skillsShortcutKey, openModal, setSettingsTab, accountEntry, config?.sidebarOrder, config?.sidebarHidden, config?.sidebarShown])
+  /* THE ORDER IS THE ORDER THE WORK HAPPENS IN: you plan something, then you pick it up,
+     Skills is the reference material for doing so, and the repositories come last. */
+  const menu = useMemo<MenuSidebarEntry[]>(() => [
+    { id: 'plans', icon: NotebookPen, label: t('sidebar.plans'), shortcut: plansShortcutKey, onClick: () => openModal('plans') },
+    { id: 'tasks', icon: ListTodo, label: t('sidebar.tasks'), shortcut: tasksShortcutKey, onClick: () => openModal('tasks') },
+    { id: 'skills', icon: Sparkles, label: t('sidebar.skills'), shortcut: skillsShortcutKey, onClick: () => openModal('skills') },
+    accountEntry,
+  ], [t, plansShortcutKey, tasksShortcutKey, skillsShortcutKey, openModal, accountEntry])
 
   return (
     <>
@@ -351,10 +339,6 @@ export function Sidebar() {
         compact={config?.sidebarCompact === true}
         menuAriaLabel={t('sidebar.menu.aria')}
         listsAriaLabel={t('sidebar.agents')}
-        /* THE DEFAULT ORDER IS THE ORDER THE WORK HAPPENS IN (SIDEBAR_PAGE_IDS): you plan
-           something, then you pick it up, and Skills is the reference material for doing
-           so. The reader can rearrange it on the Application page. The account is the one
-           row that changes shape, which is why it arrives as an entry rather than as markup. */
         menu={menu}
         lists={lists}
         emptyLabel={t('sidebar.empty')}

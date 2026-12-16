@@ -372,9 +372,6 @@ export type {
   SidebarAccountButton, SidebarProps,
   SidebarSelectAction,
 } from './Sidebar'
-export { placeQuickSetting } from './quickSettingsOrder'
-export { SidebarPagesEditor } from './SidebarPagesEditor'
-export type { SidebarPagesEditorItem, SidebarPagesEditorProps } from './SidebarPagesEditor'
 export { Select } from './Select'
 export type { SelectMarker, SelectOption, SelectProps, SelectSize } from './Select'
 export { useAnchoredPanel } from './useAnchoredPanel'

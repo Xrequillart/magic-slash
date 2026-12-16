@@ -80,12 +80,6 @@ export const DEFAULTS = {
   quickLaunchBackground: false,
   // NULL = the account's launch mode.
   quickLaunchLaunchMode: 'Same as launch mode',
-  // NULL = the order the menu always had; a page missing from a stored list keeps its place.
-  sidebarOrder: 'plans, tasks, skills, repositories, settings, account',
-  // NULL = every page shown.
-  sidebarHidden: 'none',
-  // NULL = no opt-in page (settings, account) on the menu.
-  sidebarShown: 'none',
   sidebarCompact: false,
 } as const
 
@@ -280,9 +274,6 @@ export const SETTING_GROUPS: SettingGroup[] = [
   {
     title: 'Sidebar',
     fields: [
-      { field: 'sidebarOrder', label: 'Pages, in order' },
-      { field: 'sidebarHidden', label: 'Hidden pages' },
-      { field: 'sidebarShown', label: 'Opt-in pages shown' },
       { field: 'sidebarCompact', label: 'Icons only' },
     ],
   },
