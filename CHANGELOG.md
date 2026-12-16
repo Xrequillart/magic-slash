@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.139.0] - 2026-12-16
+
+### Changed
+
+- **Desktop**: align the setup and plan cards with the right sidebar
+
 ## [0.138.0] - 2026-12-16
 
 ### Added
@@ -4638,6 +4644,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.139.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.139.0
 [0.138.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.138.0
 [0.137.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.137.0
 [0.136.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.136.0
