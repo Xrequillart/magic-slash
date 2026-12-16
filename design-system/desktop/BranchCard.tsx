@@ -60,12 +60,12 @@ export interface BranchCardProps {
 }
 
 export function BranchCard({ branch, base, copy, className = '' }: BranchCardProps) {
-  // `bg-ink/5` and `rounded-lg` — the action chip's own two values, because every
-  // block in the card this sits in is that chip grown. Ink rather than a surface: it
+  // `bg-ink/5` and `rounded-xl`: the two values of `ButtonIcon`'s 32px rung, because the
+  // toolbar sets this chip beside those buttons at the same height. Ink rather than a surface: it
   // is an OVERLAY, so it composes with the card beneath into a visible step up, where
   // surface on surface paints the same value twice and needs a rule around it to be
   // seen at all.
-  const chip = 'flex items-center gap-1.5 px-2 py-1.5 bg-ink/5 rounded-lg min-w-0'
+  const chip = 'flex items-center gap-1.5 px-2 py-1.5 bg-ink/5 rounded-xl min-w-0'
 
   return (
     <div className={`flex items-center gap-1.5 ${className}`.trim()}>

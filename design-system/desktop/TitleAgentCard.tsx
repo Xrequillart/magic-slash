@@ -147,9 +147,9 @@ function RepoTile({ color, small = false }: { color?: string; small?: boolean })
     <span
       aria-hidden="true"
       style={style}
-      className={`${small ? 'w-6 h-6 rounded-md' : 'w-8 h-8 rounded-lg'} flex items-center justify-center flex-shrink-0 ${tone}`}
+      className={`${small ? 'w-6 h-6 rounded-md' : 'w-8 h-8 rounded-xl'} flex items-center justify-center flex-shrink-0 ${tone}`}
     >
-      <Icon glyph={FolderGit2} size={small ? 'xs' : 'sm'} tone="inherit" />
+      <Icon glyph={FolderGit2} size={small ? 'xs' : 'lg'} tone="inherit" />
     </span>
   )
 }
@@ -197,7 +197,7 @@ function IdentityHeader({
             <span aria-hidden="true" className="text-sm text-text-secondary/40 flex-shrink-0">/</span>
             {/* The chip's own 32px and ground, pulsing: the row does not jump when the
                 branch lands. */}
-            <span aria-hidden="true" className="flex-1 min-w-0 h-8 rounded-lg bg-ink/5 animate-pulse" />
+            <span aria-hidden="true" className="flex-1 min-w-0 h-8 rounded-xl bg-ink/5 animate-pulse" />
           </>
         )}
         {!repo.branch && !repo.branchLoading && <span className="flex-1" />}
