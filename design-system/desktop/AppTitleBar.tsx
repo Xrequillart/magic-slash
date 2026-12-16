@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { ButtonIcon } from './ButtonIcon'
+import { CornerCount, withCount } from './CornerCount'
 import { Archive, CircleUserRound, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Settings2 } from './icons'
 import { Label } from './Label'
 import type { IconComponent } from './types'
@@ -381,26 +382,15 @@ export function AppTitleBar({
  * attention count's orange, and adds itself to the name: see `TitleBarBadge`.
  */
 function SheetToggle({ open, title, onToggle, icon, badge }: NonNullable<AppTitleBarProps['settings']>) {
-  const count = badge && badge.count > 0 ? badge.count : 0
+  const count = badge?.count ?? 0
   const button = (
-    <ButtonIcon
-      icon={icon ?? Settings2}
-      title={count > 0 ? `${title}, ${badge!.label}: ${count}` : title}
-      onClick={onToggle}
-      active={open}
-      activeTone="ink"
-    />
+    <ButtonIcon icon={icon ?? Settings2} title={withCount(title, badge)} onClick={onToggle} active={open} activeTone="ink" />
   )
-  if (count === 0) return button
+  if (count <= 0) return button
   return (
     <span className="relative flex">
       {button}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange px-1 text-[10px] font-medium tabular-nums leading-none text-on-brand"
-      >
-        {count > 9 ? '9+' : count}
-      </span>
+      <CornerCount count={count} />
     </span>
   )
 }

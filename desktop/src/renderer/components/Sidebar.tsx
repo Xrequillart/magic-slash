@@ -9,6 +9,7 @@ import { useAgentSortAction } from './AgentSort'
 import { AccountMenu, useAccountControl } from './AccountMenu'
 import { LoginScreen } from './LoginScreen'
 import { useRepositoriesMenuEntry } from './SidebarAccount'
+import { useStatusControl } from './statusPanel/useStatusControl'
 import { useT } from '../i18n'
 import { isSidebarPageShown, sidebarPageOrder, type SidebarPageId } from '../../types'
 
@@ -58,6 +59,7 @@ function attentionCount(terminals: TerminalWithRepos[]): number {
 }
 
 export function Sidebar() {
+  const statusControl = useStatusControl()
   const { terminals, activeTerminalId, config, leftSidebarVisible, isSplitMode, splitTerminalId, focusedPane, setSplitTerminalId, setFocusedPane, moveTerminalToPane, rightPaneTerminalIds, openModal, closeModal, toggleModal, setSettingsTab } = useStore()
   const { setActiveTerminal } = useTerminals()
   const t = useT()
@@ -354,6 +356,7 @@ export function Sidebar() {
         lists={lists}
         emptyLabel={t('sidebar.empty')}
         settings={{ title: `${t('accountMenu.settings')} ⌘,`, open: settingsOpen, onClick: () => setSettingsTab('application') }}
+        health={statusControl}
         account={account && { ...account, open: accountMenuOpen }}
       />
       {leftSidebarVisible && <AccountMenu anchor={accountAnchor} />}

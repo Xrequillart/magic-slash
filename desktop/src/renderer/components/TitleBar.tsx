@@ -1,16 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { resolveAgentType } from './agent-info-sidebar/utils'
 import { AppTitleBar, type TitleBarTitle } from '@ds/desktop'
 import { useStore, selectInfoSidebarOpen } from '../store'
-import { startAppUpdateSync, useAppUpdate } from '../store/appUpdate'
-import { startSetupHealthSync, useSetupHealth } from '../store/setupHealth'
-import { statusPanelModel } from './statusPanel/statusRows'
+import { startAppUpdateSync } from '../store/appUpdate'
+import { startSetupHealthSync } from '../store/setupHealth'
+import { useStatusControl } from './statusPanel/useStatusControl'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useT } from '../i18n'
 import { AccountMenu, useAccountControl } from './AccountMenu'
 import { StatusPanelMenu } from './StatusPanelMenu'
 import { LoginScreen } from './LoginScreen'
-import { Activity, BellOff } from '@ds/desktop/icons'
+import { BellOff } from '@ds/desktop/icons'
 import { useConfig } from '../hooks/useConfig'
 import { useZoom } from '../hooks/useZoom'
 import { resolveDisplayMode } from '../utils/displayMode'
@@ -93,34 +93,12 @@ export function TitleBar() {
   // `Sidebar`, ⇧⌘A below and the "Notifications off" notice open it from here.
   const setSettingsTab = useStore((s) => s.setSettingsTab)
 
-  // THE STATUS SHEET is the store's, beside the account dropdown (see `setStatusPanelOpen`).
-  const statusPanelOpen = useStore((s) => s.statusPanelOpen)
-  const setStatusPanelOpen = useStore((s) => s.setStatusPanelOpen)
-
-  // ITS BADGE (#379): the rows the sheet would show in red or orange, counted with the
-  // sheet shut. The readings follow the main process's background check from here, the
-  // one component mounted for as long as the window is; `statusPanelModel` decides what
-  // counts, so the badge and the panel cannot disagree.
+  // THE STATUS SHEET's button is the left sidebar's too, and the bar's only while that one is
+  // folded away. Its readings follow the main process's background check from here, the one
+  // component mounted for as long as the window is. The app's own update counts too (#380).
+  const statusControl = useStatusControl()
   useEffect(() => startSetupHealthSync(), [])
-  // The app's own update counts too (#380): a release downloaded and postponed stays in sight.
   useEffect(() => startAppUpdateSync(), [])
-  const healthSetup = useSetupHealth((s) => s.setup)
-  const healthSetupFailed = useSetupHealth((s) => s.setupFailed)
-  const healthMcp = useSetupHealth((s) => s.mcp)
-  const healthGh = useSetupHealth((s) => s.gh)
-  const appVersion = useAppUpdate((s) => s.version)
-  const appStatus = useAppUpdate((s) => s.status)
-  const appPending = useAppUpdate((s) => s.pending)
-  const statusIssues = useMemo(
-    () => statusPanelModel({
-      setup: healthSetup,
-      setupFailed: healthSetupFailed,
-      mcp: healthMcp,
-      gh: healthGh,
-      app: { version: appVersion, status: appStatus, pending: appPending },
-    }).issues,
-    [healthSetup, healthSetupFailed, healthMcp, healthGh, appVersion, appStatus, appPending],
-  )
 
   // THE ACCOUNT is the left sidebar's, and the bar's only while that one is folded away: the
   // label, the element its dropdown hangs from, and the login overlay. Closing the dropdown when the settings
@@ -214,18 +192,9 @@ export function TitleBar() {
         icon: BellOff,
         onClick: () => setSettingsTab('notifications'),
       } : undefined}
-      // Where the quick settings' sliders stood, and where the platform keeps its own
-      // Control Center: the machine's readiness for the skills. The sheet it pulls down
-      // is `StatusPanelMenu`, portalled to the body and starting UNDER the bar, so this
-      // button is still there to put it away. ⌘, stays on Settings.
-      settings={{
-        open: statusPanelOpen,
-        title: t('statusPanel.title'),
-        icon: Activity,
-        onToggle: () => setStatusPanelOpen(!statusPanelOpen),
-        // Nothing drawn at zero: the component's rule.
-        badge: { count: statusIssues, label: t('statusPanel.badge') },
-      }}
+      // The sheet it opens is `StatusPanelMenu`, portalled to the body and starting under the
+      // bar, wherever its button is.
+      settings={leftSidebarVisible ? undefined : statusControl}
       zoom={zoomPercent !== 100 ? {
         label: `${zoomPercent}%`,
         title: t('settings.appearance.zoomReset'),

@@ -67,6 +67,7 @@ const GROUPED: SidebarAgentRow[] = [
 ]
 
 const SETTINGS = { title: 'Settings', onClick: noop }
+const HEALTH = { open: false, title: 'Magic Slash status', icon: Activity, onToggle: noop, badge: { count: 2, label: 'things need your attention' } }
 const ACCOUNT = { title: 'Account', avatar: { src: null }, onClick: noop }
 
 /** The foot: the account's two rate limits, which is what hangs there in the app. */
@@ -98,6 +99,11 @@ const PROPS: PropRow[] = [
     name: 'settings',
     type: '{ title, onClick, open? }',
     description: 'The settings: a round 32px cog at the left of the column’s foot. In compact it stands over the account.',
+  },
+  {
+    name: 'health',
+    type: 'TitleBarToggle & { icon, badge? }',
+    description: 'The app’s health, right after the settings, with a count on its corner and nothing at zero. AppTitleBar draws the same button while this column is folded away.',
   },
   {
     name: 'account',
@@ -247,7 +253,7 @@ export function SidebarEntry({
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
-            <Sidebar account={ACCOUNT} settings={SETTINGS} menu={MENU} lists={[list({ agents: GROUPED })]} />
+            <Sidebar account={ACCOUNT} settings={SETTINGS} health={HEALTH} menu={MENU} lists={[list({ agents: GROUPED })]} />
           </Column>
           <Snippet>{`{ id, name, state, heading: { label: 'checkout', color } }`}</Snippet>
         </Stage>
@@ -259,7 +265,7 @@ export function SidebarEntry({
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
-            <Sidebar compact account={ACCOUNT} settings={SETTINGS} menu={MENU} lists={[list({ agents: [...GROUPED, { id: 'idle', name: 'onboarding copy', state: 'idle' }] })]} />
+            <Sidebar compact account={ACCOUNT} settings={SETTINGS} health={HEALTH} menu={MENU} lists={[list({ agents: [...GROUPED, { id: 'idle', name: 'onboarding copy', state: 'idle' }] })]} />
           </Column>
           <Snippet>{`<Sidebar compact menu={…} lists={…} />`}</Snippet>
         </Stage>
