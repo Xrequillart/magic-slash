@@ -1,22 +1,12 @@
 /**
  * The boards of the reviewer column (#347), as data: one session reading a colleague's pull
- * request, from Reading to Posted, then the same one with a second pull request.
+ * request, from Reading to Posted, then the same one without a ticket, then with a second
+ * pull request.
  */
-import type { CurrentStepCardProps, PRWatchCardProps, TitleAgentCardProps } from '@ds/desktop'
+import type { CurrentStepCardProps, PRWatchCardProps, RequirementsCardProps, TitleAgentCardProps } from '@ds/desktop'
 import { Archive, CheckCircle2, ExternalLink, GitMerge, Github, VSCode } from '@ds/desktop/icons'
 
 const noop = () => undefined
-
-const FIELD = (value: string) => ({
-  value,
-  placeholder: value,
-  editing: false,
-  draft: value,
-  onDraftChange: noop,
-  onStartEditing: noop,
-  onSave: noop,
-  onCancel: noop,
-})
 
 const API: NonNullable<TitleAgentCardProps['repo']> = {
   name: 'magic-api',
@@ -30,9 +20,56 @@ const identity = (repo: TitleAgentCardProps['repo']): TitleAgentCardProps => ({
   repo,
   sessionLabel: 'Review session',
   sessionMeta: 'Opus 5',
-  title: FIELD('Round the VAT once, on the total'),
-  description: FIELD('Per-line rounding drifts by a cent on long invoices.'),
+  title: { readOnly: true, value: 'Round the VAT once, on the total' },
+  description: { readOnly: true, value: 'Per-line rounding drifts by a cent on long invoices.' },
+  linkedTicket: {
+    tracker: 'jira',
+    ticketId: 'PAY-318',
+    title: 'Round the VAT once, on the total',
+    status: { label: 'In Review' },
+    onOpen: noop,
+  },
 })
+
+/** No ticket found: the header speaks of the pull request, and there is no card in its place. */
+const withoutTicket: TitleAgentCardProps = {
+  ...identity(API),
+  title: { readOnly: true, value: 'fix(invoices): round the VAT once, on the total' },
+  description: { readOnly: true, value: 'PR #527 by paul' },
+  linkedTicket: undefined,
+}
+
+/** What the ticket asks, before a line of code is read. */
+export const ASKED: RequirementsCardProps = {
+  title: 'What the ticket asks',
+  value: '3',
+  items: [
+    { text: 'The VAT is rounded once, on the total' },
+    { text: 'Invoices already sent keep their amount' },
+    { text: 'The rounding is logged once per invoice' },
+  ],
+}
+
+/** The same list once the code has been checked. */
+export const CHECKED: RequirementsCardProps = {
+  ...ASKED,
+  value: '1 of 3',
+  items: [
+    { ...ASKED.items[0], verdict: 'partly', detail: 'Credit notes still round per line' },
+    { ...ASKED.items[1], verdict: 'missing', detail: 'A sent invoice is recomputed when reopened' },
+    { ...ASKED.items[2], verdict: 'implemented', detail: 'logger.ts:8' },
+  ],
+}
+
+/** Without a ticket: what the pull request says of itself. */
+export const CLAIMED: RequirementsCardProps = {
+  title: 'What the PR says',
+  value: '1 of 2',
+  items: [
+    { text: 'The VAT is rounded once, on the total', verdict: 'implemented', detail: 'totals.ts:38' },
+    { text: 'No change for the other taxes', verdict: 'unknown', detail: 'No test confirms it' },
+  ],
+}
 
 const NAMES = ['Reading', 'Comments', 'Posted']
 
@@ -106,13 +143,15 @@ export interface ReviewerBoard {
   title: string
   identity: TitleAgentCardProps
   currentStep: CurrentStepCardProps
+  requirements: RequirementsCardProps
   pullRequest: PRWatchCardProps
 }
 
 export const REVIEWER_BOARDS: ReviewerBoard[] = [
-  { id: 'reading', title: '1 · Reading: nothing to press', identity: identity(API), currentStep: READING, pullRequest: pullRequest('pending') },
-  { id: 'comments', title: '2 · Comments: the question, answered here', identity: identity(API), currentStep: COMMENTS, pullRequest: pullRequest('pending') },
-  { id: 'posted', title: '3 · Posted', identity: identity(API), currentStep: POSTED, pullRequest: pullRequest('changes_requested') },
+  { id: 'reading', title: '1 · Reading: nothing to press', identity: identity(API), currentStep: READING, requirements: ASKED, pullRequest: pullRequest('pending') },
+  { id: 'comments', title: '2 · Comments: the question, answered here', identity: identity(API), currentStep: COMMENTS, requirements: CHECKED, pullRequest: pullRequest('pending') },
+  { id: 'posted', title: '3 · Posted', identity: identity(API), currentStep: POSTED, requirements: CHECKED, pullRequest: pullRequest('changes_requested') },
+  { id: 'noticket', title: 'No ticket: what the PR says of itself', identity: withoutTicket, currentStep: COMMENTS, requirements: CLAIMED, pullRequest: pullRequest('pending') },
   {
     id: 'several',
     title: 'Two PRs: each one’s review in the repository menu',
@@ -129,6 +168,7 @@ export const REVIEWER_BOARDS: ReviewerBoard[] = [
       },
     }),
     currentStep: { ...COMMENTS, title: '#527: 4 comments ready to go out under your name' },
+    requirements: CHECKED,
     pullRequest: pullRequest('pending'),
   },
 ]

@@ -91,7 +91,8 @@ const FIELD = 'w-full text-left border-none rounded-lg pl-2 py-1.5 transition-co
  */
 const PENCIL = 'opacity-0 transition-opacity group-hover/field:opacity-100'
 
-export interface EditableTextProps {
+export interface EditableTextFieldProps {
+  readOnly?: false
   /** What is saved. Empty draws `placeholder` in its place, in italic. */
   value: string
   /** What to show when there is nothing — "Add a title". Translated. */
@@ -130,7 +131,48 @@ export interface EditableTextProps {
   className?: string
 }
 
-export function EditableText({
+/** The props that set how a field is drawn, not what it says. */
+type Look = 'variant' | 'multiline' | 'as' | 'className'
+
+/**
+ * The same words with nothing to change: a ticket's title, which belongs to its tracker. Same
+ * type and same box, so the two readings line up, but no hover, no pencil, no button.
+ *
+ * NO EDITING PROP IN THIS SHAPE, so a read-only field has no way to open.
+ */
+export interface ReadOnlyTextProps extends Pick<EditableTextFieldProps, Look> {
+  readOnly: true
+  /** Empty draws nothing: there is nobody to invite to fill it in. */
+  value: string
+}
+
+export type EditableTextProps = EditableTextFieldProps | ReadOnlyTextProps
+
+/** An editable field without its look. */
+export type EditableTextFieldContent = Omit<EditableTextFieldProps, Look>
+
+/**
+ * A field as a card receives it: what it says and whether it opens, without the look, which is
+ * the card's. Spelled per shape because `Omit` on a union keeps only what the two share.
+ */
+export type EditableTextContent = EditableTextFieldContent | Omit<ReadOnlyTextProps, Look>
+
+export function EditableText(props: EditableTextProps) {
+  return props.readOnly ? <ReadOnlyText {...props} /> : <EditableField {...props} />
+}
+
+function ReadOnlyText({ value, variant = 'body', multiline = false, as: Tag = 'div', className = '' }: ReadOnlyTextProps) {
+  if (!value) return null
+  return (
+    <Tag className={`${FIELD} pr-2 flex items-start gap-2 ${className}`}>
+      <span className={`flex-1 min-w-0 break-words ${multiline ? 'whitespace-pre-wrap' : ''} ${VARIANTS[variant].type}`}>
+        {value}
+      </span>
+    </Tag>
+  )
+}
+
+function EditableField({
   value,
   placeholder,
   editPlaceholder,
@@ -145,7 +187,7 @@ export function EditableText({
   hint,
   as: Tag = 'div',
   className = '',
-}: EditableTextProps) {
+}: EditableTextFieldProps) {
   const spec = VARIANTS[variant]
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
 

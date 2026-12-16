@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
-import { EditableText, type EditableTextProps } from './EditableText'
+import { EditableText, type EditableTextFieldContent } from './EditableText'
 import { Label, type LabelProps } from './Label'
 import { Status, type StatusProps } from './Status'
 import { FolderGit2, Maximize2 } from './icons'
@@ -100,7 +100,7 @@ export interface SpecCardProps {
    * The description is deliberately absent: `/magic:plan` never fills it, and the spec
    * below says everything it would have said.
    */
-  title: Omit<EditableTextProps, 'variant' | 'multiline' | 'as' | 'className'>
+  title: EditableTextFieldContent
   /** The document itself. */
   children: ReactNode
   /** The control that appears once the reader has scrolled away from the first line. */

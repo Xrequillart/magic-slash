@@ -1,6 +1,7 @@
 import { BAND, ColumnBands, ColumnFrame } from './columnFrame'
 import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
+import { RequirementsCard, type RequirementsCardProps } from './RequirementsCard'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
 import { RunningScriptsCard, type RunningScriptsCardProps } from './RunningScriptsCard'
 import { AgentSubject, TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
@@ -13,9 +14,10 @@ import { AgentSubject, TitleAgentCard, type TitleAgentCardProps } from './TitleA
  * exists here: the branch is somebody else's, and the only thing the session produces is an
  * opinion. A flag that switched all that off would leave three cards and a page of conditions.
  *
- * THREE CARDS, IN THE ORDER THE READER NEEDS THEM: who the session is (the identity header, its
- * pill saying "Review session"), where the review stands and the answer it waits for, then the
- * pull request it is about. The column draws one pull request at a time: with several, the
+ * FOUR CARDS, IN THE ORDER THE READER NEEDS THEM: who the session is (the identity header, its
+ * pill saying "Review session", and the ticket under review, read-only), where the review stands
+ * and the answer it waits for, what the ticket asks and how the code answers it, then the pull
+ * request it is about. The column draws one pull request at a time: with several, the
  * header's repository menu says where each review stands and picks the one on screen.
  *
  * NO FILES AND NO COMMITS, even when the checkout has some: they are the reader's own
@@ -35,6 +37,8 @@ export interface SidebarAgentReviewerInfoProps {
   identity: TitleAgentCardProps
   /** The step and its answer. Its stepper counts three. */
   currentStep: CurrentStepCardProps
+  /** What the PR was asked to do, then how it answers. Absent when nothing is known of it. */
+  requirements?: RequirementsCardProps
   /** The pull request being read. */
   pullRequest?: PRWatchCardProps
   /** The commands running on the attached repositories: launched from the toolbar, stopped here. */
@@ -53,6 +57,7 @@ export function SidebarAgentReviewerInfo({
   animate = false,
   identity,
   currentStep,
+  requirements,
   pullRequest,
   scripts,
   addRepository,
@@ -74,6 +79,7 @@ export function SidebarAgentReviewerInfo({
           )}
           {scripts && scripts.scripts.length > 0 && <RunningScriptsCard {...scripts} className={BAND} />}
           <CurrentStepCard {...currentStep} />
+          {requirements && <RequirementsCard {...requirements} />}
           {pullRequest && <PRWatchCard {...pullRequest} className={BAND} />}
         </ColumnBands>
       </ColumnFrame>
