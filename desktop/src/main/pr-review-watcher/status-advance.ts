@@ -19,7 +19,8 @@ import type { PRReviewer, PRStatusSnapshot, RepositoryMetadata, TerminalMetadata
  *    one exception is the very first read of a PR (`isFirstRead`), where the
  *    reviewers requested at creation are news.
  *  - `nextSessionStatus` says whether that event may MOVE the status: only forwards,
- *    never over `done`. A status chosen by hand therefore holds until the next event,
+ *    never over `done`, with one way back: a new round of changes requested reopens
+ *    `Review addressed`. A status chosen by hand therefore holds until the next event,
  *    and even then only an event further down the workflow replaces it.
  */
 
@@ -33,11 +34,9 @@ export type PRStatusEvent = 'in review' | 'changes requested' | 'PR merged'
  * (renderer/components/agent-info-sidebar/utils.ts), not an import: main must not
  * reach into the renderer's tree. The test pins the two together.
  *
- * Read literally, as the ticket asks — "never moves backwards" — which has one
- * consequence worth knowing: `Review addressed` sits after `changes requested`, so a
- * fresh request for changes on a PR whose fixes were already pushed leaves the session
- * at `Review addressed`. Whether a new round should reopen `changes requested` is a
- * product call this module does not make on its own.
+ * The order is a line and reviewing is a loop: `Review addressed` sits after `changes
+ * requested`, yet a reviewer can ask again once the fixes are pushed. `nextSessionStatus`
+ * makes that one exception.
  */
 export const CODER_STATUS_ORDER: readonly SessionStatus[] = [
   '',
@@ -122,8 +121,8 @@ export function isFirstRead(existing: StatusBaseline): boolean {
  *    the baseline — every successful read has written it since it exists.
  *  - `changes requested`: the PR-wide verdict turned to `changes-requested`, or a
  *    reviewer's own verdict did through a review submitted since the last read (a
- *    second reviewer asking for changes on a PR that already had a request reads the
- *    same PR-wide, and is still a fresh request).
+ *    second reviewer asking for changes on a PR that already had a request, or the same
+ *    one asking again, reads the same PR-wide, and is still a fresh request).
  *  - `in review`: a review was requested of somebody who was not awaited before, or
  *    a human other than the author submitted a review or wrote in a review thread
  *    since the last read (`latestReview`). Bots and conversation comments never
@@ -143,7 +142,6 @@ export function detectPRStatusEvent(existing: StatusBaseline, snapshot: StatusRe
   }
 
   const before = existing.prReviewerList
-  const previousVerdicts = new Map((before ?? []).map(r => [r.login, r.verdict]))
 
   const verdictTurnedToChanges =
     existing.prReviewStatus !== undefined &&
@@ -159,7 +157,6 @@ export function detectPRStatusEvent(existing: StatusBaseline, snapshot: StatusRe
     snapshot.reviewerList.some(
       r =>
         r.verdict === 'changes_requested' &&
-        previousVerdicts.get(r.login) !== 'changes_requested' &&
         submittedSince(r, existing.prLastFeedbackAt),
     )
   if (verdictTurnedToChanges || reviewerAskedForChanges) return 'changes requested'
@@ -179,7 +176,11 @@ export function detectPRStatusEvent(existing: StatusBaseline, snapshot: StatusRe
 /**
  * The status the session moves to on `event`, or `null` to leave it as it is.
  *
- * Forwards only, and never over `done`: `done` is the end of the workflow, written by
+ * Forwards only, except that a fresh request for changes reopens `Review addressed`: that
+ * status says the PR waits for a new review, and this IS the new review. Held there, the
+ * session said "nothing to do on your side" under a reviewer asking for changes.
+ *
+ * Never over `done`: `done` is the end of the workflow, written by
  * `/magic:done` once the ticket is closed, and no PR event can mean more than that. A
  * status outside the coder workflow (a planner's `planning`) is left alone too — the
  * watcher has no business deciding where an unknown status sits.
@@ -189,6 +190,7 @@ export function nextSessionStatus(current: string | undefined, event: PRStatusEv
   if (current === 'done') return null
   const from = statusRank(current)
   if (from < 0) return null
+  if (current === 'Review addressed' && event === 'changes requested') return event
   return statusRank(event) > from ? event : null
 }
 

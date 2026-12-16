@@ -101,6 +101,19 @@ describe('detectPRStatusEvent', () => {
     ).toBe('changes requested')
   })
 
+  it('reads the same reviewer asking for changes again as a fresh request', () => {
+    // Never re-requested in between, so neither verdict moves: only the date does.
+    const before = { ...alice('changes_requested'), submittedAt: '1970-01-01T00:00:01Z' }
+    const existing = seen({ prReviewStatus: 'changes-requested', prReviewerList: [before], prLastFeedbackAt: 1000 })
+    expect(detectPRStatusEvent(existing, read({ status: 'changes-requested', reviewerList: [before] }))).toBeNull()
+    expect(
+      detectPRStatusEvent(
+        existing,
+        read({ status: 'changes-requested', reviewerList: [{ ...before, submittedAt: '1970-01-01T00:00:02Z' }] }),
+      ),
+    ).toBe('changes requested')
+  })
+
   describe('a request for changes that only re-surfaces', () => {
     // Alice asked for changes at 100, the author re-requested her review, and the
     // persisted list reads her `pending`. Nothing she submitted is newer than 1000.
@@ -220,11 +233,13 @@ describe('nextSessionStatus', () => {
   })
 
   it('never moves backwards', () => {
-    // Fixes already pushed, then a new round of changes requested: read literally,
-    // the session stays at Review addressed.
-    expect(nextSessionStatus('Review addressed', 'changes requested')).toBeNull()
     expect(nextSessionStatus('Review addressed', 'in review')).toBeNull()
     expect(nextSessionStatus('changes requested', 'in review')).toBeNull()
+  })
+
+  it('reopens Review addressed on a new round of changes requested', () => {
+    expect(nextSessionStatus('Review addressed', 'changes requested')).toBe('changes requested')
+    expect(nextSessionStatus('PR merged', 'changes requested')).toBeNull()
   })
 
   it('does not rewrite the status it is already at', () => {
@@ -285,7 +300,7 @@ describe('planStatusWrite', () => {
 
   it('keeps the changes-requested entry when the status was held', () => {
     expect(
-      planStatusWrite(seen({ prReviewStatus: 'commented' }), read({ status: 'changes-requested' }), 'Review addressed'),
+      planStatusWrite(seen({ prReviewStatus: 'commented' }), read({ status: 'changes-requested' }), 'done'),
     ).toEqual({ suppressHistory: { changesRequested: false, merged: false } })
   })
 
