@@ -17,6 +17,7 @@ import { ChatQuestion, type ChatQuestionData, type ChatQuestionLabels } from './
 import { ChatCommandMenu } from './ChatCommandMenu'
 import { ChatEmojiMenu } from './ChatEmojiMenu'
 import { commandSpans, matchCommands, slashTokenAt, type ChatCommand } from './chatCommandMatch'
+import { prefillDraft } from './chatPrefill'
 import { completeTrailingShortcode, emojiTokenAt, matchEmoji, type EmojiMatch } from './chatEmoji'
 import { expandPastes, pasteSpans, pasteToken, shouldFold, type ChatPaste } from './chatPaste'
 import { ChatQueueCard, type ChatQueuedPromptData } from './ChatQueueCard'
@@ -158,6 +159,13 @@ export interface ChatViewProps {
    */
   restoredDraft?: string | null
   onDraftRestored?: () => void
+  /**
+   * A command to put at the head of the prompt, for the person to complete: it takes the place
+   * of one already there and keeps the rest of what was typed. Applied once, then
+   * `onPrefilled`, after which the caller sets it back to null.
+   */
+  prefill?: string | null
+  onPrefilled?: () => void
   /** Pin the prompt of the turn being read at the top while scrolling. Off unless true. */
   stickyPrompt?: boolean
   /** The fill of the user's prompts, one of the theme's colours. `accent` (the send button's) by default. */
@@ -305,7 +313,7 @@ const EARLIER_PX = 400
 export function ChatView({
   entries, working, waking = false, waiting, onSend, onInterrupt, onShowTerminal, labels, autoFocus, highlight,
   question, onAnswer, answering, commands = [], highlightLines, onPickFiles, resolveFile,
-  initialDraft, onDraftChange, restoredDraft, onDraftRestored, stickyPrompt = false, promptColor = 'accent', codeFontSize, claudeCodeVersion, startedLabel, queue = [], background = [], loading = false,
+  initialDraft, onDraftChange, restoredDraft, onDraftRestored, prefill, onPrefilled, stickyPrompt = false, promptColor = 'accent', codeFontSize, claudeCodeVersion, startedLabel, queue = [], background = [], loading = false,
   sendKey = 'enter', emojiCompletion = true, toolDetail = 'all', diffs = 'preview', timestamps = 'never', formatTime, contextOffer,
 }: ChatViewProps) {
   // One object for as long as the words hold, so the blocks under it do not redraw with
@@ -335,6 +343,15 @@ export function ChatView({
     onDraftRestoredRef.current?.()
     inputRef.current?.focus()
   }, [restoredDraft])
+
+  const onPrefilledRef = useRef(onPrefilled)
+  onPrefilledRef.current = onPrefilled
+  useEffect(() => {
+    if (!prefill) return
+    setDraft((current) => prefillDraft(current, prefill))
+    onPrefilledRef.current?.()
+    inputRef.current?.focus()
+  }, [prefill])
 
   // THE `/` MENU is open while the caret is in a word that starts with a slash, anywhere
   // in the prompt (`slashTokenAt`), and until Escape closes it for this draft. The caret

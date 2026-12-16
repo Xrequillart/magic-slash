@@ -22,6 +22,7 @@ import { showToast } from './Toast'
  * session. The chat types into it, and keeping it laid out means it keeps its size, so
  * the TUI the chat is driving never sees a resize when the view flips.
  */
+import { onPromptPrefill } from '../utils/promptPrefill'
 
 interface AgentPaneProps {
   terminal: TerminalInfo
@@ -51,6 +52,7 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
   const question = usePendingQuestion(terminal.id)
   const [answering, setAnswering] = useState(false)
   const [restored, setRestored] = useState<string | null>(null)
+  const [prefill, setPrefill] = useState<string | null>(null)
 
   const send = useCallback((text: string, attachments: string[]) => {
     // The text as the TUI takes it (see prompt-submit.ts), and the main process follows it
@@ -117,6 +119,19 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
   )
 
   const showChat = mode === 'chat'
+
+  // A way to begin picked in the info sidebar: written in the prompt, never sent.
+  useEffect(() => onPromptPrefill(terminal.id, (command) => {
+    if (showChat) {
+      setPrefill(command)
+      return
+    }
+    // ⌃U first: it clears the TUI's line, so a second pick replaces the first.
+    void window.electronAPI.terminal.wake(terminal.id)
+      .then(() => window.electronAPI.terminal.write(terminal.id, `\x15${command} `))
+      .catch(() => {})
+  }), [terminal.id, showChat])
+
   const keptChat = useKeptChat(terminal.id, isVisible && showChat)
   useDoubleCtrlC(terminal.id, isVisible && isFocused && showChat)
   const contextOffer = useContextOffer(
@@ -195,6 +210,8 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
             onDraftChange={keepDraft}
             restoredDraft={restored}
             onDraftRestored={() => setRestored(null)}
+            prefill={prefill}
+            onPrefilled={() => setPrefill(null)}
             stickyPrompt={stickyPrompt}
             promptColor={promptColor}
             sendKey={sendKey}
