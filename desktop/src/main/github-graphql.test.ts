@@ -885,6 +885,33 @@ describe('fetchPRStatusGraphQL', () => {
       expect(snapshot.status).toBe('changes-requested')
     })
 
+    it('marks the viewer among the reviewers, reviewed or awaited, but never a team', async () => {
+      const read = async (over: Parameters<typeof payload>[0]) => {
+        const body = payload(over)
+        mockFetch.mockResolvedValue(graphQLResponse({ ...body, data: { ...body.data, viewer: { login: 'Alice' } } }))
+        return snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).reviewerList
+      }
+      const review = { author: { login: 'alice' }, state: 'APPROVED', submittedAt: '2025-01-01T09:00:00Z', body: '' }
+      expect(await read({ reviews: { nodes: [review, { ...review, author: { login: 'bob' } }] } })).toEqual([
+        { login: 'alice', isViewer: true, verdict: 'approved', submittedAt: '2025-01-01T09:00:00Z' },
+        { login: 'bob', verdict: 'approved', submittedAt: '2025-01-01T09:00:00Z' },
+      ])
+      const none = { nodes: [] }
+      expect(await read({ reviews: none, reviewRequests: { nodes: [{ requestedReviewer: { __typename: 'User', login: 'alice' } }] } }))
+        .toEqual([{ login: 'alice', isViewer: true, verdict: 'pending' }])
+      expect(await read({ reviews: none, reviewRequests: { nodes: [{ requestedReviewer: { __typename: 'Team', slug: 'alice' } }] } }))
+        .toEqual([{ login: 'alice', verdict: 'pending' }])
+    })
+
+    it('maps the two branches, and leaves them out when GitHub gives none', async () => {
+      expect(PR_STATUS_QUERY).toContain('headRefName baseRefName')
+      mockFetch.mockResolvedValue(graphQLResponse(payload({ headRefName: 'feature/pay-88', baseRefName: 'main' })))
+      const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+      expect([snapshot.headBranch, snapshot.baseBranch]).toEqual(['feature/pay-88', 'main'])
+      mockFetch.mockResolvedValue(graphQLResponse(payload()))
+      expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).headBranch).toBeUndefined()
+    })
+
     it('counts and locates the unresolved threads', async () => {
       mockFetch.mockResolvedValue(
         graphQLResponse(

@@ -5,7 +5,7 @@ import { setLanguage } from '../i18n'
 // The digest reads the org roster through the store; a stub stands in for Supabase so
 // the counting can be checked on its own. Config is mocked only because importing the
 // real module reaches for the disk.
-const orgAgents = vi.hoisted(() => ({ rows: [] as { status?: string; updatedAt?: string; prReviews?: { merged?: boolean }[] }[] }))
+const orgAgents = vi.hoisted(() => ({ rows: [] as { type?: string; status?: string; updatedAt?: string; prReviews?: { merged?: boolean }[] }[] }))
 vi.mock('../store/Store', () => ({
   getStore: () => ({
     loadOrgAgents: async () => orgAgents.rows,
@@ -97,5 +97,11 @@ describe('DailyDigestScheduler ticket count', () => {
       { status: 'in review', updatedAt: recent() },
     ]
     expect(await compose()).toBe('Yesterday your team moved 2 tickets to Done.')
+  })
+
+  it('counts a merged PR once, on its author, however many sessions reviewed it', async () => {
+    const merged = { updatedAt: recent(), prReviews: [{ merged: true }] }
+    orgAgents.rows = [{ ...merged, type: 'coder' }, { ...merged, type: 'reviewer', status: 'reviewed' }]
+    expect(await compose()).toBe('Yesterday your team shipped 1 PR.')
   })
 })

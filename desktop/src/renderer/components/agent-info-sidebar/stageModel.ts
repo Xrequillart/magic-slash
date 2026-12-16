@@ -372,6 +372,12 @@ function base(input: StageModelInput): StageModel {
         bodyKey: 'agentInfo.stage.done.body',
       }
 
+    // A reviewer's statuses, which `reviewerModel.ts` reads: a reviewer has a column of its
+    // own. A coder only meets one when its type was lost, and its Review step says it best.
+    case 'reviewing':
+    case 'reviewed':
+      return base({ ...input, status: 'in review' })
+
     default: {
       // Exhaustive at compile time, but `/status` takes raw strings at runtime (a newer skill,
       // a typo): an unknown status reads as Prep rather than handing the column `undefined`.

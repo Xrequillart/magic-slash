@@ -40,7 +40,7 @@ import {
 } from '../config/config'
 import { getGitHubAuthStatus } from '../github'
 import { reRegisterSpotlightShortcut } from '../spotlight-shortcut'
-import { isValidSpotlightShortcut, isValidLaunchMode, isValidAgentType } from '../config/defaults'
+import { isValidSpotlightShortcut, isValidLaunchMode, isValidDefaultAgentType } from '../config/defaults'
 import {
   AGENT_SORT_MODES, EMPTY_WORKFLOW_HISTORY, codeSyntaxTheme, DEFAULT_CODE_SYNTAX, DEFAULT_CODE_FONT_SIZE, DEFAULT_MAX_SESSIONS, DEFAULT_SESSION_SLEEP_MINUTES, isValidAgentSort,
   isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme,
@@ -787,7 +787,7 @@ export function setupConfigHandlers() {
   })
 
   ipcMain.handle('config:updateDefaultAgentType', async (_event, { type }: { type: string }) => {
-    if (!isValidAgentType(type)) {
+    if (!isValidDefaultAgentType(type)) {
       throw new Error(`Invalid agent type: '${type}'. Must be one of: coder, planner.`)
     }
     const config = updateDefaultAgentType(type)

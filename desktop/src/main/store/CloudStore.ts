@@ -165,6 +165,9 @@ const FLOW_ACTIONS: readonly HistoryAction[] = [
   'review_approved',
   'review_changes_requested',
   'merged',
+  // The reviewer's own side, a pair like planning's: how long a review takes.
+  'reviewing',
+  'reviewed',
   'agent_created',
   'agent_closed',
   // Rare, and the one event that explains a gap in all the others: an agent that died

@@ -1,7 +1,7 @@
 import * as path from 'path'
 import * as os from 'os'
 import { randomUUID } from 'crypto'
-import type { AgentSortMode, AgentType, Config, RepositoryConfig, LanguageId, LaunchMode, OrgSharedConfig, PlanSettingsInput, SettingsInput, ThemeId } from '../../types'
+import type { AgentSortMode, DefaultAgentType, Config, RepositoryConfig, LanguageId, LaunchMode, OrgSharedConfig, PlanSettingsInput, SettingsInput, ThemeId } from '../../types'
 import { PLAN_ACCEPTANCE_CRITERIA_FORMATS, PLAN_SPLITTING_MODES, PLAN_TRACKERS } from '../../types'
 import { applySettingsDefaults, DEFAULT_REPOSITORY_FIELDS } from './defaults'
 import {
@@ -968,7 +968,7 @@ export function updateLaunchMode(mode: LaunchMode): Config {
   return config
 }
 
-export function updateDefaultAgentType(type: AgentType): Config {
+export function updateDefaultAgentType(type: DefaultAgentType): Config {
   const config = readConfig()
   config.defaultAgentType = type
   writeConfig(config)

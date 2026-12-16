@@ -69,7 +69,7 @@ export function setupReengagementNotifications(
 
   const ownsTicket = (ticketId: string, exceptRowId: string): boolean => {
     for (const a of roster.values()) {
-      if (a.id === exceptRowId) continue
+      if (a.id === exceptRowId || a.type === 'reviewer') continue
       if (a.ownerId === myId && a.ticketId === ticketId) return true
     }
     return false
@@ -93,6 +93,9 @@ export function setupReengagementNotifications(
     const agent = change.agent
     if (!agent) return
     roster.set(agent.id, agent)
+
+    // A reviewer is on somebody else's work: it neither picks the ticket up nor owns the PR.
+    if (agent.type === 'reviewer') return
 
     // (a) A colleague picked up a ticket the current user is also on.
     if (agent.ownerId && agent.ownerId !== myId && agent.ticketId && ownsTicket(agent.ticketId, agent.id)) {

@@ -1,7 +1,7 @@
 import type { Config, SpotlightConfig } from '../../types'
 import { isValidAgentSort, isValidCodeFontSize, isValidMaxSessions, isValidSessionSleepMinutes, isValidCodeSyntax, isValidLanguage, isValidModelName, isValidQuickLaunchRepo, isValidSplitNewAgentPane, isValidDisplayMode, isValidTheme, isValidWorkflowChainLimit, isValidWorkflowConfirmChain, isValidWorkflowMissingSkill, isValidChatSendKey, isValidChatToolDetail, isValidChatDiffDisplay, isValidChatTimestamps, isValidChatPromptColor } from '../../types'
 import { SETTINGS_ACCESS } from './user-settings-access'
-import { applySettingsDefaults, isValidAgentType, isValidLaunchMode, isValidSpotlightShortcut } from '../config/defaults'
+import { applySettingsDefaults, isValidDefaultAgentType, isValidLaunchMode, isValidSpotlightShortcut } from '../config/defaults'
 
 // ---------------------------------------------------------------------------
 // Mapping between a Config and its public.user_settings row.
@@ -262,7 +262,7 @@ export function applySettingsRow(config: Config, row: UserSettingsRow): void {
   // Re-validated like launchMode and the theme: a newer build may have stored a kind
   // this one does not know, and that must read as "unset" rather than lay out an
   // agent as something this version cannot render.
-  if (isValidAgentType(row.default_agent_type)) config.defaultAgentType = row.default_agent_type
+  if (isValidDefaultAgentType(row.default_agent_type)) config.defaultAgentType = row.default_agent_type
   // A model NAME, not an enum: the legal values are the installed CLI's, so the shape is
   // all that can be checked. A name the CLI no longer knows is the CLI's to refuse.
   if (isValidModelName(row.default_model)) config.defaultModel = row.default_model

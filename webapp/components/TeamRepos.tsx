@@ -29,6 +29,9 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   'Review addressed': 'green',
   'PR merged': 'green',
   done: 'green',
+  // A colleague's PR being read: that PR is its author's, so neither is a live PR here.
+  reviewing: 'accent',
+  reviewed: 'green',
 }
 
 /**
@@ -47,6 +50,8 @@ const STATUS_LABELS: Record<string, MessageKey> = {
   'Review addressed': 'team.status.reviewAddressed',
   'PR merged': 'team.status.prMerged',
   done: 'team.status.done',
+  reviewing: 'team.status.reviewing',
+  reviewed: 'team.status.reviewed',
 }
 
 /**

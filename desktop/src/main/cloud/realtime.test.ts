@@ -256,6 +256,12 @@ describe('stopOrgAgentsRealtime', () => {
 })
 
 describe('mapOrgAgentRow', () => {
+  it('carries the kind of session, which the notifications tell a reviewer by', () => {
+    const row = { id: 'u', owner_id: null, name: 'A', ticket_id: null, status: 'reviewing', repositories: [] }
+    expect(mapOrgAgentRow({ ...row, type: 'reviewer' }).type).toBe('reviewer')
+    expect(mapOrgAgentRow({ ...row, type: null }).type).toBeUndefined()
+  })
+
   it('prefers top-level columns and falls back to metadata for ticket/status', () => {
     expect(
       mapOrgAgentRow({
