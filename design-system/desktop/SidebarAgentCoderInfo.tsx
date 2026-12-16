@@ -9,6 +9,7 @@ import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
 import { ReviewCommentsSection, type ReviewCommentsSectionProps } from './ReviewCommentsSection'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
+import { RunningScripts, type RunningScriptsProps } from './RunningScripts'
 import { SetupChecklistCard, type SetupChecklistCardProps } from './SetupChecklistCard'
 import type { StageId } from './stage'
 import { StartAgentCard, type StartAgentCardProps } from './StartAgentCard'
@@ -240,6 +241,8 @@ export interface SidebarAgentCoderInfoProps {
   reviewComments?: ReviewCommentsSectionProps
   /** The uncommitted changes (Code and Commit). */
   changes?: ChangesCardProps
+  /** The commands running on the attached repositories, under the repository's row at every step. */
+  scripts?: RunningScriptsProps
   /** What the agent has set up before it plans (Prep). */
   setup?: SetupChecklistCardProps
   /** The agent's plan: a proposal on Plan, a to-do on Code. */
@@ -260,8 +263,8 @@ export interface SidebarAgentCoderInfoProps {
   summary?: TicketSummaryCardProps
   /**
    * The commits, read for the commits card the column draws on PR before the pull request is
-   * open. NOTHING ELSE IS DRAWN FROM IT: the column has no folded footer any more (usage,
-   * scripts and the ticket were rows nobody opened), and the type is kept for that one field.
+   * open. NOTHING ELSE IS DRAWN FROM IT: the column has no folded footer any more (usage
+   * and the ticket were rows nobody opened), and the type is kept for that one field.
    */
   footer?: FoldedFooterProps
   /** Margins. Not the width, the ground, or the order of the regions. */
@@ -311,6 +314,7 @@ function StageColumn({
   commitsPending,
   contentOverride,
   footer,
+  scripts,
   addRepository,
 }: Pick<
   SidebarAgentCoderInfoProps,
@@ -326,6 +330,7 @@ function StageColumn({
   | 'commitsPending'
   | 'contentOverride'
   | 'footer'
+  | 'scripts'
   | 'addRepository'
 > & { identity: TitleAgentCardProps }) {
   // UNCOMMITTED CHANGES ARE SHOWN AT EVERY STEP: a step that does not lead with them (PR,
@@ -386,10 +391,14 @@ function StageColumn({
         {...identity}
         repo={identity.repo && addRepository ? { ...identity.repo, add: { title: addRepository.label, onClick: addRepository.onClick } } : identity.repo}
       />
+      {/* Under the row whose menu launches them, so a server started there answers there. */}
+      {scripts && scripts.scripts.length > 0 && (
+        <RunningScripts {...scripts} className="px-4 py-3 border-b border-line-subtle" />
+      )}
       {currentStep && <CurrentStepCard {...currentStep} />}
       {content.map(card)}
-      {/* NO FOOTER: nothing is folded at the bottom of this column. Usage, scripts, the ticket
-          and the commits were rows nobody opened; the test list is a step card on Review. */}
+      {/* NO FOOTER: nothing is folded at the bottom of this column. Usage, the ticket and the
+          commits were rows nobody opened; the test list is a step card on Review. */}
     </div>
   )
 }
@@ -429,6 +438,7 @@ export function SidebarAgentCoderInfo({
   commitsPending,
   contentOverride,
   footer,
+  scripts,
   className = '',
 }: SidebarAgentCoderInfoProps) {
   const empty =
@@ -467,6 +477,7 @@ export function SidebarAgentCoderInfo({
               commitsPending={commitsPending}
               contentOverride={contentOverride}
               footer={footer}
+              scripts={scripts}
               addRepository={addRepository}
             />
           ) : start ? (

@@ -352,6 +352,7 @@ export interface StageBoard {
   plan?: PlanCardProps
   commitsPending?: StepStatusItem[]
   contentOverride?: readonly CoderStageContent[]
+  scripts?: RunningScriptsProps
   footer: FoldedFooterProps
 }
 
@@ -450,7 +451,8 @@ export const BOARDS: StageBoard[] = [
     },
     plan: PLAN_TODO,
     changes: CHANGES,
-    footer: { usage: usage(38), scripts: { label: 'Scripts', value: '1 running', content: SCRIPTS }, commits: { label: 'Commits', value: 'none', content: { ...COMMITS, commits: [] } } },
+    scripts: SCRIPTS,
+    footer: { usage: usage(38), commits: { label: 'Commits', value: 'none', content: { ...COMMITS, commits: [] } } },
   },
   {
     id: 'implemented',

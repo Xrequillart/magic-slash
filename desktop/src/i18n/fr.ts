@@ -2542,8 +2542,6 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.stage.footer.usage': 'Usage du contexte',
   'agentInfo.stage.footer.usageValue': '{percent} % · {model}',
   'agentInfo.stage.footer.usagePercent': '{percent} %',
-  'agentInfo.stage.footer.scripts': 'Scripts',
-  'agentInfo.stage.footer.scriptsRunning': '{count} en cours',
   'agentInfo.stage.footer.commits': 'Commits',
   'agentInfo.stage.footer.none': 'aucun',
   'agentInfo.stage.footer.ticket': 'Ticket {ticket}',

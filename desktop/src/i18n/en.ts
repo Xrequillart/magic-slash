@@ -2655,8 +2655,6 @@ export const en = {
   'agentInfo.stage.footer.usage': 'Context usage',
   'agentInfo.stage.footer.usageValue': '{percent}% · {model}',
   'agentInfo.stage.footer.usagePercent': '{percent}%',
-  'agentInfo.stage.footer.scripts': 'Scripts',
-  'agentInfo.stage.footer.scriptsRunning': '{count} running',
   'agentInfo.stage.footer.commits': 'Commits',
   'agentInfo.stage.footer.none': 'none',
   'agentInfo.stage.footer.ticket': 'Ticket {ticket}',

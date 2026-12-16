@@ -5,6 +5,7 @@ import type {
   CommitCardProps,
   CurrentStepCardProps,
   FoldedFooterProps,
+  RunningScriptsProps,
   PRWatchCardProps,
   ReviewCommentsSectionProps,
   StageId,
@@ -133,6 +134,7 @@ export interface StageColumnProps {
   /** "Commit in progress": the commits and the test list, instead of Commit's own cards. */
   contentOverride?: readonly CoderStageContent[]
   footer: FoldedFooterProps
+  scripts: RunningScriptsProps
 }
 
 /** The tile's mark, per meaning. */
@@ -302,8 +304,8 @@ export function useStageColumn({
     show: showReviewComments,
     locked: Boolean(primaryLock(state)),
   })
-  // Every attached repository's scripts: the secondary ones are compact cards with no
-  // running-scripts list of their own, so the footer is where theirs stay reachable.
+  // Every attached repository's scripts, not only the one shown: a server keeps running
+  // when the column switches to another repository, and has to stay within reach.
   const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
   const ticketHeader = useTicketHeader({ taskSelection, status, enabled: enabled && Boolean(primary) })
   const trackerStatus = ticketHeader.trackerStatus
@@ -547,7 +549,6 @@ export function useStageColumn({
     (primaryGit?.commits
       ? { label: t('agentInfo.commits'), commits: [], onCopyHash: () => undefined }
       : undefined)
-  const running = scripts.scripts.length
   const ticketOpen = ticketCard.ticket?.onClick
   const footer: FoldedFooterProps = {
     toVerifyValue: toVerify && toVerify.items.length > 0
@@ -566,13 +567,6 @@ export function useStageColumn({
             title: ticketCard.title.value || undefined,
             open: ticketOpen ? { label: t('agentInfo.stage.footer.openTicket'), onClick: ticketOpen } : undefined,
           },
-        }
-      : undefined,
-    scripts: running > 0
-      ? {
-          label: t('agentInfo.stage.footer.scripts'),
-          value: t('agentInfo.stage.footer.scriptsRunning', { count: running }),
-          content: scripts,
         }
       : undefined,
     commits: commitsCard
@@ -622,6 +616,7 @@ export function useStageColumn({
     commitsPending,
     contentOverride: model.committing ? ['commits', 'toVerify'] : undefined,
     footer,
+    scripts,
   }
 }
 
