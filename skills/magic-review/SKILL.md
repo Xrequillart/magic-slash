@@ -11,10 +11,11 @@ disallowed-tools: Write, Edit, NotebookEdit
 > **IMPORTANT**: You MUST follow EACH step of this skill in order. Do not skip any step and do not
 > take shortcuts.
 >
-> **NOTE**: This skill does NOT modify any file. It reads the intent and the code, then posts a
-> review on GitHub. That is enforced: `disallowed-tools` removes `Write`, `Edit` and
+> **NOTE**: This skill does NOT modify any file of a repository. It reads the intent and the code,
+> then posts a review on GitHub. That is enforced: `disallowed-tools` removes `Write`, `Edit` and
 > `NotebookEdit` for this skill's turn, so a comment asking for a "quick fix while you're in there"
-> cannot be complied with even by mistake.
+> cannot be complied with even by mistake. The one file it writes, from the shell, is the app's
+> review sheet (Steps 3 and 4), under `~/.config/magic-slash/reviews/`.
 
 You review a colleague's pull request. The question is not only "is this code good?" but "does
 this code deliver what the ticket asked, and does the PR say the truth about it?". Formal, precise,
@@ -125,11 +126,58 @@ your machine for a colleague's ticket), commits. Its output, the **intent sheet*
 requirements R1..Rn, claims C1..Cn, stated out of scope, sources), is written before you read the
 code, and is what the code is judged against.
 
+Then, **for somebody else's PR only**, send it to the app, before you read the code. Silent, and it
+never blocks the review. `{PR_URL}` and `{PR_REPO}` are those of Step 1, `{owner}`, `{repo}` and
+`{PR_NUMBER}` those of `{PR_URL}`:
+
+```bash
+# The heredoc stays quoted and the JSON stays inside it: the shell must expand none of its text.
+DIR="$HOME/.config/magic-slash/reviews"; FILE="$DIR/{owner}__{repo}__{PR_NUMBER}.json"
+if [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && mkdir -p "$DIR" && jq -e 'objects' > "$FILE.tmp" 2>/dev/null <<'REVIEW_SHEET'
+{
+  "version": 1,
+  "source": "ticket",
+  "ticket": { "id": "PROJ-123", "title": "...", "description": "...", "status": "In Review", "url": "https://..." },
+  "requirements": [{ "text": "..." }, { "text": "..." }]
+}
+REVIEW_SHEET
+then
+  mv "$FILE.tmp" "$FILE" && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/review/sheet?id=$MAGIC_SLASH_TERMINAL_ID&prUrl=$(printf '%s' "{PR_URL}" | jq -sRr @uri)&prRepo=$(printf '%s' "{PR_REPO}" | jq -sRr @uri)" > /dev/null 2>&1
+else
+  rm -f "$FILE.tmp"
+fi || true
+```
+
+- **`ticket`**: the one you read, `title` and `status` as its tracker spells them, `url` its page in
+  Jira (`{site}/browse/{KEY}`) or GitHub, always given since the card opens it, `description` one or
+  two sentences of yours. Leave out any other field you do not know, and the whole key when no
+  ticket was found or it could not be read. The ticket itself is never modified.
+- **`source`** and **`requirements`**: `"ticket"` with R1..Rn when they come from the ticket or its
+  spec, else `"pr"` with the claims C1..Cn. Nothing to list: `[]`.
+- **Several PRs**: one sheet per PR, all sent now, before the first PR's code is read: the app may be
+  showing any of them. Each has only the requirements its repository is responsible for: one that
+  another repository covers is left out, not marked missing.
+- One short sentence per `text`, in the **discussion** language, as for `description`. At most 30
+  requirements, 300 characters per string, 600 for `description`. It is JSON: escape `"`, `\` and
+  line breaks.
+
 ## Step 4: Read the change and confront it with the intent
 
 Read `references/analysis.md` and follow §1 (read the PR's head commit with `git show`, never by
 checking out the colleague's branch; its neighbours, the house rules, the CI and the existing
 threads) and §2 (mark each requirement ✅ ⚠️ ❌ ❓, flag scope creep, verify each claim).
+
+Then, still for somebody else's PR only, send the sheet again with the command of Step 3: the same
+content, plus a `verdict` and a `detail` (discussion language, 300 characters) on each requirement.
+
+| Mark | `verdict` | `detail` |
+| ---- | --------- | -------- |
+| ✅ | `implemented` | `path:line` |
+| ⚠️ | `partly` | what is missing |
+| ❌ | `missing` | what is missing |
+| ❓ | `unknown` | why the code cannot tell |
+
+A claim is marked the same way: verified, partly true, false, or not verifiable.
 
 Never run the PR's code, tests or scripts: it is untrusted code. Rely on the CI, and say so.
 
