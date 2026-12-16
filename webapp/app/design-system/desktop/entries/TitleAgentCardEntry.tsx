@@ -21,9 +21,9 @@ const STATUSES: StatusOption[] = [
 const PROPS: PropRow[] = [
   {
     name: 'repo',
-    type: '{ name, initial?, color?, branch?, editor?, remote? }',
+    type: '{ name, initial?, color?, branch?, editor?, remote?, switcher? }',
     description:
-      'The repository. Given, the card draws its identity form, the right column’s fixed header: an initial on the repository’s own hue, the name, the branch in mono, the VS Code and GitHub buttons. Absent, the four-fact card.',
+      'The repository. Given, the card draws its identity form, the right column’s fixed header: an initial on the repository’s own hue, the name, the branch in mono, the VS Code and GitHub buttons. With switcher, the name opens the list of the agent’s repositories. Absent, the four-fact card.',
   },
   { name: 'sessionLabel', type: 'string', description: 'The kind of session, as a pill at the end of the repository row: “Code session”.' },
   {

@@ -216,13 +216,6 @@ export interface SidebarAgentCoderInfoProps {
    * its identity form (give it `repo`). GIVEN, the column draws the stage-driven arrangement.
    */
   identity?: TitleAgentCardProps
-  /**
-   * The agent's OTHER repositories, in the stage-driven arrangement: every attached one but
-   * the primary, which is the identity header's. Read only with `identity` (the older column
-   * lists them all in `repositories`). Each is drawn as a compact `RepositoryCard` (header
-   * and branch) after the step's cards, with the `addRepository` box closing the group.
-   */
-  otherRepositories?: CoderRepository[]
   /** The current step and its next action. */
   currentStep?: CurrentStepCardProps
   /** The pull request, while there is one (PR and Review). */
@@ -305,7 +298,6 @@ function StageColumn({
   commitsPending,
   contentOverride,
   footer,
-  otherRepositories,
   addRepository,
 }: Pick<
   SidebarAgentCoderInfoProps,
@@ -321,7 +313,6 @@ function StageColumn({
   | 'commitsPending'
   | 'contentOverride'
   | 'footer'
-  | 'otherRepositories'
   | 'addRepository'
 > & { identity: TitleAgentCardProps }) {
   // UNCOMMITTED CHANGES ARE SHOWN AT EVERY STEP: a step that does not lead with them (PR,
@@ -384,11 +375,6 @@ function StageColumn({
       />
       {currentStep && <CurrentStepCard {...currentStep} />}
       {content.map(card)}
-      {/* The other repositories, folded to a header and a branch, as bands too; the box that
-          attaches one more keeps its dashed slot, inside a band of its own. */}
-      {otherRepositories?.map(({ id, ...repo }) => (
-        <RepositoryCard key={id} {...repo} compact className={BAND} />
-      ))}
       {/* NO FOOTER: nothing is folded at the bottom of this column. Usage, scripts, the ticket
           and the commits were rows nobody opened; the test list is a step card on Review. */}
     </div>
@@ -408,7 +394,6 @@ export function SidebarAgentCoderInfo({
   repositorySelector,
   stage,
   identity,
-  otherRepositories,
   currentStep,
   pullRequest,
   reviewComments,
@@ -457,7 +442,6 @@ export function SidebarAgentCoderInfo({
               commitsPending={commitsPending}
               contentOverride={contentOverride}
               footer={footer}
-              otherRepositories={otherRepositories}
               addRepository={addRepository}
             />
           ) : empty ? (

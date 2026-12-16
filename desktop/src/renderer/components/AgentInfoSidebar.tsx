@@ -80,6 +80,7 @@ export function AgentInfoSidebar() {
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
   const [isRepoModalOpen, setIsRepoModalOpen] = useState(false)
+  const [shownRepos, setShownRepos] = useState<Record<string, string>>({})
   const [copiedCommitHash, setCopiedCommitHash] = useState<string | null>(null)
   const [copiedBranch, setCopiedBranch] = useState<string | null>(null)
 
@@ -514,25 +515,36 @@ export function AgentInfoSidebar() {
    * header's select moves the step in the next render. `undefined` for anything else, which
    * keeps the older column below (and its box to attach a repository).
    *
-   * In the new layout the primary repository is the header's (its remove cross included),
-   * and `otherRepositories` (built by the hook from `repositories`, the primary filtered out)
-   * are drawn as compact cards above the same `addRepository` box, passed below as before.
+   * With several repositories the header's name is a menu and the column follows the one
+   * picked there; its cross detaches that one.
    */
   const coderAgent = Boolean(activeTerminal) && !spec && resolveAgentType(metadata?.type) === 'coder'
+  /* Which repository the column shows, by agent, kept while the window lives. Until one is
+     picked: the first with a PR, so a PR opened in a second repository is never out of sight,
+     else the first attached. */
+  const picked = shownRepos[inspectedTerminalId ?? '']
+  const shownRepo = picked && configuredAttachedRepos.includes(picked)
+    ? picked
+    : configuredAttachedRepos.find(path => getRepoPrUrl(path)) ?? configuredAttachedRepos[0]
+  const showRepository = (path: string) => {
+    if (inspectedTerminalId) setShownRepos(current => ({ ...current, [inspectedTerminalId]: path }))
+  }
   const stageColumn = useStageColumn({
     agentId: coderAgent ? inspectedTerminalId ?? '' : '',
     agentName: activeTerminal?.name ?? '',
     metadata,
     state: activeTerminal?.state,
     repoPaths: configuredAttachedRepos,
+    shownPath: shownRepo,
+    onShowRepository: showRepository,
     repositories,
     repoGitData,
     ticketCard,
     taskSelection,
     toVerify: toVerifyCard,
     usage: config?.agentContextEnabled !== false ? usageCard : undefined,
-    pushAfterCommit: configuredAttachedRepos[0]
-      ? getRepoConfig(configuredAttachedRepos[0])?.commit?.pushAfterCommit === true
+    pushAfterCommit: shownRepo
+      ? getRepoConfig(shownRepo)?.commit?.pushAfterCommit === true
       : false,
     enabled: isOpen && coderAgent,
     t,

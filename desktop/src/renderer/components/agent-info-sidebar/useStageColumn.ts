@@ -59,6 +59,7 @@ import { useRunningScripts } from './useRunningScripts'
 import { useTicketHeader, type TicketHeaderView } from './useTicketHeader'
 import { prUrlParts } from './prBadges'
 import { ciSummary, checksProgress, diffFigure } from './prCardModel'
+import { repoStanding } from './repoStanding'
 import { formatRelativeDate } from './utils'
 import type { RepoGitData } from './types'
 import type { AgentPlan, RepositoryMetadata, TerminalMetadata, TerminalState } from '../../../types'
@@ -72,9 +73,9 @@ import type { TaskSelection } from '../../utils/taskSelection'
  *
  * A HOOK CALLED ONCE, unconditionally, for the inspected agent. The PR watcher and the
  * running scripts both need hooks, and hooks cannot run per repository in a `.map()`: so
- * the column describes the agent's PRIMARY repository — the first one attached for the
- * identity, the scripts and the commits, the first one with a PR for the pull request.
- * The others are handed back as `otherRepositories`, drawn as compact cards by the column.
+ * the column describes ONE repository, the one picked in the header's switcher (`shownPath`):
+ * its branch, its files, its commits and its PR. The step, the ticket, the plan and the test
+ * list are the AGENT's and do not move with it.
  *
  * NOTHING IS MEMOISED. Every prop is rebuilt from the store's metadata on each render, so
  * a status change moves the step, the card and the buttons in the very next render.
@@ -91,6 +92,9 @@ interface StageColumnInput {
   state: TerminalState | undefined
   /** The agent's configured repositories, the primary first. */
   repoPaths: string[]
+  /** The one the column shows, among `repoPaths`. */
+  shownPath: string | undefined
+  onShowRepository: (path: string) => void
   /** Each of them as the older column builds it — reused for its header, diff and commits. */
   repositories: CoderRepository[]
   repoGitData: Record<string, RepoGitData>
@@ -113,12 +117,6 @@ interface StageColumnInput {
 export interface StageColumnProps {
   stage: StageId
   identity: TitleAgentCardProps
-  /**
-   * Every attached repository BUT the primary, in their order: the identity header speaks for
-   * the primary (and carries its remove button), these are drawn as compact cards under the
-   * step's own, so a multi-repo agent keeps sight of (and can detach) each one.
-   */
-  otherRepositories: CoderRepository[]
   currentStep: CurrentStepCardProps
   pullRequest?: PRWatchCardProps
   /** Review's comments, above the pull request card (#396). Undefined: no section. */
@@ -209,6 +207,8 @@ export function useStageColumn({
   metadata,
   state,
   repoPaths,
+  shownPath,
+  onShowRepository,
   repositories,
   repoGitData,
   ticketCard,
@@ -228,12 +228,15 @@ export function useStageColumn({
   const [answering, setAnswering] = useState<Record<string, boolean>>({})
 
   const status: WorkflowStatus = metadata?.status ?? ''
-  const primaryPath = repoPaths[0]
+  const primaryPath = shownPath
   const primary = repositories.find((repo) => repo.id === primaryPath)
   const primaryGit = primaryPath ? repoGitData[primaryPath] : undefined
 
-  // The PR: the first repository that has one.
-  const prPath = repoPaths.find((path) => metadata?.repositoryMetadata?.[path]?.prUrl)
+  // The PR: the shown repository's, or else the first one, which the step still needs to know
+  // about. Its cards are drawn only when it is the shown repository's.
+  const hasPr = (path: string | undefined) => Boolean(path && metadata?.repositoryMetadata?.[path]?.prUrl)
+  const prPath = hasPr(primaryPath) ? primaryPath : repoPaths.find(hasPr)
+  const prOnScreen = prPath === primaryPath
   const prMetadata = prPath ? metadata?.repositoryMetadata?.[prPath] : undefined
   const prUrl = prMetadata?.prUrl
 
@@ -468,6 +471,17 @@ export function useStageColumn({
       editor: primary.header.editor,
       remote: primary.header.remote,
       remove: primary.header.remove,
+      switcher: {
+        label: t('agentInfo.repoSwitcher.label'),
+        repos: repositories.map((repo) => ({
+          id: repo.id,
+          name: repo.header.name,
+          color: repo.header.color,
+          ...repoStanding(metadata?.repositoryMetadata?.[repo.id], repoGitData[repo.id], t),
+        })),
+        selectedId: primaryPath,
+        onSelect: onShowRepository,
+      },
     },
     sessionLabel: t('agentInfo.stage.sessionCode'),
     // The model the agent runs on, beside the session pill: the usage card's own reading.
@@ -596,10 +610,9 @@ export function useStageColumn({
   return {
     stage: model.stage,
     identity,
-    otherRepositories: repositories.filter((repo) => repo.id !== primaryPath),
     currentStep,
-    pullRequest: prUrl ? pullRequestCard : undefined,
-    reviewComments: prUrl ? reviewComments : undefined,
+    pullRequest: prUrl && prOnScreen ? pullRequestCard : undefined,
+    reviewComments: prUrl && prOnScreen ? reviewComments : undefined,
     changes,
     summary,
     setup,

@@ -27,7 +27,13 @@ const VIEWPORT_MARGIN = 8
  * two builds with no shared module, and a panel that behaves differently on the two
  * surfaces would be a bug on one of them.
  */
-export function useAnchoredPanel(open: boolean, close: () => void, width?: number) {
+export function useAnchoredPanel(
+  open: boolean,
+  close: () => void,
+  width?: number,
+  /** The trigger's edge the panel lines up with: its right by default, `start` for its left. */
+  align: 'start' | 'end' = 'end',
+) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
@@ -69,13 +75,13 @@ export function useAnchoredPanel(open: boolean, close: () => void, width?: numbe
       top: panelHeight > 0 && spaceBelow < panelHeight + VIEWPORT_MARGIN
         ? rect.top - panelHeight - 4
         : rect.bottom + 4,
-      // Right-aligned on the trigger, then pulled back inside the window.
+      // Aligned on the trigger's edge, then pulled back inside the window.
       left: Math.max(
         VIEWPORT_MARGIN,
-        Math.min(rect.right - box, window.innerWidth - box - VIEWPORT_MARGIN),
+        Math.min(align === 'start' ? rect.left : rect.right - box, window.innerWidth - box - VIEWPORT_MARGIN),
       ),
     })
-  }, [open, width])
+  }, [open, width, align])
 
   useEffect(() => {
     if (!open) return

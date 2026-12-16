@@ -4,9 +4,10 @@ import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
 import { EditableText, type EditableTextProps } from './EditableText'
 import type { HeaderRepoAction } from './HeaderRepoCard'
-import { FolderGit2, FolderPlus, X } from './icons'
-import { Icon } from './Icon'
+import { FolderPlus, X } from './icons'
 import { Label, type LabelProps } from './Label'
+import { RepoSwitcher, type RepoSwitcherProps } from './RepoSwitcher'
+import { RepoTile, repoDisplayName } from './RepoTile'
 import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import { Status, type StatusProps, type StatusTone } from './Status'
 import { Text } from './Text'
@@ -70,6 +71,11 @@ export interface TitleAgentCardRepo {
    * where the column's dashed "Add a repository" box used to close the list. No icon to pass.
    */
   add?: Omit<HeaderRepoAction, 'icon'>
+  /**
+   * Every repository of the agent, behind this one's name: GIVEN, the name opens a menu that
+   * changes which one the column shows, and `add` becomes its last row.
+   */
+  switcher?: Omit<RepoSwitcherProps, 'add' | 'className'>
 }
 
 /** A reading on a pill: the tracker's status, the session's kind. */
@@ -136,32 +142,60 @@ export interface TitleAgentCardProps {
 }
 
 /**
- * The repository's tile: the repository mark (`HeaderRepoCard`'s) on a 15% plate of its own
- * hue. The hue is the caller's and Tailwind never saw it, so it travels as a variable and
- * both colours are mixed from it in literal classes: `Button`'s `tint` move. `small` is the
- * toolbar's size, a 24px control's height.
- */
-function RepoTile({ color, small = false }: { color?: string; small?: boolean }) {
-  const style = color ? ({ '--repo-color': color } as CSSProperties) : undefined
-  const tone = color
-    ? 'bg-[color:color-mix(in_srgb,var(--repo-color)_15%,transparent)] text-[color:var(--repo-color)]'
-    : 'bg-accent/15 text-accent'
-  return (
-    <span
-      aria-hidden="true"
-      style={style}
-      className={`${small ? 'w-6 h-6 rounded-md' : 'w-8 h-8 rounded-xl'} flex items-center justify-center flex-shrink-0 ${tone}`}
-    >
-      <Icon glyph={FolderGit2} size={small ? 'xs' : 'lg'} tone="inherit" />
-    </span>
-  )
-}
-
-/**
  * `bg-surface-sunken`, the column's ground, as a layer over the app's opaque one: the token is
  * an alpha tint, and cards slide under the pinned toolbar.
  */
 const SUNKEN_LAYER = 'linear-gradient(var(--c-surface-sunken), var(--c-surface-sunken))'
+
+/** The header's second band: who the agent is. Shared with the column of an agent with no repository. */
+export function AgentSubject({
+  sessionLabel,
+  sessionMeta,
+  trackerStatus,
+  ticket,
+  linkedTicket,
+  title,
+  description,
+  hint,
+}: Pick<TitleAgentCardProps, 'sessionLabel' | 'sessionMeta' | 'trackerStatus' | 'ticket' | 'linkedTicket' | 'title' | 'description'> & {
+  /** One line under the title, where there is no description yet. */
+  hint?: string
+}) {
+  return (
+    <div className="p-4 flex flex-col gap-2.5 border-b border-line-subtle">
+      {(sessionLabel || sessionMeta) && (
+        <div className="flex items-center gap-2 min-w-0">
+          {sessionLabel && <Status label={sessionLabel} tone="accent" strength="soft" className="flex-shrink-0" />}
+          {sessionMeta && <Text size="xs" tone="secondary" className="truncate">{sessionMeta}</Text>}
+        </div>
+      )}
+      {/* The title and the description sit together: both fields carry their own `py-1.5`. */}
+      <div className="min-w-0">
+        <EditableText as="h2" variant="title" {...title} />
+        {description && <EditableText multiline {...description} />}
+        {hint && <Text size="sm" tone="secondary" className="block px-2">{hint}</Text>}
+      </div>
+      {linkedTicket ? (
+        <TicketCard {...linkedTicket} inline />
+      ) : (
+        (ticket || trackerStatus) && (
+          <div className="flex items-center gap-2.5 min-w-0">
+            {ticket && <Label {...ticket} size="sm" />}
+            <span className="flex-1" />
+            {trackerStatus && (
+              <Status label={trackerStatus.label} tone={trackerStatus.tone ?? 'accent'} strength="soft" />
+            )}
+          </div>
+        )
+      )}
+    </div>
+  )
+}
+
+/** The toolbar's box: 52px, pinned to the top of the column while the cards scroll under it. */
+export const COLUMN_TOOLBAR =
+  'sticky top-0 z-20 flex-shrink-0 flex items-center gap-2 min-w-0 px-4 py-2.5 bg-bg border-b border-line-subtle'
+export const COLUMN_TOOLBAR_STYLE: CSSProperties = { backgroundImage: SUNKEN_LAYER }
 
 /**
  * THE IDENTITY HEADER, toolbar first (board H1). Two bands:
@@ -183,10 +217,10 @@ function IdentityHeader({
   title,
   description,
 }: Omit<TitleAgentCardProps, 'className'> & { repo: TitleAgentCardRepo }) {
-  // The name with its first letter capitalised: `magic-slash` reads as `Magic-slash`.
-  const name = repo.name.charAt(0).toUpperCase() + repo.name.slice(1)
   const tools = repo.scripts || repo.editor || repo.remote
-  const membership = repo.add || repo.remove
+  // With the switcher, attaching one more is its menu's last row.
+  const add = repo.switcher ? undefined : repo.add
+  const membership = add || repo.remove
 
   return (
     // Edge to edge across the column, on the column's own ground (the chat's), closed by a
@@ -194,11 +228,17 @@ function IdentityHeader({
     // COLUMN: within a box of its own it would scroll away with the subject.
     <div className="contents">
       <div
-        className="sticky top-0 z-20 flex-shrink-0 flex items-center gap-2 min-w-0 px-4 py-2.5 bg-bg border-b border-line-subtle"
-        style={{ backgroundImage: SUNKEN_LAYER }}
+        className={COLUMN_TOOLBAR}
+        style={COLUMN_TOOLBAR_STYLE}
       >
-        <RepoTile color={repo.color} />
-        <span className="text-sm font-semibold text-ink truncate flex-shrink-0 max-w-[40%]" title={repo.name}>{name}</span>
+        {repo.switcher ? (
+          <RepoSwitcher {...repo.switcher} add={repo.add} className="max-w-[40%]" />
+        ) : (
+          <>
+            <RepoTile color={repo.color} />
+            <span className="text-sm font-semibold text-ink truncate flex-shrink-0 max-w-[40%]" title={repo.name}>{repoDisplayName(repo.name)}</span>
+          </>
+        )}
         {repo.branch && <BranchCard {...repo.branch} className="flex-1 min-w-0" />}
         {!repo.branch && repo.branchLoading && (
           /* The chip's own 32px and ground, pulsing: the row does not jump when the branch
@@ -214,7 +254,7 @@ function IdentityHeader({
             )}
             {repo.remote && <ButtonIcon icon={repo.remote.icon} title={repo.remote.title} onClick={repo.remote.onClick} size="lg" />}
             {tools && membership && <span aria-hidden="true" className="w-px h-4 mx-1 bg-line-subtle" />}
-            {repo.add && <ButtonIcon icon={FolderPlus} title={repo.add.title} onClick={repo.add.onClick} size="lg" />}
+            {add && <ButtonIcon icon={FolderPlus} title={add.title} onClick={add.onClick} size="lg" />}
             {repo.remove && (
               <ButtonIcon icon={X} title={repo.remove.title} onClick={repo.remove.onClick} tone="danger" size="lg" />
             )}
@@ -222,32 +262,15 @@ function IdentityHeader({
         )}
       </div>
 
-      <div className="p-4 flex flex-col gap-2.5 border-b border-line-subtle">
-        {(sessionLabel || sessionMeta) && (
-          <div className="flex items-center gap-2 min-w-0">
-            {sessionLabel && <Status label={sessionLabel} tone="accent" strength="soft" className="flex-shrink-0" />}
-            {sessionMeta && <Text size="xs" tone="secondary" className="truncate">{sessionMeta}</Text>}
-          </div>
-        )}
-        {/* The title and the description sit together: both fields carry their own `py-1.5`. */}
-        <div className="min-w-0">
-          <EditableText as="h2" variant="title" {...title} />
-          {description && <EditableText multiline {...description} />}
-        </div>
-        {linkedTicket ? (
-          <TicketCard {...linkedTicket} inline />
-        ) : (
-          (ticket || trackerStatus) && (
-            <div className="flex items-center gap-2.5 min-w-0">
-              {ticket && <Label {...ticket} size="sm" />}
-              <span className="flex-1" />
-              {trackerStatus && (
-                <Status label={trackerStatus.label} tone={trackerStatus.tone ?? 'accent'} strength="soft" />
-              )}
-            </div>
-          )
-        )}
-      </div>
+      <AgentSubject
+        sessionLabel={sessionLabel}
+        sessionMeta={sessionMeta}
+        trackerStatus={trackerStatus}
+        ticket={ticket}
+        linkedTicket={linkedTicket}
+        title={title}
+        description={description}
+      />
     </div>
   )
 }

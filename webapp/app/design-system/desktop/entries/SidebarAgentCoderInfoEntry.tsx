@@ -1,11 +1,11 @@
 'use client'
 
-import { Card, SidebarAgentCoderInfo, Text } from '@ds/desktop'
+import { Card, SidebarAgentCoderInfo, Text, type TitleAgentCardProps } from '@ds/desktop'
 import { Github, Play, VSCode } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
-import { BOARDS } from './stageBoards'
+import { BOARDS, type StageBoard } from './stageBoards'
 
 const PROPS: PropRow[] = [
   {
@@ -62,7 +62,7 @@ const PROPS: PropRow[] = [
     name: 'addRepository',
     type: '{ label, onClick, className? }',
     description:
-      'Attaches another repository: in the stage-driven column, a folder-plus button on the header’s repository row; in the older column, the dashed empty slot under the cards. The box is drawn by the column, the words and the click are not — it has no translator and no idea what attaching one means. It used to be a footer slot, which meant three copies of the same rectangle that had already drifted apart. Omit it and there is no box, which is how a planning agent gets a column without one.',
+      'Attaches another repository: in the stage-driven column, the last row of the header’s repository menu (a folder-plus button without one); in the older column, the dashed empty slot under the cards. The box is drawn by the column, the words and the click are not — it has no translator and no idea what attaching one means. It used to be a footer slot, which meant three copies of the same rectangle that had already drifted apart. Omit it and there is no box, which is how a planning agent gets a column without one.',
   },
   {
     name: 'identity',
@@ -71,12 +71,6 @@ const PROPS: PropRow[] = [
       'The fixed header, TitleAgentCard in its identity form. Given, the column draws the stage-driven arrangement: identity, the current step, the step’s cards. No folded footer. Gap 16, padding 8. Without it, the older column above.',
   },
   { name: 'stage', type: 'StageId', fallback: "'code'", description: 'The session’s step. The column decides which of the cards below it shows, in the boards’ order: Code the changes; Commit the test list and the changes; PR the test list, the pull request and its review comments, or, before the PR is open, the test list and the commits; Review the test list, the pull request and the review comments; Merged and Done the summary.' },
-  {
-    name: 'otherRepositories',
-    type: 'CoderRepository[]',
-    description:
-      'With identity only: every attached repository but the primary, which the header speaks for (its remove cross included). Drawn after the step’s cards as compact RepositoryCards, a header and a branch each, with the addRepository box closing the group.',
-  },
   { name: 'currentStep', type: 'CurrentStepCardProps', description: 'The step fused with its next action.' },
   { name: 'setup', type: 'SetupChecklistCardProps', description: 'Prep’s setup checklist: what the agent has set up before it plans, each row ticked as the app observes it.' },
   { name: 'plan', type: 'PlanCardProps', description: 'The agent’s plan: a proposal with its strategy on Plan, the same steps as a to-do on Code, above the changes.' },
@@ -158,22 +152,22 @@ const REPOSITORIES = [
   },
 ]
 
-/** A second repository, for the multi-repo board: the compact card draws its header and branch. */
-const SECOND_REPOSITORY = {
-  id: '/Users/dev/magic-slash-docs',
-  header: {
-    name: 'magic-slash-docs',
-    color: '#22C55E',
-    editor: { icon: VSCode, title: 'Open in the editor', onClick: noop },
-    remote: { icon: Github, title: 'Open on GitHub', onClick: noop },
-    remove: { title: 'Remove this repository', onClick: noop },
+/** The code board with its header's name turned into a menu of two repositories. */
+const switched = (board: StageBoard): TitleAgentCardProps => ({
+  ...board.identity,
+  repo: board.identity.repo && {
+    ...board.identity.repo,
+    switcher: {
+      label: 'Repositories of this agent',
+      selectedId: '1',
+      onSelect: noop,
+      repos: [
+        { id: '1', name: 'magic-slash', detail: '3 files changed' },
+        { id: '2', name: 'magic-slash-docs', color: '#22C55E', detail: 'CI failing on PR #88', alert: 'red' },
+      ],
+    },
   },
-  branch: {
-    branch: 'feature/magic-slash-412-test-checklist',
-    base: 'main',
-    copy: { label: 'Copy branch name', onCopy: noop },
-  },
-}
+})
 
 const CODE_BOARD = BOARDS.find((board) => board.stage === 'code') ?? BOARDS[0]
 
@@ -259,7 +253,7 @@ export function SidebarAgentCoderInfoEntry({
 
       <EntrySection
         title="More than one repository"
-        note="The header speaks for the primary repository, and its cross detaches it. Every other one follows the step’s cards as a compact card, a header and a branch, and the dashed box to attach one more closes the group."
+        note="The header’s name opens the list of the agent’s repositories, each with where it stands; the branch, the tools, the files and the pull request follow the one picked, and the cross detaches it. A dot on the name says a repository left behind it waits for someone. Attaching one more is the menu’s last row."
       >
         <Stage theme={theme} className="flex gap-6 overflow-x-auto">
           <Specimen label="Code, two repositories">
@@ -267,12 +261,11 @@ export function SidebarAgentCoderInfoEntry({
               <SidebarAgentCoderInfo
                 width={560}
                 stage={CODE_BOARD.stage}
-                identity={CODE_BOARD.identity}
+                identity={switched(CODE_BOARD)}
                 currentStep={CODE_BOARD.currentStep}
                 toVerify={CODE_BOARD.toVerify}
                 changes={CODE_BOARD.changes}
                 footer={CODE_BOARD.footer}
-                otherRepositories={[SECOND_REPOSITORY]}
                 addRepository={{ label: 'Add a repository', onClick: noop }}
               />
             </div>
