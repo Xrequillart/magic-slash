@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.136.0] - 2026-12-16
+
+### Added
+
+- **Desktop**: give the discussion a header with its state, history and view button
+- **Desktop**: move the account to the left sidebar's foot beside a settings button
+
+### Changed
+
+- **Desktop**: set the session title at 18px in the info sidebar
+
+### Fixed
+
+- **Desktop**: let the info sidebar's toolbar always reach the top when pinned
+- **Desktop**: show the running commands under the repository's toolbar again
+
 ## [0.135.0] - 2026-12-16
 
 ### Added
@@ -4596,6 +4612,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.136.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.136.0
 [0.135.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.135.0
 [0.134.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.134.0
 [0.133.8]: https://github.com/xrequillart/magic-slash/releases/tag/v0.133.8
