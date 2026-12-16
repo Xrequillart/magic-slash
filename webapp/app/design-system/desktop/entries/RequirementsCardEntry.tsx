@@ -21,6 +21,12 @@ const PROPS: PropRow[] = [
     description:
       'One per requirement. Without a verdict, an empty circle. “implemented” says where, “partly” and “missing” say what is missing, in their own colour, and “unknown” says why the code cannot tell. Empty, the card renders nothing.',
   },
+  {
+    name: 'markLabels',
+    type: "Record<verdict | 'pending', string>",
+    required: true,
+    description: 'What each mark says, translated, for a screen reader: the mark is otherwise only a shape and a colour.',
+  },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the padding or the hairline that closes the band.' },
 ]
 
@@ -57,6 +63,7 @@ export function RequirementsCardEntry({ theme, onOpen }: { theme: DesktopTheme; 
   title={t('agentInfo.reviewer.requirements.ticket')}
   value={t('agentInfo.reviewer.requirements.covered', { count: 1, total: 3 })}
   items={[{ text: 'One log event per attempt', verdict: 'implemented', detail: 'logger.ts:8' }]}
+  markLabels={markLabels}
 />`}</Snippet>
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
           In the app it arrives through <code>SidebarAgentReviewerInfo</code>’s{' '}

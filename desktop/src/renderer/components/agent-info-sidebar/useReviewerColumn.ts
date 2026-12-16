@@ -258,6 +258,13 @@ export function useReviewerColumn({
       ? String(asked.total)
       : t('agentInfo.reviewer.requirements.covered', { count: asked.covered, total: asked.total }),
     items: asked.items,
+    markLabels: {
+      pending: t('agentInfo.reviewer.requirements.mark.pending'),
+      implemented: t('agentInfo.reviewer.requirements.mark.implemented'),
+      partly: t('agentInfo.reviewer.requirements.mark.partly'),
+      missing: t('agentInfo.reviewer.requirements.mark.missing'),
+      unknown: t('agentInfo.reviewer.requirements.mark.unknown'),
+    },
   }
 
   return { identity, currentStep, requirements, pullRequest: prUrl ? pullRequest : undefined, scripts }
