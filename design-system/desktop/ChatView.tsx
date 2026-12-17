@@ -291,8 +291,8 @@ function shapeTools(entries: ChatViewEntry[], toolDetail: 'all' | 'changes' | 'g
   const out: ShapedEntry[] = []
   let run: ChatToolEntry[] = []
   const flush = () => {
-    if (run.length === 1) out.push(run[0])
-    else if (run.length > 1) out.push({ kind: 'group', id: `group-${run[0].id}`, tools: run })
+    // A lone call is a run too: one action wears the same pill as three.
+    if (run.length > 0) out.push({ kind: 'group', id: `group-${run[0].id}`, tools: run })
     run = []
   }
   for (const entry of entries) {
@@ -1452,7 +1452,9 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
   const [open, setOpen] = useState(false)
   const running = tools.some((t) => t.status === 'running')
   const failed = tools[tools.length - 1]?.status === 'error'
-  const names = [...new Set(tools.map((t) => t.name))].join(', ')
+  // Alone, the call says itself: its tool, then what it ran on, instead of "1 actions".
+  const single = tools.length === 1 ? tools[0] : null
+  const names = single ? single.summary : [...new Set(tools.map((t) => t.name))].join(', ')
   return (
     <div className="text-[13px]">
       {/* A PILL UNDER THE BUBBLES: the run is a footnote to what Claude says, opened on demand. */}
@@ -1470,7 +1472,7 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
           <Check className="w-3.5 h-3.5 flex-shrink-0 text-green" />
         )}
         <ToolMarkStack names={tools.map((t) => t.name)} />
-        <span className="flex-shrink-0 font-medium text-ink">{label.replace('{count}', String(tools.length))}</span>
+        <span className="flex-shrink-0 font-medium text-ink">{single ? single.name : label.replace('{count}', String(tools.length))}</span>
         <span className="min-w-0 truncate font-mono text-text-secondary/70" title={names}>{names}</span>
         <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
