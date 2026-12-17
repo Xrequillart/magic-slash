@@ -241,11 +241,15 @@ under the user's name.
 3. **Status, for your own PR only** (`references/review-config.md` §4): `changes%20requested` after
    a `REQUEST_CHANGES`, `PR%20created` otherwise. Somebody else's PR is closed in Step 8.
 4. **The result, for somebody else's PR only**, once submitted. The comments' links only exist now:
-   read them back, `{REVIEW_ID}` being the `id` the second call returns.
+   read them back from the review you just submitted. `{REVIEW_ID}` is the `id` the submit call
+   returned. Only when it returned none, take the latest review of `{LOGIN}`, the account that
+   posted it: the `login` of `mcp__github__get_me`, never `gh api user`, since `gh` may be signed
+   in as someone else. No `{REVIEW_ID}` either way: send no `url`, never a guessed one.
 
    ```bash
-   ME=$(gh api user --jq .login)
-   gh api --paginate "repos/{owner}/{repo}/pulls/{PR_NUMBER}/reviews" --jq ".[] | select(.user.login == \"$ME\") | {id, html_url}" | tail -n 1
+   # Only without an id from the submit call:
+   gh api --paginate "repos/{owner}/{repo}/pulls/{PR_NUMBER}/reviews" --jq '.[] | select(.user.login == "{LOGIN}") | {id, html_url}' | tail -n 1
+   gh api "repos/{owner}/{repo}/pulls/{PR_NUMBER}/reviews/{REVIEW_ID}" --jq '{html_url}'
    gh api --paginate "repos/{owner}/{repo}/pulls/{PR_NUMBER}/reviews/{REVIEW_ID}/comments" --jq '.[] | {html_url, path, line, body}'
    ```
 
