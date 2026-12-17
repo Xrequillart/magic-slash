@@ -11,13 +11,20 @@ import SwiftUI
 /// `━━━` rules, is a card of its own.
 struct ChatMarkdownView: View {
   let text: String
+  /// Each run of plain text on the reply's grey plate (`ReplyBubble`), the cards beside them.
+  var bubbled = false
 
   var body: some View {
     let parts = MessagePart.split(text)
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: bubbled ? 6 : 12) {
       ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
         switch part {
-        case .text(let text): MarkdownBlocks(blocks: MarkdownBlock.parse(text))
+        case .text(let text):
+          if bubbled {
+            MarkdownBlocks(blocks: MarkdownBlock.parse(text)).modifier(ReplyBubble())
+          } else {
+            MarkdownBlocks(blocks: MarkdownBlock.parse(text))
+          }
         case .insight(let text): InsightCard(text: text)
         case .banner(let title, let text): BannerCard(title: title, text: text)
         }

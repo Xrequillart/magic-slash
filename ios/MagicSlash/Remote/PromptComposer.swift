@@ -18,29 +18,25 @@ struct PromptComposer: View {
   let relay: RelayStore
   let runtime: AgentRuntime
   let appAgentId: String
-  /// The reader has scrolled up the thread: the composer draws back, scaled down from its
-  /// bottom edge, until they are back at the end, start typing or dictate. Never over a
-  /// prompt under way.
-  var compact = false
 
   @State private var text = ""
   @State private var focused = false
   /// Set by a send, which leaves the field after its own haptic.
   @State private var quietBlur = false
   @State private var dictation = Dictation()
+  /// The field holds more than one line.
+  @State private var multiline = false
 
   /// The Mac refuses a longer prompt (§10), in UTF-16 units as it counts them.
   private static let maxLength = 10_000
+  /// From this length on, the composer counts.
+  private static let countFrom = 1_000
 
   var body: some View {
     let status = relay.commandStatus(for: appAgentId)
     let sending = isSending(status)
     let length = trimmed.utf16.count
     let action = buttonAction(status: status)
-    // Only with nothing in the field, and never while the user writes or dictates: a prompt
-    // under way stays at full size, and a growing one pushes the thread up, which reads as a
-    // scroll away from the end.
-    let compact = compact && !focused && !dictation.isActive && trimmed.isEmpty
     let height: CGFloat = 48
     let margin = ScreenCorners.margin(height: height)
     let menu = focused ? suggestions : []
@@ -72,11 +68,14 @@ struct PromptComposer: View {
         .padding(.leading, 16)
         .padding(.trailing, showsMicrophone(sending: sending) ? 6 : 16)
         .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
-          .liquidGlass(in: RoundedRectangle(cornerRadius: height / 2), tint: fieldTint)
+        // ONE LINE IS A PILL, as the prompts it sends are: the round ends go once the text
+        // wraps, which they would eat into.
+        .onGeometryChange(for: Bool.self) { $0.size.height > height + 4 } action: { multiline = $0 }
+          .liquidGlass(in: RoundedRectangle(cornerRadius: multiline ? 22 : height / 2, style: .continuous), tint: fieldTint)
 
         if let action {
           Button {
-            Haptics.tap()
+            if action == .stop { Haptics.destructive() } else { Haptics.send() }
             action == .stop ? stop() : send()
           } label: {
             Group {
@@ -101,7 +100,19 @@ struct PromptComposer: View {
         }
       }
       .animation(.spring(response: 0.32, dampingFraction: 0.72), value: action)
+
+      if length >= Self.countFrom {
+        // How far a long prompt is from the Mac's limit, before Send refuses it.
+        Text(verbatim: "\(length.formatted()) / \(Self.maxLength.formatted())")
+          .font(.cera(.caption))
+          .monospacedDigit()
+          .foregroundStyle(length > Self.maxLength ? theme.red : theme.textSecondary.opacity(0.8))
+          .frame(maxWidth: .infinity, alignment: .trailing)
+          .padding(.trailing, height + 16)
+          .transition(.opacity)
+      }
     }
+    .animation(.snappy(duration: 0.2), value: length >= Self.countFrom)
     // Over the composer, not in it: the composer's height sets the thread's bottom inset,
     // and a menu in its layout would move the field every time it opens or closes.
     // Hung from a line of no height along the composer's top, so it grows upwards.
@@ -120,8 +131,6 @@ struct PromptComposer: View {
     // As far from the bottom edge as from the sides, below the home indicator's inset, so
     // the round ends sit on the screen's own corners. Above the keyboard, just clear of it.
     .padding(.bottom, focused ? 8 : ScreenCorners.bottomPadding(margin: margin))
-    .scaleEffect(compact ? 0.8 : 1, anchor: .bottom)
-    .animation(.spring(response: 0.35, dampingFraction: 0.85), value: compact)
     .animation(.spring(response: 0.35, dampingFraction: 0.85), value: focused)
     .onChange(of: focused) { _, focused in
       // In and out of the field alike, but not twice for a send: its button already tapped.
@@ -131,6 +140,7 @@ struct PromptComposer: View {
     .onChange(of: status) { _, status in
       // Taken by the Mac: the field is free for the next one. A refused prompt stays, to retry.
       if status?.action == .prompt, case .done = status?.phase { text = "" }
+      if case .failed = status?.phase { Haptics.error() }
     }
     .onChange(of: dictation.text) { _, said in
       if let said, dictation.isActive { text = said }
@@ -205,6 +215,7 @@ struct PromptComposer: View {
   /// Writes the command picked in place of the `/` word, with the space that ends it.
   private func complete(_ command: RemoteCommand) {
     guard let token = SlashCommands.token(in: text) else { return }
+    Haptics.selection()
     text.replaceSubrange(token.range, with: "/\(command.name) ")
   }
 

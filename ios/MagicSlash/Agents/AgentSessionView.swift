@@ -94,6 +94,7 @@ struct AgentSessionView: View {
   private func paired(_ agent: Agent) -> some View {
     let runtime = relay.runtime(for: agent.appAgentId)
     let chat = agent.appAgentId.flatMap { relay.chats[$0] }
+    let typing = chat != nil && runtime?.state == "working" && runtime?.question == nil
     ScrollViewReader { proxy in
       ScrollView {
         VStack(spacing: 16) {
@@ -102,7 +103,7 @@ struct AgentSessionView: View {
             ChatEmptyState()
               .containerRelativeFrame(.vertical)
           } else if let chat {
-            ChatTranscriptView(chat: chat)
+            ChatTranscriptView(chat: chat, typing: typing)
           } else {
             placeholder(runtime: runtime)
           }
@@ -111,8 +112,8 @@ struct AgentSessionView: View {
             QuestionCard(relay: relay, runtime: runtime, question: question, appAgentId: appAgentId)
               .id(question.token)
           }
-          if chat != nil, runtime?.state == "working", runtime?.question == nil {
-            WorkingLine()
+          if typing {
+            TypingRow()
               .transition(.opacity)
           }
           Color.clear.frame(height: 1).id(Self.bottom)
@@ -166,11 +167,25 @@ struct AgentSessionView: View {
         guard atBottom else { return }
         withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottom, anchor: .bottom) }
       }
+      .animation(.easeOut(duration: 0.2), value: typing)
+      // The chat's moments, felt as they happen while the screen is open: Claude starting,
+      // finishing or failing, a question for the user. Never per line streaming in.
+      .onChange(of: runtime?.state) { old, new in
+        guard old != nil, let new, old != new else { return }
+        if new == "working" { Haptics.soft() }
+        else if old == "working", new == "idle" || new == "completed" { Haptics.success() }
+        else if new == "error" { Haptics.error() }
+      }
+      .onChange(of: runtime?.question?.token) { old, new in
+        if new != nil, new != old { Haptics.warning() }
+      }
+      .onChange(of: failedTools(chat)) { old, new in
+        if new > old, old >= 0 { Haptics.error() }
+      }
       .safeAreaInset(edge: .bottom) {
         if let runtime, let appAgentId = agent.appAgentId {
-          // Drawn back while the reader is up the thread, full size again at the end.
-          // No conversation yet (Mac offline, still loading): nothing to read up, full size.
-          PromptComposer(relay: relay, runtime: runtime, appAgentId: appAgentId, compact: chat != nil && !atBottom)
+          // The same size wherever the thread is read: it stays put as it scrolls under it.
+          PromptComposer(relay: relay, runtime: runtime, appAgentId: appAgentId)
             // The thread fades into the page's own ground under the composer, from a little
             // above it to the screen's edge, so the field reads over whatever scrolls past.
             .background(alignment: .bottom) {
@@ -218,6 +233,16 @@ struct AgentSessionView: View {
   /// What moves the view to the newest line: a new entry, a tool settling, a question.
   private func scrollKey(chat: AgentChat?, runtime: AgentRuntime?) -> String {
     "\(chat?.entries.last?.id ?? "")|\(chat?.entries.count ?? 0)|\(chat?.queue.count ?? 0)|\(runtime?.question?.token ?? "")"
+  }
+
+  /// How many calls failed: one more is one error felt. -1 before the conversation lands,
+  /// so the failures already in it when the screen opens are not.
+  private func failedTools(_ chat: AgentChat?) -> Int {
+    guard let chat else { return -1 }
+    return chat.entries.filter {
+      if case .tool(_, _, _, .error) = $0 { return true }
+      return false
+    }.count
   }
 
   private func leaseKey(agent: Agent, runtime: AgentRuntime?) -> String {
