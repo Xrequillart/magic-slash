@@ -124,6 +124,12 @@ describe('snapshotKey', () => {
     expect(snapshotKey('abc123', 1, 'SUCCESS')).not.toBe(snapshotKey('def456', 1, 'SUCCESS'))
   })
 
+  it('changes when only an author reply, or the reviewer side of a read, moves (#406)', () => {
+    const base = snapshotKey('abc123', 1, 'SUCCESS', undefined, undefined, { repliedThreadUrls: [] })
+    expect(snapshotKey('abc123', 1, 'SUCCESS', undefined, undefined, { repliedThreadUrls: ['discussion_r1'] })).not.toBe(base)
+    expect(snapshotKey('abc123', 1, 'SUCCESS', undefined, undefined, { repliedThreadUrls: [], reviewBasis: 'def:2:' })).not.toBe(base)
+  })
+
   it('changes when updatedAt moves', () => {
     expect(snapshotKey('abc123', 1, 'SUCCESS')).not.toBe(snapshotKey('abc123', 2, 'SUCCESS'))
   })

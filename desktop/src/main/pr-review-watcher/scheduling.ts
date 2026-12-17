@@ -174,6 +174,10 @@ export function snapshotKey(
     unresolvedThreads?: string[]
     unresolvedThreadCount?: number
     unresolvedThreadCountIncomplete?: boolean
+    /** The `discussion_r{id}` keys of the threads the author replied to (#406). */
+    repliedThreadUrls?: string[]
+    /** A reviewer session's side of the read (#406): the commit its review read, and what follows. */
+    reviewBasis?: string
   },
 ): string {
   const c = checks ? `${checks.total}/${checks.passed}/${checks.failed}/${checks.running}/${checks.skipped}` : ''
@@ -197,6 +201,8 @@ export function snapshotKey(
       String(extras.authoredByViewer ?? ''),
       extras.headBranch ?? '',
       extras.baseBranch ?? '',
+      (extras.repliedThreadUrls ?? []).join(','),
+      extras.reviewBasis ?? '',
     ].join('/')
     : ''
   return `${headSha}|${updatedAt}|${rollupState ?? ''}|${c}|${m}|${e}`

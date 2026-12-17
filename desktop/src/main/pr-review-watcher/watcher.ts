@@ -4,9 +4,9 @@ import { getAllTerminals, updateTerminalMetadataFromHook } from '../pty/terminal
 import { addHistoryEntry } from '../config/activity-history'
 import { fetchPRStatus, parsePRUrl } from '../github'
 import { MAX_UNRESOLVED_THREADS } from '../github-graphql'
-import { prReviewNotification } from '../notifications/pr-review-message'
+import { prPushNotification, prReviewNotification } from '../notifications/pr-review-message'
 import { shouldEmitMerged } from './merge-detection'
-import { reviewNotificationEvent } from './review-notification'
+import { reviewNotificationEvent, reviewerPushEvent, reviewerPushState } from './review-notification'
 import { carryPendingReviewers, planStatusWrite } from './status-advance'
 import {
   nextInterval,
@@ -443,6 +443,16 @@ export class PRReviewWatcher {
     { stampFreshness }: { stampFreshness: boolean },
   ): void {
     const now = Date.now()
+    // `terminal` is the live object (`updateTerminalMetadataFromHook` replaces its metadata
+    // in place), not a copy from the start of the tick: two repos of one agent can each move
+    // its status within a single tick.
+    const terminal = terminals.find(t => t.id === terminalId)
+    // A reviewer session looks at somebody else's PR. Its card stays fresh, and that is all:
+    // what happens on GitHub is the AUTHOR's news. Their own session records the verdicts
+    // and the merge, and is told about them; here the status belongs to /magic:review alone.
+    // One exception, the author pushing since the review (#406): see `reviewerPushState`.
+    const reviewing = terminal?.metadata?.type === 'reviewer'
+    const pushState = reviewing ? reviewerPushState(existing.review, snapshot) : undefined
     const key = snapshotKey(
       snapshot.headSha,
       snapshot.updatedAt,
@@ -471,6 +481,13 @@ export class PRReviewWatcher {
         unresolvedThreads: snapshot.unresolvedThreads.map((thread) => `${thread.path}:${thread.line ?? ''}`),
         unresolvedThreadCount: snapshot.unresolvedThreadCount,
         unresolvedThreadCountIncomplete: snapshot.unresolvedThreadCountIncomplete === true,
+        // A reply alone moves nothing else the key holds, yet changes the reviewer's badges.
+        repliedThreadUrls: snapshot.repliedThreadUrls,
+        // What the reviewer's state is derived from on the session's side: a review finished
+        // or posted since the last read must be measured against the PR, even if it did not move.
+        reviewBasis: pushState
+          ? `${existing.review?.result?.headSha ?? ''}:${pushState.prPushSinceReview?.count ?? ''}:${(pushState.prRepliedUrls ?? []).join(',')}`
+          : undefined,
       },
     )
     // Keyed by TARGET, not by URL: one PR can feed several cards, and a URL-wide
@@ -488,14 +505,6 @@ export class PRReviewWatcher {
     // Nor when the session's status has fallen behind a PR that did not move: a skill
     // writing `Review addressed` just after a review landed leaves nothing new to read.
 
-    // `terminal` is the live object (`updateTerminalMetadataFromHook` replaces its metadata
-    // in place), not a copy from the start of the tick: two repos of one agent can each move
-    // its status within a single tick.
-    const terminal = terminals.find(t => t.id === terminalId)
-    // A reviewer session looks at somebody else's PR. Its card stays fresh, and that is all:
-    // what happens on GitHub is the AUTHOR's news. Their own session records the verdicts
-    // and the merge, and is told about them; here the status belongs to /magic:review alone.
-    const reviewing = terminal?.metadata?.type === 'reviewer'
     const statusBehind =
       !reviewing && planStatusWrite(existing, snapshot, terminal?.metadata?.status).status !== undefined
     // Nor can a card that holds no read at all be skipped: a repository moved to another PR and back
@@ -581,6 +590,13 @@ export class PRReviewWatcher {
     else delete repoMeta.prUnresolvedThreadCountIncomplete
     // A successful read clears any previous failure.
     delete repoMeta.prWatchError
+    // The reviewer's side (#406), never the oids it is derived from: what is gone is gone.
+    if (pushState) {
+      for (const field of ['prHeadSha', 'prPushSinceReview', 'prRepliedUrls'] as const) {
+        if (pushState[field] === undefined) delete repoMeta[field]
+      }
+      Object.assign(repoMeta, pushState)
+    }
 
     // The session's own status, moved forward by what this read saw happen — see
     // `status-advance.ts` for what counts as fresh and why it never goes backwards.
@@ -656,23 +672,44 @@ export class PRReviewWatcher {
     const windowFocused = mainWindow?.isFocused() ?? false
     const event = reviewNotificationEvent(existing, snapshot)
     const notifyAllowed = readConfig().notifications?.prReview !== false
+    // A URL is not a message: the agent's ticket (or its title) plus the PR number is how the
+    // person thinks about the same object.
+    const subject = {
+      label: terminal?.metadata?.ticketId || terminal?.metadata?.title || terminal?.name,
+      prNumber: parsePRUrl(prUrl)?.number,
+    }
     if (event && !reviewing && notifyAllowed && !windowFocused) {
       const eventId = event.kind === 'status' ? `status:${event.status}` : `feedback:${event.at}`
       const last = this.lastNotified.get(prUrl)
       const cooling = event.kind === 'feedback' && last !== undefined && now - last.at < NOTIFICATION_COOLDOWN_MS
       if (last?.eventId !== eventId && !cooling) {
         this.lastNotified.set(prUrl, { at: now, eventId })
-        // A URL is not a message: this used to read `<pr url>: changes-requested`,
-        // untranslated and unreadable at a glance. The agent's ticket (or its title)
-        // plus the PR number is how the person thinks about the same object.
         const { title, body } = prReviewNotification(t, {
           ...(event.kind === 'status'
             ? { status: event.status, reviewers: snapshot.reviewers }
             // New feedback under an unchanged verdict reads as a comment, credited
             // to whoever wrote it — the one login that is certain here.
             : { status: 'commented' as const, reviewers: [event.author] }),
-          label: terminal?.metadata?.ticketId || terminal?.metadata?.title || terminal?.name,
-          prNumber: parsePRUrl(prUrl)?.number,
+          ...subject,
+        })
+        this.showNotification(title, body)
+      }
+    }
+
+    // The author pushed to a PR this reviewer session has reviewed (#406): its own block, the
+    // one above stays the author's. Once per push (the new head is the event's id, and the
+    // persisted head the baseline), same window and setting gates, no cooldown.
+    const push = reviewing
+      ? reviewerPushEvent(existing, snapshot, terminal?.metadata?.status, pushState?.prPushSinceReview)
+      : null
+    if (push && notifyAllowed && !windowFocused) {
+      const eventId = `push:${push.sha}`
+      if (this.lastNotified.get(prUrl)?.eventId !== eventId) {
+        this.lastNotified.set(prUrl, { at: now, eventId })
+        const { title, body } = prPushNotification(t, {
+          author: push.author,
+          count: push.count,
+          ...subject,
         })
         this.showNotification(title, body)
       }

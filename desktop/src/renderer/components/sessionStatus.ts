@@ -5,6 +5,7 @@ import type { RepositoryMetadata, TerminalMetadata, TerminalState } from '../../
 import { checkListOf, ciFailure, resolveStage, type StageModel } from './agent-info-sidebar/stageModel'
 import { checksProgress } from './agent-info-sidebar/prCardModel'
 import { resolveAgentType } from './agent-info-sidebar/utils'
+import { authorPush, isReviewedPr } from './agent-info-sidebar/reviewerModel'
 
 /**
  * WHERE A SESSION STANDS, as the mark at the end of its row in the left sidebar and the few
@@ -89,6 +90,10 @@ export function sessionStatus(metadata: TerminalMetadata | undefined, state: Ter
   // or at rest mid-review, the row keeps the PR mark; the agent at work or asking something is
   // drawn by `Agent` itself, over any mark.
   if (resolveAgentType(metadata?.type) === 'reviewer') {
+    // The author pushed to a PR it reviewed (#406): the commit mark, blue, before the check.
+    if (Object.values(metadata?.repositoryMetadata ?? {}).some((repo) => isReviewedPr(repo) && authorPush(repo, status))) {
+      return { key: 'sidebar.status.newCommits', tone: 'accent', mark: 'commit' }
+    }
     if (status === 'reviewed') return { key: 'sidebar.status.reviewed', tone: 'success', mark: 'success' }
     if (state !== 'error') return { key: 'sidebar.status.reviewing', tone: 'accent', mark: 'pr' }
   }

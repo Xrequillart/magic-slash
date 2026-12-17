@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { t as translate } from '../../i18n'
 import type { LanguageId } from '../../types'
-import { prReviewNotification, prReviewSubject } from './pr-review-message'
+import { prPushNotification, prReviewNotification, prReviewSubject } from './pr-review-message'
 
 // Node environment: the composer is pure by design, so this suite reaches the real
 // catalogue and asserts on the SENTENCES a person reads — not on catalogue keys.
@@ -79,5 +79,22 @@ describe('prReviewNotification', () => {
     const { title, body } = prReviewNotification(fr, { status: 'approved', label: 'MAGIC-202', prNumber: 204 })
     expect(title).toBe('Pull request approuvée')
     expect(body).toBe('MAGIC-202 (PR #204) a été approuvée')
+  })
+})
+
+describe('prPushNotification (#406)', () => {
+  it('names the author and the count, singular and plural', () => {
+    expect(prPushNotification(en, { author: 'paul', count: 1, label: 'MAGIC-202', prNumber: 204 })).toEqual({
+      title: 'New commits to review',
+      body: 'paul pushed 1 commit to MAGIC-202 (PR #204) since your review',
+    })
+    expect(prPushNotification(fr, { author: 'paul', count: 3, prNumber: 204 }).body)
+      .toBe('paul a poussé 3 commits sur PR #204 depuis votre review')
+  })
+
+  it('gives no number when it is unknown, and names nobody without an author', () => {
+    expect(prPushNotification(en, { author: 'paul', prNumber: 204 }).body).toBe('paul pushed new commits to PR #204 since your review')
+    expect(prPushNotification(en, { count: 2, prNumber: 204 }).body).toBe('2 commits were pushed to PR #204 since your review')
+    expect(prPushNotification(fr, {}).body).toBe('De nouveaux commits ont été poussés sur votre pull request depuis votre review')
   })
 })

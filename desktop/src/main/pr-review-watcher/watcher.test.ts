@@ -158,4 +158,62 @@ describe('a read of the PR', () => {
     await read(snapshot())
     expect(metadata().repositoryMetadata?.['/api']).toEqual(other)
   })
+
+  describe('a push since the review of a reviewer session (#406)', () => {
+    const SHA_A = 'a'.repeat(40)
+    const SHA_B = 'b'.repeat(40)
+    const SHA_C = 'c'.repeat(40)
+    const reviewed = (headSha: string) => {
+      session('reviewer', 'reviewed')
+      metadata().repositoryMetadata = {
+        '/api': {
+          prUrl: PR_URL,
+          review: {
+            source: 'pr',
+            requirements: [],
+            result: { state: 'posted', verdict: 'comment', headSha, comments: [] },
+            receivedAt: 1,
+          },
+        },
+      }
+    }
+    const entry = () => metadata().repositoryMetadata?.['/api']
+
+    it('records the head, counts the push, keeps the status, and announces it once', async () => {
+      reviewed(SHA_A)
+      await read(snapshot({ headSha: SHA_A, commitOids: [SHA_A] }))
+      expect(entry()?.prHeadSha).toBe(SHA_A)
+      expect(entry()).not.toHaveProperty('prPushSinceReview')
+
+      await read(snapshot({ headSha: SHA_C, updatedAt: 2, author: 'paul', commitOids: [SHA_A, SHA_B, SHA_C] }))
+      expect(entry()?.prPushSinceReview).toEqual({ from: SHA_A, count: 2 })
+      expect(entry()).not.toHaveProperty('commitOids')
+      expect(metadata().status).toBe('reviewed')
+      expect(notify).toHaveBeenCalledTimes(1)
+      expect(notify.mock.calls[0][1]).toContain('paul')
+
+      // A comment on the same head is not a push.
+      await read(snapshot({ headSha: SHA_C, updatedAt: 3, author: 'paul', commitOids: [SHA_A, SHA_B, SHA_C], commentCount: 1 }))
+      expect(notify).toHaveBeenCalledTimes(1)
+    })
+
+    it('gives no count after a force-push', async () => {
+      reviewed(SHA_A)
+      await read(snapshot({ headSha: SHA_A, commitOids: [SHA_A] }))
+      await read(snapshot({ headSha: SHA_C, updatedAt: 2, commitOids: [SHA_B, SHA_C] }))
+      expect(entry()?.prPushSinceReview).toEqual({ from: SHA_A })
+      expect(notify).toHaveBeenCalledTimes(1)
+    })
+
+    it('announces nothing on the first read, nor while a review is under way', async () => {
+      reviewed(SHA_A)
+      await read(snapshot({ headSha: SHA_C, commitOids: [SHA_A, SHA_C] }))
+      expect(entry()?.prPushSinceReview).toEqual({ from: SHA_A, count: 1 })
+      expect(notify).not.toHaveBeenCalled()
+
+      metadata().status = 'reviewing'
+      await read(snapshot({ headSha: SHA_B, updatedAt: 2, commitOids: [SHA_A, SHA_C, SHA_B] }))
+      expect(notify).not.toHaveBeenCalled()
+    })
+  })
 })

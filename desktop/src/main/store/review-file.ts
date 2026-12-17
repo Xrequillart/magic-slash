@@ -128,6 +128,7 @@ function readResult(raw: unknown): PrReviewResult | undefined {
   const score = Number.isInteger(confidence) && (confidence as number) >= 0 && (confidence as number) <= 10
     ? (confidence as number)
     : undefined
+  const headSha = typeof fields.headSha === 'string' && /^[0-9a-f]{40}$/.test(fields.headSha) ? fields.headSha : undefined
   const comments = fields.comments
     .map((comment) => readComment(comment, state === 'posted'))
     .filter((comment): comment is PrReviewComment => comment !== null)
@@ -135,7 +136,13 @@ function readResult(raw: unknown): PrReviewResult | undefined {
     // to address is never dropped for a nit.
     .sort((a, b) => LABELS.indexOf(a.label) - LABELS.indexOf(b.label))
     .slice(0, MAX_REVIEW_COMMENTS)
-  return { state, ...(verdict ? { verdict } : {}), ...(score !== undefined ? { confidence: score } : {}), comments }
+  return {
+    state,
+    ...(verdict ? { verdict } : {}),
+    ...(score !== undefined ? { confidence: score } : {}),
+    ...(headSha ? { headSha } : {}),
+    comments,
+  }
 }
 
 export type ReviewFileContent = Omit<PrReviewSheet, 'receivedAt'>

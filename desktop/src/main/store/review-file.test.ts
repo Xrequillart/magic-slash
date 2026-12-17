@@ -256,6 +256,16 @@ describe('the result of the review', () => {
     })
   })
 
+  it('keeps the head commit the review read, in every state, and only a full SHA (#406)', () => {
+    const sha = '0123456789abcdef0123456789abcdef01234567'
+    for (const state of ['draft', 'posted', 'not-posted']) {
+      expect(result({ state, headSha: sha, comments: [] })?.headSha, state).toBe(sha)
+    }
+    for (const bad of [sha.slice(0, 7), sha.toUpperCase(), `${sha}0`, ` ${sha}`, 12, null]) {
+      expect(result({ state: 'posted', headSha: bad, comments: [] }), String(bad)).not.toHaveProperty('headSha')
+    }
+  })
+
   it('takes a review without a comment', () => {
     expect(result({ state: 'posted', verdict: 'approve', confidence: 9, comments: [] }))
       .toEqual({ state: 'posted', verdict: 'approve', confidence: 9, comments: [] })

@@ -289,6 +289,22 @@ export interface RepositoryMetadata {
    * read, and on rows from older versions (which fall back on the count reaching the cap).
    */
   prUnresolvedThreadCountIncomplete?: true
+  /**
+   * Reviewer sessions only (#406): the PR's head commit as of the last read. What the column
+   * compares the review's `result.headSha` with, and the baseline that announces a push once.
+   */
+  prHeadSha?: string
+  /**
+   * Reviewer sessions only, while the PR's head is past the commit the review read (#406):
+   * `from` is that commit, `count` how many commits were pushed since. No `count` means it is
+   * unknown (a force-push, or more than 100 commits): the column never shows a wrong number.
+   */
+  prPushSinceReview?: { from: string; count?: number }
+  /**
+   * Reviewer sessions only (#406): the links of the review's posted comments whose thread the
+   * PR's author replied to. Only these links, never the threads or commits read.
+   */
+  prRepliedUrls?: string[]
 }
 
 /** How the code answers one requirement, once /magic:review has checked it. */
@@ -351,6 +367,12 @@ export interface PrReviewResult {
   verdict?: PrReviewEvent
   /** Out of 10; absent when `review.confidenceScore` is off. */
   confidence?: number
+  /**
+   * The PR's head commit this review read, 40 lower-case hex characters (#406). Compared with the
+   * PR's head to offer a new review once the author pushes; absent from older sheets, which then
+   * never offer one.
+   */
+  headSha?: string
   /** Most important first. */
   comments: PrReviewComment[]
 }
@@ -454,6 +476,16 @@ export interface PRStatusSnapshot extends AggregatedPRStatus {
    */
   latestReview?: { at: number; author: string }
   headSha: string
+  /**
+   * The oids of the PR's newest commits (up to 100), oldest first: how far a reviewer's review
+   * is behind (#406). Never persisted: the watcher keeps only the count it derives.
+   */
+  commitOids?: string[]
+  /**
+   * The `discussion_r{id}` keys of the threads read that the PR's author replied to (#406): any
+   * comment of theirs after the first.
+   */
+  repliedThreadUrls?: string[]
   /** Rollup state, part of the cache key: a check flipping green need not move updatedAt. */
   rollupState?: string
   /** Reviewers with their verdict, pending requests included, the author excluded. */
@@ -494,6 +526,21 @@ export interface PRStatusSnapshot extends AggregatedPRStatus {
  * that reaches the cap may be short of the real one, and the card says "50+".
  */
 export const THREADS_READ_CAP = 50
+
+/**
+ * The `discussion_r{id}` fragment of a review comment's link, or undefined: what ties a thread
+ * read by the watcher to a comment the review sheet says was posted (#406). The whole URL is
+ * not compared, since GitHub spells the PR's path differently across its APIs. Here, beside
+ * `THREADS_READ_CAP`, because the reviewer column needs it too.
+ */
+export function discussionKey(url: string | null | undefined): string | undefined {
+  return typeof url === 'string' ? /#(discussion_r\d+)$/.exec(url)?.[1] : undefined
+}
+
+/** A posted comment GitHub put in a thread: the only kind a reply can be read on (#406). */
+export function inThread(url: string | null | undefined): url is string {
+  return discussionKey(url) !== undefined
+}
 
 export interface PRStatusError {
   error: PRWatchError

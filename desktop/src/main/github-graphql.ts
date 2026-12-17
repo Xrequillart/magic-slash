@@ -42,7 +42,7 @@ import type {
   PRUnresolvedThread,
   PRWatchError,
 } from '../types'
-import { THREADS_READ_CAP } from '../types'
+import { THREADS_READ_CAP, discussionKey } from '../types'
 
 export const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql'
 
@@ -124,7 +124,18 @@ const GRAPHQL_POOL_SIZE = 5000
  *  - `avatarUrl` on review authors, `isResolved path line originalLine` on threads —
  *    `originalLine` for the same reason as in `PR_COMMENTS_QUERY`: `line` is null on
  *    an outdated thread, which is still unresolved.
+ *  - `pushed: commits(last:100)`, the oids alone: how many commits a reviewer session's
+ *    review is behind (#406). The reviewed commit missing from them (a force-push, or more
+ *    than 100 commits since) leaves the count unknown, never wrong. Never persisted.
+ *  - `url` on a thread's first comment and `replies: comments(last:5)`: which threads the
+ *    PR's author answered, keyed by the comment's `discussion_r{id}` fragment, the same
+ *    one the review sheet's posted comments carry (#406).
  */
+/** How many of the PR's newest commits the status read lists, to count a push since a review (#406). */
+export const PUSHED_COMMITS_READ_CAP = 100
+/** How many of a thread's newest comments are read to tell whether the PR's author replied (#406). */
+export const REPLIES_READ_CAP = 5
+
 export const PR_STATUS_QUERY = `query($owner:String!,$repo:String!,$number:Int!){
   viewer { login }
   rateLimit { remaining }
@@ -142,6 +153,7 @@ export const PR_STATUS_QUERY = `query($owner:String!,$repo:String!,$number:Int!)
         } } }
         deployments(last:5){ nodes { environment state latestStatus { state environmentUrl } } }
       } } }
+      pushed: commits(last:${PUSHED_COMMITS_READ_CAP}){ nodes { commit { oid } } }
       reviewRequests(first:20){ nodes { requestedReviewer {
         __typename
         ... on User { login avatarUrl }
@@ -152,8 +164,9 @@ export const PR_STATUS_QUERY = `query($owner:String!,$repo:String!,$number:Int!)
       reviews(last:100){ pageInfo { hasPreviousPage startCursor } nodes { author{__typename login avatarUrl} state submittedAt body } }
       reviewThreads(last:${THREADS_READ_CAP}){ pageInfo { hasPreviousPage } nodes {
         isResolved path line originalLine
-        comments(first:1){ totalCount nodes { author{login} } }
+        comments(first:1){ totalCount nodes { author{login} url } }
         latestComment: comments(last:1){ nodes { author{__typename login} createdAt } }
+        replies: comments(last:${REPLIES_READ_CAP}){ nodes { author{login} } }
       } }
       comments(last:20){ totalCount nodes { author{login} createdAt } }
     }
@@ -316,6 +329,8 @@ export interface GQLPullRequest {
   headRefOid?: string | null
   headRefName?: string | null
   baseRefName?: string | null
+  /** Status query only: the newest commits' oids, oldest first (#406). */
+  pushed?: { nodes?: ({ commit?: { oid?: string | null } | null } | null)[] | null } | null
   commits?: {
     nodes?: ({
       commit?: {
@@ -356,6 +371,8 @@ export interface GQLPullRequest {
        * is what dates a reply, for `latestFeedback`.
        */
       latestComment?: { nodes?: (GQLCommentNode | null)[] | null } | null
+      /** Status query only: the thread's newest comments' authors, to spot a reply by the PR's author (#406). */
+      replies?: { nodes?: (GQLCommentNode | null)[] | null } | null
     } | null)[] | null
   } | null
   comments?: {
@@ -863,6 +880,23 @@ export function mapPullRequestToSnapshot(
     if (login && login !== authorLogin) unansweredBy.add(login)
   }
 
+  // The threads the PR's author answered (#406): any comment of theirs after the first. The
+  // replies read are the newest few, so the first comment is among them only on a short thread.
+  const repliedThreadUrls: string[] = []
+  const author = authorLogin?.toLowerCase()
+  for (const thread of threadNodes) {
+    const key = discussionKey(thread.comments?.nodes?.[0]?.url)
+    if (!key || !author) continue
+    const replies = thread.replies?.nodes ?? []
+    const total = thread.comments?.totalCount ?? 0
+    const after = total <= replies.length ? replies.slice(1) : replies
+    if (after.some(c => c?.author?.login?.toLowerCase() === author)) repliedThreadUrls.push(key)
+  }
+
+  const commitOids = (pr.pushed?.nodes ?? [])
+    .map(n => n?.commit?.oid)
+    .filter((oid): oid is string => typeof oid === 'string' && oid.length > 0)
+
   const diff =
     typeof pr.additions === 'number' && typeof pr.deletions === 'number' && typeof pr.changedFiles === 'number'
       ? { additions: pr.additions, deletions: pr.deletions, changedFiles: pr.changedFiles }
@@ -890,6 +924,8 @@ export function mapPullRequestToSnapshot(
     ...(latestFeedback ? { latestFeedback } : {}),
     ...(latestReview ? { latestReview } : {}),
     headSha: pr.headRefOid || '',
+    commitOids,
+    repliedThreadUrls,
     ...(rollup?.state ? { rollupState: rollup.state } : {}),
     reviewerList,
     ...(reviewRequestsUnavailable ? { reviewRequestsUnavailable: true as const } : {}),

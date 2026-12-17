@@ -9,6 +9,7 @@ import type {
   TerminalState,
   TrayQuestion,
 } from '../../../types'
+import { inThread } from '../../../types'
 import { detectTicketProvider } from './utils'
 import { normalizeTicketId } from '../../utils/taskAgents'
 
@@ -35,6 +36,39 @@ export const REVIEWER_STEP_NAMES: readonly MessageKey[] = [
   'agentInfo.reviewer.name.posted',
 ]
 
+/**
+ * THE AUTHOR PUSHED SINCE THE REVIEW (#406): what the watcher recorded of the PR's head, set
+ * against the commit the review read. Undefined unless the session is `reviewed`, the PR is
+ * still open, and both commits are known and differ: an older sheet without `headSha` never
+ * offers anything. `count` only when it was counted from the commit this review read.
+ */
+export interface AuthorPush {
+  count?: number
+}
+
+export function authorPush(repo: RepositoryMetadata | undefined, status: string): AuthorPush | undefined {
+  if (status !== 'reviewed' || !repo) return undefined
+  if (repo.prMerged || repo.prClosed || repo.prState === 'merged' || repo.prState === 'closed') return undefined
+  const reviewed = repo.review?.result?.headSha
+  if (!reviewed || !repo.prHeadSha || reviewed === repo.prHeadSha) return undefined
+  const push = repo.prPushSinceReview
+  return push?.from === reviewed && push.count ? { count: push.count } : {}
+}
+
+/**
+ * How many of the review's posted comments the author answered, out of those a reply can be
+ * read on (#406). Undefined when that is not known (the watcher has not read the threads yet, or
+ * the PR has more threads than it reads), or when there is none to count.
+ */
+export function authorReplies(repo: RepositoryMetadata | undefined): { replied: number; total: number } | undefined {
+  const result = repo?.review?.result
+  const replied = repo?.prRepliedUrls
+  if (result?.state !== 'posted' || !replied || repo?.prUnresolvedThreadCountIncomplete) return undefined
+  const urls = result.comments.filter((comment) => comment.posted).map((comment) => comment.url).filter(inThread)
+  if (urls.length === 0) return undefined
+  return { replied: urls.filter((url) => replied.includes(url)).length, total: urls.length }
+}
+
 export interface ReviewerStage {
   step: ReviewerStep
   tone: StageTone
@@ -49,6 +83,12 @@ export interface ReviewerStage {
   answers?: ReviewAnswers
   /** The button that posts. Only with `answers`. */
   postKey?: MessageKey
+  /** The author pushed since the review (#406): the card offers to review it again. */
+  pushed?: true
+  /** Commits pushed since the review, when known. */
+  commits?: number
+  /** The author's replies to the posted comments, for the body's `{replied}` and `{total}`. */
+  replies?: { replied: number; total: number }
 }
 
 export interface ReviewerStageInput {
@@ -63,6 +103,10 @@ export interface ReviewerStageInput {
   hasPr?: boolean
   /** The viewer's own verdict on that PR, on GitHub. */
   verdict?: PRReviewerVerdict
+  /** The author pushed since the review: `authorPush`. Only means something once `reviewed`. */
+  push?: AuthorPush
+  /** The author's replies to the posted comments: `authorReplies`. */
+  replies?: { replied: number; total: number }
 }
 
 /**
@@ -119,13 +163,51 @@ const POSTED_TITLES: Partial<Record<PRReviewerVerdict, MessageKey>> = {
   changes_requested: 'agentInfo.reviewer.posted.titleChanges',
 }
 
+const PUSHED_TITLES: Record<'one' | 'other' | 'unknown', MessageKey> = {
+  one: 'agentInfo.reviewer.pushed.title.one',
+  other: 'agentInfo.reviewer.pushed.title.other',
+  unknown: 'agentInfo.reviewer.pushed.title.unknown',
+}
+/** Without a known author, the sentence names nobody. */
+const PUSHED_TITLES_ANON: Record<'one' | 'other' | 'unknown', MessageKey> = {
+  one: 'agentInfo.reviewer.pushed.titleAnon.one',
+  other: 'agentInfo.reviewer.pushed.titleAnon.other',
+  unknown: 'agentInfo.reviewer.pushed.titleAnon.unknown',
+}
+
 /**
  * The step, and what its card says and offers.
  *
  * ANYTHING BUT `reviewed` IS READ AS `reviewing`: a status from another workflow on a reviewer
  * (the skill run on the user's own PR sends those) must not close the review.
  */
-export function reviewerStage({ status, state, question, author, postsAlone, hasPr, verdict }: ReviewerStageInput): ReviewerStage {
+export function reviewerStage({
+  status,
+  state,
+  question,
+  author,
+  postsAlone,
+  hasPr,
+  verdict,
+  push,
+  replies,
+}: ReviewerStageInput): ReviewerStage {
+  if (status === 'reviewed' && push) {
+    const amount = push.count === undefined ? 'unknown' : push.count === 1 ? 'one' : 'other'
+    return {
+      step: 3,
+      tone: 'accent',
+      eyebrowKey: 'agentInfo.stage.eyebrow.next',
+      titleKey: (author ? PUSHED_TITLES : PUSHED_TITLES_ANON)[amount],
+      // Counts the answers only when there is something to count.
+      ...(replies && replies.total > 0
+        ? { bodyKey: replies.replied === 0 ? 'agentInfo.reviewer.pushed.body.none' : replies.replied === 1 ? 'agentInfo.reviewer.pushed.body.one' : 'agentInfo.reviewer.pushed.body.other', replies }
+        : {}),
+      pushed: true,
+      ...(push.count !== undefined ? { commits: push.count } : {}),
+    }
+  }
+
   if (status === 'reviewed') {
     return {
       step: 3,
@@ -329,6 +411,8 @@ export interface ReviewResultRow {
   text: string
   /** Absent in a draft. */
   postedKey?: MessageKey
+  /** The ink of `postedKey`, when it is not the plain "Posted" (#406). */
+  postedTone?: 'accent' | 'neutral'
   /** The comment on GitHub, for a posted one. */
   url?: string
   /** A comment that did not go out. */
@@ -336,9 +420,9 @@ export interface ReviewResultRow {
 }
 
 export interface ReviewResultView {
-  /** The heading's far end: `{count}` comments, or `{posted}` of `{total}`. */
+  /** The heading's far end: `{count}` comments, `{posted}` of `{total}`, or `{replied}` of `{threads}`. */
   valueKey: MessageKey
-  valueParams: { count: number; posted: number; total: number }
+  valueParams: { count: number; posted: number; total: number; replied: number; threads: number }
   tone: 'orange' | 'green' | 'neutral'
   verdictKey: MessageKey
   verdictTone: 'orange' | 'green' | 'ink'
@@ -373,13 +457,23 @@ const COMMENT_LABELS: Record<PrReviewCommentLabel, { key: MessageKey; tone: Revi
  *
  * A FAILED POST NEVER SAYS "POSTED": the file reader keeps `posted` only on a posted review.
  */
-export function reviewResultView(pr: RepositoryMetadata | undefined, scoreShown: boolean): ReviewResultView | undefined {
+export function reviewResultView(
+  pr: RepositoryMetadata | undefined,
+  scoreShown: boolean,
+  /** The session's status: once the author pushed since the review, the rows say who answered (#406). */
+  status = '',
+): ReviewResultView | undefined {
   const review = pr?.review
   const result = review?.result
   if (!review || !result || review.receivedAt < (pr?.reviewStartedAt ?? 0)) return undefined
-  const { state, comments } = result
-  const posted = state === 'posted' ? comments.filter((comment) => comment.posted).length : 0
-  const total = comments.length
+  const { state } = result
+  const pushed = authorPush(pr, status) !== undefined
+  const replies = pushed ? authorReplies(pr) : undefined
+  const sentOnes = state === 'posted' ? result.comments.filter((comment) => comment.posted) : []
+  // Once the author pushed, only what went out is listed: what stayed back has nothing to answer.
+  const comments = pushed && state === 'posted' ? sentOnes : result.comments
+  const posted = sentOnes.length
+  const total = result.comments.length
   const verdict = state === 'not-posted'
     ? { key: 'agentInfo.reviewer.claude.verdict.notPosted' as MessageKey, tone: 'ink' as const }
     : EVENT_VERDICTS[result.verdict ?? 'comment']
@@ -387,10 +481,12 @@ export function reviewResultView(pr: RepositoryMetadata | undefined, scoreShown:
   return {
     valueKey: total === 0
       ? 'agentInfo.reviewer.claude.value.none'
-      : state === 'posted'
-        ? 'agentInfo.reviewer.claude.value.posted'
-        : total === 1 ? 'agentInfo.reviewer.claude.value.count.one' : 'agentInfo.reviewer.claude.value.count.other',
-    valueParams: { count: total, posted, total },
+      : replies
+        ? replies.replied === 0 ? 'agentInfo.reviewer.claude.value.replies.none' : replies.replied === 1 ? 'agentInfo.reviewer.claude.value.replies.one' : 'agentInfo.reviewer.claude.value.replies.other'
+        : state === 'posted'
+          ? 'agentInfo.reviewer.claude.value.posted'
+          : total === 1 ? 'agentInfo.reviewer.claude.value.count.one' : 'agentInfo.reviewer.claude.value.count.other',
+    valueParams: { count: total, posted, total, replied: replies?.replied ?? 0, threads: replies?.total ?? 0 },
     tone: state === 'draft' ? 'orange' : state === 'posted' ? 'green' : 'neutral',
     verdictKey: verdict.key,
     verdictTone: verdict.tone,
@@ -404,6 +500,12 @@ export function reviewResultView(pr: RepositoryMetadata | undefined, scoreShown:
       const label = COMMENT_LABELS[comment.label]
       const kind = comment.label === 'minor' ? comment.kind : undefined
       const sent = state === 'posted' && comment.posted === true
+      // Who answered, once the author pushed; a comment no reply can be read on stays "Posted".
+      const answer = sent && replies && inThread(comment.url)
+        ? pr?.prRepliedUrls?.includes(comment.url)
+          ? { postedKey: (pr.prAuthor ? 'agentInfo.reviewer.claude.repliedBy' : 'agentInfo.reviewer.claude.replied') as MessageKey, postedTone: 'accent' as const }
+          : { postedKey: 'agentInfo.reviewer.claude.noReply' as MessageKey, postedTone: 'neutral' as const }
+        : undefined
       return {
         labelKey: kind ? 'agentInfo.reviewer.claude.label.minorKind' : label.key,
         ...(kind ? { kind } : {}),
@@ -411,7 +513,7 @@ export function reviewResultView(pr: RepositoryMetadata | undefined, scoreShown:
         ...(comment.path ? { location: comment.line ? `${comment.path}:${comment.line}` : comment.path } : {}),
         text: comment.text,
         ...(state !== 'draft'
-          ? { postedKey: sent ? 'agentInfo.reviewer.claude.posted' : 'agentInfo.reviewer.claude.notPosted' }
+          ? answer ?? { postedKey: sent ? 'agentInfo.reviewer.claude.posted' : 'agentInfo.reviewer.claude.notPosted' }
           : {}),
         ...(sent && comment.url ? { url: comment.url } : {}),
         muted: state !== 'draft' && !sent,
@@ -435,6 +537,8 @@ export function reviewStanding(
   repo: RepositoryMetadata | undefined,
   stage: ReviewerStage,
   severalPrs: boolean,
+  /** The session's status: a PR the author pushed to since the review says so first (#406). */
+  status = '',
 ): { key: MessageKey; params: { pr: string; count: number }; alert?: 'orange' } | undefined {
   const number = repo?.prUrl?.match(/\/pull\/(\d+)/)?.[1]
   if (!number || !isReviewedPr(repo)) return undefined
@@ -450,6 +554,8 @@ export function reviewStanding(
           : 'agentInfo.reviewer.repo.toApprove.other'
     return { key, params, alert: 'orange' }
   }
+  // New commits to review come before the verdict they make out of date.
+  if (authorPush(repo, status)) return { key: 'agentInfo.reviewer.repo.newCommits', params }
   // While reviewing, a verdict given before this round began says nothing of it.
   const mine = repo?.prReviewerList?.find((reviewer) => reviewer.isViewer)
   const previousRound =
