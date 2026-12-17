@@ -89,6 +89,7 @@ import { ReviewCommentsSectionEntry } from './entries/ReviewCommentsSectionEntry
 import { ChecklistCardEntry } from './entries/ChecklistCardEntry'
 import { ToVerifyCardEntry } from './entries/ToVerifyCardEntry'
 import { RequirementsCardEntry } from './entries/RequirementsCardEntry'
+import { ReviewResultCardEntry } from './entries/ReviewResultCardEntry'
 import { FieldTableEntry } from './entries/FieldTableEntry'
 import { SectionHeaderEntry } from './entries/SectionHeaderEntry'
 import { ProfileCardEntry } from './entries/ProfileCardEntry'
@@ -302,6 +303,7 @@ const ENTRIES: Record<
   checklistcard: ChecklistCardEntry,
   toverifycard: ToVerifyCardEntry,
   requirementscard: RequirementsCardEntry,
+  reviewresultcard: ReviewResultCardEntry,
   fieldtable: FieldTableEntry,
   sectionheader: SectionHeaderEntry,
   profilecard: ProfileCardEntry,

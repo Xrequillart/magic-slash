@@ -29,6 +29,11 @@ const PROPS: PropRow[] = [
     description: 'Reading, Comments or Posted. The buttons of the second one answer the question the review asks before it posts.',
   },
   {
+    name: 'review',
+    type: 'ReviewResultCardProps',
+    description: 'Claude’s review, right under the step: the draft while Claude asks what to post, then what went out. Absent while Claude reads.',
+  },
+  {
     name: 'requirements',
     type: 'RequirementsCardProps',
     description: 'What the ticket asks, or what the PR says when there is no ticket, then how the code answers. Absent until the review has read it.',
@@ -67,6 +72,7 @@ export function SidebarAgentReviewerInfoEntry({
                   width={440}
                   identity={board.identity}
                   currentStep={board.currentStep}
+                  review={board.review}
                   requirements={board.requirements}
                   pullRequest={board.pullRequest}
                 />

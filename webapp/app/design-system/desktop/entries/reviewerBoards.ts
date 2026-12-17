@@ -3,7 +3,14 @@
  * request, from Reading to Posted, then the same one without a ticket, then with a second
  * pull request.
  */
-import type { CurrentStepCardProps, PRWatchCardProps, RequirementsCardProps, TitleAgentCardProps } from '@ds/desktop'
+import type {
+  CurrentStepCardProps,
+  PRWatchCardProps,
+  RequirementsCardProps,
+  ReviewResultCardProps,
+  ReviewResultComment,
+  TitleAgentCardProps,
+} from '@ds/desktop'
 import { Archive, CheckCircle2, ExternalLink, GitMerge, Github, VSCode } from '@ds/desktop/icons'
 
 const noop = () => undefined
@@ -70,6 +77,74 @@ export const CLAIMED: RequirementsCardProps = {
   items: [
     { text: 'The VAT is rounded once, on the total', verdict: 'implemented', detail: 'totals.ts:38' },
     { text: 'No change for the other taxes', verdict: 'unknown', detail: 'No test confirms it' },
+  ],
+}
+
+/** Claude's four comments on the PR, most important first, as the draft lists them. */
+const COMMENTS_DRAFTED: ReviewResultComment[] = [
+  { id: '1', label: 'To address', tone: 'red', location: 'totals.ts:41', text: 'Credit notes still round each line, so a refund can drift by a cent from its invoice.' },
+  { id: '2', label: 'To address', tone: 'red', location: 'invoice.ts:58', text: 'Reopening a sent invoice recomputes its total: the amount the customer paid changes.' },
+  { id: '3', label: 'Minor · tests', tone: 'yellow', location: 'totals.test.ts:12', text: 'No test covers an invoice of more than a hundred lines, where the drift shows.' },
+  { id: '4', label: 'Nit', tone: 'neutral', location: 'logger.ts:12', text: '“tmp” does not say what the variable holds.' },
+]
+
+const REVIEW_BASE: Pick<ReviewResultCardProps, 'title' | 'requirements' | 'confidence' | 'onOpenComment'> = {
+  title: 'Claude’s review',
+  requirements: { value: '1 of 3', label: 'Requirements' },
+  confidence: { value: '5 / 10', label: 'Confidence' },
+  onOpenComment: noop,
+}
+
+/** While Claude asks what to post: the draft, nothing said about posting yet. */
+export const REVIEW_DRAFT: ReviewResultCardProps = {
+  ...REVIEW_BASE,
+  value: '4 comments',
+  tone: 'orange',
+  verdict: { value: 'Changes requested', note: 'Proposed verdict', tone: 'orange' },
+  comments: COMMENTS_DRAFTED,
+}
+
+/** Three of the four posted: each row says so, a posted one opens on GitHub. */
+export const REVIEW_POSTED: ReviewResultCardProps = {
+  ...REVIEW_BASE,
+  value: '3 of 4 posted',
+  tone: 'green',
+  verdict: { value: 'Changes requested', note: 'Sent 1 min ago', tone: 'orange' },
+  comments: COMMENTS_DRAFTED.map((comment, index) =>
+    index < 3
+      ? { ...comment, posted: { label: 'Posted', url: 'https://github.com/' } }
+      : { ...comment, posted: { label: 'Not posted' }, muted: true },
+  ),
+}
+
+/** Approved without a comment: the figures, and no list. */
+export const REVIEW_APPROVED: ReviewResultCardProps = {
+  ...REVIEW_BASE,
+  value: 'No comment',
+  tone: 'green',
+  verdict: { value: 'Approved', note: 'Sent 1 min ago', tone: 'green' },
+  requirements: { value: '3 of 3', label: 'Requirements' },
+  confidence: { value: '9 / 10', label: 'Confidence' },
+  comments: [],
+}
+
+/** The reader posted nothing: every comment stays readable, stepped back. */
+export const REVIEW_NOT_POSTED: ReviewResultCardProps = {
+  ...REVIEW_BASE,
+  value: '4 comments',
+  tone: 'neutral',
+  verdict: { value: 'Not posted', note: 'Nothing on GitHub', tone: 'ink' },
+  comments: COMMENTS_DRAFTED.map((comment) => ({ ...comment, posted: { label: 'Not posted' }, muted: true })),
+}
+
+/** `review.confidenceScore` off: two figures share the strip, no gap. A comment on the whole PR has no place. */
+export const REVIEW_NO_SCORE: ReviewResultCardProps = {
+  ...REVIEW_DRAFT,
+  value: '2 comments',
+  confidence: undefined,
+  comments: [
+    COMMENTS_DRAFTED[0],
+    { id: '5', label: 'General comment', tone: 'neutral', text: 'The description does not say how sent invoices are handled.' },
   ],
 }
 
@@ -145,15 +220,17 @@ export interface ReviewerBoard {
   title: string
   identity: TitleAgentCardProps
   currentStep: CurrentStepCardProps
+  /** Absent while Claude reads. */
+  review?: ReviewResultCardProps
   requirements: RequirementsCardProps
   pullRequest: PRWatchCardProps
 }
 
 export const REVIEWER_BOARDS: ReviewerBoard[] = [
   { id: 'reading', title: '1 · Reading: nothing to press', identity: identity(API), currentStep: READING, requirements: ASKED, pullRequest: pullRequest('pending') },
-  { id: 'comments', title: '2 · Comments: the question, answered here', identity: identity(API), currentStep: COMMENTS, requirements: CHECKED, pullRequest: pullRequest('pending') },
-  { id: 'posted', title: '3 · Posted', identity: identity(API), currentStep: POSTED, requirements: CHECKED, pullRequest: pullRequest('changes_requested') },
-  { id: 'noticket', title: 'No ticket: what the PR says of itself', identity: withoutTicket, currentStep: COMMENTS, requirements: CLAIMED, pullRequest: pullRequest('pending') },
+  { id: 'comments', title: '2 · Comments: the question, answered here', identity: identity(API), currentStep: COMMENTS, review: REVIEW_DRAFT, requirements: CHECKED, pullRequest: pullRequest('pending') },
+  { id: 'posted', title: '3 · Posted', identity: identity(API), currentStep: POSTED, review: REVIEW_POSTED, requirements: CHECKED, pullRequest: pullRequest('changes_requested') },
+  { id: 'noticket', title: 'No ticket: what the PR says of itself', identity: withoutTicket, currentStep: COMMENTS, review: { ...REVIEW_DRAFT, requirements: { value: '1 of 2', label: 'Requirements' } }, requirements: CLAIMED, pullRequest: pullRequest('pending') },
   {
     id: 'several',
     title: 'Two PRs: each one’s review in the repository menu',
@@ -170,6 +247,7 @@ export const REVIEWER_BOARDS: ReviewerBoard[] = [
       },
     }),
     currentStep: { ...COMMENTS, title: '#527: 4 comments ready to go out under your name' },
+    review: REVIEW_DRAFT,
     requirements: CHECKED,
     pullRequest: pullRequest('pending'),
   },
