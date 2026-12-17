@@ -45,7 +45,8 @@ export function CardHeading({ icon, title, note, value, tone = 'neutral', diff, 
   return (
     <div className="group relative flex items-center gap-3 min-w-0">
       <span className="w-6 flex-shrink-0 flex justify-center">
-        <Icon glyph={icon} size="md" tone="inherit" className={MARK[tone]} />
+        {/* `lg`, a size above the rows' marks: the heading's icon names the whole card. */}
+        <Icon glyph={icon} size="lg" tone="inherit" className={MARK[tone]} />
       </span>
       <h3 className="m-0 min-w-0 flex-1 flex items-baseline gap-2">
         <Text size="md" weight="bold" className="truncate leading-snug" title={title}>{title}</Text>

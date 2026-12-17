@@ -163,7 +163,8 @@ export function PullRequestCard({
              reading is lives in the refresh button's tooltip. */
           <div className="flex items-start gap-3">
             <span className="w-6 h-6 flex-shrink-0 flex items-center justify-center">
-              <Icon glyph={mark.icon} size="md" tone="inherit" className={PR_MARK[mark.tone]} />
+              {/* `lg`, as every card heading of the column (`CardHeading`). */}
+              <Icon glyph={mark.icon} size="lg" tone="inherit" className={PR_MARK[mark.tone]} />
             </span>
             <div className="min-w-0 flex-1 flex flex-col gap-1">
               <h3 className="m-0" title={title}>
