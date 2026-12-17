@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.141.2] - 2026-12-17
+
+### Added
+
+- **Ios**: space the lines of chat messages further apart
+- **Ios**: raise the text sizes a point over the system's
+
 ## [0.141.1] - 2026-12-17
 
 ### Added
@@ -4789,6 +4796,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.141.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.2
 [0.141.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.1
 [0.141.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.0
 [0.140.8]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.8
