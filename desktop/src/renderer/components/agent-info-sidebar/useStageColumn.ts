@@ -610,7 +610,7 @@ export function useStageColumn({
     : undefined
 
   const commitsKey = `${agentId}:${primaryPath}`
-  const commitsByDefault = commitsOutByDefault(hasPr(primaryPath), model.committing === true)
+  const commitsByDefault = commitsOutByDefault(hasPr(primaryPath), model.committing === true, branchCommits)
   const commitsOpen = isCommitsOpen(commitsFolds[commitsKey], commitsByDefault)
   const commitsCollapse: CardCollapse = {
     open: commitsOpen,

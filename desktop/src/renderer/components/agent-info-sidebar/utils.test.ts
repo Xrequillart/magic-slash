@@ -339,9 +339,17 @@ describe('isToVerifyOpen', () => {
 
 describe('isCommitsOpen', () => {
   it('is out until the pull request is open, and while more commits are being written', () => {
-    expect(isCommitsOpen(undefined, commitsOutByDefault(false, false))).toBe(true)
-    expect(isCommitsOpen(undefined, commitsOutByDefault(true, false))).toBe(false)
-    expect(isCommitsOpen(undefined, commitsOutByDefault(true, true))).toBe(true)
+    expect(isCommitsOpen(undefined, commitsOutByDefault(false, false, 2))).toBe(true)
+    expect(isCommitsOpen(undefined, commitsOutByDefault(true, false, 2))).toBe(false)
+    expect(isCommitsOpen(undefined, commitsOutByDefault(true, true, 2))).toBe(true)
+  })
+
+  it('is folded while there is no commit yet, and comes out with the first one', () => {
+    expect(isCommitsOpen(undefined, commitsOutByDefault(false, false, 0))).toBe(false)
+    expect(isCommitsOpen(undefined, commitsOutByDefault(false, true, 0))).toBe(false)
+    // Opened by hand at zero: the press holds until the first commit changes the default.
+    expect(isCommitsOpen({ open: true, byDefault: false }, commitsOutByDefault(false, false, 0))).toBe(true)
+    expect(isCommitsOpen({ open: true, byDefault: false }, commitsOutByDefault(false, true, 1))).toBe(true)
   })
 
   it('follows the reader, until the pull request opens', () => {

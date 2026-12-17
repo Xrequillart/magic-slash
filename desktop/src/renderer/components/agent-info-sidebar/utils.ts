@@ -294,10 +294,11 @@ export interface CommitsFold {
 
 /**
  * Whether the commits are out when the reader has said nothing: until the pull request is
- * open, and again while more of them are being written.
+ * open, and again while more of them are being written. Never while there is none: the card
+ * would only say so, and it stays folded on its heading until the first one lands.
  */
-export function commitsOutByDefault(hasPullRequest: boolean, committing: boolean): boolean {
-  return !hasPullRequest || committing
+export function commitsOutByDefault(hasPullRequest: boolean, committing: boolean, count: number): boolean {
+  return count > 0 && (!hasPullRequest || committing)
 }
 
 /**
