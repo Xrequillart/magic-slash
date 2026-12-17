@@ -41,7 +41,7 @@ export function reviewNotificationEvent(
 }
 
 /** What a reviewer session keeps of a read, to offer a new review once the author pushes (#406). */
-export type ReviewerPushState = Pick<RepositoryMetadata, 'prHeadSha' | 'prPushSinceReview' | 'prRepliedUrls'>
+export type ReviewerPushState = Pick<RepositoryMetadata, 'prHeadSha' | 'prPushSinceReview' | 'prRepliedUrls' | 'prReplyUnknownUrls'>
 
 /**
  * The reviewer's side of a read (#406): the PR's head, how far the review is behind it, and
@@ -51,13 +51,14 @@ export type ReviewerPushState = Pick<RepositoryMetadata, 'prHeadSha' | 'prPushSi
  * - `prPushSinceReview` only while the head is past the commit the review read. `count` is the
  *   reviewed commit's distance from the newest one in the oids read; that commit missing from
  *   them (a force-push rewrote it, or more than 100 commits since) leaves `count` out.
- * - `prRepliedUrls` only once the review has posted comments with a link.
+ * - `prRepliedUrls` only once the review has posted comments with a link; `prReplyUnknownUrls`
+ *   for those whose thread has older replies left unread.
  *
  * A comment or a CI run without a push changes neither the head nor the oids, so nothing here.
  */
 export function reviewerPushState(
   review: RepositoryMetadata['review'],
-  snapshot: Pick<PRStatusSnapshot, 'headSha' | 'commitOids' | 'repliedThreadUrls'>,
+  snapshot: Pick<PRStatusSnapshot, 'headSha' | 'commitOids' | 'repliedThreadUrls' | 'unreadReplyThreadUrls'>,
 ): ReviewerPushState {
   const reviewed = review?.result?.headSha
   const head = snapshot.headSha || undefined
@@ -71,10 +72,13 @@ export function reviewerPushState(
   const replied = new Set(snapshot.repliedThreadUrls ?? [])
   const urls = (review?.result?.comments ?? []).map((comment) => comment.url).filter(inThread)
   const repliedUrls = urls.filter((url) => replied.has(discussionKey(url)!))
+  const unread = new Set(snapshot.unreadReplyThreadUrls ?? [])
+  const unknownUrls = urls.filter((url) => unread.has(discussionKey(url)!))
   return {
     ...(head ? { prHeadSha: head } : {}),
     ...(push ? { prPushSinceReview: push } : {}),
     ...(urls.length > 0 ? { prRepliedUrls: repliedUrls } : {}),
+    ...(unknownUrls.length > 0 ? { prReplyUnknownUrls: unknownUrls } : {}),
   }
 }
 

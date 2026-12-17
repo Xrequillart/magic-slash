@@ -486,7 +486,7 @@ export class PRReviewWatcher {
         // What the reviewer's state is derived from on the session's side: a review finished
         // or posted since the last read must be measured against the PR, even if it did not move.
         reviewBasis: pushState
-          ? `${existing.review?.result?.headSha ?? ''}:${pushState.prPushSinceReview?.count ?? ''}:${(pushState.prRepliedUrls ?? []).join(',')}`
+          ? `${existing.review?.result?.headSha ?? ''}:${pushState.prPushSinceReview?.count ?? ''}:${(pushState.prRepliedUrls ?? []).join(',')}:${(pushState.prReplyUnknownUrls ?? []).join(',')}`
           : undefined,
       },
     )
@@ -592,7 +592,7 @@ export class PRReviewWatcher {
     delete repoMeta.prWatchError
     // The reviewer's side (#406), never the oids it is derived from: what is gone is gone.
     if (pushState) {
-      for (const field of ['prHeadSha', 'prPushSinceReview', 'prRepliedUrls'] as const) {
+      for (const field of ['prHeadSha', 'prPushSinceReview', 'prRepliedUrls', 'prReplyUnknownUrls'] as const) {
         if (pushState[field] === undefined) delete repoMeta[field]
       }
       Object.assign(repoMeta, pushState)

@@ -104,6 +104,13 @@ describe('reviewerPushState (#406)', () => {
     expect(reviewerPushState(review, { headSha: SHA_A, repliedThreadUrls: [] }).prRepliedUrls).toEqual([])
     expect(reviewerPushState(sheet(SHA_A), { headSha: SHA_A, repliedThreadUrls: ['discussion_r2'] })).not.toHaveProperty('prRepliedUrls')
   })
+
+  it('keeps apart the posted comments whose thread was not read in full', () => {
+    const review = sheet(SHA_A, [LINK(1), LINK(2)])
+    const state = reviewerPushState(review, { headSha: SHA_A, repliedThreadUrls: [], unreadReplyThreadUrls: ['discussion_r1'] })
+    expect(state.prReplyUnknownUrls).toEqual([LINK(1)])
+    expect(reviewerPushState(review, { headSha: SHA_A, repliedThreadUrls: [] })).not.toHaveProperty('prReplyUnknownUrls')
+  })
 })
 
 describe('reviewerPushEvent (#406)', () => {
