@@ -36,8 +36,8 @@ export function CommitsCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpe
       </EntryHeader>
 
       <EntrySection
-        title="The push is a row like the others"
-        note="While the agent commits, what is still to come closes the list. Once everything is pushed the heading says so, and each commit can be opened on GitHub."
+        title="A timeline, the push at its end"
+        note="One green dot per commit, threaded newest first, the hash on the right copying itself. While the agent commits, the push is the last dot, hollow, reached by a grey line. Once everything is pushed the heading says so, and each commit can be opened on GitHub."
       >
         <Stage theme={theme} className="grid gap-5 md:grid-cols-2">
           <Specimen label="committing">
