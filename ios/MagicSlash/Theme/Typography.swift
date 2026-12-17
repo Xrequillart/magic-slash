@@ -20,23 +20,20 @@ enum Cera {
     }
   }
 
-  /// The point size each text style has at the default Dynamic Type setting: a point or two
-  /// over the system's. Cera Pro is drawn smaller than SF Pro at the same size (a lower
-  /// x-height), and at the system's own sizes the app read small beside the rest of iOS.
-  /// Dynamic Type still scales every one of them from here.
+  /// The point size each text style has at the default Dynamic Type setting.
   static func size(for style: Font.TextStyle) -> CGFloat {
     switch style {
-    case .largeTitle: 36
-    case .title: 30
-    case .title2: 24
-    case .title3: 21
-    case .headline, .body: 18
-    case .callout: 17
-    case .subheadline: 16
-    case .footnote: 14
-    case .caption: 13
-    case .caption2: 12
-    default: 18
+    case .largeTitle: 34
+    case .title: 28
+    case .title2: 22
+    case .title3: 20
+    case .headline, .body: 17
+    case .callout: 16
+    case .subheadline: 15
+    case .footnote: 13
+    case .caption: 12
+    case .caption2: 11
+    default: 17
     }
   }
 
@@ -49,8 +46,8 @@ enum Cera {
   @MainActor
   static func applyToNavigationBars() {
     let appearance = UINavigationBar.appearance()
-    appearance.titleTextAttributes = [.font: uiFont(.headline, weight: .bold, size: size(for: .headline))]
-    appearance.largeTitleTextAttributes = [.font: uiFont(.largeTitle, weight: .bold, size: size(for: .largeTitle))]
+    appearance.titleTextAttributes = [.font: uiFont(.headline, weight: .bold, size: 17)]
+    appearance.largeTitleTextAttributes = [.font: uiFont(.largeTitle, weight: .bold, size: 34)]
   }
 }
 

@@ -323,7 +323,7 @@ private struct MarkdownBlocks: View {
     case .paragraph(let text):
       InlineText(text: text, font: .cera(.body))
     case .list(let ordered, let items):
-      VStack(alignment: .leading, spacing: 10) {
+      VStack(alignment: .leading, spacing: 8) {
         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
           HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let checked = item.checked {
@@ -385,9 +385,8 @@ private struct InlineText: View {
       .font(font)
       .foregroundStyle(color ?? theme.ink)
       .tint(theme.accent)
-      // Looser than the desktop's `leading-relaxed`: Cera set solid reads cramped on a
-      // phone, and a reply is read there in long runs.
-      .lineSpacing(ChatText.lineSpacing)
+      // The desktop's `leading-relaxed`: Cera set solid reads cramped on a phone.
+      .lineSpacing(6)
       .textSelection(.enabled)
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -534,9 +533,4 @@ private extension Array {
   subscript(safe index: Int) -> Element? {
     indices.contains(index) ? self[index] : nil
   }
-}
-
-/// The space between the lines of a message, a prompt's and a reply's alike.
-enum ChatText {
-  static let lineSpacing: CGFloat = 9
 }

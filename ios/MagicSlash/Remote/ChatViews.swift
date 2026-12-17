@@ -251,14 +251,12 @@ private struct UserBubble: View {
         Text(text)
           .font(.cera(.body))
           .foregroundStyle(queued ? theme.ink : theme.onBrand)
-          .lineSpacing(ChatText.lineSpacing)
           .lineLimit(expanded ? nil : Self.foldLines)
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0; measure() }
           .background(alignment: .top) {
             // The same text unclamped, unseen: how tall it would be in full.
             Text(text)
               .font(.cera(.body))
-              .lineSpacing(ChatText.lineSpacing)
               .fixedSize(horizontal: false, vertical: true)
               .hidden()
               .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0; measure() }
