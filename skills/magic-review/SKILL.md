@@ -204,6 +204,7 @@ again with the command of Step 3: the content of Step 4, plus a `result` (silent
   "state": "draft",
   "verdict": "request-changes",
   "confidence": 5,
+  "headSha": "0123456789abcdef0123456789abcdef01234567",
   "comments": [
     { "label": "to-address", "path": "src/retry.ts", "line": 41, "text": "..." },
     { "label": "minor", "kind": "tests", "path": "src/retry.test.ts", "text": "..." },
@@ -215,6 +216,9 @@ again with the command of Step 3: the content of Step 4, plus a `result` (silent
 - **`verdict`**: the event `references/posting.md` §2 picks for every comment, lower-case and
   hyphenated: `approve`, `request-changes` or `comment`.
 - **`confidence`**: the score out of 10. Left out when `review.confidenceScore` is `false`.
+- **`headSha`**: the PR's head SHA read in Step 2 (`get`), the full 40 hexadecimal characters: the
+  commit this review read. The app compares it with the PR's head to offer a new review once the
+  author pushes. Sent again, unchanged, in Steps 7 and 8; left out when Step 2 gave none.
 - **`comments`**: every comment of the draft, in its order, at most 50 (`[]` for none). `label` is
   `to-address`, `minor`, `question`, `nit` or `general` (`question / nit` is a `question`); `kind`
   one word, for a `minor` only; `path` and `line` where it is attached, `line` left out for a whole
@@ -255,15 +259,16 @@ under the user's name.
 
    Match each posted comment by `path` and the start of its body (`line` may be `null`); one posted
    in the review body takes the review's `html_url`. Then send the sheet again with the command of
-   Step 3: `result.state` `"posted"`, `verdict` the event submitted, and on every comment of the
+   Step 3: `result.state` `"posted"`, `verdict` the event submitted, the `headSha` of Step 6, and on
+   every comment of the
    draft `posted` (`true` or `false`) plus, when posted and matched, its `url` (500 characters at
    most). A post that failed, or a pending review deleted, is `"not-posted"` (Step 8).
 
 ## Step 8: Close the review, then summarise
 
 **When nothing went out on somebody else's PR** (**Post nothing**, a post that failed), first send
-the sheet again with the command of Step 3: `result.state` `"not-posted"`, no `verdict`, and the
-draft's comments without any `posted`.
+the sheet again with the command of Step 3: `result.state` `"not-posted"`, no `verdict`, the
+`headSha` of Step 6, and the draft's comments without any `posted`.
 
 **When the PR is somebody else's**, tell the app the review is over. Posted or not, **Post nothing**
 included, and also when the skill stops early after Step 1: the session must not stay "reviewing".
