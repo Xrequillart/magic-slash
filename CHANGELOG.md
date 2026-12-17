@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.140.2] - 2026-12-17
+
+### Added
+
+- **Desktop**: fold the review comments when none is left to handle
+
 ## [0.140.1] - 2026-12-17
 
 ### Added
@@ -4697,6 +4703,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.140.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.2
 [0.140.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.1
 [0.140.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.0
 [0.139.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.139.1
