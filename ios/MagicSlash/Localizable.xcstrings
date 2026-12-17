@@ -847,6 +847,16 @@
         }
       }
     },
+    "Global" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Globale"
+          }
+        }
+      }
+    },
     "Haptic feedback" : {
       "localizations" : {
         "fr" : {

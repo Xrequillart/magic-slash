@@ -94,12 +94,14 @@ enum AgentType: String, Sendable {
   case coder
   case planner
   case reviewer
+  case global
 
   var label: String {
     switch self {
     case .coder: String(localized: "Coder")
     case .planner: String(localized: "Planner")
     case .reviewer: String(localized: "Reviewer")
+    case .global: String(localized: "Global")
     }
   }
 }
