@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ButtonIcon } from './ButtonIcon'
 import { DiffStat } from './DiffStat'
+import { FileTypeIcon } from './FileTypeIcon'
 import { ChevronRight, Maximize2, X } from './icons'
 import { Modal } from './Modal'
 
@@ -241,7 +242,8 @@ export function ChatDiffCard({ diff, highlightLines, truncatedLabel, showAllLabe
   } : undefined
 
   const header = (
-    <div className="flex items-center gap-3 border-b border-line-subtle px-3 py-2">
+    <div className="flex items-center gap-2.5 px-5 py-3">
+      <FileTypeIcon name={name} size={18} />
       <span className="min-w-0 flex-1 truncate font-mono text-xs font-medium text-ink" title={diff.path}>{name}</span>
       <DiffStat additions={diff.added} deletions={diff.removed} />
     </div>
@@ -251,7 +253,7 @@ export function ChatDiffCard({ diff, highlightLines, truncatedLabel, showAllLabe
     <>
       <div
         ref={cardRef}
-        className="overflow-hidden rounded-xl border border-line bg-surface"
+        className="overflow-hidden rounded-[22px] bg-ink/[0.07]"
         // The dialog IS the card while it is out: two of it on screen would read as a copy.
         style={phase === 'closed' ? undefined : { visibility: 'hidden' }}
       >
@@ -260,24 +262,25 @@ export function ChatDiffCard({ diff, highlightLines, truncatedLabel, showAllLabe
             type="button"
             onClick={() => setUnfolded(!unfolded)}
             aria-expanded={!folded}
-            className={`flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-ink/5 ${folded ? '' : 'border-b border-line-subtle'}`}
+            className="flex w-full items-center gap-2.5 px-5 py-3 text-left transition-colors hover:bg-ink/5"
           >
-            <ChevronRight className={`h-3.5 w-3.5 flex-shrink-0 text-icon transition-transform ${folded ? '' : 'rotate-90'}`} />
+            <FileTypeIcon name={name} size={18} />
             <span className="min-w-0 flex-1 truncate font-mono text-xs font-medium text-ink" title={diff.path}>{name}</span>
             <DiffStat additions={diff.added} deletions={diff.removed} />
+            <ChevronRight className={`h-3.5 w-3.5 flex-shrink-0 text-icon transition-transform ${folded ? '' : 'rotate-90'}`} />
           </button>
         ) : header}
         {!folded && (
-          <div className="overflow-hidden py-1 font-mono text-[length:var(--chat-code-size,11px)] leading-[1.6]">
+          <div className={`mx-1.5 overflow-hidden rounded-2xl bg-ink/[0.06] py-2 font-mono text-[length:var(--chat-code-size,11px)] leading-[1.6] ${cut ? '' : 'mb-1.5'}`}>
             <DiffRows rows={full ? rows : preview} tokens={tokens} />
-            {diff.truncated && !cut && <p className="px-3 py-1 text-text-secondary/60">{truncatedLabel}</p>}
+            {diff.truncated && !cut && <p className="px-4 py-1 text-text-secondary/60">{truncatedLabel}</p>}
           </div>
         )}
         {cut && !folded && (
           <button
             type="button"
             onClick={open}
-            className="flex w-full items-center justify-center gap-1.5 border-t border-line-subtle px-3 py-1.5 text-xs text-text-secondary transition-colors hover:bg-ink/5 hover:text-ink"
+            className="flex w-full items-center justify-center gap-1.5 px-5 py-2.5 text-xs text-text-secondary transition-colors hover:bg-ink/5 hover:text-ink"
           >
             <Maximize2 className="h-3 w-3" />
             {showAllLabel.replace('{count}', String(lineCount))}
@@ -292,19 +295,20 @@ export function ChatDiffCard({ diff, highlightLines, truncatedLabel, showAllLabe
           className="flex flex-col overflow-hidden"
           style={panelStyle}
         >
-          <div className="flex items-center gap-3 border-b border-line-subtle py-1.5 pl-3 pr-1.5">
+          <div className="flex items-center gap-2.5 py-2 pl-5 pr-2">
+            <FileTypeIcon name={name} size={18} />
             <span className="min-w-0 flex-1 truncate font-mono text-xs font-medium text-ink" title={diff.path}>{diff.path}</span>
             <DiffStat additions={diff.added} deletions={diff.removed} />
             <ButtonIcon icon={X} title={closeLabel} onClick={close} tone="ghost" />
           </div>
           <div
             ref={scrollerRef}
-            className={`min-h-0 flex-1 py-1 font-mono text-[length:var(--chat-code-size,11px)] leading-[1.6] ${
+            className={`mx-1.5 mb-1.5 min-h-0 flex-1 rounded-2xl bg-ink/[0.06] py-2 font-mono text-[length:var(--chat-code-size,11px)] leading-[1.6] ${
               phase === 'open' ? 'overflow-auto overscroll-contain' : 'overflow-hidden'
             }`}
           >
             <DiffRows rows={rows} tokens={tokens} />
-            {diff.truncated && <p className="px-3 py-1 text-text-secondary/60">{truncatedLabel}</p>}
+            {diff.truncated && <p className="px-4 py-1 text-text-secondary/60">{truncatedLabel}</p>}
           </div>
         </Modal>
       )}
@@ -319,15 +323,15 @@ function DiffRows({ rows, tokens }: { rows: Row[]; tokens: ChatDiffToken[][] | n
         {rows.map((row) =>
           row.kind === 'fold' ? (
             <tr key={row.key}>
-              <td colSpan={3} className="select-none px-3 py-0.5 text-text-secondary/40">⋯</td>
+              <td colSpan={3} className="select-none px-4 py-0.5 text-text-secondary/40">⋯</td>
             </tr>
           ) : (
             <tr key={row.index} className={LINE_GROUND[row.sign]}>
-              <td className="w-px select-none whitespace-nowrap pl-3 pr-2 text-right text-text-secondary/40">
+              <td className="w-px select-none whitespace-nowrap pl-4 pr-2 text-right text-text-secondary/40">
                 {row.sign === '-' ? row.oldNo : row.newNo}
               </td>
               <td className={`w-px select-none pr-2 ${SIGN_TONE[row.sign]}`}>{row.sign === ' ' ? '' : row.sign}</td>
-              <td className="whitespace-pre pr-3 text-ink">
+              <td className="whitespace-pre pr-4 text-ink">
                 {tokens?.[row.index] ? <Tokens tokens={tokens[row.index]} /> : row.text || ' '}
               </td>
             </tr>
