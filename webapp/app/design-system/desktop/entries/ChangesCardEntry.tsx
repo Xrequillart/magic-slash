@@ -12,6 +12,7 @@ const PROPS: PropRow[] = [
   { name: 'files', type: 'UnCommittedChangesFile[]', required: true, description: 'All of them, in order. The folder under each name is read from its path.' },
   { name: 'fold', type: '{ shown, label, lessLabel }', description: 'How many rows stay out, and the words of the line that opens the rest.' },
   { name: 'onOpenFile', type: '(path: string) => void', description: 'Opens a file. Absent, the rows are not controls.' },
+  { name: 'collapse', type: '{ open, label, onToggle }', description: 'Folds the files under the heading, which keeps the count and the diff. The app leaves it out by default.' },
   { name: 'className', type: 'string', description: 'Margins and placement, and the column’s band.' },
 ]
 

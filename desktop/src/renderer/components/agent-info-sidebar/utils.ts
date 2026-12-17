@@ -277,6 +277,15 @@ export function isToVerifyOpen(fold: ToVerifyFold | undefined, done: boolean): b
   return fold && fold.done === done ? fold.open : !done
 }
 
+/**
+ * Whether the test list is out when the reader has said nothing: only on the step that asks
+ * for the tests ("Code done", before the commit), and while something is left to tick. While
+ * the commits are written, on the pull request and after, it is folded: the tests are behind.
+ */
+export function toVerifyOutByDefault(stage: string, committing: boolean, done: boolean): boolean {
+  return stage === 'commit' && !committing && !done
+}
+
 /** The reader's last press on the commits card's chevron, and what the default was then. */
 export interface CommitsFold {
   open: boolean

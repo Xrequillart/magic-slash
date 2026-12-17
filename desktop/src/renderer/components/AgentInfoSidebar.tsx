@@ -652,7 +652,6 @@ export function AgentInfoSidebar() {
          glitch. */
       usage={activeTerminal ? shownUsage : undefined}
       ticket={activeTerminal ? ticketCard : undefined}
-      toVerify={activeTerminal ? toVerifyCard : undefined}
       repositories={repositories}
       addRepository={
         activeTerminal
@@ -663,6 +662,9 @@ export function AgentInfoSidebar() {
          dialog, and it portals out regardless of where it is declared. */
       repositorySelector={repositorySelector}
       {...stageColumn}
+      /* After the spread: the stage column folds the test list by step; the column without
+         one (no repository yet) keeps the list's own fold. Only an agent on screen has one. */
+      toVerify={activeTerminal ? stageColumn?.toVerify ?? toVerifyCard : undefined}
       start={coderAgent && configuredAttachedRepos.length === 0 ? startColumn : undefined}
     />
   )

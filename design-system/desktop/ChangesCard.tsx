@@ -1,8 +1,9 @@
 import { Card } from './Card'
-import { CardHeading } from './CardHeading'
+import { CardHeading, type CardCollapse } from './CardHeading'
 import { DiffStat } from './DiffStat'
 import { FileTypeIcon } from './FileTypeIcon'
 import { FilePen } from './icons'
+import { Reveal } from './Reveal'
 import { RowList, type RowListFold } from './RowList'
 import { Text } from './Text'
 import type { UnCommittedChangesFile } from './UnCommittedChangesCard'
@@ -25,6 +26,8 @@ export interface ChangesCardProps {
   /** Opens a file. Absent, the rows are not controls. */
   onOpenFile?: (path: string) => void
   /** Margins and placement, and the column's band. */
+  /** Folds the files under the heading, which keeps the count and the diff. Absent, always out. */
+  collapse?: CardCollapse
   className?: string
 }
 
@@ -60,16 +63,21 @@ function FileRow({ file, onOpen }: { file: UnCommittedChangesFile; onOpen?: () =
   )
 }
 
-export function ChangesCard({ title, additions, deletions, files, fold, onOpenFile, className = '' }: ChangesCardProps) {
+export function ChangesCard({ title, additions, deletions, files, fold, onOpenFile, collapse, className = '' }: ChangesCardProps) {
   return (
-    <Card ground="raised" padding="none" className={`px-4 py-5 flex flex-col gap-4 ${className}`.trim()}>
-      <CardHeading icon={FilePen} title={title} diff={{ additions, deletions }} />
+    <Card ground="raised" padding="none" className={`px-4 py-5 ${className}`.trim()}>
+      <CardHeading icon={FilePen} title={title} diff={{ additions, deletions }} collapse={collapse} />
       {files.length > 0 && (
-        <RowList fold={fold}>
-          {files.map((file) => (
-            <FileRow key={file.path} file={file} onOpen={onOpenFile ? () => onOpenFile(file.path) : undefined} />
-          ))}
-        </RowList>
+        <Reveal open={collapse?.open ?? true}>
+          {/* The gap under the heading is INSIDE the fold, so it goes with the list. */}
+          <div className="pt-4">
+            <RowList fold={fold}>
+              {files.map((file) => (
+                <FileRow key={file.path} file={file} onOpen={onOpenFile ? () => onOpenFile(file.path) : undefined} />
+              ))}
+            </RowList>
+          </div>
+        </Reveal>
       )}
     </Card>
   )

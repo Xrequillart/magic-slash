@@ -2,7 +2,6 @@ import type {
   CardCollapse,
   ChangesCardProps,
   CoderRepository,
-  CoderStageContent,
   CommitCardProps,
   CurrentStepCardProps,
   FoldedFooterProps,
@@ -62,7 +61,7 @@ import { useTicketHeader, type TicketHeaderView } from './useTicketHeader'
 import { prUrlParts } from './prBadges'
 import { ciSummary, checksProgress, diffFigure } from './prCardModel'
 import { repoStanding } from './repoStanding'
-import { commitsOutByDefault, formatRelativeDate, isCommitsOpen, type CommitsFold } from './utils'
+import { commitsOutByDefault, formatRelativeDate, isCommitsOpen, isToVerifyDone, toVerifyOutByDefault, type CommitsFold } from './utils'
 import type { RepoGitData } from './types'
 import type { AgentPlan, RepositoryMetadata, TerminalMetadata, TerminalState } from '../../../types'
 import type { TaskSelection } from '../../utils/taskSelection'
@@ -125,6 +124,8 @@ export interface StageColumnProps {
   /** Review's comments, above the pull request card (#396). Undefined: no section. */
   reviewComments?: ReviewCommentsSectionProps
   changes?: ChangesCardProps
+  /** The test list, folded by the step (`toVerifyOutByDefault`). */
+  toVerify?: ToVerifyCardProps
   summary?: TicketSummaryCardProps
   /** Prep's setup checklist (#395). */
   setup?: SetupChecklistCardProps
@@ -134,8 +135,8 @@ export interface StageColumnProps {
   commitsPending?: StepStatusItem[]
   /** The commits card folds: shut by default once the pull request is open. */
   commitsCollapse: CardCollapse
-  /** "Commit in progress": the commits and the test list, instead of Commit's own cards. */
-  contentOverride?: readonly CoderStageContent[]
+  /** The commits card before the first commit. */
+  commitsEmpty: { label: string; hint?: string }
   footer: FoldedFooterProps
   scripts: RunningScriptsCardProps
 }
@@ -232,6 +233,9 @@ export function useStageColumn({
   // The commits card's fold, per agent and repository. In memory only: a restart goes back to
   // the default.
   const [commitsFolds, setCommitsFolds] = useState<Record<string, CommitsFold | undefined>>({})
+  // The same, for the test list and the files changed. The rule of each default is below.
+  const [toVerifyFolds, setToVerifyFolds] = useState<Record<string, CommitsFold | undefined>>({})
+  const [changesFolds, setChangesFolds] = useState<Record<string, CommitsFold | undefined>>({})
 
   const status: WorkflowStatus = metadata?.status ?? ''
   const primaryPath = shownPath
@@ -480,6 +484,9 @@ export function useStageColumn({
 
   // ── The step's cards ──────────────────────────────────────────────────────────────
   const filesChanged = primaryGit?.stats?.isGitRepo ? primaryGit.stats.filesChanged : 0
+  // Out by default, at every step: folding them is the reader's call.
+  const changesKey = `${agentId}:${primaryPath}`
+  const changesOpen = isCommitsOpen(changesFolds[changesKey], true)
   const changes: ChangesCardProps | undefined =
     primary.changes && filesChanged > 0
       ? {
@@ -502,8 +509,26 @@ export function useStageColumn({
             ),
             lessLabel: t('agentInfo.commitsLess'),
           },
+          collapse: {
+            open: changesOpen,
+            label: t(changesOpen ? 'usage.minimize' : 'usage.expand'),
+            onToggle: () => setChangesFolds((previous) => ({ ...previous, [changesKey]: { open: !changesOpen, byDefault: true } })),
+          },
         }
       : undefined
+
+  // The test list's fold is the STEP's: out on Code done, folded once the commit is under way.
+  // A press holds until that default changes (another step, the last box ticked).
+  const toVerifyByDefault = toVerifyOutByDefault(model.stage, model.committing === true, isToVerifyDone(toVerify?.items ?? []))
+  const toVerifyOpen = isCommitsOpen(toVerifyFolds[agentId], toVerifyByDefault)
+  const stagedToVerify: ToVerifyCardProps | undefined = toVerify && {
+    ...toVerify,
+    collapse: {
+      open: toVerifyOpen,
+      label: t(toVerifyOpen ? 'usage.minimize' : 'usage.expand'),
+      onToggle: () => setToVerifyFolds((previous) => ({ ...previous, [agentId]: { open: !toVerifyOpen, byDefault: toVerifyByDefault } })),
+    },
+  }
 
   const summary = buildSummary({
     stage: model.stage,
@@ -600,12 +625,13 @@ export function useStageColumn({
     pullRequest: prUrl && prOnScreen ? pullRequestCard : undefined,
     reviewComments: prUrl && prOnScreen ? reviewComments : undefined,
     changes,
+    toVerify: stagedToVerify,
     summary,
     setup,
     plan: planCard,
     commitsPending,
     commitsCollapse,
-    contentOverride: model.committing ? ['commits', 'toVerify'] : undefined,
+    commitsEmpty: { label: t('agentInfo.stage.commits.empty'), hint: t('agentInfo.stage.commits.emptyHint') },
     footer,
     scripts,
   }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { progressTone } from '@ds/desktop/progressTones'
-import { reviewCommentsOutByDefault,
+import { reviewCommentsOutByDefault, toVerifyOutByDefault,
   formatTimestamp,
   formatRelativeDate,
   detectTicketProvider,
@@ -386,5 +386,15 @@ describe('reviewCommentsOutByDefault', () => {
     expect(reviewCommentsOutByDefault(0, false)).toBe(true)
     expect(reviewCommentsOutByDefault(2, true)).toBe(true)
     expect(reviewCommentsOutByDefault(0, true)).toBe(false)
+  })
+})
+
+describe('toVerifyOutByDefault', () => {
+  it('is out only on Code done, while something is left to tick', () => {
+    expect(toVerifyOutByDefault('commit', false, false)).toBe(true)
+    expect(toVerifyOutByDefault('commit', false, true)).toBe(false)
+    expect(toVerifyOutByDefault('commit', true, false)).toBe(false)
+    expect(toVerifyOutByDefault('pr', false, false)).toBe(false)
+    expect(toVerifyOutByDefault('review', false, false)).toBe(false)
   })
 })
