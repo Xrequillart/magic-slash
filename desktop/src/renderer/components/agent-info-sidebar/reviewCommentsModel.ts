@@ -41,6 +41,11 @@ export function splitThreads(threads: readonly PRReviewThread[]): SplitThreads {
     const tab = threadTab(thread)
     if (tab) split[tab].push(thread)
   }
+  // THE GENERAL TAB READS NEWEST FIRST, as a feed: what was said last is what is read first.
+  // The inline tabs keep GitHub's order, the order of the code. A date that does not parse
+  // sorts last; `sort` is stable, so equal dates keep their order.
+  const at = (thread: PRReviewThread) => Date.parse(thread.root.createdAt) || 0
+  split.general.sort((a, b) => at(b) - at(a))
   return split
 }
 

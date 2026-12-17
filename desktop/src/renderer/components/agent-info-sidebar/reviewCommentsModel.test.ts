@@ -73,6 +73,18 @@ describe('splitThreads', () => {
   })
 })
 
+describe('splitThreads, general tab', () => {
+  it('lists the general comments newest first', () => {
+    const general = (id: string, createdAt: string) => thread({ id, kind: 'conversation', root: comment({ kind: 'conversation', createdAt }) })
+    const split = splitThreads([
+      general('IC_old', '2026-12-01T09:00:00Z'),
+      general('IC_new', '2026-12-03T09:00:00Z'),
+      general('IC_mid', '2026-12-02T09:00:00Z'),
+    ])
+    expect(split.general.map((t) => t.id)).toEqual(['IC_new', 'IC_mid', 'IC_old'])
+  })
+})
+
 describe('shouldShowSection', () => {
   it('shows on the steps that show the pull request, with at least one thread', () => {
     expect(shouldShowSection('review', [thread()])).toBe(true)
