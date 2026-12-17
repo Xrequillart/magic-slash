@@ -11,7 +11,7 @@ import { LoginScreen } from './LoginScreen'
 import { useRepositoriesMenuEntry } from './SidebarAccount'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useStatusControl } from './statusPanel/useStatusControl'
-import { sessionStatus } from './sessionStatus'
+import { needsTheUser, sessionStatus } from './sessionStatus'
 import { useT } from '../i18n'
 
 /**
@@ -234,14 +234,18 @@ export function Sidebar() {
     const name = terminal.metadata?.title || terminal.name
     const status = sessionStatus(terminal.metadata, terminal.state)
     const label = status && t(status.key, status.params)
+    // ONLY WHAT WAITS ON THE PERSON IS MARKED: the loader of an agent at work, the bubble of
+    // one asking something, and a status that needs them (`needsTheUser`). A finished turn's
+    // tick, a sleeping agent's zZ and a status that needs nobody draw nothing: they stay in
+    // the tooltip, so the column lights up only where there is something to do.
+    const marked = needsTheUser(status)
     return {
       id: terminal.id,
       name,
-      state: terminal.state,
-      step: status && label ? { label, tone: status.tone, mark: status.mark, count: status.count } : undefined,
-      asleep: terminal.asleep,
+      state: terminal.state === 'completed' ? 'idle' : terminal.state,
+      step: marked && status && label ? { label, tone: status.tone, mark: status.mark, count: status.count } : undefined,
       // The name first: in the compact column the tooltip is all the row says.
-      title: terminal.asleep ? [name, label, t('sidebar.asleep')].filter(Boolean).join(' · ') : undefined,
+      title: [name, label, terminal.asleep ? t('sidebar.asleep') : undefined].filter(Boolean).join(' · '),
       active: activeId === terminal.id,
       heading: showRepoHeaders && isGroupStart(list, index)
         ? {

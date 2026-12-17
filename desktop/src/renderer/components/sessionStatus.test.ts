@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { RepositoryMetadata, TerminalMetadata } from '../../types'
-import { sessionStatus, SHORT_TITLES } from './sessionStatus'
+import { needsTheUser, sessionStatus, SHORT_TITLES } from './sessionStatus'
 
 const PR = 'https://github.com/acme/shop/pull/7'
 const meta = (status: TerminalMetadata['status'], ...repos: RepositoryMetadata[]): TerminalMetadata => ({
@@ -85,5 +85,19 @@ describe('sessionStatus', () => {
     const titles = new Set(source.match(/agentInfo\.stage\.[a-zA-Z.]*([tT]itle|ciFailed|ciFailedOn|changesCount\.(one|other))(?=')/g))
     expect(titles.size).toBeGreaterThan(15)
     expect([...titles].filter((key) => !(key in SHORT_TITLES))).toEqual([])
+  })
+})
+
+describe('needsTheUser', () => {
+  it('marks what waits on the person, and nothing that waits on nobody', () => {
+    expect(needsTheUser({ key: 'sidebar.status.planned', tone: 'accent', mark: 'plan' })).toBe(true)
+    expect(needsTheUser({ key: 'sidebar.status.changesCount.other', tone: 'review', mark: 'comments', count: 3 })).toBe(true)
+    expect(needsTheUser({ key: 'sidebar.status.ciFailed', tone: 'danger', mark: 'alert' })).toBe(true)
+    expect(needsTheUser({ key: 'sidebar.status.codeDone', tone: 'accent', mark: 'commit' })).toBe(true)
+    expect(needsTheUser({ key: 'sidebar.status.coding', tone: 'accent', mark: 'code' })).toBe(false)
+    expect(needsTheUser({ key: 'sidebar.status.inReview', tone: 'accent', mark: 'pr' })).toBe(false)
+    expect(needsTheUser({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })).toBe(false)
+    expect(needsTheUser({ key: 'sidebar.status.done', tone: 'success', mark: 'success' })).toBe(false)
+    expect(needsTheUser(undefined)).toBe(false)
   })
 })

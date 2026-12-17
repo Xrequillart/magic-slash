@@ -128,3 +128,29 @@ export function sessionStatus(metadata: TerminalMetadata | undefined, state: Ter
     count: mark === 'comments' ? unresolved : undefined,
   }
 }
+
+/**
+ * The statuses that wait on the person, the only ones the left column marks on a session at
+ * rest: a plan to approve, a pause mid-code waiting for an answer, code done to test and
+ * commit, a red CI, review comments to address, new commits to review again, an agent
+ * stopped on an error. The rest (preparing, coding, committed, in review, merged, done…)
+ * asks nothing of anyone and stays in the tooltip only. An agent at work keeps its loader and
+ * one asking a question its bubble: those are its state, not its status.
+ */
+const NEEDS_THE_USER: ReadonlySet<MessageKey> = new Set<MessageKey>([
+  'sidebar.status.planned',
+  'sidebar.status.waiting',
+  'sidebar.status.codeDone',
+  'sidebar.status.ciFailed',
+  'sidebar.status.ciFailedOn',
+  'sidebar.status.changes',
+  'sidebar.status.changesCount.one',
+  'sidebar.status.changesCount.other',
+  'sidebar.status.newCommits',
+  'sidebar.status.error',
+])
+
+/** Whether the status waits on the person, and so is marked on the row. */
+export function needsTheUser(status: SessionStatus | undefined): boolean {
+  return status !== undefined && NEEDS_THE_USER.has(status.key)
+}
