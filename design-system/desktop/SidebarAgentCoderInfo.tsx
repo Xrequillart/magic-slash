@@ -115,9 +115,9 @@ export type CoderStageContent =
  * again as a to-do (board 3); an agent whose skills write no plan simply has no plan card.
  * Commit adds what to test before committing, and keeps it through the commits being written.
  * PR and Review add the pull request and its review comments (every comment is listed there,
- * never in the card's fold). Merged and Done are the summary. THE COMMITS AND THE FILES CHANGED
- * ARE AT EVERY STEP: the commits say so when there is none yet, the files draw only when some
- * are left uncommitted. The caller folds the commits once the pull request is open.
+ * never in the card's fold). Merged and Done are the summary. THE COMMITS ARE AT EVERY STEP UP
+ * TO THE MERGE, saying so when there is none yet; the caller folds them once the pull request
+ * is open. THE FILES CHANGED ARE AT EVERY STEP, drawn only when some are left uncommitted.
  *
  * A card listed here and absent from the props is simply skipped: the stage says what MAY
  * show, the data says what can.
@@ -129,8 +129,9 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
   commit: ['toVerify', 'commits', 'changes'],
   pr: ['toVerify', 'commits', 'changes', 'pullRequest', 'reviewComments'],
   review: ['toVerify', 'commits', 'changes', 'pullRequest', 'reviewComments'],
-  merged: ['summary', 'commits', 'changes'],
-  done: ['summary', 'commits', 'changes'],
+  // No commits once the pull request is merged: the summary says how many there were.
+  merged: ['summary', 'changes'],
+  done: ['summary', 'changes'],
 }
 
 /**
