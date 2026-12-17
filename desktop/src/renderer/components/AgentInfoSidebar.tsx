@@ -569,6 +569,7 @@ export function AgentInfoSidebar() {
     pick,
     onShowRepository: showRepository,
     postsAlone: path => getRepoConfig(path)?.review?.mode === 'post',
+    scoreShown: path => getRepoConfig(path)?.review?.confidenceScore !== false,
     archive,
     repositories,
     repoGitData,

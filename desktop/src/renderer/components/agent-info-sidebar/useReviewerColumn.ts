@@ -4,9 +4,11 @@ import type {
   CurrentStepCardProps,
   PRWatchCardProps,
   RequirementsCardProps,
+  ReviewResultCardProps,
   RunningScriptsCardProps,
   TitleAgentCardProps,
 } from '@ds/desktop'
+import { useEffect, useState } from 'react'
 import { nextStageIndex, remainingAfterNext } from '@ds/desktop'
 import { Archive, ExternalLink } from '@ds/desktop/icons'
 import { useStore } from '../../store'
@@ -17,11 +19,13 @@ import type { RepoGitData } from './types'
 import { hasWatcherSnapshot } from './prCardModel'
 import { prUrlParts } from './prBadges'
 import { repoStanding } from './repoStanding'
+import { formatTimestamp } from './utils'
 import {
   REVIEWER_STEP_NAMES,
   REVIEWER_TOTAL,
   isReviewedPr,
   requirementsView,
+  reviewResultView,
   reviewStanding,
   reviewSubject,
   reviewerRepoIds,
@@ -62,6 +66,8 @@ interface ReviewerColumnInput {
   onShowRepository: (path: string) => void
   /** Whether the skill posts without asking in this repository (`review.mode`). */
   postsAlone: (path: string) => boolean
+  /** Whether the review gives a confidence score in this repository (`review.confidenceScore`). */
+  scoreShown: (path: string) => boolean
   archive: TitleAgentCardProps['archive']
   /** Each of `repoPaths` as the coder's column builds it, reused for its header. */
   repositories: CoderRepository[]
@@ -78,6 +84,7 @@ interface ReviewerColumnInput {
 export interface ReviewerColumnProps {
   identity: TitleAgentCardProps
   currentStep: CurrentStepCardProps
+  review?: ReviewResultCardProps
   requirements?: RequirementsCardProps
   pullRequest?: PRWatchCardProps
   scripts: RunningScriptsCardProps
@@ -93,6 +100,7 @@ export function useReviewerColumn({
   pick,
   onShowRepository,
   postsAlone,
+  scoreShown,
   archive,
   repositories,
   repoGitData,
@@ -118,6 +126,16 @@ export function useReviewerColumn({
   const { busy, answer } = useAnswerQuestion(agentId, question, t)
   const pullRequest = usePRWatchCard({ prUrl: prUrl ?? '', agentId, metadata: pr, reviewing: true })
   const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
+
+  // The clock behind "Sent 3 min ago": ticks only while a posted review is on screen.
+  const sentAt = pr?.review?.result?.state === 'posted' ? pr.review.receivedAt : undefined
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!enabled || sentAt === undefined) return
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [enabled, sentAt])
 
   if (!agentId) return undefined
 
@@ -267,5 +285,41 @@ export function useReviewerColumn({
     },
   }
 
-  return { identity, currentStep, requirements, pullRequest: prUrl ? pullRequest : undefined, scripts }
+  // ── Claude's review ───────────────────────────────────────────────────────────────
+  const result = reviewResultView(pr, shownId ? scoreShown(shownId) : true)
+  const review: ReviewResultCardProps | undefined = result && {
+    title: t('agentInfo.reviewer.claude.title'),
+    value: t(result.valueKey, result.valueParams),
+    tone: result.tone,
+    verdict: {
+      value: t(result.verdictKey),
+      note: t(result.noteKey, {
+        time: result.sentAt === undefined
+          ? ''
+          : now - result.sentAt < 60_000
+            ? t('relative.now')
+            : t('relative.ago', { time: formatTimestamp(result.sentAt, now, t) }),
+      }),
+      tone: result.verdictTone,
+    },
+    requirements: result.requirements && {
+      value: t('agentInfo.reviewer.requirements.covered', { count: result.requirements.covered, total: result.requirements.total }),
+      label: t('agentInfo.reviewer.claude.requirements'),
+    },
+    confidence: result.confidence === undefined
+      ? undefined
+      : { value: t('agentInfo.reviewer.claude.score', { score: result.confidence }), label: t('agentInfo.reviewer.claude.confidence') },
+    comments: result.rows.map((row, index) => ({
+      id: String(index),
+      label: t(row.labelKey, { kind: row.kind ?? '' }),
+      tone: row.tone,
+      location: row.location,
+      text: row.text,
+      posted: row.postedKey && { label: t(row.postedKey), url: row.url },
+      muted: row.muted,
+    })),
+    onOpenComment: (url) => window.electronAPI.shell.openExternal(url),
+  }
+
+  return { identity, currentStep, review, requirements, pullRequest: prUrl ? pullRequest : undefined, scripts }
 }
