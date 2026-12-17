@@ -8,6 +8,7 @@ import { showToast } from './Toast'
 import { useAccountUsage } from './useAccountUsage'
 import { useAuth } from '../hooks/useAuth'
 import { useStore } from '../store'
+import { useAppUpdate } from '../store/appUpdate'
 import { useT } from '../i18n'
 import type { SettingsTab } from './SettingsModal'
 
@@ -33,11 +34,11 @@ import type { SettingsTab } from './SettingsModal'
  * between Claude Code and About because that is where it belongs by subject. The rail
  * inside the window reaches the other pages from there.
  *
- * THEN THE TWO THAT ARE NOT DESTINATIONS AT ALL, under their own rule. Checking for
- * updates ACTS IN PLACE — it spins on its own row and the menu stays down, because an
- * answer that arrived after the menu had dismissed itself would be an answer to a
- * question the reader can no longer see they asked. Then signing out, drawn as the
- * dangerous row it is.
+ * THEN THE TWO THAT ARE NOT DESTINATIONS AT ALL, under their own rule. The version line,
+ * with a button that checks for updates: it ACTS IN PLACE, spins and the menu stays down,
+ * because an answer that arrived after the menu had dismissed itself would be an answer to
+ * a question the reader can no longer see they asked. The answer is written on the line
+ * itself. Then signing out, drawn as the dangerous row it is.
  *
  * THE ID OF EVERY DESTINATION ROW IS ITS TAB, which is why the switch below is a cast
  * and not a table: `SettingsTab` is the union, the rows are built from it, and a row
@@ -72,6 +73,12 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
   // The wait on the update check, and nothing else — a row that spins is the whole of
   // what this component has to remember between the press and the answer.
   const [checking, setChecking] = useState(false)
+  // "Up to date", once a check has said so, until the menu goes away.
+  const [upToDate, setUpToDate] = useState(false)
+  const version = useAppUpdate((s) => s.version)
+  useEffect(() => {
+    if (!open) setUpToDate(false)
+  }, [open])
   // Cleared by hand on sign-out rather than by `useOrg().refresh()`, which is what this
   // used to call. That hook fetches the roster — and every org's members and invitations
   // — on MOUNT, and this menu is mounted for the whole session whether or not anybody
@@ -83,25 +90,27 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
   const destinations: MenuItem[] = DESTINATIONS.flatMap(({ tab, icon, labelKey }) => {
     const row: MenuItem = { id: tab, icon, label: t(labelKey) }
     return tab === SETTINGS_AFTER
-      ? [row, { id: APP_SETTINGS, icon: Cog, label: t('accountMenu.settings') }]
+      ? [row, { id: APP_SETTINGS, icon: Cog, label: t('accountMenu.settings'), hint: '⌘,' }]
       : [row]
   })
 
   const groups: MenuGroup[] = [
     { items: destinations },
     {
-      items: [
-        {
+      status: {
+        title: version ? t('accountMenu.version', { version }) : 'Magic Slash',
+        subtitle: checking ? t('accountMenu.checking') : upToDate ? t('accountMenu.upToDate') : undefined,
+        action: {
           id: CHECK_UPDATES,
           icon: Download,
-          label: checking ? t('accountMenu.checking') : t('accountMenu.checkUpdates'),
+          label: t('accountMenu.check'),
           loading: checking,
-          // The menu stays down: the answer lands on this row, and a menu that had
+          // The menu stays down: the answer lands on this line, and a menu that had
           // dismissed itself would have nowhere to put it.
           keepOpen: true,
         },
-        { id: SIGN_OUT, icon: LogOut, label: t('cloud.signOut'), tone: 'danger' },
-      ],
+      },
+      items: [{ id: SIGN_OUT, icon: LogOut, label: t('cloud.signOut'), tone: 'danger' }],
     },
   ]
 
@@ -117,11 +126,12 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
        *  * an update is there — `UpdateModal` is mounted at the app's root and has
        *    been listening on the status channel the whole time, so its splash has
        *    held the window since the check began. The menu closes behind it.
-       *  * there is none — the splash leaves, and the row says so once. Silence was the
-       *    first version and it reads as a button that did nothing.
+       *  * there is none — the splash leaves, and the version line says so. Silence was
+       *    the first version and it reads as a button that did nothing.
        *  * it failed — the same, in red.
        */
       setChecking(true)
+      setUpToDate(false)
       try {
         await window.electronAPI.updater.check()
         const status = await window.electronAPI.updater.getStatus()
@@ -130,7 +140,7 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
         } else if (status.type === 'error') {
           showToast(status.message || t('accountMenu.checkUpdatesFailed'), 'error')
         } else {
-          showToast(t('accountMenu.upToDate'))
+          setUpToDate(true)
         }
       } catch {
         showToast(t('accountMenu.checkUpdatesFailed'), 'error')

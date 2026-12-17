@@ -135,8 +135,10 @@ export const fr: Record<keyof typeof en, string> = {
   'accountMenu.title': 'Compte',
   'accountMenu.settings': 'Réglages',
   'accountMenu.checking': 'Vérification…',
-  'accountMenu.upToDate': 'Magic Slash est à jour.',
-  'accountMenu.checkUpdates': 'Vérifier les mises à jour',
+  'accountMenu.upToDate': 'À jour',
+  'accountMenu.check': 'Vérifier',
+  'accountMenu.version': 'Magic Slash {version}',
+  'accountMenu.usage': 'Usage Claude',
   'accountMenu.checkUpdatesFailed': 'Vérification des mises à jour impossible.',
   'accountMenu.signOutFailed': 'Déconnexion impossible.',
 

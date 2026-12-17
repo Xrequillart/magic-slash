@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Avatar } from './Avatar'
+import { Button } from './Button'
 import { ChevronRight } from './icons'
 import { Icon } from './Icon'
 import { Loader } from './Loader'
@@ -94,7 +95,22 @@ export interface MenuItem {
 /** A run of rows, with a hairline above it. `label` heads it when there is one. */
 export interface MenuGroup {
   label?: string
+  /**
+   * A LINE OF STATE AT THE HEAD OF THE GROUP, before its rows: two lines read on the left,
+   * and at most one action on the right as a button. The account menu's version line is
+   * the case: "Magic Slash 0.141.2, up to date" with "Check" beside it.
+   *
+   * Data, like everything else here: the action is a `MenuItem`, handed back through
+   * `onSelect` and honouring its `keepOpen` and `loading` like a row would.
+   */
+  status?: MenuStatus
   items: MenuItem[]
+}
+
+export interface MenuStatus {
+  title: string
+  subtitle?: string
+  action?: MenuItem
 }
 
 /**
@@ -116,13 +132,15 @@ export interface MenuHeader {
 export interface MenuUsage extends Omit<UsageLimitBarsProps, 'transition'> {
   /** Whose usage: the Claude account, which is not always the person in the header. */
   account: string
+  /** The line the account's chip sits on the right of, "Claude usage". Translated. */
+  title?: string
   /** What is said while no agent has reported a limit yet. Translated. */
   emptyHint: string
 }
 
 /** Sized to a row's longest word, not to the anchor — a menu is read at its text. */
-const DEFAULT_WIDTH = 248
-const MAX_HEIGHT = 480
+const DEFAULT_WIDTH = 320
+const MAX_HEIGHT = 640
 /** How close to an edge the panel may sit, and how far it stands off the anchor. */
 const VIEWPORT_MARGIN = 8
 const ANCHOR_GAP = 6
@@ -256,10 +274,16 @@ export function Menu({
         // Hidden until measured, so the first paint never flashes at 0,0.
         visibility: position ? 'visible' : 'hidden',
       }}
-      className="z-[60] overflow-y-auto overflow-x-hidden rounded-xl bg-bg-tertiary shadow-xl"
+      className="z-[60] flex flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-xl border border-line bg-bg-tertiary p-2 shadow-xl"
     >
-      {header && <Header {...header} />}
-      {usage && <Usage {...usage} ruled={!!header} />}
+      {/* THE SUBJECT AND ITS GAUGES ON ONE CARD: who this is, and how much of their Claude
+          account is left, are read together and pressed never. */}
+      {(header || usage) && (
+        <div className="flex flex-col gap-3.5 rounded-lg bg-surface-subtle p-3.5">
+          {header && <Header {...header} />}
+          {usage && <Usage {...usage} ruled={!!header} />}
+        </div>
+      )}
       {groups.map((group, groupIndex) =>
         group.items.length === 0 ? null : (
           // Keyed by POSITION and not by label: two groups may perfectly well carry the
@@ -271,17 +295,29 @@ export function Menu({
             // NO MARGIN AND NO PADDING AROUND IT: the rows either side already carry
             // their own, and adding more here put a visible band of nothing on both
             // sides of every rule — which made two adjacent groups read as two menus.
-            className={groupIndex > 0 || header || usage ? 'border-t border-line' : ''}
+            // Edge to edge, out of the panel's padding: a rule that stopped short of the
+            // sides would read as an underline of the row above it.
+            className={groupIndex > 0 ? '-mx-2 border-t border-line px-2 pt-2' : ''}
           >
             {group.label && (
               <Text
                 size="2xs"
                 weight="bold"
                 tone="secondary"
-                className="block px-3 pb-1 pt-1.5 uppercase tracking-[0.12em] opacity-60"
+                className="block px-2.5 pb-1 pt-1.5 uppercase tracking-[0.12em] opacity-60"
               >
                 {group.label}
               </Text>
+            )}
+            {group.status && (
+              <StatusLine
+                status={group.status}
+                onSelect={(item) => {
+                  if (item.disabled || item.loading) return
+                  onSelect(item)
+                  if (!item.keepOpen) close()
+                }}
+              />
             )}
             {group.items.map((item) => (
               <Row
@@ -307,16 +343,16 @@ export function Menu({
 /** The subject of the menu — two lines and a face, and nothing happens when pressed. */
 function Header({ title, subtitle, avatar, icon }: MenuHeader) {
   return (
-    <div className="flex items-center gap-2.5 px-3 py-2">
+    <div className="flex items-center gap-3">
       {avatar ? (
-        <Avatar src={avatar.src} alt={avatar.alt} size="md" fallback="portrait" />
+        <Avatar src={avatar.src} alt={avatar.alt} size="lg" fallback="portrait" />
       ) : icon ? (
-        <Icon glyph={icon} size="sm" tone="muted" className="flex-shrink-0" />
+        <Icon glyph={icon} size="lg" tone="muted" className="flex-shrink-0" />
       ) : null}
-      <span className="flex min-w-0 flex-col">
-        <Text size="xs" weight="medium" className="truncate">{title}</Text>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <Text size="md" weight="bold" className="truncate">{title}</Text>
         {subtitle && (
-          <Text size="2xs" tone="secondary" className="truncate">{subtitle}</Text>
+          <Text size="sm" tone="secondary" className="truncate">{subtitle}</Text>
         )}
       </span>
     </div>
@@ -324,14 +360,17 @@ function Header({ title, subtitle, avatar, icon }: MenuHeader) {
 }
 
 /** The account's gauges, under Claude Code's own chip. */
-function Usage({ account, limits, thresholds, emptyHint, ruled }: MenuUsage & { ruled: boolean }) {
+function Usage({ account, title, limits, thresholds, emptyHint, ruled }: MenuUsage & { ruled: boolean }) {
   return (
-    <div className={`flex flex-col items-start gap-2 px-3 py-2.5 ${ruled ? 'border-t border-line' : ''}`}>
-      <Label tone="claude-code" title={account} truncate className="max-w-full">{account}</Label>
+    <div className={`flex flex-col gap-3 ${ruled ? 'border-t border-line pt-3' : ''}`}>
+      <div className="flex items-center justify-between gap-3">
+        {title && <Text size="sm" tone="secondary" className="truncate">{title}</Text>}
+        <Label tone="claude-code" title={account} truncate className="max-w-[60%]">{account}</Label>
+      </div>
       {limits.length > 0 ? (
         <div className="w-full"><UsageLimitBars limits={limits} thresholds={thresholds} /></div>
       ) : (
-        <Text size="2xs" tone="secondary" className="leading-snug opacity-60">{emptyHint}</Text>
+        <Text size="xs" tone="secondary" className="leading-snug opacity-60">{emptyHint}</Text>
       )}
     </div>
   )
@@ -346,7 +385,7 @@ function Row({ item, onSelect }: { item: MenuItem; onSelect: () => void }) {
       role="menuitem"
       onClick={onSelect}
       disabled={item.disabled || item.loading}
-      className={`flex w-full ${item.description ? 'items-start py-2' : 'items-center py-1.5'} gap-2.5 px-3 text-left transition-colors ${
+      className={`flex w-full ${item.description ? 'items-start py-2.5' : 'items-center py-2'} gap-3 rounded-lg px-2.5 text-left transition-colors ${
         item.disabled
           ? 'cursor-default opacity-40'
           : item.loading
@@ -361,24 +400,54 @@ function Row({ item, onSelect }: { item: MenuItem; onSelect: () => void }) {
       {/* The spinner stands exactly where the mark would, at the mark's own rung, so
           the word does not shift sideways when the wait begins. */}
       {item.loading ? (
-        <Loader variant="spin" size="xs" tone="inherit" className="flex-shrink-0" />
+        <Loader variant="spin" size="md" tone="inherit" className="flex-shrink-0" />
       ) : item.icon ? (
-        <Icon glyph={item.icon} size={item.description ? 'sm' : 'xs'} tone="inherit" className={`flex-shrink-0${item.description ? ' mt-px' : ''}`} />
+        <Icon glyph={item.icon} size="md" tone="inherit" className={`flex-shrink-0${item.description ? ' mt-0.5' : ''}`} />
       ) : null}
       {item.description ? (
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Text size="xs" weight="medium" tone="inherit" className="truncate">{item.label}</Text>
-          <Text size="2xs" tone="inherit" className="opacity-60">{item.description}</Text>
+          <Text size="sm" weight="medium" tone="inherit" className="truncate">{item.label}</Text>
+          <Text size="xs" tone="inherit" className="opacity-60">{item.description}</Text>
         </span>
       ) : (
-        <Text size="xs" tone="inherit" className="min-w-0 flex-1 truncate">{item.label}</Text>
+        <Text size="sm" tone="inherit" className="min-w-0 flex-1 truncate">{item.label}</Text>
       )}
       {item.hint && (
-        <Text size="2xs" tone="inherit" className="flex-shrink-0 opacity-50">{item.hint}</Text>
+        <Text size="xs" tone="inherit" className="flex-shrink-0 opacity-50">{item.hint}</Text>
       )}
       {item.submenu && (
-        <Icon glyph={ChevronRight} size="xs" tone="inherit" className={`flex-shrink-0 opacity-60${item.description ? ' mt-1' : ''}`} />
+        <Icon glyph={ChevronRight} size="sm" tone="inherit" className={`flex-shrink-0 opacity-60${item.description ? ' mt-1' : ''}`} />
       )}
     </button>
+  )
+}
+
+/**
+ * A group's line of state: two lines on the left, read, and one action on the right.
+ *
+ * THE BUTTON ENDS WHERE A ROW'S HOVER ENDS, and the words start where a row's mark does:
+ * no right padding past the panel's own, and a row's `px-2.5` on the left.
+ */
+function StatusLine({ status, onSelect }: { status: MenuStatus; onSelect: (item: MenuItem) => void }) {
+  const { title, subtitle, action } = status
+  return (
+    <div className="flex items-center justify-between gap-3 pb-1 pl-2.5">
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <Text size="sm" tone="secondary" className="truncate">{title}</Text>
+        {subtitle && <Text size="xs" tone="secondary" className="truncate opacity-60">{subtitle}</Text>}
+      </span>
+      {action && (
+        <Button
+          size="md"
+          tone="neutral"
+          icon={action.icon}
+          busy={action.loading}
+          disabled={action.disabled}
+          onClick={() => onSelect(action)}
+        >
+          {action.label}
+        </Button>
+      )}
+    </div>
   )
 }

@@ -157,8 +157,10 @@ export const en = {
   'accountMenu.title': 'Account',
   'accountMenu.settings': 'Settings',
   'accountMenu.checking': 'Checking…',
-  'accountMenu.upToDate': 'Magic Slash is up to date.',
-  'accountMenu.checkUpdates': 'Check for updates',
+  'accountMenu.upToDate': 'Up to date',
+  'accountMenu.check': 'Check',
+  'accountMenu.version': 'Magic Slash {version}',
+  'accountMenu.usage': 'Claude usage',
   'accountMenu.checkUpdatesFailed': 'Could not check for updates.',
   'accountMenu.signOutFailed': 'Could not sign out.',
 

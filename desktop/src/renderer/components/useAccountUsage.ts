@@ -69,5 +69,5 @@ export function useAccountUsage({ enabled, visible }: { enabled: boolean; visibl
     })
   }
 
-  return { account: accountLabel, limits, thresholds: LIMIT_THRESHOLDS, emptyHint: t('usage.noDataHint') }
+  return { account: accountLabel, title: t('accountMenu.usage'), limits, thresholds: LIMIT_THRESHOLDS, emptyHint: t('usage.noDataHint') }
 }

@@ -20,10 +20,12 @@ const GROUPS: MenuGroup[] = [
     ],
   },
   {
-    items: [
-      { id: 'update', icon: Download, label: 'Check for updates' },
-      { id: 'sign-out', icon: LogOut, label: 'Sign out', tone: 'danger' },
-    ],
+    status: {
+      title: 'Magic Slash 0.141.2',
+      subtitle: 'Up to date',
+      action: { id: 'update', icon: Download, label: 'Check', keepOpen: true },
+    },
+    items: [{ id: 'sign-out', icon: LogOut, label: 'Sign out', tone: 'danger' }],
   },
 ]
 
@@ -49,13 +51,13 @@ const PROPS: PropRow[] = [
   {
     name: 'usage',
     type: 'MenuUsage',
-    description: 'A Claude Code account’s gauges, under the header: its chip, then one bar per rate limit (UsageLimitBars, the usage card’s own). Read, never pressed.',
+    description: 'A Claude Code account’s gauges, on the header’s card: a title with the account’s chip, then one bar per rate limit (UsageLimitBars, the usage card’s own). Read, never pressed.',
   },
   {
     name: 'groups · onSelect',
     type: 'MenuGroup[] · (item: MenuItem) => void',
     description:
-      'Runs of rows, each with a hairline above it and an optional heading. A row is a mark, a word, a quiet trailing note and whether it is the dangerous one — data, never a slot, for `Label`’s reason: a menu that took a ReactNode would grow a form in it by the end of the quarter.',
+      'Runs of rows, each with a hairline above it, an optional heading, and an optional status line (MenuStatus: two lines read and one button, the version line of the account menu). A row is a mark, a word, a quiet trailing note and whether it is the dangerous one — data, never a slot, for `Label`’s reason: a menu that took a ReactNode would grow a form in it by the end of the quarter.',
   },
   {
     name: 'MenuItem.loading · keepOpen',
@@ -66,7 +68,7 @@ const PROPS: PropRow[] = [
   {
     name: 'width',
     type: 'number',
-    fallback: '248',
+    fallback: '320',
     description:
       'In pixels, because the panel is portalled and positioned by hand — the same value the right-alignment and the viewport clamp are computed from. Pass the width of the longest row, not the width of the anchor: a menu is read at its text.',
   },
@@ -114,7 +116,7 @@ export function MenuEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id
               onClose={() => setOpen(false)}
               anchor={anchorRef.current}
               label="Account"
-              usage={{ account: 'camille', limits: [{ id: 'session', label: 'Session (5h)', shortLabel: 'session', percent: 38, reset: '2h14' }, { id: 'weekly', label: 'Weekly (7d)', shortLabel: 'weekly', percent: 71, reset: '3d' }], thresholds: { warning: 65, danger: 85 }, emptyHint: '' }}
+              usage={{ account: 'camille', title: 'Claude usage', limits: [{ id: 'session', label: 'Session (5h)', shortLabel: 'session', percent: 38, reset: '2h14' }, { id: 'weekly', label: 'Weekly (7d)', shortLabel: 'weekly', percent: 71, reset: '3d' }], thresholds: { warning: 65, danger: 85 }, emptyHint: '' }}
               header={{
                 title: 'Xavier',
                 subtitle: 'xavier@example.com',
