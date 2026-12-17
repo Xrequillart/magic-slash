@@ -10,7 +10,7 @@ import { useT, type MessageKey, type Translate } from '../../i18n'
 import { SELECT_WIDTH } from '../../theme/controls'
 import { showToast } from '../../components/Toast'
 import {
-  AGENT_SORT_MODES, DEFAULT_AGENT_SORT, DEFAULT_MAX_SESSIONS, MAX_SESSIONS_OPTIONS, DEFAULT_SESSION_SLEEP_MINUTES, SESSION_SLEEP_OPTIONS, CHAT_SEND_KEYS, CHAT_TOOL_DETAILS, CHAT_DIFF_DISPLAYS, CHAT_TIMESTAMPS, CHAT_PROMPT_COLORS, DEFAULT_CHAT_PROMPT_COLOR,
+  AGENT_SORT_MODES, DEFAULT_AGENT_SORT, DEFAULT_MAX_SESSIONS, MAX_SESSIONS_OPTIONS, DEFAULT_SESSION_SLEEP_MINUTES, SESSION_SLEEP_OPTIONS, CHAT_SEND_KEYS, CHAT_TOOL_DETAILS, CHAT_DIFF_DISPLAYS, CHAT_TIMESTAMPS,
   type ChatSendKey, type ChatToolDetail, type ChatDiffDisplay, type ChatTimestamps, type ChatPromptColor,
   type AgentDisplayMode, type AgentSortMode, type AgentType, type ClaudeModelOption, type LaunchMode,
 } from '../../../types'
@@ -306,9 +306,6 @@ export const CHAT_PROMPT_COLOR_LABEL: Record<ChatPromptColor, MessageKey> = {
   red: 'settings.chat.promptColor.red',
 }
 
-/** A theme colour as the swatches draw it: the CSS variable itself, so the swatch follows the theme. */
-const promptSwatch = (color: ChatPromptColor) => `rgb(var(--c-${color}))`
-
 /**
  * THE CHAT VIEW, how it reads and how it sends: its own section rather than rows under
  * the new-session defaults, since none of it is about how a session starts. The pinned
@@ -392,22 +389,6 @@ function ChatSection() {
             label: t('settings.chat.timestamps.label'),
             hint: t('settings.chat.timestamps.help'),
             control: select(config?.chatTimestamps ?? 'never', CHAT_TIMESTAMPS, CHAT_TIMESTAMPS_LABEL, t('settings.chat.timestamps.label'), (timestamps) => write({ timestamps })),
-          },
-          {
-            id: 'chatPromptColor',
-            label: t('settings.chat.promptColor.label'),
-            hint: t('settings.chat.promptColor.help'),
-            control: {
-              kind: 'swatches',
-              colors: CHAT_PROMPT_COLORS.map(promptSwatch),
-              names: CHAT_PROMPT_COLORS.map((color) => t(CHAT_PROMPT_COLOR_LABEL[color])),
-              value: promptSwatch(config?.chatPromptColor ?? DEFAULT_CHAT_PROMPT_COLOR),
-              label: t('settings.chat.promptColor.label'),
-              onChange: (css: string) => {
-                const promptColor = CHAT_PROMPT_COLORS.find((color) => promptSwatch(color) === css)
-                if (promptColor) void write({ promptColor })
-              },
-            },
           },
           { id: 'chatStickyPrompt', ...stickyPromptRow },
           { id: 'chatEmojiCompletion', ...emojiCompletionRow },

@@ -1318,15 +1318,21 @@ function StampLine({ stamp, align }: { stamp: Stamp; align: 'start' | 'end' }) {
  */
 export type ChatPromptColor = 'accent' | 'blue' | 'purple' | 'green' | 'orange' | 'teal' | 'cyan' | 'red'
 
-const PROMPT_FILL: Record<ChatPromptColor, string> = {
-  accent: 'bg-accent',
-  blue: 'bg-blue',
-  purple: 'bg-purple',
-  green: 'bg-green',
-  orange: 'bg-orange',
-  teal: 'bg-teal',
-  cyan: 'bg-cyan',
-  red: 'bg-red',
+/**
+ * A PROMPT'S FILL, AS THE THEME WANTS IT: the hue mixed toward black on a dark theme, so
+ * white text reads on it, and toward white on a light one, so dark text does. The mix,
+ * the base and the ink are three variables the app sets with the theme
+ * (`--prompt-mix`, `--prompt-base`, `--prompt-ink`); the fallbacks are the dark theme's.
+ */
+export function promptFill(color: ChatPromptColor): string {
+  // THE ACCENT STAYS THE ACCENT: it is the send button's colour, and the default.
+  if (color === 'accent') return 'rgb(var(--c-accent))'
+  return `color-mix(in srgb, rgb(var(--c-${color})), rgb(var(--prompt-base, 0 0 0)) var(--prompt-mix, 0%))`
+}
+
+/** The text on a prompt's fill: the brand's own over the accent, the theme's over the others. */
+export function promptInk(color: ChatPromptColor): string {
+  return color === 'accent' ? 'rgb(var(--c-on-brand))' : 'rgb(var(--prompt-ink, 255 255 255))'
 }
 
 /** Read by every prompt bubble, the pinned reminder's included, so no turn passes it down. */
@@ -1371,14 +1377,15 @@ function PromptBubble({
     return () => observer.disconnect()
   }, [])
   const color = useContext(PromptColorContext)
-  const classes = `max-w-[80%] break-words ${PROMPT_FILL[color] ?? PROMPT_FILL.accent} px-3.5 py-2 text-sm leading-5 text-on-brand ${
+  const fill = { backgroundColor: promptFill(color), color: promptInk(color) }
+  const classes = `max-w-[80%] break-words px-3.5 py-2 text-sm leading-5 ${
     oneLine ? 'rounded-full' : 'rounded-2xl'
   } ${clamp ? 'overflow-hidden' : 'whitespace-pre-wrap'} ${className}`.trim()
   const content = clamp ? <span className="line-clamp-2 whitespace-pre-wrap">{children}</span> : children
   return as === 'button' ? (
-    <button type="button" ref={(el) => { ref.current = el }} className={classes} {...rest}>{content}</button>
+    <button type="button" ref={(el) => { ref.current = el }} className={classes} style={fill} {...rest}>{content}</button>
   ) : (
-    <div ref={(el) => { ref.current = el }} className={classes}>{content}</div>
+    <div ref={(el) => { ref.current = el }} className={classes} style={fill}>{content}</div>
   )
 }
 
@@ -1586,5 +1593,41 @@ function ToolLine({ entry }: { entry: Extract<ChatViewEntry, { kind: 'tool' }> }
         </pre>
       )}
     </div>
+  )
+}
+
+/**
+ * A SAMPLE TURN, drawn by the chat's own pieces (the prompt bubble, the tool pill, the
+ * reply row), so a settings preview cannot drift from what the chat actually shows.
+ * Static: the tool pill opens like the real one, nothing else answers.
+ */
+export interface ChatSampleProps {
+  promptColor: ChatPromptColor
+  prompt: string
+  /** The tool calls between the prompt and the reply, as the chat names them. */
+  tools: readonly { name: string; summary: string }[]
+  /** The group pill's label, `{count}` replaced: the chat's own `toolGroupLabel`. */
+  toolsLabel: string
+  /** Markdown, as a reply is. */
+  reply: string
+  className?: string
+}
+
+export function ChatSample({ promptColor, prompt, tools, toolsLabel, reply, className = '' }: ChatSampleProps) {
+  const entries: ChatToolEntry[] = tools.map((tool, index) => ({
+    kind: 'tool', id: `sample-${index}`, name: tool.name, summary: tool.summary, status: 'done',
+  }))
+  return (
+    <PromptColorContext.Provider value={promptColor}>
+      <div className={`flex flex-col gap-4 ${className}`.trim()}>
+        <div className="flex justify-end">
+          <PromptBubble>{prompt}</PromptBubble>
+        </div>
+        <ReplyRow>
+          <ToolGroup tools={entries} label={toolsLabel} />
+          <div className={`${REPLY_BUBBLE} break-words`}><ChatMarkdown text={reply} /></div>
+        </ReplyRow>
+      </div>
+    </PromptColorContext.Provider>
   )
 }

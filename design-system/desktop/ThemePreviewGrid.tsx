@@ -91,25 +91,39 @@ export interface ThemePreviewGridProps {
 
 /** One theme as a window, painted in its own colours rather than the one in use. */
 function Miniature({ colors }: { colors: ThemePreviewColors }) {
+  const line = (width: string, color: string, opacity = 1) => (
+    <span className="block h-1 rounded-full" style={{ width, backgroundColor: color, opacity }} />
+  )
   return (
+    // THE APP IN SMALL: the chat (a prompt, the tool pill, a reply) and
+    // the session's column on the right with its cards.
     <div
-      className="h-20 w-full overflow-hidden rounded-lg border"
+      className="flex aspect-[16/10] w-full overflow-hidden rounded-lg border"
       style={{ backgroundColor: colors.floor, borderColor: colors.line }}
     >
-      <div className="flex items-center gap-1 px-2 py-1.5" style={{ backgroundColor: colors.bar }}>
-        {colors.lights.map((light, index) => (
-          // The index is the key because these are three fixed positions, not a list
-          // that reorders: the first light is always the first light.
-          <span key={index} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: light }} />
-        ))}
-      </div>
-      <div className="flex h-full gap-1.5 p-2">
-        <div className="w-1/4 rounded" style={{ backgroundColor: colors.panel }} />
-        <div className="flex flex-1 flex-col gap-1">
-          <span className="h-1.5 w-3/4 rounded-full" style={{ backgroundColor: colors.ink }} />
-          <span className="h-1.5 w-1/2 rounded-full" style={{ backgroundColor: colors.textSecondary }} />
-          <span className="mt-1 h-2.5 w-2/5 rounded" style={{ backgroundColor: colors.accent }} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2">
+        <div className="flex gap-0.5">
+          {colors.lights.map((light, index) => (
+            <span key={index} className="h-1 w-1 rounded-full" style={{ backgroundColor: light }} />
+          ))}
         </div>
+        <span className="h-2.5 w-[45%] self-end rounded-full" style={{ backgroundColor: colors.accent }} />
+        <span className="h-2 w-[40%] rounded-full" style={{ backgroundColor: colors.panel }} />
+        <div className="flex w-[85%] flex-col gap-1 rounded-md p-1.5" style={{ backgroundColor: colors.panel }}>
+          {line('100%', colors.ink, 0.8)}
+          {line('80%', colors.textSecondary, 0.7)}
+          {line('60%', colors.textSecondary, 0.7)}
+        </div>
+      </div>
+
+      <div className="flex w-[34%] flex-col gap-1.5 p-1.5" style={{ backgroundColor: colors.bar }}>
+        {[0, 1].map((card) => (
+          <div key={card} className="flex flex-col gap-1 rounded p-1" style={{ backgroundColor: colors.panel }}>
+            {line('60%', colors.ink, 0.8)}
+            {line('85%', colors.textSecondary, 0.5)}
+            {line('70%', colors.textSecondary, 0.5)}
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -132,21 +146,21 @@ export function ThemePreviewGrid({ themes, value, onSelect, className = '' }: Th
             // The tile IS the card — a `Card` inside a button would be a plate inside a
             // plate, and the state belongs to the thing you press. A ground and no edge:
             // see the header.
-            className={`rounded-xl p-2.5 text-left transition-all ${
-              active ? 'bg-accent/10' : 'bg-surface hover:bg-surface-strong'
+            className={`rounded-xl p-2 text-left ring-2 transition-all ${
+              active ? 'bg-accent/10 ring-accent' : 'bg-ink/5 ring-transparent hover:bg-ink/10'
             }`}
           >
             <Miniature colors={theme.colors} />
-            <div className="mt-2.5 flex items-center gap-1.5">
+            <div className="mt-2.5 flex items-center gap-1.5 px-1">
               {/* `min-w-0` and `truncate`: a longer theme name must not widen its column
                   and unbalance the row. */}
-              <Text size="sm" weight="medium" className="min-w-0 truncate">
+              <Text size="sm" weight="bold" className="min-w-0 truncate">
                 {theme.label}
               </Text>
-              {active && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
+              {active && <Check className="ml-auto h-4 w-4 shrink-0 text-accent" />}
             </div>
             {theme.description && (
-              <Text size="xs" tone="secondary" className="mt-0.5 block opacity-50">
+              <Text size="xs" tone="secondary" className="mt-0.5 block px-1 pb-1 leading-snug">
                 {theme.description}
               </Text>
             )}

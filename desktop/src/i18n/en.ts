@@ -1770,6 +1770,9 @@ export const en = {
 
   // ── Settings → Appearance ────────────────────────────────────────────────
   'settings.appearance.themeSection': 'Theme',
+  'settings.appearance.preview.prompt': 'The session expires too early, can you check?',
+  'settings.appearance.preview.reply':
+    'Found it: the token was refreshed **after** its expiry check, so a slow request logged you out. I moved the refresh before the check in `session.ts`, and the tests pass.',
   'settings.appearance.followsAccount':
     'The theme follows your account — every machine you sign in on uses it.',
   'settings.appearance.sidebars.section': 'Sidebars',

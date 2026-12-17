@@ -1727,6 +1727,9 @@ export const fr: Record<keyof typeof en, string> = {
 
   // ── Réglages → Apparence ─────────────────────────────────────────────────
   'settings.appearance.themeSection': 'Thème',
+  'settings.appearance.preview.prompt': 'La session expire trop tôt, tu peux regarder ?',
+  'settings.appearance.preview.reply':
+    'Trouvé : le jeton était rafraîchi **après** la vérification de son expiration, donc une requête lente te déconnectait. J’ai déplacé le rafraîchissement avant la vérification dans `session.ts`, et les tests passent.',
   'settings.appearance.followsAccount':
     'Le thème suit votre compte — il s’applique sur toutes les machines où vous vous connectez.',
   'settings.appearance.sidebars.section': 'Barres latérales',

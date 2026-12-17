@@ -276,7 +276,7 @@ export const SETTINGS_CATALOGUE: readonly SettingsSearchEntry[] = [
     options: keys(Object.values(CHAT_TIMESTAMPS_LABEL)),
   },
   {
-    tab: 'agents',
+    tab: 'appearance',
     labelKey: 'settings.chat.promptColor.label',
     helpKey: 'settings.chat.promptColor.help',
     options: keys(Object.values(CHAT_PROMPT_COLOR_LABEL)),

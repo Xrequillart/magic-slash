@@ -1,5 +1,6 @@
-import { Palette, Scaling } from '@ds/desktop/icons'
+import { MessageCircle, Palette, Scaling } from '@ds/desktop/icons'
 import {
+  PromptColorPicker,
   SectionHeader,
   SettingsCard,
   Text,
@@ -12,7 +13,11 @@ import { showToast } from '../../components/Toast'
 import { useToggleRow } from './ToggleRow'
 import { THEMES, THEME_IDS, useTheme } from '../../theme'
 import { useT } from '../../i18n'
-import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, type ThemeId } from '../../../types'
+import { useStore } from '../../store'
+import { CHAT_PROMPT_COLOR_LABEL } from './AgentsPage'
+import { CHAT_PROMPT_COLORS, DEFAULT_CHAT_PROMPT_COLOR, DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, type ChatPromptColor, type ThemeId } from '../../../types'
+
+
 
 /**
  * WHAT THE WINDOW LOOKS LIKE: the theme, how far it reaches, which optional panels are
@@ -46,6 +51,17 @@ export function AppearancePage() {
   const active = useTheme()
   const { zoom, set, step } = useZoom()
   const t = useT()
+  const setConfig = useStore((s) => s.setConfig)
+  const promptColor = config?.chatPromptColor ?? DEFAULT_CHAT_PROMPT_COLOR
+
+  const choosePromptColor = async (next: ChatPromptColor) => {
+    try {
+      const result = await window.electronAPI.config.setChatSettings({ promptColor: next })
+      setConfig(result.config)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t('toast.settingUpdateFailed'), 'error')
+    }
+  }
 
   const choose = async (id: ThemeId) => {
     if (id === active) return
@@ -91,7 +107,7 @@ export function AppearancePage() {
     <div>
       <SectionHeader icon={Palette} title={t('settings.appearance.themeSection')} />
       <ThemePreviewGrid themes={themes} value={active} onSelect={(id) => choose(id as ThemeId)} />
-      <Text size="xs" tone="secondary" className="mt-3 block opacity-50">
+      <Text size="xs" tone="secondary" className="mt-3 block opacity-70">
         {t('settings.appearance.followsAccount')}
       </Text>
 
@@ -102,6 +118,30 @@ export function AppearancePage() {
         className="mt-3"
         rows={[{ id: 'claudeTheme', ...claudeThemeRow }]}
       />
+
+      <div className="mt-8">
+        <SectionHeader
+          icon={MessageCircle}
+          title={t('settings.chat.promptColor.label')}
+          hint={t('settings.chat.promptColor.help')}
+        />
+        <PromptColorPicker
+          label={t('settings.chat.promptColor.label')}
+          value={promptColor}
+          onSelect={(id) => void choosePromptColor(id)}
+          options={CHAT_PROMPT_COLORS.map((color) => ({ id: color, label: t(CHAT_PROMPT_COLOR_LABEL[color]) }))}
+          sample={{
+            prompt: t('settings.appearance.preview.prompt'),
+            tools: [
+              { name: 'Read', summary: 'src/auth/session.ts' },
+              { name: 'Grep', summary: 'refreshToken' },
+              { name: 'Edit', summary: 'src/auth/session.ts' },
+            ],
+            toolsLabel: t('chat.toolGroup'),
+            reply: t('settings.appearance.preview.reply'),
+          }}
+        />
+      </div>
 
       <div className="mt-8">
         <SectionHeader icon={Scaling} title={t('settings.appearance.displaySection')} />

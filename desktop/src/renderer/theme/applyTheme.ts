@@ -34,6 +34,13 @@ export function applyTheme(preference: unknown): ThemeId {
     root.style.setProperty(cssVarName(token), value)
   }
 
+  // The chat's prompt fills (`promptFill` in the design system): the theme's own vivid
+  // hues with white text on a dark theme, lightened for dark text on a light one.
+  const dark = THEME_APPEARANCE[id] === 'dark'
+  root.style.setProperty('--prompt-base', dark ? '0 0 0' : '255 255 255')
+  root.style.setProperty('--prompt-mix', dark ? '0%' : '62%')
+  root.style.setProperty('--prompt-ink', dark ? '255 255 255' : '24 24 27')
+
   root.dataset.theme = id
   // Lets form controls, scrollbars and any other UA-painted chrome match.
   root.style.colorScheme = THEME_APPEARANCE[id]
