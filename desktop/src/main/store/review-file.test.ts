@@ -10,6 +10,8 @@ vi.mock('./pending-archives', () => ({ pendingArchiveIds: () => [] }))
 import { mergeMetadata } from '../config/agents'
 import {
   MAX_REVIEW_BYTES,
+  MAX_REVIEW_COMMENTS,
+  MAX_REVIEW_COMMENT_URL,
   MAX_REVIEW_DESCRIPTION,
   MAX_REVIEW_REQUIREMENTS,
   MAX_REVIEW_STATUS,
@@ -169,6 +171,104 @@ describe('readReviewFile', () => {
   })
 })
 
+describe('the result of the review', () => {
+  const RETRY = { label: 'to-address', path: 'retry.ts', line: 41, text: 'Also retries on a bank refusal' }
+  const TESTS = { label: 'minor', kind: 'tests', path: 'retry.test.ts', line: 12, text: 'Two failures in a row not covered' }
+  const NIT = { label: 'nit', path: 'logger.ts', line: 12, text: '"tmp" does not say what it holds' }
+  const LINK = 'https://github.com/acme/api/pull/527#discussion_r1'
+  const result = (over: Record<string, unknown>) => {
+    write(sheet({ result: over }))
+    return read()?.result
+  }
+
+  it('reads a draft, most important first, the draft order kept within a label', () => {
+    const second = { ...RETRY, line: 58, text: 'The key changes on the 2nd call' }
+    expect(result({ state: 'draft', verdict: 'request-changes', confidence: 5, comments: [NIT, RETRY, TESTS, second] })).toEqual({
+      state: 'draft',
+      verdict: 'request-changes',
+      confidence: 5,
+      comments: [RETRY, second, TESTS, NIT],
+    })
+  })
+
+  it('reads which comments went out after a partial post, and their links', () => {
+    expect(result({
+      state: 'posted',
+      verdict: 'request-changes',
+      comments: [{ ...RETRY, posted: true, url: LINK }, { ...NIT, posted: false, url: LINK }],
+    })?.comments).toEqual([{ ...RETRY, posted: true, url: LINK }, { ...NIT, posted: false }])
+  })
+
+  it('says nothing was posted when nothing was, whatever a row claims, and drops the verdict', () => {
+    expect(result({
+      state: 'not-posted',
+      verdict: 'approve',
+      confidence: 8,
+      comments: [{ ...RETRY, posted: true, url: LINK }],
+    })).toEqual({ state: 'not-posted', confidence: 8, comments: [RETRY] })
+    expect(result({ state: 'draft', comments: [{ ...RETRY, posted: true, url: LINK }] })?.comments).toEqual([RETRY])
+  })
+
+  it('takes a post where every comment stayed back at its word', () => {
+    expect(result({ state: 'posted', verdict: 'comment', comments: [{ ...RETRY, posted: false }] })?.comments)
+      .toEqual([{ ...RETRY, posted: false }])
+  })
+
+  it('drops a link that is not a web one, or too long, and keeps the row', () => {
+    for (const url of ['javascript:alert(1)', 'file:///etc/passwd', `${LINK}${'x'.repeat(MAX_REVIEW_COMMENT_URL)}`, 12]) {
+      expect(result({ state: 'posted', comments: [{ ...RETRY, posted: true, url }] })?.comments, String(url))
+        .toEqual([{ ...RETRY, posted: true }])
+    }
+  })
+
+  it('keeps no line without a file, nor a line that is not one', () => {
+    const { line: _line, ...file } = RETRY
+    expect(result({
+      state: 'draft',
+      comments: [
+        { label: 'general', line: 3, text: 'Nice split' },
+        { ...RETRY, line: 0 },
+        { ...RETRY, line: 4.5 },
+        { ...RETRY, line: '41' },
+      ],
+    })?.comments).toEqual([file, file, file, { label: 'general', text: 'Nice split' }])
+  })
+
+  it('drops rows it cannot label or read, caps the rest and truncates every field', () => {
+    const long = 'x'.repeat(MAX_REVIEW_TEXT + 10)
+    const row = { label: 'question', kind: long, path: long, line: 3, text: long }
+    const comments = result({
+      state: 'draft',
+      confidence: 11,
+      verdict: 'APPROVE',
+      comments: [null, 'nit', { label: 'nit', text: ' ' }, { label: 'praise', text: 'Nice' }, ...Array(MAX_REVIEW_COMMENTS + 5).fill(row)],
+    })
+    expect(comments).toMatchObject({ state: 'draft' })
+    expect(comments).not.toHaveProperty('verdict')
+    expect(comments).not.toHaveProperty('confidence')
+    expect(comments?.comments).toHaveLength(MAX_REVIEW_COMMENTS)
+    expect(comments?.comments[0]).toEqual({
+      label: 'question',
+      kind: 'x'.repeat(40),
+      path: 'x'.repeat(MAX_REVIEW_TEXT),
+      line: 3,
+      text: 'x'.repeat(MAX_REVIEW_TEXT),
+    })
+  })
+
+  it('takes a review without a comment', () => {
+    expect(result({ state: 'posted', verdict: 'approve', confidence: 9, comments: [] }))
+      .toEqual({ state: 'posted', verdict: 'approve', confidence: 9, comments: [] })
+  })
+
+  it('ignores a result it cannot read, and keeps the rest of the sheet', () => {
+    for (const bad of [null, 'draft', [], { comments: [] }, { state: 'done', comments: [] }, { state: 'draft' }, { state: 'draft', comments: {} }]) {
+      write(sheet({ result: bad }))
+      expect(read(), JSON.stringify(bad)).toEqual({ source: 'ticket', ticket: TICKET, requirements: [{ text: 'One retry, never on a bank refusal' }] })
+    }
+  })
+})
+
 describe('reviewSheetUpdate', () => {
   const metadata = {
     repositoryMetadata: {
@@ -212,6 +312,15 @@ describe('the sheet /magic:review is told to write', () => {
     write(example ?? '')
     expect(read()).toMatchObject({ source: 'ticket', ticket: { id: 'PROJ-123' }, requirements: [{ text: '...' }, { text: '...' }] })
     expect(skill).toContain('.config/magic-slash/reviews"; FILE="$DIR/{owner}__{repo}__{PR_NUMBER}.json"')
+  })
+
+  it('shows a result the app reads, and names every label the app knows', () => {
+    const draft = skill.match(/```json\n(\{\n {2}"state": "draft"[\s\S]*?)\n```/)?.[1]
+    write(sheet({ result: JSON.parse(draft ?? 'null') }))
+    expect(read()?.result).toMatchObject({ state: 'draft', verdict: 'request-changes', confidence: 5 })
+    expect(read()?.result?.comments).toHaveLength(3)
+    expect(skill).toContain('`to-address`, `minor`, `question`, `nit` or `general`')
+    expect(skill).toContain('`approve`, `request-changes` or `comment`')
   })
 
   it('names every verdict the app knows, and no other', () => {
