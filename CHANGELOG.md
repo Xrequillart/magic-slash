@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.140.7] - 2026-12-17
+
+### Added
+
+- **Desktop**: draw the diff card like the chat bubbles
+- **Desktop**: draw notices and cards in the conversation's style
+
 ## [0.140.6] - 2026-12-17
 
 ### Added
@@ -4751,6 +4758,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.140.7]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.7
 [0.140.6]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.6
 [0.140.5]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.5
 [0.140.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.4
