@@ -423,6 +423,18 @@ export function getPendingQuestion(terminalId: string): TrayQuestion | undefined
   return question
 }
 
+/**
+ * The agent is blocked on an AskUserQuestion it has not had an answer to: a `working` from a
+ * hook must not paint over it. The generic PreToolUse hook reports `working` at the very
+ * instant the question is captured, in no guaranteed order, so whichever lands last would
+ * otherwise win, and the row showed the agent at work while it waited on the person. Only an
+ * `ask`: a permission prompt is not cleared by its own hook, and its tool's `working` is what
+ * says it was granted.
+ */
+export function holdsTheTurn(terminalId: string): boolean {
+  return getPendingQuestion(terminalId)?.kind === 'ask'
+}
+
 export function clearPendingQuestion(terminalId: string): void {
   settleHeld(terminalId, null)
   if (pendingQuestions.delete(terminalId)) notify(terminalId)

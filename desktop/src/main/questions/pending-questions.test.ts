@@ -8,6 +8,7 @@ import {
   clearAllPendingQuestions,
   clearPendingQuestion,
   getPendingQuestion,
+  holdsTheTurn,
   ingestQuestionPayload,
   noteTerminalInput,
   setFromAskQuestion,
@@ -510,5 +511,21 @@ describe('holding an ask', () => {
     const { question, reply } = holdAsk('term-1', { tool_input: { questions: [{ header: 'Fruit', options: [{ label: 'Apple' }] }] } })
     expect(question!.held).toBeUndefined()
     expect(await reply).toBeNull()
+  })
+})
+
+describe('holdsTheTurn', () => {
+  it('holds while an asked question waits, and lets go once it is cleared', () => {
+    expect(holdsTheTurn('term-1')).toBe(false)
+    holdAsk('term-1', JSON.parse(askPayload(ONE_QUESTION)))
+    expect(holdsTheTurn('term-1')).toBe(true)
+    expect(holdsTheTurn('term-2')).toBe(false)
+    clearPendingQuestion('term-1')
+    expect(holdsTheTurn('term-1')).toBe(false)
+  })
+
+  it('does not hold on a permission prompt, whose granted tool reports the work', () => {
+    setFromNotification('term-1', { message: 'Claude needs your permission to use Bash' })
+    expect(holdsTheTurn('term-1')).toBe(false)
   })
 })

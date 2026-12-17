@@ -7,7 +7,7 @@ import { setChatListener, setInterruptListener, watchTranscript } from './chat/t
 import { chatPush } from './chat/chat-push'
 import { commandEnded, commandStarting } from './chat/command-diff'
 import { startStatusServer, stopStatusServer, setStateCallback, setMetadataCallback, setCommandStartCallback, setCommandEndCallback, setCommandDiffCallback, setRepositoriesCallback, setUsageCallback, setSkillCallback, setQuestionCallback, setAskCallback, setClearQuestionCallback, setConfigProvider, setAgentProvider, setWorkflowProvider, setWorkflowNextProvider, setWorkflowActionProvider, setCustomSkillContextProvider, setUserPromptListener, setWorktreeFilesWriter, setPRUrlCallback, setSpecPathCallback, setPlanSpecCallback, setToVerifyCallback, setReviewSheetCallback, setPlanPathCallback, setPlanTicketsCallback, setReporterCheck } from './hooks/status-server'
-import { ingestQuestionPayload, getPendingQuestion, clearPendingQuestion, setPendingQuestionListener, holdAsk, answerHeld } from './questions/pending-questions'
+import { ingestQuestionPayload, getPendingQuestion, clearPendingQuestion, setPendingQuestionListener, holdAsk, answerHeld, holdsTheTurn } from './questions/pending-questions'
 import { answerPendingQuestion } from './questions/answer-question'
 import { recordSkillInvocation } from './usage/skill-invocations'
 import { installShellIntegration } from './hooks/shell-integration'
@@ -843,6 +843,9 @@ async function initializeHooksAndSessions() {
     // Only the agent's own `claude` reports on it, not one it ran itself.
     setReporterCheck(isAgentClaude)
     setStateCallback((terminalId: string, state: string) => {
+      // A question waiting on the person outranks the `working` its own PreToolUse reports
+      // alongside it (`holdsTheTurn`). Its clear moves the agent on (below).
+      if (state === 'working' && holdsTheTurn(terminalId)) return
       updateTerminalStateFromHook(terminalId, state)
       if (mainWindow) {
         mainWindow.webContents.send('terminal:state', {
@@ -952,6 +955,8 @@ async function initializeHooksAndSessions() {
       }
       if (agentDisplayMode(terminalId) !== 'chat') {
         const question = ingestQuestionPayload(terminalId, body, () => getTerminalBuffer(terminalId))
+        // Asked in the terminal, it is waiting on the person just the same.
+        if (question) updateTerminalStateFromHook(terminalId, 'waiting')
         if (question && aggregator) aggregator.update()
         return null
       }
@@ -965,6 +970,10 @@ async function initializeHooksAndSessions() {
 
     setClearQuestionCallback((terminalId: string) => {
       clearPendingQuestion(terminalId)
+      // Answered (or a new prompt): back at work. A `working` that landed while the question
+      // stood was dropped, so nothing else would say it. A Stop's `completed` that landed
+      // first is left alone: the state is no longer `waiting`.
+      if (getTerminal(terminalId)?.state === 'waiting') updateTerminalStateFromHook(terminalId, 'working')
       if (aggregator) {
         aggregator.update()
       }
