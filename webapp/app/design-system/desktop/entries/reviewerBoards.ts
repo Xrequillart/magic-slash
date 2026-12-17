@@ -1,7 +1,7 @@
 /**
  * The boards of the reviewer column (#347), as data: one session reading a colleague's pull
- * request, from Reading to Posted, then the same one without a ticket, then with a second
- * pull request.
+ * request, from Reading to Posted, then the author pushing since the review (#406), then the
+ * same one without a ticket, then with a second pull request.
  */
 import type {
   CurrentStepCardProps,
@@ -11,7 +11,7 @@ import type {
   ReviewResultComment,
   TitleAgentCardProps,
 } from '@ds/desktop'
-import { Archive, CheckCircle2, ExternalLink, GitMerge, Github, VSCode } from '@ds/desktop/icons'
+import { Archive, CheckCircle2, ExternalLink, Eye, GitMerge, Github, VSCode } from '@ds/desktop/icons'
 
 const noop = () => undefined
 
@@ -117,6 +117,23 @@ export const REVIEW_POSTED: ReviewResultCardProps = {
   ),
 }
 
+/**
+ * The author pushed since the review (#406): only what went out is listed, and each posted
+ * comment says whether the author answered it.
+ */
+export const REVIEW_PUSHED: ReviewResultCardProps = {
+  ...REVIEW_BASE,
+  value: '2 replies out of 3',
+  tone: 'green',
+  verdict: { value: 'Changes requested', note: 'Sent 2 h ago', tone: 'orange' },
+  comments: COMMENTS_DRAFTED.slice(0, 3).map((comment, index) => ({
+    ...comment,
+    posted: index < 2
+      ? { label: 'Reply from paul', url: 'https://github.com/', tone: 'accent' as const }
+      : { label: 'No reply', url: 'https://github.com/', tone: 'neutral' as const },
+  })),
+}
+
 /** Approved without a comment: the figures, and no list. */
 export const REVIEW_APPROVED: ReviewResultCardProps = {
   ...REVIEW_BASE,
@@ -193,6 +210,16 @@ const POSTED: CurrentStepCardProps = {
   secondary: [{ label: 'See on GitHub', icon: ExternalLink, onClick: noop }],
 }
 
+const PUSHED: CurrentStepCardProps = {
+  ...step(3),
+  tone: 'accent',
+  eyebrow: 'Next action',
+  title: 'paul pushed 2 commits since your review',
+  body: 'The author replied to 2 comments out of 3.',
+  primary: { label: 'Review again', skill: '/magic:review', icon: Eye, onClick: noop },
+  secondary: [{ label: 'See on GitHub', icon: ExternalLink, onClick: noop }],
+}
+
 const pullRequest = (you: 'pending' | 'changes_requested'): PRWatchCardProps => ({
   title: 'fix(invoices): round the VAT once, on the total',
   meta: ['#527', 'by paul', '6 files'],
@@ -230,6 +257,7 @@ export const REVIEWER_BOARDS: ReviewerBoard[] = [
   { id: 'reading', title: '1 · Reading: nothing to press', identity: identity(API), currentStep: READING, requirements: ASKED, pullRequest: pullRequest('pending') },
   { id: 'comments', title: '2 · Comments: the question, answered here', identity: identity(API), currentStep: COMMENTS, review: REVIEW_DRAFT, requirements: CHECKED, pullRequest: pullRequest('pending') },
   { id: 'posted', title: '3 · Posted', identity: identity(API), currentStep: POSTED, review: REVIEW_POSTED, requirements: CHECKED, pullRequest: pullRequest('changes_requested') },
+  { id: 'pushed', title: 'The author pushed: review again', identity: identity(API), currentStep: PUSHED, review: REVIEW_PUSHED, requirements: CHECKED, pullRequest: pullRequest('changes_requested') },
   { id: 'noticket', title: 'No ticket: what the PR says of itself', identity: withoutTicket, currentStep: COMMENTS, review: { ...REVIEW_DRAFT, requirements: { value: '1 of 2', label: 'Requirements' } }, requirements: CLAIMED, pullRequest: pullRequest('pending') },
   {
     id: 'several',

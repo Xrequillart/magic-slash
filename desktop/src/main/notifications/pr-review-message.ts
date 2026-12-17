@@ -94,3 +94,40 @@ export function prReviewNotification(
     : t(messages.body, { subject })
   return { title: t(messages.title), body }
 }
+
+/** What a reviewer session is told when the author pushes to a PR it reviewed (#406). */
+export interface PRPushNotificationInput {
+  /** The PR's author. Absent when GitHub gave none: the sentence then names nobody. */
+  author?: string
+  /** Commits pushed since the review. Absent when unknown (a force-push): no number is given. */
+  count?: number
+  label?: string
+  prNumber?: number
+}
+
+type PushAmount = 'one' | 'many' | 'unknown'
+const PUSHED: Record<PushAmount, MessageKey> = {
+  one: 'notification.prReview.pushed.one',
+  many: 'notification.prReview.pushed.many',
+  unknown: 'notification.prReview.pushed.unknown',
+}
+const PUSHED_NAMED: Record<PushAmount, MessageKey> = {
+  one: 'notification.prReview.pushed.oneNamed',
+  many: 'notification.prReview.pushed.manyNamed',
+  unknown: 'notification.prReview.pushed.unknownNamed',
+}
+
+/** Title and body for a push since the session's review, in the language `t` is bound to. */
+export function prPushNotification(
+  t: Translate,
+  { author, count, label, prNumber }: PRPushNotificationInput,
+): { title: string; body: string } {
+  const subject = prReviewSubject(t, label, prNumber)
+  const amount = count === undefined ? 'unknown' : count === 1 ? 'one' : 'many'
+  const named = author?.trim()
+  const key = (named ? PUSHED_NAMED : PUSHED)[amount]
+  return {
+    title: t('notification.prReview.pushed.title'),
+    body: t(key, { subject, count: count ?? 0, ...(named ? { author: named } : {}) }),
+  }
+}

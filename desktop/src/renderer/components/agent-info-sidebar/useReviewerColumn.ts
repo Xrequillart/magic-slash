@@ -10,7 +10,7 @@ import type {
 } from '@ds/desktop'
 import { useEffect, useState } from 'react'
 import { nextStageIndex, remainingAfterNext } from '@ds/desktop'
-import { Archive, ExternalLink } from '@ds/desktop/icons'
+import { Archive, ExternalLink, Eye } from '@ds/desktop/icons'
 import { useStore } from '../../store'
 import type { Translate } from '../../i18n'
 import { usePendingQuestion } from '../../hooks/usePendingQuestion'
@@ -23,6 +23,8 @@ import { formatTimestamp } from './utils'
 import {
   REVIEWER_STEP_NAMES,
   REVIEWER_TOTAL,
+  authorPush,
+  authorReplies,
   isReviewedPr,
   requirementsView,
   reviewResultView,
@@ -33,6 +35,8 @@ import {
   shownReview,
   viewerVerdict,
 } from './reviewerModel'
+import { primaryLock } from './stageModel'
+import { runCommand, useIsRunning } from './commandRuns'
 import { useAnswerQuestion } from './useAnswerQuestion'
 import { usePRWatchCard } from './usePRWatchCard'
 import { useRunningScripts } from './useRunningScripts'
@@ -112,6 +116,7 @@ export function useReviewerColumn({
 }: ReviewerColumnInput): ReviewerColumnProps | undefined {
   const openCloseAgentModal = useStore((s) => s.openCloseAgentModal)
   const watcherOff = useStore((s) => s.config?.prReviews?.enabled) === false
+  const isRunning = useIsRunning(agentId)
 
   const byRepo = metadata?.repositoryMetadata
   const rowIds = reviewerRepoIds(repoPaths, byRepo, isConfigured)
@@ -140,16 +145,35 @@ export function useReviewerColumn({
   if (!agentId) return undefined
 
   // ── The step ──────────────────────────────────────────────────────────────────────
+  const status = metadata?.status ?? ''
+  const push = authorPush(pr, status)
   const stage = reviewerStage({
-    status: metadata?.status ?? '',
+    status,
     state,
     question,
     author: pr?.prAuthor,
     postsAlone: shownId ? postsAlone(shownId) : false,
     hasPr: prNumber !== undefined,
     verdict: viewerVerdict(pr),
+    push,
+    replies: push ? authorReplies(pr) : undefined,
   })
-  const params = { count: stage.count ?? 0, pr: prNumber ? `#${prNumber}` : '', author: pr?.prAuthor ?? '' }
+  const params = {
+    count: stage.count ?? 0,
+    pr: prNumber ? `#${prNumber}` : '',
+    author: pr?.prAuthor ?? '',
+    commits: stage.commits ?? 0,
+    replied: stage.replies?.replied ?? 0,
+    total: stage.replies?.total ?? 0,
+  }
+  // "Review again" (#406) runs /magic:review on the PR in this session, the way the coder's step
+  // button runs its skill: it turns until the command is over, and is locked while Claude Code
+  // waits on an answer in the terminal, which the text would answer instead.
+  const againKey = `reviewer:again:${prUrl ?? ''}`
+  const lockKey = primaryLock(state)
+  const lock = lockKey
+    ? { disabled: true, title: t(lockKey), note: state === 'waiting' ? t('agentInfo.stage.questionPending') : undefined }
+    : {}
   const sentence = t(stage.titleKey, params)
   const subline = t('agentInfo.stage.subline', { n: stage.step, total: REVIEWER_TOTAL })
   const next = nextStageIndex(stage.step, REVIEWER_TOTAL)
@@ -179,15 +203,24 @@ export function useReviewerColumn({
     moreLabel: more > 0
       ? t(more === 1 ? 'agentInfo.stage.thenMore.one' : 'agentInfo.stage.thenMore.other', { count: more })
       : undefined,
-    primary: stage.step === 3
+    primary: stage.pushed && prUrl
       ? {
-          label: t('agentInfo.stage.action.closeAgent'),
-          icon: Archive,
-          onClick: () => openCloseAgentModal({ terminalId: agentId, terminalName: agentName }),
+          label: t('agentInfo.reviewer.pushed.reviewAgain'),
+          skill: '/magic:review',
+          icon: Eye,
+          busy: isRunning(againKey) && state !== 'waiting',
+          ...lock,
+          onClick: () => void runCommand(agentId, againKey, `/magic:review ${prUrl}`, t, '/magic:review'),
         }
-      : answers && postKey
-        ? { label: t(postKey, params), busy, onClick: () => answer(answers.post) }
-        : undefined,
+      : stage.step === 3
+        ? {
+            label: t('agentInfo.stage.action.closeAgent'),
+            icon: Archive,
+            onClick: () => openCloseAgentModal({ terminalId: agentId, terminalName: agentName }),
+          }
+        : answers && postKey
+          ? { label: t(postKey, params), busy, onClick: () => answer(answers.post) }
+          : undefined,
     secondary: stage.step === 3
       ? prUrl
         ? [{
@@ -231,7 +264,7 @@ export function useReviewerColumn({
         switcher: {
           label: t('agentInfo.repoSwitcher.label'),
           repos: rowIds.map((id) => {
-            const standing = reviewStanding(byRepo?.[id], stage, reviewed.length > 1)
+            const standing = reviewStanding(byRepo?.[id], stage, reviewed.length > 1, status)
             return {
               id,
               name: nameOf(id),
@@ -286,7 +319,7 @@ export function useReviewerColumn({
   }
 
   // ── Claude's review ───────────────────────────────────────────────────────────────
-  const result = reviewResultView(pr, shownId ? scoreShown(shownId) : true)
+  const result = reviewResultView(pr, shownId ? scoreShown(shownId) : true, status)
   const review: ReviewResultCardProps | undefined = result && {
     title: t('agentInfo.reviewer.claude.title'),
     value: t(result.valueKey, result.valueParams),
@@ -315,7 +348,7 @@ export function useReviewerColumn({
       tone: row.tone,
       location: row.location,
       text: row.text,
-      posted: row.postedKey && { label: t(row.postedKey), url: row.url },
+      posted: row.postedKey && { label: t(row.postedKey, { author: pr?.prAuthor ?? '' }), url: row.url, tone: row.postedTone },
       muted: row.muted,
     })),
     onOpenComment: (url) => window.electronAPI.shell.openExternal(url),

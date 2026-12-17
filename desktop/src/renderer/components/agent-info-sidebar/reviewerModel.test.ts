@@ -7,6 +7,8 @@ import {
   POST_LABELS,
   POST_NOTHING_LABELS,
   REVIEWER_STEP_NAMES,
+  authorPush,
+  authorReplies,
   REVIEWER_TOTAL,
   isReviewedPr,
   requirementsView,
@@ -258,7 +260,7 @@ describe('reviewResultView', () => {
   it('shows the draft: proposed verdict, figures and every comment, without a word on posting', () => {
     expect(reviewResultView(reviewed(DRAFT), true)).toEqual({
       valueKey: 'agentInfo.reviewer.claude.value.count.other',
-      valueParams: { count: 3, posted: 0, total: 3 },
+      valueParams: { count: 3, posted: 0, total: 3, replied: 0, threads: 0 },
       tone: 'orange',
       verdictKey: 'agentInfo.reviewer.claude.verdict.changes',
       verdictTone: 'orange',
@@ -347,6 +349,125 @@ describe('reviewResultView', () => {
     expect(reviewResultView(undefined, true)).toBeUndefined()
     expect(reviewResultView(reviewed(DRAFT, { review: { source: 'pr', requirements: [], receivedAt: 20 } }), true)).toBeUndefined()
     expect(reviewResultView(reviewed(DRAFT, { reviewStartedAt: 30 }), true)).toBeUndefined()
+  })
+})
+
+describe('the author pushed since the review (#406)', () => {
+  type Result = NonNullable<NonNullable<RepositoryMetadata['review']>['result']>
+  const A = 'a'.repeat(40)
+  const B = 'b'.repeat(40)
+  const link = (id: number) => `https://github.com/acme/api/pull/527#discussion_r${id}`
+  const RETRY = { label: 'to-address' as const, path: 'retry.ts', line: 41, text: 'Retries on a refusal', posted: true, url: link(1) }
+  const TESTS = { label: 'minor' as const, path: 'retry.test.ts', text: 'Not covered', posted: true, url: link(2) }
+  const BODY = { label: 'general' as const, text: 'Nice split', posted: true, url: 'https://github.com/acme/api/pull/527#pullrequestreview-9' }
+  const NIT = { label: 'nit' as const, path: 'logger.ts', text: '"tmp"', posted: false }
+  const result: Result = { state: 'posted', verdict: 'request-changes', headSha: A, comments: [RETRY, TESTS, BODY, NIT] }
+  const pushed = (over: RepositoryMetadata = {}): RepositoryMetadata => ({
+    prUrl: 'https://github.com/acme/api/pull/527',
+    prState: 'open',
+    prAuthor: 'paul',
+    prHeadSha: B,
+    prPushSinceReview: { from: A, count: 2 },
+    prRepliedUrls: [link(1)],
+    reviewStartedAt: 10,
+    review: { source: 'pr', requirements: [], result, receivedAt: 20 },
+    ...over,
+  })
+
+  it('is told by the head the watcher read, against the commit the review read', () => {
+    expect(authorPush(pushed(), 'reviewed')).toEqual({ count: 2 })
+    expect(authorPush(pushed(), 'reviewing')).toBeUndefined()
+    expect(authorPush(pushed({ prHeadSha: A }), 'reviewed')).toBeUndefined()
+    expect(authorPush(pushed({ prHeadSha: undefined }), 'reviewed')).toBeUndefined()
+    expect(authorPush(pushed({ prState: 'closed', prClosed: true }), 'reviewed')).toBeUndefined()
+    expect(authorPush(pushed({ prState: 'merged', prMerged: true }), 'reviewed')).toBeUndefined()
+    expect(authorPush(pushed({ review: { source: 'pr', requirements: [], result: { ...result, headSha: undefined }, receivedAt: 20 } }), 'reviewed'))
+      .toBeUndefined()
+  })
+
+  it('gives no number after a force-push, nor one counted from another review', () => {
+    expect(authorPush(pushed({ prPushSinceReview: { from: A } }), 'reviewed')).toEqual({})
+    expect(authorPush(pushed({ prPushSinceReview: { from: 'c'.repeat(40), count: 5 } }), 'reviewed')).toEqual({})
+  })
+
+  it('counts the replies on the posted comments in a thread only', () => {
+    expect(authorReplies(pushed())).toEqual({ replied: 1, total: 2 })
+    expect(authorReplies(pushed({ prRepliedUrls: undefined }))).toBeUndefined()
+    expect(authorReplies(pushed({ prUnresolvedThreadCountIncomplete: true }))).toBeUndefined()
+  })
+
+  it('offers to review again, with the count, the author and the replies', () => {
+    expect(stage({ status: 'reviewed', state: 'idle', author: 'paul', push: { count: 2 }, replies: { replied: 1, total: 2 } })).toEqual({
+      step: 3,
+      tone: 'accent',
+      eyebrowKey: 'agentInfo.stage.eyebrow.next',
+      titleKey: 'agentInfo.reviewer.pushed.title.other',
+      bodyKey: 'agentInfo.reviewer.pushed.body.one',
+      replies: { replied: 1, total: 2 },
+      pushed: true,
+      commits: 2,
+    })
+    expect(stage({ status: 'reviewed', state: 'idle', author: 'paul', push: { count: 1 } }).titleKey).toBe('agentInfo.reviewer.pushed.title.one')
+    expect(stage({ status: 'reviewed', state: 'idle', push: {} })).toMatchObject({ titleKey: 'agentInfo.reviewer.pushed.titleAnon.unknown' })
+    expect(stage({ status: 'reviewed', state: 'idle', push: {}, replies: { replied: 0, total: 0 } })).not.toHaveProperty('bodyKey')
+    expect(stage({ status: 'reviewed', state: 'idle', push: {}, replies: { replied: 0, total: 3 } }).bodyKey).toBe('agentInfo.reviewer.pushed.body.none')
+    expect(stage({ status: 'reviewed', state: 'idle', push: {}, replies: { replied: 2, total: 3 } }).bodyKey).toBe('agentInfo.reviewer.pushed.body.other')
+    expect(stage({ status: 'reviewing', push: { count: 2 } }).step).toBe(1)
+  })
+
+  it('lists only what went out, and says who answered each comment in a thread', () => {
+    const view = reviewResultView(pushed(), true, 'reviewed')!
+    expect(view.valueKey).toBe('agentInfo.reviewer.claude.value.replies.one')
+    expect(view.valueParams).toMatchObject({ replied: 1, threads: 2 })
+    expect(view.rows.map((row) => [row.postedKey, row.postedTone])).toEqual([
+      ['agentInfo.reviewer.claude.repliedBy', 'accent'],
+      ['agentInfo.reviewer.claude.noReply', 'neutral'],
+      ['agentInfo.reviewer.claude.posted', undefined],
+    ])
+    expect(reviewResultView(pushed({ prAuthor: undefined }), true, 'reviewed')!.rows[0].postedKey).toBe('agentInfo.reviewer.claude.replied')
+  })
+
+  it('keeps "Posted" when the threads were not all read, and the plain card before any push', () => {
+    const unread = reviewResultView(pushed({ prUnresolvedThreadCountIncomplete: true }), true, 'reviewed')!
+    expect(unread.valueKey).toBe('agentInfo.reviewer.claude.value.posted')
+    expect(unread.rows.map((row) => row.postedKey)).toEqual(Array(3).fill('agentInfo.reviewer.claude.posted'))
+    const before = reviewResultView(pushed({ prHeadSha: A }), true, 'reviewed')!
+    expect(before.rows).toHaveLength(4)
+    expect(before.valueKey).toBe('agentInfo.reviewer.claude.value.posted')
+  })
+
+  it('names the PR with new commits in the repository menu, before its verdict', () => {
+    const repo = pushed({ prReviewerList: [{ login: 'me', verdict: 'changes_requested', isViewer: true }] })
+    const done = stage({ status: 'reviewed', state: 'idle' })
+    expect(reviewStanding(repo, done, true, 'reviewed')?.key).toBe('agentInfo.reviewer.repo.newCommits')
+    expect(reviewStanding({ ...repo, prHeadSha: A }, done, true, 'reviewed')?.key).toBe('agentInfo.reviewer.repo.changes')
+  })
+
+  it('fills every placeholder, without an em dash', () => {
+    const params = { author: 'paul', commits: 2, replied: 1, total: 2, threads: 2, pr: '#527' }
+    const keys: MessageKey[] = [
+      'agentInfo.reviewer.pushed.title.one',
+      'agentInfo.reviewer.pushed.title.other',
+      'agentInfo.reviewer.pushed.title.unknown',
+      'agentInfo.reviewer.pushed.titleAnon.one',
+      'agentInfo.reviewer.pushed.titleAnon.other',
+      'agentInfo.reviewer.pushed.titleAnon.unknown',
+      'agentInfo.reviewer.pushed.body.none',
+      'agentInfo.reviewer.pushed.body.one',
+      'agentInfo.reviewer.pushed.body.other',
+      'agentInfo.reviewer.pushed.reviewAgain',
+      'agentInfo.reviewer.repo.newCommits',
+      'agentInfo.reviewer.claude.value.replies.none',
+      'agentInfo.reviewer.claude.value.replies.one',
+      'agentInfo.reviewer.claude.value.replies.other',
+      'agentInfo.reviewer.claude.repliedBy',
+      'agentInfo.reviewer.claude.replied',
+      'agentInfo.reviewer.claude.noReply',
+      'sidebar.status.newCommits',
+    ]
+    for (const key of keys) {
+      for (const lang of ['en', 'fr'] as const) expect(translate(key, lang, params)).not.toMatch(/[{}—]/)
+    }
   })
 })
 

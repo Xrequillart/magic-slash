@@ -63,6 +63,23 @@ describe('sessionStatus', () => {
     expect(sessionStatus(reviewer('reviewing'), 'error')).toMatchObject({ tone: 'danger', mark: 'alert' })
   })
 
+  it('draws the commit mark, blue, once the author pushed to a PR the reviewer reviewed (#406)', () => {
+    const sha = (c: string) => c.repeat(40)
+    const pr = (over: RepositoryMetadata = {}): RepositoryMetadata => ({
+      prUrl: 'https://github.com/acme/api/pull/527',
+      prState: 'open',
+      prHeadSha: sha('b'),
+      review: { source: 'pr', requirements: [], result: { state: 'posted', headSha: sha('a'), comments: [] }, receivedAt: 1 },
+      ...over,
+    })
+    const reviewer = (status: TerminalMetadata['status'], repo: RepositoryMetadata) =>
+      ({ type: 'reviewer' as const, status, repositoryMetadata: { '/api': repo } })
+    expect(sessionStatus(reviewer('reviewed', pr()), 'idle')).toEqual({ key: 'sidebar.status.newCommits', tone: 'accent', mark: 'commit' })
+    expect(sessionStatus(reviewer('reviewed', pr({ prHeadSha: sha('a') })), 'idle')?.key).toBe('sidebar.status.reviewed')
+    expect(sessionStatus(reviewer('reviewed', pr({ prState: 'merged', prMerged: true })), 'idle')?.key).toBe('sidebar.status.reviewed')
+    expect(sessionStatus(reviewer('reviewing', pr()), 'idle')?.key).toBe('sidebar.status.reviewing')
+  })
+
   it('has a short wording for every title the stage model can answer with', () => {
     const source = readFileSync(resolve(__dirname, 'agent-info-sidebar/stageModel.ts'), 'utf8')
     const titles = new Set(source.match(/agentInfo\.stage\.[a-zA-Z.]*([tT]itle|ciFailed|ciFailedOn|changesCount\.(one|other))(?=')/g))

@@ -12,10 +12,12 @@ import {
   fetchPRStatusGraphQL,
   PR_COMMENTS_QUERY,
   PR_STATUS_QUERY,
+  PUSHED_COMMITS_READ_CAP,
+  REPLIES_READ_CAP,
   THREADS_READ_CAP,
   type GQLPullRequest,
 } from './github-graphql'
-import { isPRStatusError } from '../types'
+import { discussionKey, isPRStatusError } from '../types'
 import type { PRStatusError, PRStatusSnapshot } from '../types'
 
 const mockExec = execFileSync as unknown as ReturnType<typeof vi.fn>
@@ -399,6 +401,53 @@ describe('fetchPRStatusGraphQL', () => {
     }
     expect(await readThreads([thread(false, 'alice'), thread(false, 'alice'), thread(true, 'bob')])).toEqual(['alice'])
     expect(await readThreads([thread(false, 'xavier')])).toBeUndefined()
+  })
+
+  it('lists the threads the PR author answered after the first comment, by their discussion key (#406)', async () => {
+    const link = (id: number) => `https://github.com/acme/web/pull/42#discussion_r${id}`
+    const thread = (id: number, total: number, replies: string[], url: string | null = link(id)) => ({
+      isResolved: false,
+      path: 'src/a.ts',
+      comments: { totalCount: total, nodes: [{ author: { login: 'alice' }, url }] },
+      replies: { nodes: replies.map(login => ({ author: { login } })) },
+    })
+    mockFetch.mockResolvedValue(graphQLResponse(payload({
+      reviewThreads: {
+        nodes: [
+          thread(1, 2, ['alice', 'Xavier']),
+          // An earlier reply, not the last word, still counts.
+          thread(2, 3, ['alice', 'xavier', 'alice']),
+          thread(3, 2, ['alice', 'bob']),
+          // A long thread: the first comment is not among the replies read.
+          thread(4, 9, ['xavier', 'alice', 'alice', 'alice', 'alice']),
+          thread(5, 2, ['alice', 'xavier'], null),
+        ],
+      },
+    })))
+    const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+    expect(snapshot.repliedThreadUrls).toEqual(['discussion_r1', 'discussion_r2', 'discussion_r4'])
+  })
+
+  it('never counts the first comment as a reply, even by the author (#406)', async () => {
+    mockFetch.mockResolvedValue(graphQLResponse(payload({
+      reviewThreads: {
+        nodes: [{
+          comments: { totalCount: 1, nodes: [{ author: { login: 'xavier' }, url: 'https://github.com/acme/web/pull/42#discussion_r9' }] },
+          replies: { nodes: [{ author: { login: 'xavier' } }] },
+        }],
+      },
+    })))
+    expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).repliedThreadUrls).toEqual([])
+  })
+
+  it('lists the newest commits\' oids, oldest first (#406)', async () => {
+    mockFetch.mockResolvedValue(graphQLResponse(payload({
+      pushed: { nodes: [{ commit: { oid: 'a1' } }, null, { commit: { oid: '' } }, { commit: { oid: 'b2' } }] },
+    })))
+    expect(snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42)).commitOids).toEqual(['a1', 'b2'])
+    expect(PR_STATUS_QUERY).toContain(`pushed: commits(last:${PUSHED_COMMITS_READ_CAP}){ nodes { commit { oid } } }`)
+    expect(PR_STATUS_QUERY).toContain('comments(first:1){ totalCount nodes { author{login} url } }')
+    expect(PR_STATUS_QUERY).toContain(`replies: comments(last:${REPLIES_READ_CAP}){ nodes { author{login} } }`)
   })
 
   it('dates the latest human review apart from bots and conversation comments', async () => {
@@ -1117,5 +1166,15 @@ describe('PR_COMMENTS_QUERY', () => {
     expect(PR_COMMENTS_QUERY).toContain('startLine')
     expect(PR_COMMENTS_QUERY).toContain('originalStartLine')
     expect(PR_COMMENTS_QUERY).toContain('diffSide')
+  })
+})
+
+describe('discussionKey (#406)', () => {
+  it('keeps the discussion fragment of a review comment link, and nothing else', () => {
+    expect(discussionKey('https://github.com/acme/web/pull/42#discussion_r123')).toBe('discussion_r123')
+    expect(discussionKey('https://github.com/acme/web/pull/42#pullrequestreview-9')).toBeUndefined()
+    expect(discussionKey('https://github.com/acme/web/pull/42#discussion_r12x')).toBeUndefined()
+    expect(discussionKey(null)).toBeUndefined()
+    expect(discussionKey(undefined)).toBeUndefined()
   })
 })
