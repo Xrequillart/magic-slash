@@ -1088,12 +1088,30 @@ function AttachmentChip({ attachment, removeLabel, onRemove }: { attachment: Cha
   )
 }
 
-/** A local command answering (`/cost`, `/model`): the CLI's voice, set apart from Claude's. */
+/**
+ * AN EVENT OF THE CONVERSATION, not a reply: the conversation compacted, a request
+ * interrupted, a local command answering (`/cost`, `/model`). Neither side said it, so it
+ * sits between them, as a messaging app marks a day: one line is a pill centred on a
+ * rule, a longer output a card of its own, across both sides.
+ */
 function NoticeLine({ text }: { text: string }) {
+  const oneLine = !text.includes('\n') && text.length <= 80
+  if (oneLine) {
+    return (
+      <div className="flex items-center gap-3 py-1" role="note">
+        <span aria-hidden className="h-px flex-1 bg-line-subtle" />
+        <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1 text-xs text-text-secondary">
+          <Info className="h-3.5 w-3.5 flex-shrink-0 text-icon" />
+          <span className="min-w-0 truncate" title={text}>{text}</span>
+        </span>
+        <span aria-hidden className="h-px flex-1 bg-line-subtle" />
+      </div>
+    )
+  }
   return (
-    <div className="flex items-start gap-2 rounded-lg bg-ink/5 px-3 py-2">
-      <Info className="mt-0.5 w-3.5 h-3.5 flex-shrink-0 text-icon" />
-      <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[11px] text-text-secondary">{text}</pre>
+    <div className="flex items-start gap-2.5 rounded-[22px] border border-line-subtle px-5 py-4" role="note">
+      <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-icon" />
+      <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[11px] leading-[1.6] text-text-secondary">{text}</pre>
     </div>
   )
 }
@@ -1239,6 +1257,7 @@ const TurnBlock = memo(function TurnBlock({
     <ChatDiffCard key={key} diff={diff} highlightLines={highlightLines} truncatedLabel={diffTruncatedLabel} showAllLabel={diffShowAllLabel} closeLabel={diffCloseLabel} display={diffs} />
   )
   const lines = shapeEntries(turn.entries, toolDetail).map((entry) =>
+    entry.kind === 'notice' ? null :
     entry.kind === 'group' ? <ToolGroup key={entry.id} tools={entry.tools} label={toolGroupLabel} />
     : entry.kind === 'files' ? <FilesGroup key={entry.id} tools={entry.tools} label={filesGroupLabel}>{entry.tools.map((tool) => card(tool.diff!, tool.id))}</FilesGroup>
     : entry.kind === 'tool' && entry.diff ? card(entry.diff, entry.id)
@@ -1249,10 +1268,26 @@ const TurnBlock = memo(function TurnBlock({
       </div>
     )
     : entry.kind === 'tool' ? <ToolLine key={entry.id} entry={entry} />
-      : entry.kind === 'notice' ? <NoticeLine key={entry.id} text={entry.text} />
-        : <MessageLine key={entry.id} entry={entry} highlight={highlight} stamp={stamp(entry.at)} />
+      : <MessageLine key={entry.id} entry={entry} highlight={highlight} stamp={stamp(entry.at)} />
   )
-  const reply = lines.length > 0 ? <ReplyRow avatar={avatar}>{lines}</ReplyRow> : null
+  // An event of the conversation (`NoticeLine`) is no reply of Claude's: it leaves the
+  // avatar's row and spans both sides, and what Claude says after it starts a new row.
+  // Only the last row may give its avatar to the typing bubble below it.
+  const shaped = shapeEntries(turn.entries, toolDetail)
+  const blocks: ReactNode[] = []
+  let row: ReactNode[] = []
+  const closeRow = (last: boolean) => {
+    if (row.length > 0) blocks.push(<ReplyRow key={`row-${blocks.length}`} avatar={last ? avatar : true}>{row}</ReplyRow>)
+    row = []
+  }
+  shaped.forEach((entry, i) => {
+    if (entry.kind === 'notice') {
+      closeRow(false)
+      blocks.push(<NoticeLine key={entry.id} text={entry.text} />)
+    } else row.push(lines[i])
+  })
+  closeRow(true)
+  const reply = blocks.length === 0 ? null : blocks.length === 1 ? blocks[0] : <div className="flex flex-col gap-1.5">{blocks}</div>
   if (!turn.prompt) return reply
   return stickyPrompt
     ? <ChatTurn prompt={turn.prompt} scrollRef={scrollRef} stamp={stamp(turn.prompt.at)}>{reply}</ChatTurn>

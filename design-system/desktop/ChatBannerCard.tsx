@@ -50,8 +50,8 @@ export function bannerTitle(raw: string): { mark?: string; name: string; subject
 export function ChatBannerCard({ title, text, highlight }: ChatBannerCardProps) {
   const { mark, name, subject } = bannerTitle(title)
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex items-center gap-2.5 border-b border-line-subtle bg-ink/[0.03] px-3.5 py-2.5">
+    <div className="overflow-hidden rounded-[22px] border border-line bg-surface">
+      <div className="flex items-center gap-2.5 border-b border-line-subtle bg-ink/[0.03] px-5 py-3">
         {mark && (
           <span aria-hidden className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-accent/10 text-sm leading-none">
             {mark}
@@ -73,15 +73,15 @@ function BannerBody({ text, highlight }: { text: string; highlight?: ChatHighlig
   const cut = splitRisks(text)
   if (!cut) {
     return (
-      <div className="min-w-0 break-words px-3.5 py-3">
+      <div className="min-w-0 break-words px-5 py-4">
         <ChatMarkdown text={text} highlight={highlight} />
       </div>
     )
   }
   return (
-    <div className="flex min-w-0 flex-col gap-3 break-words px-3.5 py-3">
+    <div className="flex min-w-0 flex-col gap-3 break-words px-5 py-4">
       {cut.before && <ChatMarkdown text={cut.before} highlight={highlight} />}
-      <div className="rounded-lg border border-orange/30 bg-orange/10 px-3 py-2.5">
+      <div className="rounded-2xl border border-orange/30 bg-orange/10 px-4 py-3">
         <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-orange">
           <TriangleAlert className="h-4 w-4 flex-shrink-0" />
           {cut.title}

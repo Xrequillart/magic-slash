@@ -22,7 +22,7 @@ export interface ChatInsightCardProps {
 
 export function ChatInsightCard({ text, highlight }: ChatInsightCardProps) {
   return (
-    <div className="rounded-xl border border-accent/25 bg-accent/5 px-3.5 py-2.5">
+    <div className="rounded-[22px] border border-accent/25 bg-accent/5 px-5 py-4">
       <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-accent">
         <Sparkles className="h-3.5 w-3.5 flex-shrink-0" />
         Insight
