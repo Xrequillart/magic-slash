@@ -1,5 +1,5 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
-import { ArrowUp, ChevronRight, CircleAlert, Check, FileText, History, Image as ImageIcon, Info, ListOrdered, Paperclip, SquareTerminal, X } from './icons'
+import { ArrowUp, ChevronRight, CircleAlert, Check, FilePen, FileText, History, Image as ImageIcon, Info, ListOrdered, Paperclip, SquareTerminal, X } from './icons'
 import { Button } from './Button'
 import { ButtonIcon } from './ButtonIcon'
 import { Loader } from './Loader'
@@ -86,6 +86,8 @@ export interface ChatViewLabels {
   diffClose: string
   /** A run of tool calls folded into one line (`toolDetail: 'grouped'`). `{count}`: how many. */
   toolGroup: string
+  /** A run of edited files folded into one line, opened on their diff cards. `{count}`: how many. */
+  filesGroup: { one: string; other: string }
   /** Over the thread, while earlier turns are not mounted. */
   earlier: string
   /** A fenced block's copy button, at rest and for the two seconds after. */
@@ -251,13 +253,42 @@ type ChatToolEntry = Extract<ChatViewEntry, { kind: 'tool' }>
 /** A tool call drawn as a card of its own (a diff), which no filter or group swallows. */
 const hasCard = (entry: ChatToolEntry) => Boolean(entry.diff || entry.diffs?.length)
 
+type ShapedEntry = ChatViewEntry | { kind: 'group'; id: string; tools: ChatToolEntry[] } | { kind: 'files'; id: string; tools: ChatToolEntry[] }
+
+/**
+ * THE EDITED FILES FOLD TOO, whatever `toolDetail` says: a run of editing calls in a row
+ * becomes one line that opens on their diff cards, as the other tools' run does.
+ */
+function foldFiles(entries: ShapedEntry[]): ShapedEntry[] {
+  const out: ShapedEntry[] = []
+  let run: ChatToolEntry[] = []
+  const flush = () => {
+    if (run.length > 0) out.push({ kind: 'files', id: `files-${run[0].id}`, tools: run })
+    run = []
+  }
+  for (const entry of entries) {
+    if (entry.kind === 'tool' && entry.diff) {
+      run.push(entry)
+      continue
+    }
+    flush()
+    out.push(entry)
+  }
+  flush()
+  return out
+}
+
 /** A turn's entries, the tool calls kept or folded as `toolDetail` says. */
-function shapeEntries(entries: ChatViewEntry[], toolDetail: 'all' | 'changes' | 'grouped'): (ChatViewEntry | { kind: 'group'; id: string; tools: ChatToolEntry[] })[] {
+function shapeEntries(entries: ChatViewEntry[], toolDetail: 'all' | 'changes' | 'grouped'): ShapedEntry[] {
+  return foldFiles(shapeTools(entries, toolDetail))
+}
+
+function shapeTools(entries: ChatViewEntry[], toolDetail: 'all' | 'changes' | 'grouped'): ShapedEntry[] {
   if (toolDetail === 'changes') {
     return entries.filter((e) => e.kind !== 'tool' || hasCard(e) || CHANGE_TOOLS.has(e.name) || e.status === 'error')
   }
   if (toolDetail === 'all') return entries
-  const out: (ChatViewEntry | { kind: 'group'; id: string; tools: ChatToolEntry[] })[] = []
+  const out: ShapedEntry[] = []
   let run: ChatToolEntry[] = []
   const flush = () => {
     if (run.length === 1) out.push(run[0])
@@ -581,6 +612,8 @@ export function ChatView({
   const firstShown = Math.min(windowRef.current.start, turns.length)
   const hiddenTurns = firstShown
   const shownTurns = useMemo(() => turns.slice(firstShown), [turns, firstShown])
+  // The typing bubble, under the thread while Claude works and nothing waits on the reader.
+  const typing = waking || (working && !waiting && !question)
   // What grows above the reader is paid back in scroll, so the line they were on stays put.
   const anchorRef = useRef<number | null>(null)
   const showEarlier = useCallback(() => {
@@ -800,8 +833,9 @@ export function ChatView({
               <Button size="xs" tone="ghost" onClick={showEarlier}>{labels.earlier}</Button>
             </div>
           )}
-          {shownTurns.map((turn) => (
+          {shownTurns.map((turn, i) => (
             <TurnBlock
+              avatar={!(typing && i === shownTurns.length - 1)}
               key={turn.prompt?.id ?? `head-${turn.entries[0]?.id}`}
               turn={turn}
               toolDetail={toolDetail}
@@ -813,6 +847,7 @@ export function ChatView({
               timestamps={timestamps}
               formatTime={formatTime}
               toolGroupLabel={labels.toolGroup}
+              filesGroupLabel={labels.filesGroup}
               diffTruncatedLabel={labels.diffTruncated}
               diffShowAllLabel={labels.diffShowAll}
               diffCloseLabel={labels.diffClose}
@@ -828,9 +863,11 @@ export function ChatView({
               busy={answering}
             />
           )}
-          {(waking || (working && !waiting && !question)) && (
-            <div className="flex animate-fade-in motion-reduce:animate-none">
-              <TypingBubble label={waking ? labels.waking ?? labels.working : labels.working} />
+          {typing && (
+            <div className="animate-fade-in motion-reduce:animate-none">
+              <ReplyRow>
+                <div className="flex"><TypingBubble label={waking ? labels.waking ?? labels.working : labels.working} /></div>
+              </ReplyRow>
             </div>
           )}
         </div>
@@ -1177,9 +1214,12 @@ interface TurnBlockProps {
   timestamps: 'never' | 'hover' | 'always'
   formatTime?: (at: number) => string
   toolGroupLabel: string
+  filesGroupLabel: ChatViewLabels['filesGroup']
   diffTruncatedLabel: string
   diffShowAllLabel: string
   diffCloseLabel: string
+  /** False on the last turn while the typing bubble shows: one avatar, at the foot. */
+  avatar: boolean
 }
 
 /**
@@ -1190,7 +1230,7 @@ interface TurnBlockProps {
  */
 const TurnBlock = memo(function TurnBlock({
   turn, toolDetail, diffs, highlight, highlightLines, stickyPrompt, scrollRef, timestamps, formatTime,
-  toolGroupLabel, diffTruncatedLabel, diffShowAllLabel, diffCloseLabel,
+  toolGroupLabel, filesGroupLabel, diffTruncatedLabel, diffShowAllLabel, diffCloseLabel, avatar,
 }: TurnBlockProps) {
   // A message's time, as `timestamps` says, or nothing.
   const stamp = (at: number | undefined): Stamp | undefined =>
@@ -1200,6 +1240,7 @@ const TurnBlock = memo(function TurnBlock({
   )
   const lines = shapeEntries(turn.entries, toolDetail).map((entry) =>
     entry.kind === 'group' ? <ToolGroup key={entry.id} tools={entry.tools} label={toolGroupLabel} />
+    : entry.kind === 'files' ? <FilesGroup key={entry.id} tools={entry.tools} label={filesGroupLabel}>{entry.tools.map((tool) => card(tool.diff!, tool.id))}</FilesGroup>
     : entry.kind === 'tool' && entry.diff ? card(entry.diff, entry.id)
     : entry.kind === 'tool' && entry.diffs?.length ? (
       <div key={entry.id} className="flex flex-col gap-2">
@@ -1211,10 +1252,11 @@ const TurnBlock = memo(function TurnBlock({
       : entry.kind === 'notice' ? <NoticeLine key={entry.id} text={entry.text} />
         : <MessageLine key={entry.id} entry={entry} highlight={highlight} stamp={stamp(entry.at)} />
   )
-  if (!turn.prompt) return <>{lines}</>
+  const reply = lines.length > 0 ? <ReplyRow avatar={avatar}>{lines}</ReplyRow> : null
+  if (!turn.prompt) return reply
   return stickyPrompt
-    ? <ChatTurn prompt={turn.prompt} scrollRef={scrollRef} stamp={stamp(turn.prompt.at)}>{lines}</ChatTurn>
-    : <><MessageLine entry={turn.prompt} stamp={stamp(turn.prompt.at)} />{lines}</>
+    ? <ChatTurn prompt={turn.prompt} scrollRef={scrollRef} stamp={stamp(turn.prompt.at)}>{reply}</ChatTurn>
+    : <><MessageLine entry={turn.prompt} stamp={stamp(turn.prompt.at)} />{reply}</>
 }, (a, b) => {
   for (const key of Object.keys(a) as (keyof TurnBlockProps)[]) {
     if (key === 'turn') continue
@@ -1308,6 +1350,25 @@ function PromptBubble({
   )
 }
 
+/**
+ * CLAUDE'S SIDE OF THE CONVERSATION, as a messaging app draws it: its bubbles, cards and
+ * actions in one column, with its avatar at the foot, facing the prompts on the right.
+ * The bubbles take the column's whole width: they hold code and lists, not one-liners.
+ */
+const REPLY_BUBBLE = 'min-w-0 rounded-[22px] bg-ink/[0.07] px-5 py-4'
+
+/** `avatar: false` keeps its place empty: the typing bubble under it wears the avatar. */
+function ReplyRow({ children, avatar = true }: { children: ReactNode; avatar?: boolean }) {
+  return (
+    <div className="flex items-end gap-2">
+      <span aria-hidden className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${avatar ? 'bg-ink/10' : ''}`}>
+        {avatar && <ClaudeCode className="h-[18px] w-[18px]" style={{ color: CLAUDE_CORAL }} />}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">{children}</div>
+    </div>
+  )
+}
+
 function MessageLine({ entry, highlight, stamp }: { entry: Extract<ChatViewEntry, { kind: 'user' | 'assistant' }>; highlight?: ChatHighlighter; stamp?: Stamp }) {
   if (entry.kind === 'user') {
     return (
@@ -1323,14 +1384,14 @@ function MessageLine({ entry, highlight, stamp }: { entry: Extract<ChatViewEntry
   // in `━━━` rules, are cards of their own.
   const parts = splitInsights(entry.text)
   const body = parts.length === 1 && parts[0].kind === 'text'
-    ? <div className="min-w-0 break-words"><ChatMarkdown text={entry.text} highlight={highlight} /></div>
+    ? <div className={`${REPLY_BUBBLE} break-words`}><ChatMarkdown text={entry.text} highlight={highlight} /></div>
     : (
-      <div className="flex min-w-0 flex-col gap-3 break-words">
+      <div className="flex min-w-0 flex-col gap-1.5 break-words">
         {parts.map((part, i) => part.kind === 'insight'
           ? <ChatInsightCard key={i} text={part.text} highlight={highlight} />
           : part.kind === 'banner'
             ? <ChatBannerCard key={i} title={part.title} text={part.text} highlight={highlight} />
-            : <ChatMarkdown key={i} text={part.text} highlight={highlight} />)}
+            : <div key={i} className={REPLY_BUBBLE}><ChatMarkdown text={part.text} highlight={highlight} /></div>)}
       </div>
     )
   if (!stamp) return body
@@ -1338,6 +1399,44 @@ function MessageLine({ entry, highlight, stamp }: { entry: Extract<ChatViewEntry
     <div className="group flex min-w-0 flex-col gap-1">
       {body}
       <StampLine stamp={stamp} align="start" />
+    </div>
+  )
+}
+
+/**
+ * THE FILES CLAUDE EDITED, ON ONE PILL: how many, their names, the lines added and
+ * removed, and the run's mark (the last call's, as `ToolGroup`). It opens on their diff
+ * cards, each drawn as the diff setting says.
+ */
+function FilesGroup({ tools, label, children }: { tools: ChatToolEntry[]; label: ChatViewLabels['filesGroup']; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const running = tools.some((t) => t.status === 'running')
+  const failed = tools[tools.length - 1]?.status === 'error'
+  const paths = [...new Set(tools.map((t) => t.diff!.path))]
+  const names = paths.map((p) => p.split('/').pop()).join(', ')
+  const added = tools.reduce((n, t) => n + t.diff!.added, 0)
+  const removed = tools.reduce((n, t) => n + t.diff!.removed, 0)
+  return (
+    <div className="text-[13px]">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10"
+      >
+        {running ? (
+          <Loader variant="spin" size="xs" tone="muted" className="flex-shrink-0" />
+        ) : failed ? (
+          <CircleAlert className="w-3.5 h-3.5 flex-shrink-0 text-red" />
+        ) : (
+          <FilePen className="w-3.5 h-3.5 flex-shrink-0 text-icon" />
+        )}
+        <span className="flex-shrink-0 font-medium text-ink">{(paths.length === 1 ? label.one : label.other).replace('{count}', String(paths.length))}</span>
+        <span className="min-w-0 truncate font-mono text-text-secondary/70" title={paths.join('\n')}>{names}</span>
+        <span className="flex-shrink-0 font-mono tabular-nums"><span className="text-green">+{added}</span> <span className="text-red">-{removed}</span></span>
+        <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && <div className="mt-1.5 flex flex-col gap-1.5">{children}</div>}
     </div>
   )
 }
@@ -1355,12 +1454,13 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
   const failed = tools[tools.length - 1]?.status === 'error'
   const names = [...new Set(tools.map((t) => t.name))].join(', ')
   return (
-    <div className="text-xs">
+    <div className="text-[13px]">
+      {/* A PILL UNDER THE BUBBLES: the run is a footnote to what Claude says, opened on demand. */}
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-text-secondary hover:bg-ink/5"
+        className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10"
       >
         {running ? (
           <Loader variant="spin" size="xs" tone="muted" className="flex-shrink-0" />
@@ -1371,7 +1471,7 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
         )}
         <ToolMarkStack names={tools.map((t) => t.name)} />
         <span className="flex-shrink-0 font-medium text-ink">{label.replace('{count}', String(tools.length))}</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-text-secondary/70" title={names}>{names}</span>
+        <span className="min-w-0 truncate font-mono text-text-secondary/70" title={names}>{names}</span>
         <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
       {open && (

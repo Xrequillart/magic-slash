@@ -2233,6 +2233,8 @@ export const fr: Record<keyof typeof en, string> = {
   'chat.send': 'Envoyer',
   'chat.placeholder.modEnter': 'Écrivez à Claude. ⌘Entrée pour envoyer, Entrée pour aller à la ligne',
   'chat.toolGroup': '{count} actions',
+  'chat.filesGroup.one': '{count} fichier modifié',
+  'chat.filesGroup.other': '{count} fichiers modifiés',
   'chat.empty': 'Rien n’a encore été dit dans cette session.',
   'chat.greeting': 'Bonjour !',
   'chat.started': 'Conversation commencée le {date} à {time}',

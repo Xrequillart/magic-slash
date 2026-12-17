@@ -2328,6 +2328,8 @@ export const en = {
   'chat.send': 'Send',
   'chat.placeholder.modEnter': 'Message Claude. ⌘Enter to send, Enter for a new line',
   'chat.toolGroup': '{count} actions',
+  'chat.filesGroup.one': '{count} file edited',
+  'chat.filesGroup.other': '{count} files edited',
   'chat.empty': 'Nothing said yet in this session.',
   'chat.greeting': 'Hello!',
   'chat.started': 'Conversation started on {date} at {time}',

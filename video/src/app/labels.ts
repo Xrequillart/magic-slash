@@ -15,6 +15,7 @@ export const CHAT_LABELS: ChatViewLabels = {
   diffShowAll: 'Show all {count} lines',
   diffClose: 'Close',
   toolGroup: '{count} actions',
+  filesGroup: { one: '{count} file edited', other: '{count} files edited' },
   earlier: 'Show earlier messages',
   attach: 'Attach files',
   removeAttachment: 'Remove',

@@ -263,6 +263,7 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
               copyCode: t('chat.code.copy'),
               codeCopied: t('common.copied'),
               toolGroup: t('chat.toolGroup'),
+              filesGroup: { one: t('chat.filesGroup.one'), other: t('chat.filesGroup.other') },
               earlier: t('chat.earlier'),
               attach: t('chat.attach'),
               removeAttachment: t('chat.attach.remove'),
