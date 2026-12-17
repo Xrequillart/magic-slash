@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.140.8] - 2026-12-17
+
+### Added
+
+- **Ios**: read the global session type
+- **Desktop**: add global sessions with no ticket and no step
+- **Desktop**: accept the global session type in the database
+- **Desktop**: draw a command that changed files as a pill
+
+### Fixed
+
+- **Desktop**: bring back the finished-turn tick in the left sidebar
+
 ## [0.140.7] - 2026-12-17
 
 ### Added
@@ -4758,6 +4771,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.140.8]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.8
 [0.140.7]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.7
 [0.140.6]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.6
 [0.140.5]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.5
