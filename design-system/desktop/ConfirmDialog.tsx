@@ -83,21 +83,23 @@ export function ConfirmDialog({
       backdropClassName={backdropClassName}
       onAnimationEnd={onAnimationEnd}
       portalTo={portalTo}
-      className={`mx-4 w-full max-w-sm ${className}`.trim()}
+      className={`mx-4 w-full max-w-md ${className}`.trim()}
     >
-      <Card className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${MARKS[tone]}`}>
-            <Icon glyph={AlertTriangle} size="sm" tone="inherit" />
+      {/* AT THE ACCOUNT MENU'S READING SIZE, with the app's round buttons: a question that
+          stops everything else deserves to be read without leaning in. */}
+      <Card padding="none" className="flex flex-col gap-5 p-6">
+        <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ${MARKS[tone]}`}>
+          <Icon glyph={AlertTriangle} size="lg" tone="inherit" />
+        </span>
+        <div className="flex flex-col gap-2">
+          <span id="confirm-dialog-title">
+            <Text size="lg" weight="bold">{title}</Text>
           </span>
-          <span id="confirm-dialog-title" className="min-w-0">
-            <Text size="md" weight="bold">{title}</Text>
-          </span>
+          <Text size="md" tone="secondary" className="leading-relaxed">{body}</Text>
         </div>
-        <Text size="sm" tone="secondary">{body}</Text>
-        <div className="flex gap-2">
-          <Button tone="neutral" size="sm" onClick={onCancel} className="flex-1">{cancelLabel}</Button>
-          <Button ref={confirmRef} tone="danger" size="sm" busy={busy} onClick={onConfirm} className="flex-1">{confirmLabel}</Button>
+        <div className="flex gap-3 pt-1">
+          <Button tone="neutral" size="lg" pill onClick={onCancel} className="flex-1">{cancelLabel}</Button>
+          <Button ref={confirmRef} tone="danger" size="lg" pill busy={busy} onClick={onConfirm} className="flex-1">{confirmLabel}</Button>
         </div>
       </Card>
     </Modal>
