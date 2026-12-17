@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.140.0] - 2026-12-17
+
+### Added
+
+- **Pr**: assign the pull request to its author, behind a setting on by default
+- **Review**: send the draft and the posted review to the app
+- **Desktop**: show the result of claude's review in the reviewer column
+- **Desktop**: add the card of claude's review to the design system
+- **Desktop**: read the result of claude's review from the review sheet
+- **Desktop**: lock prompt buttons while claude works or asks a question
+- **Start**: show the full plan in the column before it is approved
+- **Desktop**: keep a step button loading until its command is over
+- **Desktop**: show the ticket and what it asks in the reviewer column
+- **Desktop**: read the sheet a review keeps of each pull request
+- **Review**: send the ticket and what it asks to the app
+- **Desktop**: add the requirements card and read-only text to the design system
+- **Desktop**: keep the commits card at every step and let it fold
+
+### Fixed
+
+- **Pr**: address review feedback for 349
+- **Pr**: drop the check mark from the session title
+- **Pr**: name each verdict aloud and keep review sheets from clashing
+- **Ci**: load the review sheet test without electron
+- **Desktop**: keep reviewer sessions off the ticket they review
+- **Desktop**: keep every pull request on screen when one of them is updated
+
 ## [0.139.1] - 2026-12-16
 
 ### Added
@@ -4663,6 +4690,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.140.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.0
 [0.139.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.139.1
 [0.139.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.139.0
 [0.138.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.138.0
