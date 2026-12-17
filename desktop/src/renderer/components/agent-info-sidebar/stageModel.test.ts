@@ -294,9 +294,10 @@ describe('ciFailure', () => {
 })
 
 describe('primaryLock', () => {
-  it('locks the primary button only while Claude Code waits on an answer', () => {
+  it('locks the buttons while Claude asks something or is still at work', () => {
     expect(primaryLock('waiting')).toBe('agentInfo.stage.waitingLocked')
-    for (const state of ['idle', 'working', 'completed', 'error', undefined] as const) {
+    expect(primaryLock('working')).toBe('agentInfo.stage.workingLocked')
+    for (const state of ['idle', 'completed', 'error', undefined] as const) {
       expect(primaryLock(state)).toBeUndefined()
     }
   })

@@ -307,6 +307,7 @@ export function useStageColumn({
     feed: commentsFeed,
     show: showReviewComments,
     locked: Boolean(primaryLock(state)),
+    waiting: state === 'waiting',
   })
   // Every attached repository's scripts, not only the one shown: a server keeps running
   // when the column switches to another repository, and has to stay within reach.
@@ -365,7 +366,11 @@ export function useStageColumn({
   const busy = isRunning(runKey) && state !== 'waiting'
   // Locked while Claude Code waits on an answer in the terminal: the text would answer it.
   const lockKey = primaryLock(state)
-  const lock = lockKey ? { disabled: true, title: t(lockKey) } : {}
+  // A question pending is also said under the button, not only in its tooltip: it is the one
+  // lock the reader has to act on.
+  const lock = lockKey
+    ? { disabled: true, title: t(lockKey), note: state === 'waiting' ? t('agentInfo.stage.questionPending') : undefined }
+    : {}
   const send = (text: string, name?: string) => void runCommand(agentId, runKey, text, t, name)
   // "Fix the CI" (board 7): no skill does it on demand (`/magic:pr` only fixes CI inside its
   // own watch loop), so it is a prompt, naming the PR and its failed checks.

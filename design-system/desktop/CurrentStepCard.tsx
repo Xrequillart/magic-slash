@@ -1,7 +1,7 @@
 import { useInsertionEffect, type CSSProperties } from 'react'
 import { Button } from './Button'
 import { Icon } from './Icon'
-import { Check } from './icons'
+import { Check, MessageCircleQuestionMark } from './icons'
 import { ProgressBar, type ProgressTone } from './ProgressBar'
 import type { StageStepperProps } from './StageStepper'
 import { STAGE_TOTAL, type StageTone } from './stage'
@@ -40,6 +40,11 @@ export interface StageAction {
   busy?: boolean
   /** The tooltip, for a disabled button whose reason is not on its face. */
   title?: string
+  /**
+   * `primary` only: a line under the button, for a lock the reader has to act on ("Claude
+   * asked you a question"). The tooltip alone is not seen until the button is hovered.
+   */
+  note?: string
 }
 
 export interface CurrentStepCardProps {
@@ -235,6 +240,12 @@ export function CurrentStepCard({
       (primary || secondary.length > 0) && (
         <div className="flex flex-col gap-2">
           {primary && <PrimaryButton action={primary} tone={tone} />}
+          {primary?.note && (
+            <p role="status" className="flex items-center justify-center gap-1.5 text-[13px] leading-snug text-text-secondary">
+              <Icon glyph={MessageCircleQuestionMark} size="sm" tone="inherit" className="flex-shrink-0 text-yellow" />
+              <span className="min-w-0">{primary.note}</span>
+            </p>
+          )}
           {secondary.map((action) => (
             <Button
               key={action.label}

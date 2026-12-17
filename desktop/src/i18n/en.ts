@@ -2696,6 +2696,8 @@ export const en = {
   'agentInfo.stage.fixCi.prompt': 'CI is failing on pull request {pr} ({checks}). Read the logs of the failed checks, fix the cause on this branch, run the same checks locally, then commit and push the fix. Do not touch failures outside this PR\'s changes, nor secrets or CI infrastructure: report them instead.',
   'agentInfo.stage.fixCi.promptNoCheck': 'CI is failing on pull request {pr}. Read the logs of the failed checks, fix the cause on this branch, run the same checks locally, then commit and push the fix. Do not touch failures outside this PR\'s changes, nor secrets or CI infrastructure: report them instead.',
   'agentInfo.stage.waitingLocked': 'The agent is waiting for an answer in the terminal. Answer it first.',
+  'agentInfo.stage.workingLocked': 'Claude is still at work. The button frees up as soon as it is done.',
+  'agentInfo.stage.questionPending': 'Claude asked you a question. Answer it first.',
   'agentInfo.stage.runFailed': 'Could not reach the agent to run {skill}',
   'agentInfo.stage.sessionCode': 'Code session',
   'agentInfo.stage.changes.files.one': '{count} file changed',

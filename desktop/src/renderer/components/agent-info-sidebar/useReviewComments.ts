@@ -50,6 +50,8 @@ export interface UseReviewCommentsInput {
    * "Fix with the agent" holds still, as the step's own button does.
    */
   locked: boolean
+  /** Claude asks something: a fix under way stops turning, its button waits for the answer. */
+  waiting: boolean
 }
 
 /** One card's own state, kept by thread id. */
@@ -109,6 +111,7 @@ export function useReviewComments({
   feed,
   show,
   locked,
+  waiting,
 }: UseReviewCommentsInput): ReviewCommentsSectionProps | undefined {
   const t = useT()
   const [activeTab, setActiveTab] = useState<ReviewCommentsTab>('toHandle')
@@ -211,7 +214,7 @@ export function useReviewComments({
             fix: fixCommand
               ? {
                   label: t('agentInfo.reviewComments.fix'),
-                  busy: isRunning(`fix:${thread.id}`) && !locked,
+                  busy: isRunning(`fix:${thread.id}`) && !waiting,
                   disabled: !canFix || locked || state.busy !== null,
                   onClick: () => fix(thread.id),
                 }

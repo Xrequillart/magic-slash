@@ -424,12 +424,20 @@ export function planQuestionAnswerable(question: TrayQuestion | null | undefined
 }
 
 /**
- * WHY THE PRIMARY BUTTON IS LOCKED, if it is: while Claude Code shows a permission prompt or
- * asks a question (`waiting`), typing a skill or a prompt followed by Return would answer
- * that prompt instead of running anything. The key is the button's tooltip.
+ * WHY A BUTTON THAT TYPES INTO THE AGENT IS LOCKED, if it is. The key is its tooltip.
+ *
+ * - `waiting`: Claude Code shows a permission prompt or asks a question, and a skill or a
+ *   prompt followed by Return would answer it instead of running anything.
+ * - `working`: Claude is still at its turn. What is typed then is queued behind it, or lost
+ *   when the turn ends on a question, so the button waits for the agent to be free.
+ *
+ * Not `idle`, `completed` or `error`: the agent is at its prompt. Not an agent asleep either:
+ * `runSkill` wakes it first.
  */
 export function primaryLock(state: TerminalState | undefined): MessageKey | undefined {
-  return state === 'waiting' ? 'agentInfo.stage.waitingLocked' : undefined
+  if (state === 'waiting') return 'agentInfo.stage.waitingLocked'
+  if (state === 'working') return 'agentInfo.stage.workingLocked'
+  return undefined
 }
 
 /**
