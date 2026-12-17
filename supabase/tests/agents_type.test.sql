@@ -1,8 +1,9 @@
--- pgTAP: the kinds an agent may declare (20260822090000, widened by 20261216090000), and
+-- pgTAP: the kinds an agent may declare (20260822090000, widened by 20261216090000 and
+-- 20261217090000), and
 -- the default a user may choose, which stays narrower on purpose.
 
 begin;
-select plan(7);
+select plan(9);
 
 insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
 values
@@ -24,6 +25,9 @@ select lives_ok(
 select lives_ok(
   $$update public.agents set type = 'reviewer' where id = 'd0000000-0000-0000-0000-00000000000a'$$,
   'reviewer is accepted');
+select lives_ok(
+  $$update public.agents set type = 'global' where id = 'd0000000-0000-0000-0000-00000000000a'$$,
+  'global is accepted');
 select throws_ok(
   $$update public.agents set type = 'reviewr' where id = 'd0000000-0000-0000-0000-00000000000a'$$,
   '23514', null, 'a kind nobody knows is refused');
@@ -36,6 +40,9 @@ select lives_ok(
 select throws_ok(
   $$update public.user_settings set default_agent_type = 'reviewer' where user_id = '11111111-1111-1111-1111-111111111111'$$,
   '23514', null, 'reviewer may not be the default');
+select throws_ok(
+  $$update public.user_settings set default_agent_type = 'global' where user_id = '11111111-1111-1111-1111-111111111111'$$,
+  '23514', null, 'global may not be the default');
 
 select * from finish();
 rollback;
