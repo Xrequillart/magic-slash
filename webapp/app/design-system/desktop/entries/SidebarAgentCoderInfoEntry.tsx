@@ -82,7 +82,7 @@ const PROPS: PropRow[] = [
   { name: 'plan', type: 'PlanCardProps', description: 'The agent’s plan: a proposal with its strategy on Plan, the same steps as a to-do on Code, above the changes.' },
   { name: 'commitsPending', type: 'StepStatusItem[]', description: 'What is still to come after the commits being written (“Push to origin”), drawn under them in the commits card. It also draws that card before the first commit lands.' },
   { name: 'commitsCollapse', type: 'CardCollapse', description: 'Folds the commits card, drawn at every step above the pull request. The app folds it once that one is open.' },
-  { name: 'contentOverride', type: 'CoderStageContent[]', description: 'The cards to draw instead of the step’s own, for a moment the step alone cannot say: Commit in progress is the commits and the test list, where Code done (the same Commit step) is the test list and the changes.' },
+  { name: 'contentOverride', type: 'CoderStageContent[]', description: 'The cards to draw instead of the step’s own, for a moment the step alone cannot say. It picks the cards only: every step draws them in one order, the test list, the commits, the files changed, the pull request, its comments.' },
   { name: 'pullRequest', type: 'PRWatchCardProps', description: 'The pull request, on PR and Review.' },
   {
     name: 'reviewComments',

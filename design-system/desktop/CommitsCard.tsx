@@ -3,6 +3,7 @@ import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
 import { CardHeading, type CardCollapse } from './CardHeading'
 import type { CommitCardCommit, CommitCardProps } from './CommitCard'
+import { EmptyState } from './EmptyState'
 import { Icon } from './Icon'
 import { Check, ChevronDown, Copy, ExternalLink, GitCommitHorizontal } from './icons'
 import { Loader } from './Loader'
@@ -38,6 +39,12 @@ export interface CommitsCardProps {
    * `ToVerifyCard`. Absent, no chevron and the list is always out.
    */
   collapse?: CardCollapse
+  /**
+   * What the card says before the first commit: "No commit yet". Absent, a card with no
+   * commit draws its heading alone. A step still to come (`pending`) is never drawn without
+   * a commit above it: there is nothing to push yet.
+   */
+  empty?: { label: string; hint?: string }
   /** Margins and placement, and the column's band. */
   className?: string
 }
@@ -52,10 +59,11 @@ export function CommitsCard({
   onCopyHash,
   open,
   collapse,
+  empty,
   className = '',
 }: CommitsCardProps) {
   const [more, setMore] = useState(false)
-  const steps = pending ?? []
+  const steps = commits.length > 0 ? pending ?? [] : []
   const hidden = fold ? Math.max(0, commits.length - fold.shown) : 0
   const shown = hidden > 0 && !more ? commits.slice(0, fold?.shown) : commits
   // One thread through every dot drawn: a line leaves a dot when another dot follows it,
@@ -68,6 +76,15 @@ export function CommitsCard({
   return (
     <Card ground="raised" padding="none" className={`px-4 py-5 ${className}`.trim()}>
       <CardHeading icon={GitCommitHorizontal} title={title} note={note} collapse={collapse} />
+      {rows.length === 0 && empty && (
+        <Reveal open={collapse?.open ?? true}>
+          <div className="pt-4">
+            <EmptyState icon={GitCommitHorizontal} hint={empty.hint}>
+              {empty.label}
+            </EmptyState>
+          </div>
+        </Reveal>
+      )}
       {rows.length > 0 && (
         <Reveal open={collapse?.open ?? true}>
           {/* The gap under the heading is INSIDE the fold, so it goes with the list. */}

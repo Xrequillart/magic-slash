@@ -15,6 +15,7 @@ const PROPS: PropRow[] = [
   { name: 'copiedHash · onCopyHash', type: 'string | null · (hash) => void', required: true, description: 'The copy button’s state and its click.' },
   { name: 'open', type: '{ label, icon, onOpen }', description: 'Opens a commit on its host. Drawn only on the commits that are openable.' },
   { name: 'collapse', type: '{ open, label, onToggle }', description: 'Folds the list under the heading, which keeps the count. The app folds it once the pull request is open.' },
+  { name: 'empty', type: '{ label, hint? }', description: 'What the card says before the first commit. The push is never drawn without a commit above it.' },
   { name: 'className', type: 'string', description: 'Margins and placement, and the column’s band.' },
 ]
 
@@ -67,6 +68,15 @@ export function CommitsCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpe
               onCopyHash={() => {}}
               open={OPEN}
               collapse={{ open: out, label: out ? 'Fold' : 'Unfold', onToggle: () => setOut(!out) }}
+            />
+          </Specimen>
+          <Specimen label="no commit yet">
+            <CommitsCard
+              title="Commits"
+              commits={[]}
+              pending={[{ label: 'Push to origin', state: 'pending', detail: 'Next' }]}
+              onCopyHash={() => {}}
+              empty={{ label: 'No commit yet', hint: 'They will show here as soon as the agent commits.' }}
             />
           </Specimen>
         </Stage>

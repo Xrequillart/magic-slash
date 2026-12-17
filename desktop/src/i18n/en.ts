@@ -2663,6 +2663,8 @@ export const en = {
   'agentInfo.stage.commit.push': 'Push to origin',
   'agentInfo.stage.commit.pushNext': 'Next',
   'agentInfo.stage.commits.pushed': 'pushed to origin',
+  'agentInfo.stage.commits.empty': 'No commit yet',
+  'agentInfo.stage.commits.emptyHint': 'They will show here as soon as the agent commits.',
   'agentInfo.stage.pr.openTitle': 'Committed and pushed. Finish your tests, then open the PR',
   'agentInfo.stage.pr.ciFailed': 'CI is failing',
   'agentInfo.stage.pr.ciFailedOn': 'CI fails on {check}',

@@ -498,9 +498,7 @@ export const BOARDS: StageBoard[] = [
       body: '2 commits made so far.',
     },
     toVerify: toVerify(1),
-    // One Commit step, two moments: the commits being written and the test list, not Code
-    // done's test list and changes. The push still to come closes the commits card.
-    contentOverride: ['commits', 'toVerify'],
+    // The commits being written, under the test list. The push still to come closes them.
     commitsPending: PUSH_PENDING,
     footer: {
       ticket: ticket('In Progress'),

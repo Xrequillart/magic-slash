@@ -2549,6 +2549,8 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.stage.commit.push': 'Push vers origin',
   'agentInfo.stage.commit.pushNext': 'À venir',
   'agentInfo.stage.commits.pushed': 'poussés sur origin',
+  'agentInfo.stage.commits.empty': 'Aucun commit pour l’instant',
+  'agentInfo.stage.commits.emptyHint': 'Ils apparaîtront ici dès que l’agent aura commité.',
   'agentInfo.stage.pr.openTitle': 'Commité et poussé. Finis tes tests, puis ouvre la PR',
   'agentInfo.stage.pr.ciFailed': 'La CI échoue',
   'agentInfo.stage.pr.ciFailedOn': 'La CI échoue sur {check}',
