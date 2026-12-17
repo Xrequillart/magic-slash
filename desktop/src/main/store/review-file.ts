@@ -1,7 +1,11 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import type {
+  PrReviewComment,
+  PrReviewCommentLabel,
+  PrReviewEvent,
   PrReviewRequirement,
+  PrReviewResult,
   PrReviewSheet,
   PrReviewTicket,
   PrReviewVerdict,
@@ -31,6 +35,11 @@ export const MAX_REVIEW_DESCRIPTION = 600
 /** The ticket's status, and its id. */
 export const MAX_REVIEW_STATUS = 60
 const MAX_REVIEW_URL = 2000
+export const MAX_REVIEW_COMMENTS = 50
+/** What a minor comment is about ("tests"). */
+export const MAX_REVIEW_KIND = 40
+/** A comment's link: short, so fifty of them stay well under the file's ceiling. */
+export const MAX_REVIEW_COMMENT_URL = 500
 
 const VERDICTS: readonly PrReviewVerdict[] = ['implemented', 'partly', 'missing', 'unknown']
 
@@ -40,8 +49,8 @@ function text(value: unknown, max: number): string | undefined {
 }
 
 /** An http(s) address, or undefined: it ends in `shell.openExternal`, which opens any scheme. */
-function webUrl(value: unknown): string | undefined {
-  if (typeof value !== 'string' || value.length > MAX_REVIEW_URL) return undefined
+function webUrl(value: unknown, max: number = MAX_REVIEW_URL): string | undefined {
+  if (typeof value !== 'string' || value.length > max) return undefined
   try {
     const url = new URL(value.trim())
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined
@@ -74,6 +83,61 @@ function readRequirement(raw: unknown): PrReviewRequirement | null {
   return { text: label, ...(verdict ? { verdict } : {}), ...(detail ? { detail } : {}) }
 }
 
+/** Most important first: the order the card lists them in. */
+const LABELS: readonly PrReviewCommentLabel[] = ['to-address', 'minor', 'question', 'nit', 'general']
+const EVENTS: readonly PrReviewEvent[] = ['approve', 'request-changes', 'comment']
+const STATES: readonly PrReviewResult['state'][] = ['draft', 'posted', 'not-posted']
+
+/**
+ * A comment, or null without a known label or a text. A line only means something beside a file,
+ * and `posted`/`url` only once the review was posted: a failed post never shows "Posted".
+ */
+function readComment(raw: unknown, posted: boolean): PrReviewComment | null {
+  if (!raw || typeof raw !== 'object') return null
+  const fields = raw as Record<string, unknown>
+  const label = LABELS.find((known) => known === fields.label)
+  const body = text(fields.text, MAX_REVIEW_TEXT)
+  if (!label || !body) return null
+  const kind = text(fields.kind, MAX_REVIEW_KIND)
+  const file = text(fields.path, MAX_REVIEW_TEXT)
+  const line = file && Number.isInteger(fields.line) && (fields.line as number) > 0 ? (fields.line as number) : undefined
+  const sent = posted && typeof fields.posted === 'boolean' ? fields.posted : undefined
+  const url = sent ? webUrl(fields.url, MAX_REVIEW_COMMENT_URL) : undefined
+  return {
+    label,
+    ...(kind ? { kind } : {}),
+    ...(file ? { path: file } : {}),
+    ...(line ? { line } : {}),
+    text: body,
+    ...(sent !== undefined ? { posted: sent } : {}),
+    ...(url ? { url } : {}),
+  }
+}
+
+/**
+ * Claude's review, or undefined when there is no usable one: no known `state`, or no `comments`
+ * list. The rest of the sheet stands either way. The verdict means nothing once nothing was posted.
+ */
+function readResult(raw: unknown): PrReviewResult | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const fields = raw as Record<string, unknown>
+  const state = STATES.find((known) => known === fields.state)
+  if (!state || !Array.isArray(fields.comments)) return undefined
+  const verdict = state !== 'not-posted' ? EVENTS.find((known) => known === fields.verdict) : undefined
+  const { confidence } = fields
+  const score = Number.isInteger(confidence) && (confidence as number) >= 0 && (confidence as number) <= 10
+    ? (confidence as number)
+    : undefined
+  const comments = fields.comments
+    .map((comment) => readComment(comment, state === 'posted'))
+    .filter((comment): comment is PrReviewComment => comment !== null)
+    // Stable: the draft's own order holds within a label. Sorted before the cut, so a comment
+    // to address is never dropped for a nit.
+    .sort((a, b) => LABELS.indexOf(a.label) - LABELS.indexOf(b.label))
+    .slice(0, MAX_REVIEW_COMMENTS)
+  return { state, ...(verdict ? { verdict } : {}), ...(score !== undefined ? { confidence: score } : {}), comments }
+}
+
 export type ReviewFileContent = Omit<PrReviewSheet, 'receivedAt'>
 
 /** The file's name for this PR, or null when the URL is not a GitHub pull request's. */
@@ -86,8 +150,8 @@ export function reviewFileName(prUrl: string): string | null {
 /**
  * The sheet of this PR, or null when there is no usable one: missing, unreadable, oversize, not
  * JSON, another version, no `source` or no `requirements` list, or a path that resolves anywhere
- * but that file. An empty `requirements` is a real answer (nothing checkable was asked). Keys this
- * version does not know are ignored. Never throws.
+ * but that file. An empty `requirements` is a real answer (nothing checkable was asked). An
+ * unusable `result` is dropped alone. Keys this version does not know are ignored. Never throws.
  */
 export function readReviewFile(prUrl: string, configDir: string = STABLE_CONFIG_DIR): ReviewFileContent | null {
   try {
@@ -102,6 +166,7 @@ export function readReviewFile(prUrl: string, configDir: string = STABLE_CONFIG_
     const { source, requirements } = parsed
     if ((source !== 'ticket' && source !== 'pr') || !Array.isArray(requirements)) return null
     const ticket = readTicket(parsed.ticket)
+    const result = readResult(parsed.result)
     return {
       source,
       ...(ticket ? { ticket } : {}),
@@ -109,6 +174,7 @@ export function readReviewFile(prUrl: string, configDir: string = STABLE_CONFIG_
         .map(readRequirement)
         .filter((row): row is PrReviewRequirement => row !== null)
         .slice(0, MAX_REVIEW_REQUIREMENTS),
+      ...(result ? { result } : {}),
     }
   } catch {
     return null

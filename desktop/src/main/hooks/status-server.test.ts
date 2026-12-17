@@ -661,6 +661,20 @@ describe('read-back endpoints', () => {
       ])
     })
 
+    it('keeps the result of a review when the skill says it is over', async () => {
+      const review = {
+        source: 'ticket' as const,
+        requirements: [],
+        result: { state: 'posted' as const, verdict: 'approve' as const, comments: [] },
+        receivedAt: 7,
+      }
+      const known = { prUrl: 'https://github.com/acme/api/pull/527', review }
+      setAgentProvider((id) => ({ id, repositories: ['/api'], metadata: { repositoryMetadata: { '/api': known } } }))
+      await httpGet(`/metadata?id=term-1&status=reviewed&prRepo=/api&prUrl=${encodeURIComponent(known.prUrl)}`)
+      const sent = received[0].metadata.repositoryMetadata as Record<string, { review?: unknown }>
+      expect(sent['/api'].review).toEqual(review)
+    })
+
     it('dates each start of a review on its PR, and only a start', async () => {
       const url = 'https://github.com/acme/api/pull/902'
       const before = Date.now()

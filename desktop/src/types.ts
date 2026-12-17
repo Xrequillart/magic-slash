@@ -317,8 +317,42 @@ export interface PrReviewSheet {
   source: 'ticket' | 'pr'
   ticket?: PrReviewTicket
   requirements: PrReviewRequirement[]
+  /** Claude's review of the PR: its draft, then what was posted (#349). Absent until drafted. */
+  result?: PrReviewResult
   /** Epoch ms, stamped by the app: verdicts older than `reviewStartedAt` are a previous round's. */
   receivedAt: number
+}
+
+/** The event a review is submitted with, as references/posting.md §2 picks it. */
+export type PrReviewEvent = 'approve' | 'request-changes' | 'comment'
+
+/** The skill's own labels (references/analysis.md §5), most important first. */
+export type PrReviewCommentLabel = 'to-address' | 'minor' | 'question' | 'nit' | 'general'
+
+export interface PrReviewComment {
+  label: PrReviewCommentLabel
+  /** What a minor comment is about, e.g. "tests". */
+  kind?: string
+  /** Absent for a comment about the whole PR. */
+  path?: string
+  /** Only beside `path`; absent for a comment about the whole file. */
+  line?: number
+  text: string
+  /** Only once posted: whether this comment went out. */
+  posted?: boolean
+  /** The comment on GitHub, http(s), only when posted. */
+  url?: string
+}
+
+export interface PrReviewResult {
+  /** `draft` while Claude asks what to post, then `posted` or `not-posted` (declined or failed). */
+  state: 'draft' | 'posted' | 'not-posted'
+  /** Proposed in a draft, sent when posted; absent when nothing was posted. */
+  verdict?: PrReviewEvent
+  /** Out of 10; absent when `review.confidenceScore` is off. */
+  confidence?: number
+  /** Most important first. */
+  comments: PrReviewComment[]
 }
 
 /**

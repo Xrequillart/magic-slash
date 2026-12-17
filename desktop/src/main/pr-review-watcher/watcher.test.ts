@@ -135,11 +135,18 @@ describe('a read of the PR', () => {
     ['a failure', (): PRStatusError => ({ error: 'network', message: 'offline' })],
   ])('keeps what a review wrote on the entry during the read, on %s', async (_name, next) => {
     session('reviewer', 'reviewing')
+    const review = {
+      source: 'pr' as const,
+      requirements: [],
+      result: { state: 'draft' as const, verdict: 'comment' as const, comments: [] },
+      receivedAt: 43,
+    }
     h.during = () => {
-      metadata().repositoryMetadata = { '/api': { prUrl: PR_URL, reviewStartedAt: 42 } }
+      metadata().repositoryMetadata = { '/api': { prUrl: PR_URL, reviewStartedAt: 42, review } }
     }
     await read(next())
     expect(metadata().repositoryMetadata?.['/api'].reviewStartedAt).toBe(42)
+    expect(metadata().repositoryMetadata?.['/api'].review).toEqual(review)
   })
 
   it('leaves alone an entry that moved to another PR during the read', async () => {
