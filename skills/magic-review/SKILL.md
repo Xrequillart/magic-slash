@@ -160,6 +160,7 @@ fi || true
 - One short sentence per `text`, in the **discussion** language, as for `description`. At most 30
   requirements, 300 characters per string, 600 for `description`. It is JSON: escape `"`, `\` and
   line breaks.
+- **`result`**: not yet. Claude's review is added in Step 6, then completed in Steps 7 and 8.
 
 ## Step 4: Read the change and confront it with the intent
 
@@ -195,6 +196,33 @@ Nothing is posted yet. Display `MSG_REVIEW_DRAFT` (the "Review" variant): what w
 coverage, the score and its reasons, the assessment, the verification table, then every comment,
 numbered, most important first.
 
+Then, for somebody else's PR only and before you ask (or post, in `"post"` mode), send the sheet
+again with the command of Step 3: the content of Step 4, plus a `result` (silent, never blocking):
+
+```json
+{
+  "state": "draft",
+  "verdict": "request-changes",
+  "confidence": 5,
+  "comments": [
+    { "label": "to-address", "path": "src/retry.ts", "line": 41, "text": "..." },
+    { "label": "minor", "kind": "tests", "path": "src/retry.test.ts", "text": "..." },
+    { "label": "general", "text": "..." }
+  ]
+}
+```
+
+- **`verdict`**: the event `references/posting.md` §2 picks for every comment, lower-case and
+  hyphenated: `approve`, `request-changes` or `comment`.
+- **`confidence`**: the score out of 10. Left out when `review.confidenceScore` is `false`.
+- **`comments`**: every comment of the draft, in its order, at most 50 (`[]` for none). `label` is
+  `to-address`, `minor`, `question`, `nit` or `general` (`question / nit` is a `question`); `kind`
+  one word, for a `minor` only; `path` and `line` where it is attached, `line` left out for a whole
+  file, both for the whole PR; `text` the comment in one short sentence, discussion language, 300
+  characters.
+
+After **Edit first**, send it again with the new draft.
+
 - **`review.mode` is `"post"`**: say so in one line (`MSG_REVIEW_POSTING`) and go to Step 7 with
   every comment.
 - **Otherwise**, ask with `AskUserQuestion` (`MSG_REVIEW_ASK`): **Post all**, **Choose** (a
@@ -212,8 +240,26 @@ under the user's name.
    not `false` and `issues.commentOnPR` is not `false`: add `MSG_JIRA_REVIEW_COMMENT` on it.
 3. **Status, for your own PR only** (`references/review-config.md` §4): `changes%20requested` after
    a `REQUEST_CHANGES`, `PR%20created` otherwise. Somebody else's PR is closed in Step 8.
+4. **The result, for somebody else's PR only**, once submitted. The comments' links only exist now:
+   read them back, `{REVIEW_ID}` being the `id` the second call returns.
+
+   ```bash
+   ME=$(gh api user --jq .login)
+   gh api --paginate "repos/{owner}/{repo}/pulls/{PR_NUMBER}/reviews" --jq ".[] | select(.user.login == \"$ME\") | {id, html_url}" | tail -n 1
+   gh api --paginate "repos/{owner}/{repo}/pulls/{PR_NUMBER}/reviews/{REVIEW_ID}/comments" --jq '.[] | {html_url, path, line, body}'
+   ```
+
+   Match each posted comment by `path` and the start of its body (`line` may be `null`); one posted
+   in the review body takes the review's `html_url`. Then send the sheet again with the command of
+   Step 3: `result.state` `"posted"`, `verdict` the event submitted, and on every comment of the
+   draft `posted` (`true` or `false`) plus, when posted and matched, its `url` (500 characters at
+   most). A post that failed, or a pending review deleted, is `"not-posted"` (Step 8).
 
 ## Step 8: Close the review, then summarise
+
+**When nothing went out on somebody else's PR** (**Post nothing**, a post that failed), first send
+the sheet again with the command of Step 3: `result.state` `"not-posted"`, no `verdict`, and the
+draft's comments without any `posted`.
 
 **When the PR is somebody else's**, tell the app the review is over. Posted or not, **Post nothing**
 included, and also when the skill stops early after Step 1: the session must not stay "reviewing".
