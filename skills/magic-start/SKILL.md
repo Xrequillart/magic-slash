@@ -476,7 +476,7 @@ Analyze the plan to choose between **Solo** and **Multi-agent**, applying the de
 
 Display `MSG_STRATEGY_SOLO` or `MSG_STRATEGY_MULTI` as part of the plan output.
 
-**Write the plan file.** Once the plan and the strategy are settled, and before Step 5.3, write `.magic/plan.json` in the primary worktree and ping the app with `phase=plan` and its absolute path, as `references/plan-file.md` §3 says (it holds the exclusion from git, the `jq` snippet, the format and the ping). `reviewNotes` are the Step 5.2.3 suggestions you integrated, short; `[]` when the review was skipped.
+**Write the plan file.** Once the plan and the strategy are settled, and before Step 5.3, write `.magic/plan.json` in the primary worktree and ping the app with `phase=plan` and its absolute path, as `references/plan-file.md` §3 says (it holds the exclusion from git, the snippets that store the plan text and build the JSON, the format and the ping). `reviewNotes` are the Step 5.2.3 suggestions you integrated, short; `[]` when the review was skipped.
 
 ### 5.3: Request approval
 

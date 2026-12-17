@@ -1,4 +1,5 @@
 import { Card } from './Card'
+import { ChatMarkdown } from './ChatMarkdown'
 import { CardHeading } from './CardHeading'
 import { Icon } from './Icon'
 import { File, ListChecks, Sparkles } from './icons'
@@ -14,6 +15,9 @@ import type { IconComponent } from './types'
  * steps, each with the files or area it touches under it, then two lines saying how the
  * work will be run ("Strategy: 2 sub-agents in parallel") and how wide it reaches
  * ("About 9 files touched"). The heading counts the steps in words: "5 steps".
+ *
+ * With `markdown`, the proposal is the plan as Claude wrote it in the chat, word for word,
+ * in place of the numbered steps: the reader approves what they read, not a summary of it.
  *
  * `todo` (board 3 · Code): the same plan once approved, read as a to-do while the agent codes.
  * What is done is ticked and struck through, the step under way stands on a lighter ground. The heading's figure is the step being worked on over the total, "3 / 5", the same
@@ -42,6 +46,8 @@ export interface PlanCardProps {
   /** `proposal` only: the steps counted in words, beside the heading. "5 steps". */
   count?: string
   steps: PlanCardStep[]
+  /** `proposal` only: the plan as Claude showed it, markdown. Drawn in place of the steps. */
+  markdown?: string
   /** `proposal` only: how the work will be run. "Strategy: a single agent". */
   strategy?: string
   /** `proposal` only: how wide it reaches. "About 9 files touched". */
@@ -83,7 +89,7 @@ function ProposedStep({ step, position }: { step: PlanCardStep; position: number
   )
 }
 
-export function PlanCard({ variant, title, count, steps, strategy, reach, className = '' }: PlanCardProps) {
+export function PlanCard({ variant, title, count, steps, markdown, strategy, reach, className = '' }: PlanCardProps) {
   if (steps.length === 0) return null
   const figure = variant === 'todo' ? `${planPosition(steps)} / ${steps.length}` : count
 
@@ -95,11 +101,17 @@ export function PlanCard({ variant, title, count, steps, strategy, reach, classN
         <StepStatusList highlight items={steps.map((step) => ({ label: step.title, state: step.state ?? 'pending' }))} />
       ) : (
         <>
-          <RowList>
-            {steps.map((step, index) => (
-              <ProposedStep key={`${index}:${step.title}`} step={step} position={index + 1} />
-            ))}
-          </RowList>
+          {markdown ? (
+            <div className="px-3 min-w-0 break-words">
+              <ChatMarkdown text={markdown} />
+            </div>
+          ) : (
+            <RowList>
+              {steps.map((step, index) => (
+                <ProposedStep key={`${index}:${step.title}`} step={step} position={index + 1} />
+              ))}
+            </RowList>
+          )}
           {(strategy || reach) && (
             <div className="px-3 flex flex-col gap-2">
               {strategy && <Fact icon={Sparkles}>{strategy}</Fact>}

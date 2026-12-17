@@ -1356,6 +1356,11 @@ export interface AgentPlan {
   agents?: number
   /** The review's remarks on the plan, shown under the plan before it is approved. */
   reviewNotes: string[]
+  /**
+   * The plan as Claude showed it in the chat, markdown, word for word: what the column draws
+   * while the plan waits for approval. Absent on a plan written before the field existed.
+   */
+  markdown?: string
   steps: PlanStep[]
 }
 

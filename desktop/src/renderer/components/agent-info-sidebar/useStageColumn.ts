@@ -666,6 +666,7 @@ function buildPlanCard(plan: AgentPlan, variant: PlanCardProps['variant'], t: Tr
     title: t('agentInfo.stage.planCard.title'),
     count: t(count === 1 ? 'agentInfo.stage.planCard.steps.one' : 'agentInfo.stage.planCard.steps.other', { count }),
     steps,
+    markdown: plan.markdown,
     strategy:
       plan.strategy === 'multi'
         ? plan.agents && plan.agents > 1

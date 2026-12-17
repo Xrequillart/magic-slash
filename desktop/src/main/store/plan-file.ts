@@ -23,6 +23,8 @@ export const MAX_PLAN_NOTES = 10
 export const MAX_PLAN_TITLE = 200
 export const MAX_PLAN_FILE_PATH = 300
 export const MAX_PLAN_NOTE = 300
+/** The plan's own text: a long plan is a few thousand characters. */
+export const MAX_PLAN_MARKDOWN = 32 * 1024
 /** The longest step id kept: the skill numbers them (`1`, `2`…), this is only a bound. */
 export const MAX_PLAN_STEP_ID = 40
 
@@ -78,6 +80,22 @@ function readStep(raw: unknown, position: number): PlanStep | null {
 }
 
 /**
+ * The plan's text, ready to draw, or null. The rulers the chat frames it with (a line of
+ * `━` above and below the title) are dropped: in a column a third of the chat's width they
+ * wrap into two lines of noise. Everything else is kept as written.
+ */
+function planMarkdown(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const kept = value
+    .slice(0, MAX_PLAN_MARKDOWN)
+    .split('\n')
+    .filter((line) => !/^\s*[━─═]{3,}\s*$/.test(line))
+    .join('\n')
+    .trim()
+  return kept || null
+}
+
+/**
  * The plan at `planPath`, or null when there is no usable plan there: missing, unreadable,
  * oversize, not JSON, not an object with a `steps` array, or a path that resolves anywhere
  * but `<repoRoot>/.magic/plan.json` (a symlinked `.magic` or file pointing elsewhere is
@@ -98,10 +116,11 @@ export function readPlanFile(planPath: string, repoRoot: string): AgentPlan | nu
     if (!stat.isFile() || stat.size > MAX_PLAN_BYTES) return null
     const parsed: unknown = JSON.parse(fs.readFileSync(real, 'utf-8'))
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
-    const { strategy, agents, reviewNotes, steps } = parsed as {
+    const { strategy, agents, reviewNotes, markdown, steps } = parsed as {
       strategy?: unknown
       agents?: unknown
       reviewNotes?: unknown
+      markdown?: unknown
       steps?: unknown
     }
     if (!Array.isArray(steps)) return null
@@ -117,6 +136,8 @@ export function readPlanFile(planPath: string, repoRoot: string): AgentPlan | nu
       steps: kept,
     }
     if (typeof agents === 'number' && Number.isInteger(agents) && agents > 0) plan.agents = agents
+    const text = planMarkdown(markdown)
+    if (text) plan.markdown = text
     return plan
   } catch {
     return null

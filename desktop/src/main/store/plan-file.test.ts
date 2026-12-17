@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterAll } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import {
+import { MAX_PLAN_MARKDOWN,
   isPlanPath,
   MAX_PLAN_BYTES,
   MAX_PLAN_FILE_PATH,
@@ -80,6 +80,21 @@ describe('readPlanFile', () => {
   it('reads a valid plan', () => {
     writePlan(REPO, VALID)
     expect(readPlanFile(PLAN, REPO)).toEqual(VALID)
+  })
+
+  it('keeps the plan text, without the rulers that frame it in the chat', () => {
+    const rule = '━'.repeat(54)
+    writePlan(REPO, { ...VALID, markdown: `${rule}\n📋 PLAN - #12\n${rule}\n\n## Summary\nDo it.\n\n${rule}\n` })
+    expect(readPlanFile(PLAN, REPO)?.markdown).toBe('📋 PLAN - #12\n\n## Summary\nDo it.')
+  })
+
+  it('leaves out a plan text that is not a string, or empty, and caps a long one', () => {
+    writePlan(REPO, { ...VALID, markdown: 42 })
+    expect(readPlanFile(PLAN, REPO)).not.toHaveProperty('markdown')
+    writePlan(REPO, { ...VALID, markdown: '  \n━━━━\n ' })
+    expect(readPlanFile(PLAN, REPO)).not.toHaveProperty('markdown')
+    writePlan(REPO, { ...VALID, markdown: 'x'.repeat(MAX_PLAN_MARKDOWN + 50) })
+    expect(readPlanFile(PLAN, REPO)?.markdown).toHaveLength(MAX_PLAN_MARKDOWN)
   })
 
   it('is null when the file is missing', () => {
