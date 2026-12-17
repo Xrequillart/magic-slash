@@ -1344,13 +1344,15 @@ function MessageLine({ entry, highlight, stamp }: { entry: Extract<ChatViewEntry
 
 /**
  * A RUN OF TOOL CALLS ON ONE LINE (`toolDetail: 'grouped'`): how many, which tools, and
- * how the run is going: a spinner while one runs, the error mark if one failed. It opens
- * on the run's own lines, each as `ToolLine` draws it.
+ * how the run is going: a spinner while one runs, then the mark of the LAST call. A call
+ * that failed and was retried with success is settled: the run reads green, and the error
+ * stays on that call's own line, once the run is opened. It opens on the run's own lines,
+ * each as `ToolLine` draws it.
  */
 function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) {
   const [open, setOpen] = useState(false)
   const running = tools.some((t) => t.status === 'running')
-  const failed = tools.some((t) => t.status === 'error')
+  const failed = tools[tools.length - 1]?.status === 'error'
   const names = [...new Set(tools.map((t) => t.name))].join(', ')
   return (
     <div className="text-xs">
