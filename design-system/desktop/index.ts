@@ -144,6 +144,13 @@ export { ToVerifyCard } from './ToVerifyCard'
 export type { ToVerifyCardItem, ToVerifyCardProps } from './ToVerifyCard'
 export { RequirementsCard } from './RequirementsCard'
 export type { RequirementsCardItem, RequirementsCardProps, RequirementVerdict } from './RequirementsCard'
+export { ReviewResultCard } from './ReviewResultCard'
+export type {
+  ReviewResultCardProps,
+  ReviewResultComment,
+  ReviewResultFigure,
+  ReviewResultVerdictTone,
+} from './ReviewResultCard'
 export { EmptyLine } from './EmptyLine'
 export { ExternalLinkCard } from './ExternalLinkCard'
 export type { ExternalLinkCardProps, ExternalLinkForm, ExternalLinkRow } from './ExternalLinkCard'

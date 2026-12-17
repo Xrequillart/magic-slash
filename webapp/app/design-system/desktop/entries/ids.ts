@@ -55,6 +55,7 @@ export type EntryId =
   | 'checklistcard'
   | 'toverifycard'
   | 'requirementscard'
+  | 'reviewresultcard'
   | 'fieldtable'
   | 'factlist'
   | 'languagecard'
@@ -223,6 +224,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   checklistcard: 'ChecklistCard',
   toverifycard: 'ToVerifyCard',
   requirementscard: 'RequirementsCard',
+  reviewresultcard: 'ReviewResultCard',
   fieldtable: 'FieldTable',
   factlist: 'FactList',
   languagecard: 'LanguageCard',
@@ -430,6 +432,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   checklistcard: ['collapsibleline', 'icon', 'text'],
   toverifycard: ['card', 'icon', 'text'],
   requirementscard: ['icon', 'text'],
+  reviewresultcard: ['icon', 'status', 'text'],
   fieldtable: ['button', 'text'],
   factlist: ['status', 'text'],
   languagecard: ['card', 'settingrow', 'text'],
@@ -501,7 +504,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'text',
   ],
   sidebaragentplannerinfo: ['contextagentcard', 'speccard'],
-  sidebaragentreviewerinfo: ['titleagentcard', 'runningscriptscard', 'currentstepcard', 'requirementscard', 'prwatchcard', 'repositoryselector'],
+  sidebaragentreviewerinfo: ['titleagentcard', 'runningscriptscard', 'currentstepcard', 'reviewresultcard', 'requirementscard', 'prwatchcard', 'repositoryselector'],
   modal: [],
   repositoryselector: ['modal', 'card', 'label', 'buttonicon'],
   speccard: ['card', 'label', 'status', 'editabletext', 'buttonicon'],
@@ -706,6 +709,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   checklistcard: 'What is left to do, and how far through you are',
   toverifycard: 'What the agent could not check, for you to test. Nothing without items',
   requirementscard: 'What a pull request was asked to do, and how its code answers',
+  reviewresultcard: 'Claude’s review of a pull request: the draft, then what was posted',
   fieldtable: 'A list of settings, as a table',
   factlist: 'A list of facts, nothing to press',
   languagecard: 'Which language the product speaks to you in',
