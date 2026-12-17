@@ -152,6 +152,7 @@ export type {
   ReviewResultCardProps,
   ReviewResultComment,
   ReviewResultFigure,
+  ReviewResultPostedTone,
   ReviewResultVerdictTone,
 } from './ReviewResultCard'
 export { EmptyLine } from './EmptyLine'

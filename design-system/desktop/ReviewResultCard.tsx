@@ -22,6 +22,11 @@ export type ReviewResultVerdictTone = 'orange' | 'green' | 'ink'
 
 const VERDICT_INK: Record<ReviewResultVerdictTone, string> = { orange: 'text-orange', green: 'text-green', ink: 'text-ink' }
 
+/** The ink of a posted comment's badge: went out (green), answered (accent), unanswered (neutral). */
+export type ReviewResultPostedTone = 'green' | 'accent' | 'neutral'
+
+const POSTED_INK: Record<ReviewResultPostedTone, string> = { green: 'text-green', accent: 'text-accent', neutral: 'text-text-secondary' }
+
 export interface ReviewResultFigure {
   /** "1 of 3", "5 / 10". */
   value: string
@@ -38,8 +43,12 @@ export interface ReviewResultComment {
   /** `retry.ts:41`, `retry.ts` for a whole file, absent for the whole PR. */
   location?: string
   text: string
-  /** Once posted: "Posted", with the comment's address, or "Not posted" without. Absent in a draft. */
-  posted?: { label: string; url?: string }
+  /**
+   * Once posted: "Posted", with the comment's address, or "Not posted" without. Absent in a draft.
+   * Once the author pushed since the review (#406), who answered: "Reply from paul" (`accent`)
+   * or "No reply" (`neutral`). Green, "Posted"'s own ink, when left out.
+   */
+  posted?: { label: string; url?: string; tone?: ReviewResultPostedTone }
   /** Stepped back: a comment that did not go out. */
   muted?: boolean
 }
@@ -111,14 +120,14 @@ export function ReviewResultCard({
                     <button
                       type="button"
                       onClick={() => onOpenComment(url)}
-                      className={`${POSTED} text-green p-0 border-none bg-transparent cursor-pointer rounded-md hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50`}
+                      className={`${POSTED} ${POSTED_INK[posted.tone ?? 'green']} p-0 border-none bg-transparent cursor-pointer rounded-md hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50`}
                     >
                       {posted.label}
                       <Icon glyph={ExternalLink} size="sm" tone="inherit" />
                     </button>
                   )}
                   {posted && !url && (
-                    <span className={`${POSTED} ${comment.muted ? 'text-text-secondary' : 'text-green'}`}>
+                    <span className={`${POSTED} ${comment.muted ? 'text-text-secondary' : POSTED_INK[posted.tone ?? 'green']}`}>
                       {posted.label}
                     </span>
                   )}

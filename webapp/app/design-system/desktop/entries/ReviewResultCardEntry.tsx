@@ -4,7 +4,7 @@ import { ReviewResultCard } from '@ds/desktop'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
-import { REVIEW_APPROVED, REVIEW_DRAFT, REVIEW_NO_SCORE, REVIEW_NOT_POSTED, REVIEW_POSTED } from './reviewerBoards'
+import { REVIEW_APPROVED, REVIEW_DRAFT, REVIEW_NO_SCORE, REVIEW_NOT_POSTED, REVIEW_POSTED, REVIEW_PUSHED } from './reviewerBoards'
 
 const PROPS: PropRow[] = [
   { name: 'title', type: 'string', required: true, description: 'The heading, translated: “Claude’s review”.' },
@@ -33,7 +33,7 @@ const PROPS: PropRow[] = [
     type: '{ id, label, tone, location?, text, posted?, muted? }[]',
     required: true,
     description:
-      'One row per comment, most important first: its label on a plate, `file:line` (the file alone for a whole file, nothing for the whole PR), and its text. `posted` says whether it went out, and a posted one with a `url` opens on GitHub. `muted` steps back a comment that did not go out. Empty, the list is left out.',
+      'One row per comment, most important first: its label on a plate, `file:line` (the file alone for a whole file, nothing for the whole PR), and its text. `posted` says whether it went out, and a posted one with a `url` opens on GitHub; its optional `tone` (green by default, accent or neutral) says, once the author pushed, whether they answered it. `muted` steps back a comment that did not go out. Empty, the list is left out.',
   },
   { name: 'onOpenComment', type: '(url: string) => void', required: true, description: 'Opens a posted comment on GitHub.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the padding or the hairline that closes the band.' },
@@ -60,6 +60,9 @@ export function ReviewResultCardEntry({ theme, onOpen }: { theme: DesktopTheme; 
           </Specimen>
           <Specimen label="approved, no comment">
             <ReviewResultCard {...REVIEW_APPROVED} />
+          </Specimen>
+          <Specimen label="the author pushed: who answered each posted comment">
+            <ReviewResultCard {...REVIEW_PUSHED} />
           </Specimen>
           <Specimen label="nothing posted">
             <ReviewResultCard {...REVIEW_NOT_POSTED} />
