@@ -1262,10 +1262,7 @@ const TurnBlock = memo(function TurnBlock({
     : entry.kind === 'files' ? <FilesGroup key={entry.id} tools={entry.tools} label={filesGroupLabel}>{entry.tools.map((tool) => card(tool.diff!, tool.id))}</FilesGroup>
     : entry.kind === 'tool' && entry.diff ? card(entry.diff, entry.id)
     : entry.kind === 'tool' && entry.diffs?.length ? (
-      <div key={entry.id} className="flex flex-col gap-2">
-        <ToolLine entry={entry} />
-        {entry.diffs.map((diff) => card(diff, diff.path))}
-      </div>
+      <CommandFilesGroup key={entry.id} entry={entry}>{entry.diffs.map((diff) => card(diff, diff.path))}</CommandFilesGroup>
     )
     : entry.kind === 'tool' ? <ToolLine key={entry.id} entry={entry} />
       : <MessageLine key={entry.id} entry={entry} highlight={highlight} stamp={stamp(entry.at)} />
@@ -1468,6 +1465,41 @@ function FilesGroup({ tools, label, children }: { tools: ChatToolEntry[]; label:
         )}
         <span className="flex-shrink-0 font-medium text-ink">{(paths.length === 1 ? label.one : label.other).replace('{count}', String(paths.length))}</span>
         <span className="min-w-0 truncate font-mono text-text-secondary/70" title={paths.join('\n')}>{names}</span>
+        <span className="flex-shrink-0 font-mono tabular-nums"><span className="text-green">+{added}</span> <span className="text-red">-{removed}</span></span>
+        <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && <div className="mt-1.5 flex flex-col gap-1.5">{children}</div>}
+    </div>
+  )
+}
+
+/**
+ * A COMMAND THAT CHANGED FILES (a formatter, a codemod, a script), on the same pill as the
+ * files Claude edited: its mark, the command, the lines it added and removed. It opens on
+ * the diff cards of the files it touched.
+ */
+function CommandFilesGroup({ entry, children }: { entry: ChatToolEntry; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const diffs = entry.diffs ?? []
+  const added = diffs.reduce((n, d) => n + d.added, 0)
+  const removed = diffs.reduce((n, d) => n + d.removed, 0)
+  return (
+    <div className="text-[13px]">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10"
+      >
+        {entry.status === 'running' ? (
+          <Loader variant="spin" size="xs" tone="muted" className="flex-shrink-0" />
+        ) : entry.status === 'error' ? (
+          <CircleAlert className="w-3.5 h-3.5 flex-shrink-0 text-red" />
+        ) : (
+          <Check className="w-3.5 h-3.5 flex-shrink-0 text-green" />
+        )}
+        <span className="flex-shrink-0 font-medium text-ink">{entry.name}</span>
+        <span className="min-w-0 truncate font-mono text-text-secondary/70" title={[entry.summary, ...diffs.map((d) => d.path)].join('\n')}>{entry.summary}</span>
         <span className="flex-shrink-0 font-mono tabular-nums"><span className="text-green">+{added}</span> <span className="text-red">-{removed}</span></span>
         <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
