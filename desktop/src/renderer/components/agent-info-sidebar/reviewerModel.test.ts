@@ -11,6 +11,7 @@ import {
   isReviewedPr,
   requirementsView,
   reviewAnswers,
+  reviewResultView,
   reviewStanding,
   reviewSubject,
   reviewerRepoIds,
@@ -235,6 +236,120 @@ describe('the ticket under review', () => {
   })
 })
 
+describe('reviewResultView', () => {
+  type Result = NonNullable<NonNullable<RepositoryMetadata['review']>['result']>
+  const RETRY = { label: 'to-address' as const, path: 'retry.ts', line: 41, text: 'Also retries on a bank refusal' }
+  const TESTS = { label: 'minor' as const, kind: 'tests', path: 'retry.test.ts', line: 12, text: 'Two failures in a row' }
+  const NIT = { label: 'nit' as const, path: 'logger.ts', line: 12, text: '"tmp" says nothing' }
+  const LINK = 'https://github.com/acme/api/pull/527#discussion_r1'
+  const reviewed = (result: Result, pr: RepositoryMetadata = {}): RepositoryMetadata => ({
+    prUrl: 'https://github.com/acme/api/pull/527',
+    reviewStartedAt: 10,
+    review: {
+      source: 'ticket',
+      requirements: [{ text: 'a', verdict: 'implemented' }, { text: 'b', verdict: 'missing' }, { text: 'c', verdict: 'partly' }],
+      result,
+      receivedAt: 20,
+    },
+    ...pr,
+  })
+  const DRAFT: Result = { state: 'draft', verdict: 'request-changes', confidence: 5, comments: [RETRY, TESTS, NIT] }
+
+  it('shows the draft: proposed verdict, figures and every comment, without a word on posting', () => {
+    expect(reviewResultView(reviewed(DRAFT), true)).toEqual({
+      valueKey: 'agentInfo.reviewer.claude.value.count.other',
+      valueParams: { count: 3, posted: 0, total: 3 },
+      tone: 'orange',
+      verdictKey: 'agentInfo.reviewer.claude.verdict.changes',
+      verdictTone: 'orange',
+      noteKey: 'agentInfo.reviewer.claude.note.proposed',
+      requirements: { covered: 1, total: 3 },
+      confidence: 5,
+      rows: [
+        { labelKey: 'agentInfo.reviewer.claude.label.toAddress', tone: 'red', location: 'retry.ts:41', text: RETRY.text, muted: false },
+        { labelKey: 'agentInfo.reviewer.claude.label.minorKind', kind: 'tests', tone: 'yellow', location: 'retry.test.ts:12', text: TESTS.text, muted: false },
+        { labelKey: 'agentInfo.reviewer.claude.label.nit', tone: 'neutral', location: 'logger.ts:12', text: NIT.text, muted: false },
+      ],
+    })
+  })
+
+  it('names no line for a whole file, and no place for the whole PR', () => {
+    const rows = reviewResultView(reviewed({ state: 'draft', comments: [{ label: 'question', path: 'retry.ts', text: 'Why?' }, { label: 'general', text: 'Nice' }] }), true)?.rows
+    expect(rows?.map((row) => row.location)).toEqual(['retry.ts', undefined])
+    expect(rows?.map((row) => row.tone)).toEqual(['blue', 'neutral'])
+    expect(rows?.[1].labelKey).toBe('agentInfo.reviewer.claude.label.general')
+  })
+
+  it('says which comments went out after a partial post, and links the posted ones', () => {
+    const view = reviewResultView(reviewed({
+      state: 'posted',
+      verdict: 'request-changes',
+      comments: [{ ...RETRY, posted: true, url: LINK }, { ...TESTS, posted: true }, { ...NIT, posted: false }],
+    }), true)
+    expect(view).toMatchObject({
+      valueKey: 'agentInfo.reviewer.claude.value.posted',
+      valueParams: { posted: 2, total: 3 },
+      tone: 'green',
+      noteKey: 'agentInfo.reviewer.claude.note.sent',
+      sentAt: 20,
+    })
+    expect(view?.rows.map(({ postedKey, url, muted }) => ({ postedKey, url, muted }))).toEqual([
+      { postedKey: 'agentInfo.reviewer.claude.posted', url: LINK, muted: false },
+      { postedKey: 'agentInfo.reviewer.claude.posted', url: undefined, muted: false },
+      { postedKey: 'agentInfo.reviewer.claude.notPosted', url: undefined, muted: true },
+    ])
+  })
+
+  it('reads "Not posted" when nothing was, and keeps every comment readable', () => {
+    const view = reviewResultView(reviewed({ state: 'not-posted', confidence: 5, comments: [RETRY, NIT] }), true)
+    expect(view).toMatchObject({
+      tone: 'neutral',
+      verdictKey: 'agentInfo.reviewer.claude.verdict.notPosted',
+      verdictTone: 'ink',
+      noteKey: 'agentInfo.reviewer.claude.note.nothing',
+      valueKey: 'agentInfo.reviewer.claude.value.count.other',
+    })
+    expect(view?.sentAt).toBeUndefined()
+    expect(view?.rows.map((row) => [row.text, row.postedKey, row.muted])).toEqual([
+      [RETRY.text, 'agentInfo.reviewer.claude.notPosted', true],
+      [NIT.text, 'agentInfo.reviewer.claude.notPosted', true],
+    ])
+  })
+
+  it('never says "Posted" for a comment of a review that did not go out', () => {
+    const view = reviewResultView(reviewed({ state: 'not-posted', comments: [{ ...RETRY, posted: true, url: LINK }] }), true)
+    expect(view?.rows[0]).toMatchObject({ postedKey: 'agentInfo.reviewer.claude.notPosted', muted: true })
+    expect(view?.rows[0].url).toBeUndefined()
+  })
+
+  it('shows the verdict and the figures of a review without a comment', () => {
+    expect(reviewResultView(reviewed({ state: 'posted', verdict: 'approve', confidence: 9, comments: [] }), true)).toMatchObject({
+      valueKey: 'agentInfo.reviewer.claude.value.none',
+      verdictKey: 'agentInfo.reviewer.claude.verdict.approved',
+      verdictTone: 'green',
+      confidence: 9,
+      rows: [],
+    })
+  })
+
+  it('leaves the confidence out when the score is off or was not given', () => {
+    expect(reviewResultView(reviewed(DRAFT), false)).not.toHaveProperty('confidence')
+    expect(reviewResultView(reviewed({ ...DRAFT, confidence: undefined }), true)).not.toHaveProperty('confidence')
+  })
+
+  it('leaves the requirements out when none was checked', () => {
+    const pr = reviewed(DRAFT)
+    pr.review!.requirements = [{ text: 'a' }]
+    expect(reviewResultView(pr, true)).not.toHaveProperty('requirements')
+  })
+
+  it('is absent before a result, and once a new round has started', () => {
+    expect(reviewResultView(undefined, true)).toBeUndefined()
+    expect(reviewResultView(reviewed(DRAFT, { review: { source: 'pr', requirements: [], receivedAt: 20 } }), true)).toBeUndefined()
+    expect(reviewResultView(reviewed(DRAFT, { reviewStartedAt: 30 }), true)).toBeUndefined()
+  })
+})
+
 describe('the question of /magic:review', () => {
   const messages = readFileSync(resolve(__dirname, '../../../../../skills/magic-review/references/messages.md'), 'utf8')
   const section = messages.split(/^## /m).find((part) => part.startsWith('MSG_REVIEW_ASK'))!
@@ -263,6 +378,18 @@ describe('the copy', () => {
   it('fills every placeholder of the sentences that take one', () => {
     const params = { count: 4, pr: '#527', author: 'paul', title: 'x' }
     const keys: MessageKey[] = ['agentInfo.reviewer.comments.title.other', 'agentInfo.reviewer.posted.titleChanges', 'agentInfo.reviewer.reading.titleBy']
+    for (const key of keys) for (const lang of ['en', 'fr'] as const) expect(translate(key, lang, params)).not.toMatch(/[{}]/)
+  })
+
+  it('fills every placeholder of the review card', () => {
+    const params = { count: 4, posted: 3, total: 4, time: '1 min ago', score: 5, kind: 'tests' }
+    const keys: MessageKey[] = [
+      'agentInfo.reviewer.claude.value.count.other',
+      'agentInfo.reviewer.claude.value.posted',
+      'agentInfo.reviewer.claude.note.sent',
+      'agentInfo.reviewer.claude.score',
+      'agentInfo.reviewer.claude.label.minorKind',
+    ]
     for (const key of keys) for (const lang of ['en', 'fr'] as const) expect(translate(key, lang, params)).not.toMatch(/[{}]/)
   })
 })

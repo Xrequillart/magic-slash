@@ -1,6 +1,14 @@
 import type { StageTone } from '@ds/desktop/stage'
 import type { MessageKey } from '../../i18n'
-import type { PrReviewRequirement, PRReviewerVerdict, RepositoryMetadata, TerminalState, TrayQuestion } from '../../../types'
+import type {
+  PrReviewCommentLabel,
+  PrReviewEvent,
+  PrReviewRequirement,
+  PRReviewerVerdict,
+  RepositoryMetadata,
+  TerminalState,
+  TrayQuestion,
+} from '../../../types'
 import { detectTicketProvider } from './utils'
 import { normalizeTicketId } from '../../utils/taskAgents'
 
@@ -308,6 +316,107 @@ export function requirementsView(pr: RepositoryMetadata | undefined): Requiremen
       ? items.filter((item) => item.verdict === 'implemented').length
       : undefined,
     items,
+  }
+}
+
+export interface ReviewResultRow {
+  labelKey: MessageKey
+  /** What a minor comment is about, for `labelKey`'s `{kind}`. */
+  kind?: string
+  tone: 'red' | 'yellow' | 'blue' | 'neutral'
+  /** `retry.ts:41`, `retry.ts` for a whole file, absent for the whole PR. */
+  location?: string
+  text: string
+  /** Absent in a draft. */
+  postedKey?: MessageKey
+  /** The comment on GitHub, for a posted one. */
+  url?: string
+  /** A comment that did not go out. */
+  muted: boolean
+}
+
+export interface ReviewResultView {
+  /** The heading's far end: `{count}` comments, or `{posted}` of `{total}`. */
+  valueKey: MessageKey
+  valueParams: { count: number; posted: number; total: number }
+  tone: 'orange' | 'green' | 'neutral'
+  verdictKey: MessageKey
+  verdictTone: 'orange' | 'green' | 'ink'
+  /** Under the verdict. With `sentAt`, its `{time}` is how long ago that was. */
+  noteKey: MessageKey
+  sentAt?: number
+  /** Implemented out of checked requirements. Absent when nothing was checked. */
+  requirements?: { covered: number; total: number }
+  /** Out of 10. Absent when the score is off. */
+  confidence?: number
+  rows: ReviewResultRow[]
+}
+
+const EVENT_VERDICTS: Record<PrReviewEvent, { key: MessageKey; tone: ReviewResultView['verdictTone'] }> = {
+  approve: { key: 'agentInfo.reviewer.claude.verdict.approved', tone: 'green' },
+  'request-changes': { key: 'agentInfo.reviewer.claude.verdict.changes', tone: 'orange' },
+  comment: { key: 'agentInfo.reviewer.claude.verdict.comment', tone: 'ink' },
+}
+
+const COMMENT_LABELS: Record<PrReviewCommentLabel, { key: MessageKey; tone: ReviewResultRow['tone'] }> = {
+  'to-address': { key: 'agentInfo.reviewer.claude.label.toAddress', tone: 'red' },
+  minor: { key: 'agentInfo.reviewer.claude.label.minor', tone: 'yellow' },
+  question: { key: 'agentInfo.reviewer.claude.label.question', tone: 'blue' },
+  nit: { key: 'agentInfo.reviewer.claude.label.nit', tone: 'neutral' },
+  general: { key: 'agentInfo.reviewer.claude.label.general', tone: 'neutral' },
+}
+
+/**
+ * Claude's review of this PR: its draft, then what went out (#349). Undefined while there is
+ * none, and while Claude reads again: a result received before this round began is the previous
+ * one's, and goes when the new round starts.
+ *
+ * A FAILED POST NEVER SAYS "POSTED": the file reader keeps `posted` only on a posted review.
+ */
+export function reviewResultView(pr: RepositoryMetadata | undefined, scoreShown: boolean): ReviewResultView | undefined {
+  const review = pr?.review
+  const result = review?.result
+  if (!review || !result || review.receivedAt < (pr?.reviewStartedAt ?? 0)) return undefined
+  const { state, comments } = result
+  const posted = state === 'posted' ? comments.filter((comment) => comment.posted).length : 0
+  const total = comments.length
+  const verdict = state === 'not-posted'
+    ? { key: 'agentInfo.reviewer.claude.verdict.notPosted' as MessageKey, tone: 'ink' as const }
+    : EVENT_VERDICTS[result.verdict ?? 'comment']
+  const checked = requirementsView(pr)
+  return {
+    valueKey: total === 0
+      ? 'agentInfo.reviewer.claude.value.none'
+      : state === 'posted'
+        ? 'agentInfo.reviewer.claude.value.posted'
+        : total === 1 ? 'agentInfo.reviewer.claude.value.count.one' : 'agentInfo.reviewer.claude.value.count.other',
+    valueParams: { count: total, posted, total },
+    tone: state === 'draft' ? 'orange' : state === 'posted' ? 'green' : 'neutral',
+    verdictKey: verdict.key,
+    verdictTone: verdict.tone,
+    noteKey: state === 'draft'
+      ? 'agentInfo.reviewer.claude.note.proposed'
+      : state === 'posted' ? 'agentInfo.reviewer.claude.note.sent' : 'agentInfo.reviewer.claude.note.nothing',
+    ...(state === 'posted' ? { sentAt: review.receivedAt } : {}),
+    ...(checked?.covered !== undefined ? { requirements: { covered: checked.covered, total: checked.total } } : {}),
+    ...(scoreShown && result.confidence !== undefined ? { confidence: result.confidence } : {}),
+    rows: comments.map((comment) => {
+      const label = COMMENT_LABELS[comment.label]
+      const kind = comment.label === 'minor' ? comment.kind : undefined
+      const sent = state === 'posted' && comment.posted === true
+      return {
+        labelKey: kind ? 'agentInfo.reviewer.claude.label.minorKind' : label.key,
+        ...(kind ? { kind } : {}),
+        tone: label.tone,
+        ...(comment.path ? { location: comment.line ? `${comment.path}:${comment.line}` : comment.path } : {}),
+        text: comment.text,
+        ...(state !== 'draft'
+          ? { postedKey: sent ? 'agentInfo.reviewer.claude.posted' : 'agentInfo.reviewer.claude.notPosted' }
+          : {}),
+        ...(sent && comment.url ? { url: comment.url } : {}),
+        muted: state !== 'draft' && !sent,
+      }
+    }),
   }
 }
 
