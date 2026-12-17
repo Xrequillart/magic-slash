@@ -52,9 +52,9 @@ export type SelectMarker = 'dot' | 'repo'
 export type SelectSize = 'sm' | 'md' | 'lg'
 
 const SIZES: Record<SelectSize, { box: string; gap: string }> = {
-  sm: { box: 'h-6 px-2 text-xs rounded-lg', gap: 'gap-1.5' },
-  md: { box: 'h-7 px-3 text-xs rounded-lg', gap: 'gap-2' },
-  lg: { box: 'h-8 px-3 text-sm rounded-lg', gap: 'gap-2' },
+  sm: { box: 'h-6 px-2.5 text-xs rounded-full', gap: 'gap-1.5' },
+  md: { box: 'h-7 px-3.5 text-xs rounded-full', gap: 'gap-2' },
+  lg: { box: 'h-8 px-3.5 text-sm rounded-full', gap: 'gap-2' },
 }
 
 /** One entry: what it is worth, what it says, and what identifies it. */
@@ -269,7 +269,7 @@ export function Select({
              wheel at either end of a scrolling panel chains outwards into a scroll the
              hook correctly reads as "outside", and dismisses the list at the moment the
              reader reaches the bottom of it. */
-          className={`bg-bg-secondary border border-line rounded-xl shadow-2xl z-[60] p-1 ${fit ? 'max-h-[calc(100vh-24px)]' : 'max-h-80'} overflow-y-auto overscroll-contain flex flex-col gap-0.5`}
+          className={`bg-bg-tertiary rounded-xl shadow-xl z-[60] p-1.5 ${fit ? 'max-h-[calc(100vh-24px)]' : 'max-h-96'} overflow-y-auto overscroll-contain flex flex-col gap-px`}
         >
           {clearLabel && (
             <button
@@ -280,14 +280,14 @@ export function Select({
                 setOpen(false)
                 if (value) onChange('')
               }}
-              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left transition-colors ${
-                value ? 'hover:bg-surface' : 'bg-surface'
+              className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-left transition-colors ${
+                value ? 'hover:bg-ink/5' : 'bg-ink/5'
               }`}
             >
-              <Text size="xs" tone="inherit" className={value ? 'text-ink' : 'text-accent'}>
+              <Text size="sm" tone="inherit" className={value ? 'text-ink' : 'text-accent'}>
                 {clearLabel}
               </Text>
-              {!value && <Check className="w-3.5 h-3.5 text-accent shrink-0 ml-auto" />}
+              {!value && <Check className="w-4 h-4 text-accent shrink-0 ml-auto" />}
             </button>
           )}
           {options.map((option) => {
@@ -306,26 +306,26 @@ export function Select({
                 /* `items-start` only where a hint pushes the row to two lines: a mark
                    centred on a pair of lines floats between them, and what it belongs
                    beside is the label's own. */
-                className={`w-full flex ${option.hint ? 'items-start' : 'items-center'} gap-2 px-2.5 py-2 rounded-lg text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                  isSelected ? 'bg-surface' : 'hover:bg-surface'
+                className={`w-full flex ${option.hint ? 'items-start' : 'items-center'} gap-3 px-2.5 py-2 rounded-lg text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                  isSelected ? 'bg-ink/5' : 'hover:bg-ink/5'
                 }`}
               >
                 <OptionMark option={option} marker={marker} selected={isSelected} />
                 <span className="min-w-0 flex-1">
                   <Text
-                    size="xs"
+                    size="sm"
                     tone="inherit"
                     className={`block truncate ${isSelected ? 'text-accent' : 'text-ink'}`}
                   >
                     {option.label}
                   </Text>
                   {option.hint && (
-                    <Text size="xs" tone="secondary" className="mt-0.5 block opacity-50">
+                    <Text size="xs" tone="secondary" className="mt-0.5 block opacity-70">
                       {option.hint}
                     </Text>
                   )}
                 </span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-accent shrink-0 ml-auto" />}
+                {isSelected && <Check className="w-4 h-4 text-accent shrink-0 ml-auto" />}
               </button>
             )
           })}

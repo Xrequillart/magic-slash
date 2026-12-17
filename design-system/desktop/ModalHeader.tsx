@@ -226,12 +226,14 @@ export function ModalHeader({
             the app puts it. */}
         {fullScreen && (
           <ButtonIcon
+            size="lg"
+            round
             icon={fullScreen.expanded ? Minimize2 : Maximize2}
             title={fullScreen.expanded ? fullScreen.collapseTitle : fullScreen.expandTitle}
             onClick={fullScreen.onToggle}
           />
         )}
-        {onClose && <ButtonIcon icon={X} title={closeTitle ?? ''} onClick={onClose} />}
+        {onClose && <ButtonIcon size="lg" round icon={X} title={closeTitle ?? ''} onClick={onClose} />}
       </div>
     </div>
   )

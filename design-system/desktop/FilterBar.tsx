@@ -1,7 +1,7 @@
 import { useEffect, useState, type KeyboardEvent, type RefObject } from 'react'
 import { ButtonIcon } from './ButtonIcon'
 import { Icon } from './Icon'
-import { Input, type InputTrailing } from './Input'
+import { Input, type InputTrailing, type InputSize } from './Input'
 import { Label } from './Label'
 import { Loader } from './Loader'
 import { Search, TriangleAlert, X } from './icons'
@@ -217,9 +217,15 @@ function Control({ control }: { control: FilterBarControl }) {
 export function SearchField({
   search,
   onKeyDown,
+  size,
+  round = false,
 }: {
   search: FilterBarSearch
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
+  /** The field's rung: `Input`'s default unless a larger surface asks (the settings rail). */
+  size?: InputSize
+  /** A pill rather than the rung's corners. */
+  round?: boolean
 }) {
   const { value, onChange, placeholder, clearLabel, busy, busyLabel, warning } = search
   const canClear = !!value && !!clearLabel
@@ -251,6 +257,8 @@ export function SearchField({
         {...(placeholder ? { placeholder } : {})}
         icon={Search}
         trailing={trailing}
+        {...(size ? { size } : {})}
+        round={round}
         className="w-full"
       />
       {(value || busy) && (

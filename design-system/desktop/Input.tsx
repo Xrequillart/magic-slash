@@ -155,6 +155,8 @@ interface InputBase {
   autoFocus?: boolean
   size?: InputSize
   tone?: InputTone
+  /** Semicircular ends rather than the rung's corners: a search box standing alone. Single-line only. */
+  round?: boolean
   /**
    * The content is CODE — a skill's markdown, an invitation token, a path. It is the one
    * typographic choice a field gets, and it is here because the app already made it in
@@ -277,6 +279,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputPro
     autoFocus = false,
     size = 'md',
     tone = 'default',
+    round = false,
     mono = false,
     invalid = false,
     name,
@@ -341,7 +344,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputPro
       onKeyDown={props.onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}
-      className={`${shape.box} ${ground} ${CHROME} ${face} ${
+      className={`${round ? shape.box.replace(/rounded-\S+/, 'rounded-full') : shape.box} ${ground} ${CHROME} ${face} ${
         props.icon ? `w-full ${WITH_ICON[size]}` : ''
       } ${TRAILING[props.trailing ?? 'none']} ${props.icon ? '' : className}`}
     />

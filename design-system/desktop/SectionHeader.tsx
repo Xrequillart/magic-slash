@@ -150,7 +150,7 @@ export function SectionHeader({
       // The settings search's second target: a section found by its heading outlines the
       // block the heading opens — the heading's parent — rather than the heading alone.
       data-section-header=""
-      className={`flex justify-between ${hint || description ? 'items-start' : 'h-5 items-center'} ${
+      className={`flex justify-between ${hint || description ? 'items-start' : 'h-6 items-center'} ${
         spacing === 'none' ? '' : 'mb-4'
       } ${className}`.trim()}
     >
@@ -162,14 +162,18 @@ export function SectionHeader({
       {/* `flex-1` under a description: the paragraph spans the whole width the card
           below it does, instead of the width its words happened to push the column to. */}
       <div className={`min-w-0 ${description ? 'flex-1' : ''}`.trim()}>
-        <div className="flex h-5 min-w-0 items-center gap-2 text-text-secondary">
+        {/* THE RIGHT COLUMN'S HEADING (`CardHeading`): a 20px mark in a 24px gutter and a
+            16px bold title, so a settings page and the session's column read alike. */}
+        <div className="flex h-6 min-w-0 items-center gap-3 text-ink">
           {/* `md` — 16px, the size every copy already used. */}
-          <Icon glyph={icon} size="md" tone="inherit" className="flex-shrink-0" />
-          <Text size="sm" tone="inherit" className="truncate">
+          <span className="flex w-6 flex-shrink-0 justify-center text-text-secondary">
+            <Icon glyph={icon} size="lg" tone="inherit" />
+          </span>
+          <Text size="md" weight="bold" tone="inherit" className="truncate">
             {title}
           </Text>
           {count !== undefined && (
-            <Text size="sm" tone="inherit" className="flex-shrink-0 opacity-40">
+            <Text size="sm" tone="secondary" className="flex-shrink-0">
               {String(count)}
             </Text>
           )}
@@ -178,14 +182,14 @@ export function SectionHeader({
           // NOT INDENTED TO THE GUTTER. The hint is the title's own second line, and
           // clearing the mark made it read as a level deeper than it is — the same call
           // `CollapsibleLine` makes about what unfolds under a header.
-          <Text size="xs" tone="secondary" className="mt-0.5 block opacity-40">
+          <Text size="sm" tone="secondary" className="mt-1 block pl-9">
             {hint}
           </Text>
         )}
         {description && (
           // One step quieter than the title it explains (the secondary tone at 70%), and
           // still well above the hint's 40%: it is meant to be read, once.
-          <Text size="xs" tone="secondary" className="mt-2 block leading-relaxed opacity-70">
+          <Text size="sm" tone="secondary" className="mt-2 block pl-9 leading-relaxed">
             {description}
           </Text>
         )}
@@ -196,7 +200,8 @@ export function SectionHeader({
           {actions.map((action) => (
             <Button
               key={action.id}
-              size="sm"
+              size="md"
+              pill
               tone="neutral"
               icon={action.icon}
               busy={action.busy}

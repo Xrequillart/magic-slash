@@ -191,7 +191,7 @@ export function SettingsRail({ groups, activeKey, onSelect, ariaLabel, search, t
         {search && (
           <div
             ref={box}
-            className="shrink-0 px-2 pt-3"
+            className="shrink-0 px-3 pt-3"
             onFocus={() => setFocused(true)}
             // Focus moving between the box and its own clear button is still the search.
             onBlur={(event) => {
@@ -206,14 +206,16 @@ export function SettingsRail({ groups, activeKey, onSelect, ariaLabel, search, t
                 clearLabel: search.clearLabel,
               }}
               onKeyDown={onKeyDown}
+              size="lg"
+              round
             />
           </div>
         )}
 
-        <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+        <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {searching ? (
             results.length === 0 ? (
-              <Text size="xs" tone="secondary" className="block px-2 pt-1 opacity-50">
+              <Text size="sm" tone="secondary" className="block px-2 pt-1 opacity-70">
                 {search.emptyLabel}
               </Text>
             ) : (
@@ -236,13 +238,14 @@ export function SettingsRail({ groups, activeKey, onSelect, ariaLabel, search, t
                 {/* The sidebar's list caption, to the class: `pl-2` puts the word on the same
                     line as the rows' own icons, which sit at `px-2` inside this `px-2` column. */}
                 {label && (
-                  <div aria-hidden className="pl-2 pt-1 pb-1.5 text-xs text-text-secondary/50 uppercase tracking-wider">
+                  <div aria-hidden className="pl-2 pt-1 pb-1.5 text-[11px] font-bold text-text-secondary/60 uppercase tracking-[0.12em]">
                     {label}
                   </div>
                 )}
                 {rows.map((row) => (
                   <MenuSidebarItem
                     key={row.key}
+                    size="lg"
                     label={row.label}
                     icon={row.icon}
                     active={row.key === activeKey}
@@ -287,16 +290,16 @@ function SearchResultRow({
       data-result-index={index}
       onMouseMove={lit ? undefined : onHover}
       onClick={onPick}
-      className={`flex w-full items-start gap-2 rounded-lg border-none px-2 py-1.5 text-left cursor-pointer transition-all ${
+      className={`flex w-full items-start gap-3 rounded-xl border-none px-2 py-2 text-left cursor-pointer transition-all ${
         lit ? 'bg-text-secondary/10 text-ink' : 'text-text-secondary'
       }`}
     >
-      {result.icon && <Icon glyph={result.icon} tone="inherit" className="mt-px flex-shrink-0" />}
+      {result.icon && <Icon glyph={result.icon} size="md" tone="inherit" className="mt-0.5 flex-shrink-0" />}
       <span className="flex min-w-0 flex-col">
-        <Text size="xs" tone="inherit" className="truncate">
+        <Text size="sm" tone="inherit" className="truncate">
           {result.label}
         </Text>
-        <Text size="2xs" tone="secondary" className="truncate opacity-60">
+        <Text size="xs" tone="secondary" className="truncate opacity-70">
           {result.context}
         </Text>
       </span>

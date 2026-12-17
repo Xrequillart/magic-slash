@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { ButtonIcon } from './ButtonIcon'
+import { X } from './icons'
+import { Text } from './Text'
 import { MODAL_HEADER_HEIGHT, ModalHeader, type ModalHeaderProps } from './ModalHeader'
-import { PAGE_MODAL_RAIL_WIDTH, PAGE_MODAL_WIDTH, type PageModalSize } from './modalSizes'
+import { MODAL_COLUMN_GUTTER, PAGE_MODAL_RAIL_WIDTH, PAGE_MODAL_WIDTH, type PageModalSize } from './modalSizes'
 import { SettingsRail, type SettingsRailProps } from './SettingsRail'
 
 /**
@@ -67,6 +70,13 @@ import { SettingsRail, type SettingsRailProps } from './SettingsRail'
  * brings its own layout; a column of forms is laid out by the window, because at that
  * width the window IS the column.
  */
+
+/** How far the settings window's corner controls stand from its top and side edges. */
+const SETTINGS_CORNER_INSET = 12
+/** The corner controls' height: a `lg` round `ButtonIcon`. */
+const SETTINGS_CORNER_CONTROL = 32
+/** A 32px round button's radius plus that inset: the panel's corner runs parallel to it. */
+const SETTINGS_PANEL_RADIUS = 16 + SETTINGS_CORNER_INSET
 
 export interface PageModalProps {
   /** The band across the top. Every word of it translated by the caller. */
@@ -289,7 +299,7 @@ export function PageModal({
         style={{
           maxWidth: fullScreen ? '100vw' : size === 'column' && rail ? PAGE_MODAL_RAIL_WIDTH : PAGE_MODAL_WIDTH[size],
           height: fullScreen ? '100vh' : '85vh',
-          borderRadius: fullScreen ? 0 : '1rem',
+          borderRadius: fullScreen ? 0 : rail && size === 'column' ? SETTINGS_PANEL_RADIUS : '1rem',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -312,15 +322,31 @@ export function PageModal({
               // the rail starts below the band they sit in.
               topInset={fullScreen && trafficLightGutter ? MODAL_HEADER_HEIGHT : undefined}
             />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <ModalHeader
-                {...header}
-                title=""
-                icon={undefined}
-                tabs={undefined}
-                trafficLightGutter={false}
-                draggable={fullScreen}
-              />
+            <div className="relative flex min-w-0 flex-1 flex-col">
+              {/* THE CLOSE BUTTON IN THE CORNER, as far from the top as from the side, and the
+                  panel's corner drawn around it: a radius of the button's own plus that
+                  inset, so the two curves run parallel. The search box mirrors it on the
+                  left, at the same inset. */}
+              {/* THE PAGE'S NAME, level with the close button and starting where the
+                  column's cards do: the rail says which page is lit, this says it again
+                  where the reader's eye lands on the page itself. */}
+              <div
+                className="flex shrink-0 items-start"
+                style={{ height: SETTINGS_CORNER_INSET * 2 + SETTINGS_CORNER_CONTROL, paddingTop: SETTINGS_CORNER_INSET, paddingLeft: MODAL_COLUMN_GUTTER, paddingRight: SETTINGS_CORNER_INSET * 2 + SETTINGS_CORNER_CONTROL }}
+              >
+                <h2 className="m-0 flex min-w-0 items-center" style={{ height: SETTINGS_CORNER_CONTROL }}>
+                  <Text size="lg" weight="bold" className="truncate">{header.title}</Text>
+                </h2>
+              </div>
+              <div
+                className="absolute z-30 flex items-center gap-1"
+                style={{ top: SETTINGS_CORNER_INSET, right: SETTINGS_CORNER_INSET }}
+              >
+                {header.right}
+                {header.onClose && (
+                  <ButtonIcon size="lg" round icon={X} title={header.closeTitle ?? ''} onClick={header.onClose} />
+                )}
+              </div>
               <div className="min-h-0 flex-1 overflow-hidden">{column}</div>
             </div>
           </div>

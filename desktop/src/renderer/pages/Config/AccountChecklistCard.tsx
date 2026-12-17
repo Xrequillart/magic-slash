@@ -186,6 +186,7 @@ export function AccountChecklistCard() {
        the same thing one line higher is the same thing said twice. `CloudAccountSection`
        lost its own for the same reason. */
     <ChecklistCard
+        size="lg"
         verdict={ready ? 'ready' : 'pending'}
         title={ready ? t('account.checklist.ready') : t('account.checklist.pending')}
         subtitle={ready
@@ -202,6 +203,7 @@ export function AccountChecklistCard() {
         {!ready && steps.map((step) => (
           <CollapsibleLine
             key={step.key}
+            size="md"
             // The mark keeps its colour when ticked while the LABEL steps back to grey
             // — `muted`'s whole point, and what makes scanning the list land on the
             // rows that still need doing.
@@ -216,7 +218,7 @@ export function AccountChecklistCard() {
             {/* Only ever rendered for a pending row — `CollapsibleLine` draws children
                 whenever there is no toggle, so a done row must be handed none at all. */}
             {step.done ? undefined : (
-              <Text size="xs" tone="secondary" className="block opacity-70">
+              <Text size="sm" tone="secondary" className="block pl-8 leading-relaxed opacity-80">
                 {t(step.todo)}
               </Text>
             )}

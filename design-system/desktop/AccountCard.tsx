@@ -214,11 +214,11 @@ export function AccountCard({
           {mark && <MarkTile glyph={mark.glyph} size="lg" tint={mark.tint} title={mark.title} />}
 
           <div className="flex min-w-0 flex-col">
-            <Text size="sm" weight="medium" className="truncate" title={name}>
+            <Text size="md" weight="bold" className="truncate" title={name}>
               {name}
             </Text>
             {hint && (
-              <Text size="xs" tone="secondary" className="mt-0.5 truncate opacity-50">
+              <Text size="sm" tone="secondary" className="mt-0.5 truncate">
                 {hint}
               </Text>
             )}
@@ -231,6 +231,7 @@ export function AccountCard({
               <Button
                 key={action.id}
                 size="md"
+                pill
                 tone={action.tone ?? 'neutral'}
                 icon={action.icon}
                 busy={action.busy}
@@ -270,7 +271,7 @@ export function AccountCard({
       {/* The foot, under its own hairline for the table's reason: what it says is about
           everything above it rather than about the line it follows. */}
       {note && (
-        <Text size="xs" tone="secondary" className="border-t border-line-subtle pt-3 opacity-50">
+        <Text size="xs" tone="secondary" className="border-t border-line-subtle pt-3 opacity-70">
           {note}
         </Text>
       )}

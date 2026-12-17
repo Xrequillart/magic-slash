@@ -194,7 +194,9 @@ export function PageModal({ title, titleIcon, onClose, tabs, headerRight, size, 
 
   return (
     <PageModalGround
-      fullScreen={fullScreen}
+      // The settings window has no full-screen mode: its rail and column are sized for the
+      // inset panel, and the button only ever made a wider gap between them.
+      fullScreen={rail ? false : fullScreen}
       trafficLightGutter={trafficLights}
       size={size}
       bodyKey={bodyKey}
@@ -204,12 +206,14 @@ export function PageModal({ title, titleIcon, onClose, tabs, headerRight, size, 
         icon: titleIcon,
         tabs,
         right: headerRight,
-        fullScreen: {
-          expanded: fullScreen,
-          onToggle: toggleFullScreen,
-          expandTitle: t('modal.fullScreen'),
-          collapseTitle: t('modal.exitFullScreen'),
-        },
+        ...(rail ? {} : {
+          fullScreen: {
+            expanded: fullScreen,
+            onToggle: toggleFullScreen,
+            expandTitle: t('modal.fullScreen'),
+            collapseTitle: t('modal.exitFullScreen'),
+          },
+        }),
         onClose: requestClose,
         closeTitle: t('modal.closeEsc'),
       }}

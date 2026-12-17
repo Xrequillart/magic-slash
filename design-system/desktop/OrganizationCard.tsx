@@ -171,19 +171,19 @@ function BandHeading({
   action?: { label: string; onClick: () => void }
 }) {
   return (
-    <div className="mb-2 flex h-5 items-center justify-between">
+    <div className="mb-3 flex h-8 items-center justify-between">
       <div className="flex items-center gap-1.5">
-        <Text size="2xs" tone="secondary" className="uppercase tracking-wider opacity-50">
+        <Text size="xs" weight="bold" tone="secondary" className="uppercase tracking-[0.12em] opacity-70">
           {label}
         </Text>
         {count !== undefined && (
-          <Text size="2xs" tone="secondary" className="opacity-30">
+          <Text size="xs" tone="secondary" className="opacity-50">
             {String(count)}
           </Text>
         )}
       </div>
       {action && (
-        <Button size="sm" tone="neutral" onClick={action.onClick}>
+        <Button size="md" pill tone="neutral" onClick={action.onClick}>
           {action.label}
         </Button>
       )}
@@ -209,19 +209,19 @@ export function OrganizationCard({
 
        `overflow-hidden` so the bands' own edges stop at the radius. */
     <Card padding="none" className={`overflow-hidden ${className}`.trim()}>
-      <div className="flex items-center gap-3 border-b border-line-subtle px-4 py-3">
-        <span className="shrink-0 rounded-lg bg-accent/10 p-1.5">
-          <Icon glyph={Building2} size="md" tone="inherit" className="text-accent" />
+      <div className="flex items-center gap-3 border-b border-line-subtle px-4 py-4">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15">
+          <Icon glyph={Building2} size="lg" tone="inherit" className="text-accent" />
         </span>
-        <Text size="sm" weight="medium" className="min-w-0 flex-1 truncate" title={name}>
+        <Text size="md" weight="bold" className="min-w-0 flex-1 truncate" title={name}>
           {name}
         </Text>
       </div>
 
-      <div className="border-b border-line-subtle px-4 py-3">
+      <div className="border-b border-line-subtle px-4 py-4">
         <BandHeading label={members.label} count={members.rows.length} />
         {members.rows.length === 0 ? (
-          <Text size="xs" tone="secondary" className="block py-1 opacity-40">
+          <Text size="sm" tone="secondary" className="block py-1 opacity-70">
             {members.empty}
           </Text>
         ) : (
@@ -245,7 +245,7 @@ export function OrganizationCard({
                         column past the card, and `min-w-0` on the row inside it is what
                         makes that truncation actually happen: a flex child defaults to
                         its content's minimum width. */}
-                    <td className="max-w-0 px-1 py-2">
+                    <td className="max-w-0 px-1 py-2.5">
                       <div className="flex min-w-0 items-center gap-2">
                         {/* `md` — 24px, sized UNDER the 28px control it shares the row
                             with rather than at it, so adding faces does not make every
@@ -266,14 +266,14 @@ export function OrganizationCard({
                         <span className="block min-w-0 truncate" title={member.name}>
                           <Text size="sm">{member.name}</Text>
                           {member.note && (
-                            <Text size="sm" tone="secondary" className="opacity-40">
+                            <Text size="sm" tone="secondary" className="opacity-60">
                               {member.note}
                             </Text>
                           )}
                         </span>
                       </div>
                     </td>
-                    <td className="w-px whitespace-nowrap px-1 py-2">
+                    <td className="w-px whitespace-nowrap px-1 py-2.5">
                       {member.busy ? (
                         <Loader variant="spin" size="sm" tone="muted" />
                       ) : member.roleOptions && member.onRoleChange ? (
@@ -281,7 +281,8 @@ export function OrganizationCard({
                           value={member.role}
                           options={member.roleOptions}
                           onChange={member.onRoleChange}
-                          width={112}
+                          size="lg"
+                          width={120}
                           ariaLabel={members.columns.role}
                         />
                       ) : (
@@ -289,11 +290,11 @@ export function OrganizationCard({
                           label={member.roleLabel}
                           tone={member.roleStrong ? 'accent' : 'neutral'}
                           strength="strong"
-                          size="md"
+                          size="lg"
                         />
                       )}
                     </td>
-                    <td className="w-px px-1 py-2">
+                    <td className="w-px px-1 py-2.5">
                       {member.remove && !member.busy && (
                         /* `md` — 28px, the rung the role control beside it stands on.
                            `ButtonIcon` defaults to `sm`, which is 24: a square four
@@ -301,7 +302,8 @@ export function OrganizationCard({
                            control that failed to line up rather than as a quieter one. */
                         <ButtonIcon
                           icon={X}
-                          size="md"
+                          size="lg"
+                          round
                           tone="danger"
                           title={member.remove.title}
                           onClick={member.remove.onClick}
@@ -317,20 +319,20 @@ export function OrganizationCard({
       </div>
 
       {invitations && (
-        <div className="border-b border-line-subtle px-4 py-3">
+        <div className="border-b border-line-subtle px-4 py-4">
           <BandHeading
             label={invitations.label}
             count={invitations.rows.length}
             action={invitations.invite}
           />
           {invitations.rows.length === 0 ? (
-            <Text size="xs" tone="secondary" className="block py-1 opacity-40">
+            <Text size="sm" tone="secondary" className="block py-1 opacity-70">
               {invitations.empty}
             </Text>
           ) : (
             <div className="flex flex-col gap-1">
               {invitations.rows.map((invitation) => (
-                <div key={invitation.id} className="flex items-center gap-2 py-0.5">
+                <div key={invitation.id} className="flex items-center gap-2 py-1">
                   <Text size="sm" className="min-w-0 flex-1 truncate" title={invitation.email}>
                     {invitation.email}
                   </Text>
@@ -339,7 +341,7 @@ export function OrganizationCard({
                   <Status
                     label={invitation.status}
                     tone={invitation.pending ? 'yellow' : 'neutral'}
-                    size="md"
+                    size="lg"
                   />
                   {invitation.copy && (
                     /* `sm` — 28px on `Button`'s ladder, which is where the status pill
@@ -348,7 +350,8 @@ export function OrganizationCard({
                        a 28px `Status` are both `md`), so a row is lined up by its
                        HEIGHT rather than by matching the words. */
                     <Button
-                      size="sm"
+                      size="md"
+                      pill
                       tone="neutral"
                       icon={invitation.copy.copied ? Check : Copy}
                       title={invitation.copy.title}
@@ -362,7 +365,8 @@ export function OrganizationCard({
                     // on this row are both 28px.
                     <ButtonIcon
                       icon={Trash2}
-                      size="md"
+                      size="lg"
+                      round
                       tone="danger"
                       title={invitation.remove.title}
                       busy={invitation.remove.busy}
@@ -378,19 +382,19 @@ export function OrganizationCard({
 
       {/* The two ways out. `ml-auto` on the archive holds it at the far edge whether or
           not there is a Leave button beside it: they are not a pair to choose between. */}
-      <div className="flex items-center gap-2 px-4 py-3">
+      <div className="flex items-center gap-2 px-4 py-4">
         {note && (
-          <Text size="xs" tone="secondary" className="opacity-50">
+          <Text size="xs" tone="secondary" className="opacity-70">
             {note}
           </Text>
         )}
         {leave && (
-          <Button size="md" tone="neutral" onClick={leave.onClick} busy={leave.busy}>
+          <Button size="md" pill tone="neutral" onClick={leave.onClick} busy={leave.busy}>
             {leave.label}
           </Button>
         )}
         {archive && (
-          <Button size="md" tone="danger" onClick={archive.onClick} className="ml-auto">
+          <Button size="md" pill tone="danger" onClick={archive.onClick} className="ml-auto">
             {archive.label}
           </Button>
         )}

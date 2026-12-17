@@ -81,6 +81,8 @@ export const CHECKLIST_VERDICT_MARK: Record<ChecklistVerdict, { icon: typeof Che
 export interface ChecklistCardProps {
   /** Done or not. Decides the mark and its colour, nothing else. */
   verdict: ChecklistVerdict
+  /** `lg` is the settings page's rung: the sidebar keeps the compact default. */
+  size?: 'md' | 'lg'
   /** The line that states it — "Ready to use", "Setup in progress". Translated. */
   title: string
   /** Under it, quieter: what the verdict is based on. Translated. Truncates. */
@@ -130,6 +132,9 @@ const PLATE = 'bg-surface rounded-xl overflow-hidden'
  */
 const HEADER = 'flex items-center gap-2 p-3'
 
+/** The `lg` header: same x as a `md` `CollapsibleLine` (a `w-6` mark at `px-3`), taller band. */
+const HEADER_LG = 'flex items-center gap-2 px-3 py-4'
+
 export function ChecklistCard({
   verdict,
   title,
@@ -137,25 +142,27 @@ export function ChecklistCard({
   badge,
   children,
   loading,
+  size = 'md',
   className = '',
 }: ChecklistCardProps) {
   if (loading) return <ChecklistCardSkeleton {...loading} className={className} />
 
   const mark = CHECKLIST_VERDICT_MARK[verdict]
+  const large = size === 'lg'
 
   return (
     <div className={`${PLATE} ${className}`.trim()}>
-      <div className={HEADER}>
-        <span className="w-4 flex-shrink-0 flex items-center justify-center">
-          <Icon glyph={mark.icon} size="md" tone="inherit" className={PR_MARK[mark.tone]} />
+      <div className={large ? HEADER_LG : HEADER}>
+        <span className={`${large ? 'w-6' : 'w-4'} flex-shrink-0 flex items-center justify-center`}>
+          <Icon glyph={mark.icon} size={large ? 'lg' : 'md'} tone="inherit" className={PR_MARK[mark.tone]} />
         </span>
 
         <div className="min-w-0 flex-1">
-          <Text size="sm" weight="medium" className="block truncate" title={title}>
+          <Text size={large ? 'md' : 'sm'} weight={large ? 'bold' : 'medium'} className="block truncate" title={title}>
             {title}
           </Text>
           {subtitle && (
-            <Text size="xs" tone="secondary" className="mt-0.5 block truncate opacity-60">
+            <Text size={large ? 'sm' : 'xs'} tone="secondary" className={`mt-0.5 block truncate ${large ? '' : 'opacity-60'}`}>
               {subtitle}
             </Text>
           )}
@@ -166,7 +173,7 @@ export function ChecklistCard({
              two-line title rather than on a row of buttons, and a full-height chip
              there would outweigh the verdict it qualifies. */
           <span
-            className={`flex-shrink-0 h-5 inline-flex items-center px-2 rounded-lg text-[10px] font-semibold ${PR_BADGE[badge.tone]}`}
+            className={`flex-shrink-0 inline-flex items-center font-semibold ${large ? 'h-7 px-3 rounded-full text-xs' : 'h-5 px-2 rounded-lg text-[10px]'} ${PR_BADGE[badge.tone]}`}
           >
             {badge.label}
           </span>

@@ -130,30 +130,36 @@ export function SettingsCard({ title, rows, alert, note, className = '' }: Setti
   if (shown.length === 0 && !alert && notes.length === 0) return null
 
   const card = (
-    <Card className="flex flex-col gap-4">
+    // THE RIGHT COLUMN'S LIST (`RowList`): rows edge to edge on one plate, a hairline
+    // between them, each row padded like the column's own.
+    <Card padding="none" className="flex flex-col overflow-hidden">
       {shown.map(({ id, ...row }, index) => (
         // The rule belongs to the row BELOW it, not to the one above: written that way
         // the last row cannot trail one, and a card of one row never draws one.
-        <div key={id} className={index > 0 ? 'border-t border-line-subtle pt-4' : ''}>
+        <div key={id} className={`px-4 py-3.5 ${index > 0 ? 'border-t border-line-subtle' : ''}`}>
           <SettingRow {...row} />
         </div>
       ))}
-      {alert && (
-        <Banner
-          variant={alert.variant ?? 'danger'}
-          icon={alert.icon}
-          hint={alert.hint}
-          actions={alert.actions}
-          bordered
-        >
-          {alert.message}
-        </Banner>
+      {(alert || notes.length > 0) && (
+        <div className={`flex flex-col gap-3 px-4 pb-4 ${shown.length > 0 ? '' : 'pt-4'}`}>
+          {alert && (
+            <Banner
+              variant={alert.variant ?? 'danger'}
+              icon={alert.icon}
+              hint={alert.hint}
+              actions={alert.actions}
+              bordered
+            >
+              {alert.message}
+            </Banner>
+          )}
+          {notes.map((line) => (
+            <Text key={line} size="xs" tone="secondary" className="block leading-snug opacity-70">
+              {line}
+            </Text>
+          ))}
+        </div>
       )}
-      {notes.map((line) => (
-        <Text key={line} size="xs" tone="secondary" className="block leading-snug opacity-50">
-          {line}
-        </Text>
-      ))}
     </Card>
   )
 
@@ -163,10 +169,10 @@ export function SettingsCard({ title, rows, alert, note, className = '' }: Setti
 
   return (
     <div className={`flex flex-col gap-3 ${className}`.trim()}>
-      {/* `2xs` uppercase with tracking, at 50%: the quietest heading the type scale has.
+      {/* `xs` uppercase with tracking: the quietest heading the type scale has.
           A group label is read once, on the way past, and then never again — it is there
           so the eye can find the card, not so it can be read. */}
-      <Text size="2xs" tone="secondary" className="block uppercase tracking-wider opacity-50">
+      <Text size="xs" weight="bold" tone="secondary" className="block px-1 uppercase tracking-[0.12em] opacity-70">
         {title}
       </Text>
       {card}

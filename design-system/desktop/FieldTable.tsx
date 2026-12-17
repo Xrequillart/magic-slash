@@ -154,7 +154,8 @@ function RowActions({ actions }: { actions: FieldTableAction[] }) {
       {actions.map((action) => (
         <Button
           key={action.id}
-          size="sm"
+          size="md"
+          pill
           tone={action.tone ?? 'neutral'}
           icon={action.icon}
           busy={action.busy}
@@ -190,15 +191,15 @@ export function FieldTable({ rows, flush = false, className = '' }: FieldTablePr
                 the row's total height. Without it a row carrying a three-line hint would
                 centre its label against the whole block and the column would stop
                 reading as a column. */}
-            <div className={`${cell} flex min-h-7 items-center pr-6`}>
-              <Text size="sm" tone="secondary" className="whitespace-nowrap opacity-70">
+            <div className={`${cell} flex min-h-8 items-center pr-6`}>
+              <Text size="sm" weight="bold" className="whitespace-nowrap">
                 {row.label}
               </Text>
             </div>
 
             <div className={`${cell} flex min-w-0 flex-col justify-center pr-4`}>
               {row.value && (
-                <div className="flex min-h-7 min-w-0 items-center">
+                <div className="flex min-h-8 min-w-0 items-center">
                   {/* `title` recovers what truncation cut — which is why the value
                       truncates and the hint below it does not. */}
                   <Text
@@ -215,14 +216,14 @@ export function FieldTable({ rows, flush = false, className = '' }: FieldTablePr
                 <Text
                   size="xs"
                   tone="secondary"
-                  className={`max-w-prose opacity-50 ${row.value ? 'mt-0.5' : 'flex min-h-7 items-center'}`}
+                  className={`max-w-prose opacity-70 ${row.value ? 'mt-0.5' : 'flex min-h-8 items-center'}`}
                 >
                   {row.hint}
                 </Text>
               )}
             </div>
 
-            <div className={`${cell} flex min-h-7 items-center justify-end`}>
+            <div className={`${cell} flex min-h-8 items-center justify-end`}>
               <RowActions actions={row.actions} />
             </div>
           </div>

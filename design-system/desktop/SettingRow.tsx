@@ -229,24 +229,24 @@ export function SettingRow({
       // The key is the index because a row's controls are a fixed arrangement
       // and not a list that reorders: the second control of a row is always the
       // second control of that row.
-      <Select key={index} {...one} />
+      <Select key={index} size="lg" {...one} />
     ) : one.kind === 'stepper' ? (
       // `sm` BEFORE the spread: the row's rung by default, and still a caller's
       // to override — the sheet's stepper is `2xl` and this one stands beside a
       // switch.
-      <Stepper key={index} size="sm" {...one} />
+      <Stepper key={index} size="lg" {...one} />
     ) : one.kind === 'input' ? (
-      <Input key={index} {...one} />
+      <Input key={index} size="lg" {...one} />
     ) : one.kind === 'button' ? (
       // `neutral` before the spread, for `Stepper`'s reason: a control that ends a
       // settings row is the quiet kind unless its caller says otherwise, and a page of
       // accent-filled Save buttons is a page with no primary action at all.
-      <Button key={index} tone="neutral" {...one} />
+      <Button key={index} tone="neutral" size="md" pill {...one} />
     ) : one.kind === 'buttonIcon' ? (
       // `md` before the spread — 28px, the height a `Select` and an `Input` both stand at
       // their own defaults, so a mark button ending a row lines up with the field it
       // follows rather than sitting a rung under it.
-      <ButtonIcon key={index} size="md" {...one} />
+      <ButtonIcon key={index} size="lg" {...one} />
     ) : one.kind === 'chips' ? (
       <ChipInput key={index} {...one} />
     ) : one.kind === 'outcomes' ? (
@@ -260,7 +260,7 @@ export function SettingRow({
     ) : one.kind === 'swatches' ? (
       <ColorSwatches key={index} {...one} />
     ) : (
-      <Switch key={index} {...one} />
+      <Switch key={index} size="md" {...one} />
     ),
   )
 
@@ -285,18 +285,18 @@ export function SettingRow({
             {/* The mark rides ON the name's line rather than in a gutter of its own: a
                 settings card has no gutter, and one carved out for the four rows that have
                 a mark would indent the other fifty-six for nothing. */}
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-2">
               {icon && (
-                <Icon glyph={icon} size="sm" tone="inherit" className="shrink-0 text-text-secondary/50" />
+                <Icon glyph={icon} size="md" tone="inherit" className="shrink-0 text-text-secondary" />
               )}
-              <Text size="sm" weight="medium">
+              <Text size="sm" weight="bold" className="leading-tight">
                 {label}
               </Text>
             </span>
             {hint && (
               // A wrapping flex rather than a block, so a cap sits ON the line it ends
               // rather than under it, and a long help line still wraps between words.
-              <span className="mt-0.5 flex flex-wrap items-center gap-1 opacity-50">
+              <span className="mt-1 flex flex-wrap items-center gap-1">
                 <Text size="xs" tone="secondary">
                   {hint}
                 </Text>
@@ -318,7 +318,7 @@ export function SettingRow({
         )}
       </div>
       {note && (
-        <Text size="xs" tone="secondary" className="block opacity-50">
+        <Text size="xs" tone="secondary" className="block opacity-70">
           {note}
         </Text>
       )}
