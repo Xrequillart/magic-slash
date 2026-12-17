@@ -22,8 +22,8 @@ import type { PRReviewer, PRStatusSnapshot, RepositoryMetadata, TerminalMetadata
  *    never over `done`, with one way back: a new round of changes requested reopens
  *    `Review addressed`. A status chosen by hand therefore holds until the next event,
  *    and even then only an event further down the workflow replaces it.
- *  - `changesAwaitAnswer` reads the PR as it STANDS, fresh or not: a reviewer asked for
- *    changes and their threads have no answer. An event is seen once, so one missed (read
+ *  - `changesAwaitAnswer` reads the PR as it STANDS, fresh or not: a human reviewer has the
+ *    last word on an open thread, whether their review asked for changes or only commented. An event is seen once, so one missed (read
  *    by an older version, or overwritten by a skill finishing at the same moment) left the
  *    session saying "nothing to do" for good. This is what catches it up.
  */
@@ -202,15 +202,20 @@ export function nextSessionStatus(current: string | undefined, event: PRStatusEv
 const WAITING_STATUSES: readonly (string | undefined)[] = ['PR created', 'CI green', 'in review', 'Review addressed']
 
 /**
- * Whether a reviewer who asked for changes still waits for an answer: their verdict stands
- * (a re-requested review reads `pending`) and theirs is the last word on an open thread.
- * Both, because `/magic:resolve` may push fixes without re-requesting the review: the
- * verdict stands then, but every thread has its reply.
+ * Whether a human reviewer still waits for an answer: theirs is the last word on an open
+ * thread. Their verdict does not matter: a review that only comments asks for an answer
+ * as much as one that requests changes, and GitHub's "Comment" is how most reviewers
+ * write. Bots never count, `unansweredBy` leaves them out (`github-graphql.ts`).
+ *
+ * The thread, not the verdict, says when it is over: `/magic:resolve` replies on every
+ * thread it treats, which hands the last word back to the author. A reviewer whose review
+ * was re-requested (`pending`) is not waited on either: re-requesting hands the PR back to
+ * them, answered thread or not.
  */
 export function changesAwaitAnswer(snapshot: StatusRead): boolean {
   if (snapshot.merged) return false
-  const waiting = new Set(snapshot.unansweredBy ?? [])
-  return snapshot.reviewerList.some(r => r.verdict === 'changes_requested' && waiting.has(r.login))
+  const rerequested = new Set(snapshot.reviewerList.filter(r => r.verdict === 'pending').map(r => r.login))
+  return (snapshot.unansweredBy ?? []).some(login => !rerequested.has(login))
 }
 
 /**

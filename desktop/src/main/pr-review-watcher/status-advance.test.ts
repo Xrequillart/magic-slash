@@ -313,10 +313,29 @@ describe('planStatusWrite', () => {
     })
 
     it('leaves Review addressed once every thread has its reply, or the review is re-requested', () => {
-      const answered = read({ ...standing, reviewerList: [...standing.reviewerList], unansweredBy: ['greptile'] })
+      const answered = read({ ...standing, reviewerList: [...standing.reviewerList] })
       expect(planStatusWrite(existing, answered, 'Review addressed').status).toBeUndefined()
       const awaited = read({ ...standing, reviewerList: [alice('pending')], unansweredBy: ['alice'] })
       expect(planStatusWrite(existing, awaited, 'Review addressed').status).toBeUndefined()
+    })
+  })
+
+  describe('a review that only commented, its thread unanswered', () => {
+    const existing = seen({ prReviewStatus: 'commented', prReviewerList: [alice('commented')], prLastFeedbackAt: 1000 })
+
+    it('asks for the comments to be treated, like a request for changes', () => {
+      const snapshot = read({ status: 'commented', reviewerList: [alice('commented')], unansweredBy: ['alice'] })
+      for (const status of ['PR created', 'CI green', 'in review', 'Review addressed']) {
+        expect(planStatusWrite(existing, snapshot, status).status).toBe('changes requested')
+      }
+    })
+
+    it('waits for nobody once the author has the last word, or the review is re-requested', () => {
+      const answered = read({ status: 'commented', reviewerList: [alice('commented')] })
+      expect(planStatusWrite(existing, answered, 'in review').status).toBeUndefined()
+      expect(planStatusWrite(existing, answered, 'Review addressed').status).toBeUndefined()
+      const rerequested = read({ status: 'commented', reviewerList: [alice('pending')], unansweredBy: ['alice'] })
+      expect(planStatusWrite(existing, rerequested, 'Review addressed').status).toBeUndefined()
     })
   })
 

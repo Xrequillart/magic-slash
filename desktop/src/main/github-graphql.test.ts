@@ -401,6 +401,8 @@ describe('fetchPRStatusGraphQL', () => {
     }
     expect(await readThreads([thread(false, 'alice'), thread(false, 'alice'), thread(true, 'bob')])).toEqual(['alice'])
     expect(await readThreads([thread(false, 'xavier')])).toBeUndefined()
+    // A bot's last word waits for nobody, whichever way GitHub names it.
+    expect(await readThreads([thread(false, 'greptile-apps[bot]')])).toBeUndefined()
   })
 
   it('lists the threads the PR author answered after the first comment, by their discussion key (#406)', async () => {

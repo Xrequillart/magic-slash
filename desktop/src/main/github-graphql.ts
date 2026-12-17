@@ -876,8 +876,9 @@ export function mapPullRequestToSnapshot(
 
   const unansweredBy = new Set<string>()
   for (const thread of unresolved) {
-    const login = thread.latestComment?.nodes?.[0]?.author?.login
-    if (login && login !== authorLogin) unansweredBy.add(login)
+    const last = thread.latestComment?.nodes?.[0]?.author
+    // A bot's comment waits for nobody: a review bot speaks on every push.
+    if (last?.login && last.login !== authorLogin && !isBotAuthor(last)) unansweredBy.add(last.login)
   }
 
   // The threads the PR's author answered (#406): any comment of theirs after the first. The
