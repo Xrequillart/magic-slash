@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useMemo, useState } from 'react'
-import { Globe, Plus, Sparkles, NotebookPen, ListTodo } from '@ds/desktop/icons'
+import { Plus, Sparkles, NotebookPen, ListTodo } from '@ds/desktop/icons'
 import { Sidebar as SidebarColumn, type MenuSidebarEntry, type SidebarAgentRow, type SidebarList } from '@ds/desktop'
 import { useStore, type ModalId } from '../store'
 import { useTerminals } from '../hooks/useTerminals'
@@ -270,12 +270,6 @@ export function Sidebar() {
   const lists = useMemo<SidebarList[]>(() => {
     const splitting = isSplitMode && terminals.length > 0
     const actions = [sortAction, {
-      // A session about no ticket in particular: born global, no step and no ticket slot.
-      id: 'new-global',
-      icon: Globe,
-      title: t('sidebar.newGlobalAgent'),
-      onClick: () => window.dispatchEvent(new CustomEvent('new-terminal', { detail: { agentType: 'global' } })),
-    }, {
       id: 'new',
       icon: Plus,
       title: t('sidebar.newAgentShortcut', { shortcut: shortcutKey }),

@@ -1,5 +1,5 @@
 import type { SidebarStart, StartAction, TitleAgentCardProps } from '@ds/desktop'
-import { Eye, Lightbulb, ListTodo, RotateCcw } from '@ds/desktop/icons'
+import { Eye, Globe, Lightbulb, ListTodo, RotateCcw } from '@ds/desktop/icons'
 import { useT } from '../../i18n'
 import { prefillPrompt } from '../../utils/promptPrefill'
 import { useRepoColors } from './RepoMark'
@@ -30,10 +30,14 @@ interface StartColumnInput {
   onSelectRepository: (path: string) => void
   /** A global session: no ticket slot, no ticket commands to begin with. */
   global?: boolean
+  /** The header's switch, shown on a global session only: the way back to a coder. A new
+   *  session turns global from its last way to begin instead. */
   scope?: TitleAgentCardProps['scope']
+  /** Turns the session global: the last way to begin. */
+  onGoGlobal?: () => void
 }
 
-export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, archive, onSelectRepository, global = false, scope }: StartColumnInput): SidebarStart {
+export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, archive, onSelectRepository, global = false, scope, onGoGlobal }: StartColumnInput): SidebarStart {
   const t = useT()
   const colors = useRepoColors()
   const lock = primaryLock(state)
@@ -41,17 +45,30 @@ export function useStartColumn({ agentId, metadata, state, repositories, ticketC
   const begun = Boolean(metadata?.status)
   const actions: StartAction[] = ACTIONS.map(({ id, ...action }) => ({
     ...action,
+    id,
     title: t(`agentInfo.start.${id}.title`),
     description: t(`agentInfo.start.${id}.description`),
     onClick: () => prefillPrompt(agentId, action.command),
   }))
+  // A SESSION ABOUT NO TICKET IN PARTICULAR, last: it writes nothing, it drops the ticket
+  // slot and the step.
+  if (onGoGlobal) {
+    actions.push({
+      id: 'global',
+      icon: Globe,
+      tone: 'teal',
+      title: t('agentInfo.start.global.title'),
+      description: t('agentInfo.start.global.description'),
+      onClick: onGoGlobal,
+    })
+  }
   return {
     subject: {
       sessionLabel: t(global ? 'agentInfo.stage.sessionGlobal' : 'agentInfo.stage.sessionCode'),
       sessionMeta: model,
       archive,
       ticket: global ? undefined : ticketCard.ticket,
-      scope,
+      scope: global ? scope : undefined,
       title: ticketCard.title,
       description: metadata?.description ? ticketCard.description : undefined,
       hint: metadata?.description || begun || global ? undefined : t('agentInfo.start.hint'),

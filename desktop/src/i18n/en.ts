@@ -255,7 +255,6 @@ export const en = {
   // for the visible shortcut hint the full-width entries carry — so the shortcut
   // moves into the tooltip and the accessible name.
   'sidebar.newAgentShortcut': 'New session ({shortcut})',
-  'sidebar.newGlobalAgent': 'New global session, no ticket',
   'sidebar.skills': 'Skills',
   'sidebar.tasks': 'Tasks',
   /** Names the menu landmark — the sidebar has two, this one and the agent list. */
@@ -2522,6 +2521,8 @@ export const en = {
   'agentInfo.start.plan.description': 'Turns it into a spec, then into tickets',
   'agentInfo.start.review.title': 'Review a PR',
   'agentInfo.start.review.description': 'Checks a colleague’s PR and drafts the comments',
+  'agentInfo.start.global.title': 'Global session',
+  'agentInfo.start.global.description': 'No ticket and no step, for anything else',
   'agentInfo.addRepository': 'Add a repository',
   'agentInfo.noRepositories': 'No repositories configured',
   'agentInfo.openRepoInEditor': 'Open the repository in VS Code',

@@ -570,6 +570,7 @@ export function AgentInfoSidebar() {
     onSelectRepository: handleToggleRepository,
     global,
     scope,
+    onGoGlobal: inspectedTerminalId ? () => updateTerminalMetadata(inspectedTerminalId, { type: 'global' }) : undefined,
   })
   const reviewerColumn = useReviewerColumn({
     agentId: reviewer ? inspectedTerminalId ?? '' : '',

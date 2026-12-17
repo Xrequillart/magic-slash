@@ -222,7 +222,6 @@ export const fr: Record<keyof typeof en, string> = {
   // ── Barre latérale gauche ────────────────────────────────────────────────
   'sidebar.newAgent': 'Nouvelle session',
   'sidebar.newAgentShortcut': 'Nouvelle session ({shortcut})',
-  'sidebar.newGlobalAgent': 'Nouvelle session globale, sans ticket',
   'sidebar.skills': 'Skills',
   'sidebar.tasks': 'Tâches',
   /** Names the menu landmark — the sidebar has two, this one and the agent list. */
@@ -2414,6 +2413,8 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.start.plan.description': 'La transforme en spec, puis en tickets',
   'agentInfo.start.review.title': 'Relire une PR',
   'agentInfo.start.review.description': 'Vérifie la PR d’un collègue et prépare les retours',
+  'agentInfo.start.global.title': 'Session globale',
+  'agentInfo.start.global.description': 'Sans ticket ni étape, pour tout le reste',
   'agentInfo.addRepository': 'Ajouter un dépôt',
   'agentInfo.noRepositories': 'Aucun dépôt configuré',
   'agentInfo.openRepoInEditor': 'Ouvrir le dépôt dans VS Code',

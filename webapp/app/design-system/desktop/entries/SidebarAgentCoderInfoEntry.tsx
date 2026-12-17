@@ -1,7 +1,7 @@
 'use client'
 
 import { Card, SidebarAgentCoderInfo, Text, type SidebarStart, type TitleAgentCardProps } from '@ds/desktop'
-import { Github, Lightbulb, ListTodo, Play, TicketPlus, VSCode } from '@ds/desktop/icons'
+import { Github, Globe, Lightbulb, ListTodo, Play, TicketPlus, VSCode } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -181,8 +181,9 @@ const START: SidebarStart = {
   subject: { sessionLabel: 'Code session', sessionMeta: 'Opus 5', title: FIELD('New agent'), ticket: { children: 'Link a ticket to the session', icon: TicketPlus, quiet: true, onClick: () => undefined }, hint: 'Pick where to begin, or write to the agent directly.' },
   actionsTitle: 'Where do we begin?',
   actions: [
-    { command: '/magic:start', icon: ListTodo, tone: 'accent', title: 'Start a ticket', description: 'Reads the ticket, creates the branch and proposes a plan', onClick: noop },
-    { command: '/magic:plan', icon: Lightbulb, tone: 'orange', title: 'Start from an idea', description: 'Turns it into a spec, then into tickets', onClick: noop },
+    { id: 'start', command: '/magic:start', icon: ListTodo, tone: 'accent', title: 'Start a ticket', description: 'Reads the ticket, creates the branch and proposes a plan', onClick: noop },
+    { id: 'plan', command: '/magic:plan', icon: Lightbulb, tone: 'orange', title: 'Start from an idea', description: 'Turns it into a spec, then into tickets', onClick: noop },
+    { id: 'global', icon: Globe, tone: 'teal', title: 'Global session', description: 'No ticket and no step, for anything else', onClick: noop },
   ],
   repositoriesTitle: 'Or just a repository',
   repositories: [
