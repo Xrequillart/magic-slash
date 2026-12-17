@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.142.0] - 2026-12-17
+
+### Added
+
+- **Desktop**: preview themes and prompt colours on the appearance page
+- **Desktop**: restyle the settings window after the session column
+- **Desktop**: enlarge the confirmation dialog and round its buttons
+- **Desktop**: draw the dropdowns at the account menu's size, without a border
+- **Desktop**: redesign the account menu with larger type and a profile card
+- **Desktop**: ask to treat a reviewer's unanswered comments, not only requested changes
+
+### Changed
+
+- **Ios**: restore the system text sizes and the chat line spacing
+
 ## [0.141.2] - 2026-12-17
 
 ### Added
@@ -4796,6 +4811,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.142.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.142.0
 [0.141.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.2
 [0.141.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.1
 [0.141.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.0
