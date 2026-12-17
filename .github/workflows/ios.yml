@@ -3,9 +3,15 @@ name: iOS
 # The theme drift guard (the generated Swift tokens against desktop/src/themes.ts) is
 # not here: it is a vitest test, so the `test` job of ci.yml already runs it with
 # `npm test`. This workflow only proves the app still compiles.
+#
+# NOT ON A PUSH TO MAIN: main only ever moves to a release tag, a commit this workflow already
+# built on develop. NOT ON A RELEASE COMMIT either: it only bumps MARKETING_VERSION, and Xcode
+# Cloud builds the app for TestFlight anyway. Both runs were redundant, and both started
+# beside the Release build: with no macOS machine free, GitHub cancels a job after 15 minutes
+# in the queue, which read as a failure on every release.
 on:
   push:
-    branches: [main, develop]
+    branches: [develop]
     paths:
       - "ios/**"
       - ".github/workflows/ios.yml"
@@ -18,6 +24,7 @@ on:
 jobs:
   build:
     name: Build
+    if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: macos-15
     env:
       SPM_DIR: ${{ github.workspace }}/.spm
