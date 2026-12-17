@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.140.3] - 2026-12-17
+
+### Added
+
+- **Desktop**: hide the commits card once the pull request is merged
+- **Desktop**: offer to review a pull request again when its author pushes
+- **Desktop**: give the review card's posted badge a tone
+- **Review**: send the reviewed head commit with the review result
+- **Desktop**: fold the test list by step and the changed files on demand
+- **Desktop**: one card order at every step and an empty commits card
+
+### Changed
+
+- **Desktop**: draw the card heading icons one size up
+
+### Fixed
+
+- **Pr**: address review feedback for #406
+- **Desktop**: keep an agent waiting while its question is unanswered
+
 ## [0.140.2] - 2026-12-17
 
 ### Added
@@ -4703,6 +4723,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.140.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.3
 [0.140.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.2
 [0.140.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.1
 [0.140.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.140.0
