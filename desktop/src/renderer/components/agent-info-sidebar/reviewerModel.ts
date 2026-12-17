@@ -64,7 +64,9 @@ export function authorReplies(repo: RepositoryMetadata | undefined): { replied: 
   const result = repo?.review?.result
   const replied = repo?.prRepliedUrls
   if (result?.state !== 'posted' || !replied || repo?.prUnresolvedThreadCountIncomplete) return undefined
+  const unknown = repo?.prReplyUnknownUrls ?? []
   const urls = result.comments.filter((comment) => comment.posted).map((comment) => comment.url).filter(inThread)
+    .filter((url) => !unknown.includes(url))
   if (urls.length === 0) return undefined
   return { replied: urls.filter((url) => replied.includes(url)).length, total: urls.length }
 }
@@ -501,7 +503,7 @@ export function reviewResultView(
       const kind = comment.label === 'minor' ? comment.kind : undefined
       const sent = state === 'posted' && comment.posted === true
       // Who answered, once the author pushed; a comment no reply can be read on stays "Posted".
-      const answer = sent && replies && inThread(comment.url)
+      const answer = sent && replies && inThread(comment.url) && !pr?.prReplyUnknownUrls?.includes(comment.url)
         ? pr?.prRepliedUrls?.includes(comment.url)
           ? { postedKey: (pr.prAuthor ? 'agentInfo.reviewer.claude.repliedBy' : 'agentInfo.reviewer.claude.replied') as MessageKey, postedTone: 'accent' as const }
           : { postedKey: 'agentInfo.reviewer.claude.noReply' as MessageKey, postedTone: 'neutral' as const }

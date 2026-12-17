@@ -396,6 +396,17 @@ describe('the author pushed since the review (#406)', () => {
     expect(authorReplies(pushed({ prUnresolvedThreadCountIncomplete: true }))).toBeUndefined()
   })
 
+  it('neither counts nor labels a comment whose thread was not read in full', () => {
+    const repo = pushed({ prRepliedUrls: [], prReplyUnknownUrls: [link(2)] })
+    expect(authorReplies(repo)).toEqual({ replied: 0, total: 1 })
+    const view = reviewResultView(repo, true, 'reviewed')!
+    expect(view.rows.map((row) => row.postedKey)).toEqual([
+      'agentInfo.reviewer.claude.noReply',
+      'agentInfo.reviewer.claude.posted',
+      'agentInfo.reviewer.claude.posted',
+    ])
+  })
+
   it('offers to review again, with the count, the author and the replies', () => {
     expect(stage({ status: 'reviewed', state: 'idle', author: 'paul', push: { count: 2 }, replies: { replied: 1, total: 2 } })).toEqual({
       step: 3,

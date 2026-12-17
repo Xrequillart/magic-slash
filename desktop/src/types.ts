@@ -305,6 +305,11 @@ export interface RepositoryMetadata {
    * PR's author replied to. Only these links, never the threads or commits read.
    */
   prRepliedUrls?: string[]
+  /**
+   * Reviewer sessions only (#406): the links of posted comments whose thread has more replies
+   * than were read, with no answer among those read. Neither "replied" nor "no reply".
+   */
+  prReplyUnknownUrls?: string[]
 }
 
 /** How the code answers one requirement, once /magic:review has checked it. */
@@ -486,6 +491,11 @@ export interface PRStatusSnapshot extends AggregatedPRStatus {
    * comment of theirs after the first.
    */
   repliedThreadUrls?: string[]
+  /**
+   * The `discussion_r{id}` keys of the threads with more replies than were read and no answer
+   * from the author among them (#406): whether the author replied is unknown there.
+   */
+  unreadReplyThreadUrls?: string[]
   /** Rollup state, part of the cache key: a check flipping green need not move updatedAt. */
   rollupState?: string
   /** Reviewers with their verdict, pending requests included, the author excluded. */

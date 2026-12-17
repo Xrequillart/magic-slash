@@ -883,6 +883,7 @@ export function mapPullRequestToSnapshot(
   // The threads the PR's author answered (#406): any comment of theirs after the first. The
   // replies read are the newest few, so the first comment is among them only on a short thread.
   const repliedThreadUrls: string[] = []
+  const unreadReplyThreadUrls: string[] = []
   const author = authorLogin?.toLowerCase()
   for (const thread of threadNodes) {
     const key = discussionKey(thread.comments?.nodes?.[0]?.url)
@@ -891,6 +892,8 @@ export function mapPullRequestToSnapshot(
     const total = thread.comments?.totalCount ?? 0
     const after = total <= replies.length ? replies.slice(1) : replies
     if (after.some(c => c?.author?.login?.toLowerCase() === author)) repliedThreadUrls.push(key)
+    // Older replies were not read: an answer may sit among them, so it is unknown, not "no".
+    else if (total - 1 > replies.length) unreadReplyThreadUrls.push(key)
   }
 
   const commitOids = (pr.pushed?.nodes ?? [])
@@ -926,6 +929,7 @@ export function mapPullRequestToSnapshot(
     headSha: pr.headRefOid || '',
     commitOids,
     repliedThreadUrls,
+    unreadReplyThreadUrls,
     ...(rollup?.state ? { rollupState: rollup.state } : {}),
     reviewerList,
     ...(reviewRequestsUnavailable ? { reviewRequestsUnavailable: true as const } : {}),

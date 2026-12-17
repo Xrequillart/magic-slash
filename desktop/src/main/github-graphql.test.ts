@@ -426,6 +426,30 @@ describe('fetchPRStatusGraphQL', () => {
     })))
     const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
     expect(snapshot.repliedThreadUrls).toEqual(['discussion_r1', 'discussion_r2', 'discussion_r4'])
+    expect(snapshot.unreadReplyThreadUrls).toEqual([])
+  })
+
+  it('leaves the answer unknown on a long thread whose replies read are not the author\'s (#406)', async () => {
+    const link = (id: number) => `https://github.com/acme/web/pull/42#discussion_r${id}`
+    const thread = (id: number, total: number, replies: string[]) => ({
+      isResolved: false,
+      path: 'src/a.ts',
+      comments: { totalCount: total, nodes: [{ author: { login: 'alice' }, url: link(id) }] },
+      replies: { nodes: replies.map(login => ({ author: { login } })) },
+    })
+    mockFetch.mockResolvedValue(graphQLResponse(payload({
+      reviewThreads: {
+        nodes: [
+          // 11 comments, the 5 newest read: the author's answer may sit among the older ones.
+          thread(1, 11, ['alice', 'bob', 'alice', 'bob', 'alice']),
+          // Every reply read: a plain "no reply".
+          thread(2, 6, ['alice', 'bob', 'alice', 'bob', 'alice']),
+        ],
+      },
+    })))
+    const snapshot = snapshotOf(await fetchPRStatusGraphQL('acme', 'web', 42))
+    expect(snapshot.repliedThreadUrls).toEqual([])
+    expect(snapshot.unreadReplyThreadUrls).toEqual(['discussion_r1'])
   })
 
   it('never counts the first comment as a reply, even by the author (#406)', async () => {
