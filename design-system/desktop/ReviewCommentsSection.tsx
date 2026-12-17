@@ -1,11 +1,12 @@
 import { Banner } from './Banner'
 import { Card } from './Card'
-import { CardHeading } from './CardHeading'
+import { CardHeading, type CardCollapse } from './CardHeading'
 import type { CardAlert } from './cardAlert'
 import { ChatCodeCopyContext } from './ChatMarkdown'
 import { EmptyState } from './EmptyState'
 import { CheckCircle2, MessageSquare, MessagesSquare } from './icons'
 import { Loader } from './Loader'
+import { Reveal } from './Reveal'
 import { ReviewCommentCard, type ReviewCommentCardProps } from './ReviewCommentCard'
 import { TabStrip } from './TabStrip'
 import { Text } from './Text'
@@ -80,6 +81,11 @@ export interface ReviewCommentsSectionProps {
   alert?: CardAlert
   /** The copy button's words, for the fenced blocks in the comments. Translated. */
   codeCopyLabels: { copy: string; copied: string }
+  /**
+   * Folds everything under the heading, which keeps the count. Controlled, as in
+   * `CommitsCard`. Absent, no chevron and the section is always out.
+   */
+  collapse?: CardCollapse
   /** Margins and placement, and the column's band. Not the gap or the order inside. */
   className?: string
 }
@@ -99,20 +105,25 @@ export function ReviewCommentsSection({
   emptyHint,
   alert,
   codeCopyLabels,
+  collapse,
   className = '',
 }: ReviewCommentsSectionProps) {
   const waiting = loading && threads.length === 0
 
   return (
     <ChatCodeCopyContext.Provider value={codeCopyLabels}>
-      <Card ground="raised" padding="none" className={`px-4 py-5 flex flex-col gap-4 ${className}`.trim()}>
+      <Card ground="raised" padding="none" className={`px-4 py-5 ${className}`.trim()}>
         <CardHeading
           icon={settled ? CheckCircle2 : MessagesSquare}
           title={title}
           value={count || undefined}
           tone={settled ? 'green' : count ? 'orange' : 'neutral'}
+          collapse={collapse}
         />
 
+        <Reveal open={collapse?.open ?? true}>
+        {/* The gap under the heading is INSIDE the fold, so it goes with the rest. */}
+        <div className="pt-4 flex flex-col gap-4">
         <TabStrip
           items={tabs}
           activeKey={activeTab}
@@ -158,6 +169,8 @@ export function ReviewCommentsSection({
             ))}
           </ul>
         )}
+        </div>
+        </Reveal>
       </Card>
     </ChatCodeCopyContext.Provider>
   )

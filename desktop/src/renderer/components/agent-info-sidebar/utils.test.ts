@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { progressTone } from '@ds/desktop/progressTones'
-import {
+import { reviewCommentsOutByDefault,
   formatTimestamp,
   formatRelativeDate,
   detectTicketProvider,
@@ -378,5 +378,13 @@ describe('toggleToVerify', () => {
     const next = toggleToVerify(items, 0, true)
     expect(next).not.toBe(items)
     expect(items).toEqual(snapshot)
+  })
+})
+
+describe('reviewCommentsOutByDefault', () => {
+  it('is out while comments are being read or some are left to handle, folded otherwise', () => {
+    expect(reviewCommentsOutByDefault(0, false)).toBe(true)
+    expect(reviewCommentsOutByDefault(2, true)).toBe(true)
+    expect(reviewCommentsOutByDefault(0, true)).toBe(false)
   })
 })

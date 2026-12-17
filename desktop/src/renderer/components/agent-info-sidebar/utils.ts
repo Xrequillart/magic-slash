@@ -291,6 +291,14 @@ export function commitsOutByDefault(hasPullRequest: boolean, committing: boolean
   return !hasPullRequest || committing
 }
 
+/**
+ * Whether the review comments are out when the reader has said nothing: while some are left
+ * to handle, and while they are still being read (the loader shows where they will come).
+ */
+export function reviewCommentsOutByDefault(toHandle: number, loaded: boolean): boolean {
+  return !loaded || toHandle > 0
+}
+
 /** As `isToVerifyOpen`: the reader's choice holds until the default itself changes. */
 export function isCommitsOpen(fold: CommitsFold | undefined, byDefault: boolean): boolean {
   return fold && fold.byDefault === byDefault ? fold.open : byDefault

@@ -8,7 +8,7 @@ import type {
 import { useStore } from '../../store'
 import { resolveAgentTarget } from '../../utils/agentTerminals'
 import { useT, type MessageKey, type Translate } from '../../i18n'
-import { formatTimestamp } from './utils'
+import { formatTimestamp, isCommitsOpen, reviewCommentsOutByDefault, type CommitsFold } from './utils'
 import { runCommand, useIsRunning } from './commandRuns'
 import type { PRCommentsFeed } from './usePRComments'
 // Why the threads could not be read: the pull request card's own sentences.
@@ -116,6 +116,8 @@ export function useReviewComments({
   const t = useT()
   const [activeTab, setActiveTab] = useState<ReviewCommentsTab>('toHandle')
   const [ui, setUi] = useState<Record<string, ThreadUi>>({})
+  // The reader's last press on the chevron, for this PR only: the rule is the commits card's.
+  const [fold, setFold] = useState<CommitsFold | undefined>(undefined)
 
   // The PR an answer belongs to: a write that lands after a switch to another PR must not
   // touch the new one's cards.
@@ -124,6 +126,7 @@ export function useReviewComments({
     currentPr.current = prUrl
     setUi({})
     setActiveTab('toHandle')
+    setFold(undefined)
   }, [prUrl])
 
   // Whether there is a terminal to type into: the agent's own, never the selection.
@@ -251,6 +254,10 @@ export function useReviewComments({
   }
 
   const readError = feed.error
+  // Closed when nothing is left to handle, open while something is; a press holds until that
+  // changes, so a new comment to handle brings the section back out.
+  const byDefault = reviewCommentsOutByDefault(split.toHandle.length, feed.threads != null)
+  const open = isCommitsOpen(fold, byDefault)
   return {
     title: t('agentInfo.reviewComments.title'),
     count: split.toHandle.length > 0
@@ -271,5 +278,10 @@ export function useReviewComments({
         ? { message: t(WATCH_ERROR_LABELS[readError].label), hint: t(WATCH_ERROR_LABELS[readError].fix) }
         : undefined,
     codeCopyLabels: { copy: t('common.copy'), copied: t('common.copied') },
+    collapse: {
+      open,
+      label: t(open ? 'usage.minimize' : 'usage.expand'),
+      onToggle: () => setFold({ open: !open, byDefault }),
+    },
   }
 }
