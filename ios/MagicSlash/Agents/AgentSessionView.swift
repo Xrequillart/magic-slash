@@ -45,8 +45,16 @@ struct AgentSessionView: View {
         }
         .navigationTitle(agent.title)
         .toolbar {
-          ToolbarItem(placement: .principal) {
-            SessionTitle(title: agent.title)
+          if #available(iOS 26, *) {
+            // The card draws its own glass: the bar's shared one would sit behind it twice.
+            ToolbarItem(placement: .principal) {
+              SessionTitle(title: agent.title)
+            }
+            .sharedBackgroundVisibility(.hidden)
+          } else {
+            ToolbarItem(placement: .principal) {
+              SessionTitle(title: agent.title)
+            }
           }
           ToolbarItem(placement: .topBarTrailing) {
             Button("Info", systemImage: "info.circle") {
@@ -324,7 +332,8 @@ struct AgentSessionView: View {
   }
 }
 
-/// The bar's title: the session's name.
+/// The bar's title: the session's name, on a Liquid Glass card as tall as the bar's round
+/// buttons either side of it, so the three read as one row.
 private struct SessionTitle: View {
   @Environment(\.theme) private var theme
   let title: String
@@ -334,6 +343,10 @@ private struct SessionTitle: View {
       .font(.cera(.headline))
       .foregroundStyle(theme.ink)
       .lineLimit(1)
+      .truncationMode(.tail)
+      .padding(.horizontal, 18)
+      .frame(height: 44)
+      .liquidGlass(in: Capsule(), interactive: false)
   }
 }
 
