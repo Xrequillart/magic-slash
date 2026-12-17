@@ -2,6 +2,7 @@ import type {
   CardCollapse,
   ChangesCardProps,
   CoderRepository,
+  CoderStageContent,
   CommitCardProps,
   CurrentStepCardProps,
   FoldedFooterProps,
@@ -111,6 +112,13 @@ interface StageColumnInput {
    * after the commits only when /magic:commit will actually push (#395).
    */
   pushAfterCommit?: boolean
+  /**
+   * A GLOBAL SESSION (`type: 'global'`), about no ticket in particular: no step, no ticket
+   * slot, no plan, no pull request. The header, the commands, the commits and the files stay.
+   */
+  global?: boolean
+  /** The header's "global session" switch. */
+  scope?: TitleAgentCardProps['scope']
   /** The column is open and describes a coder: off, nothing is read for it. */
   enabled: boolean
   t: Translate
@@ -119,7 +127,10 @@ interface StageColumnInput {
 export interface StageColumnProps {
   stage: StageId
   identity: TitleAgentCardProps
-  currentStep: CurrentStepCardProps
+  /** The current step. Undefined for a global session, which has none. */
+  currentStep?: CurrentStepCardProps
+  /** A global session's own cards, in place of the step's. */
+  contentOverride?: readonly CoderStageContent[]
   pullRequest?: PRWatchCardProps
   /** Review's comments, above the pull request card (#396). Undefined: no section. */
   reviewComments?: ReviewCommentsSectionProps
@@ -140,6 +151,9 @@ export interface StageColumnProps {
   footer: FoldedFooterProps
   scripts: RunningScriptsCardProps
 }
+
+/** What a global session's column shows under its header, whatever a skill reported. */
+const GLOBAL_CONTENT: readonly CoderStageContent[] = ['toVerify', 'commits', 'changes']
 
 /** The tile's mark, per meaning. */
 /** The uncommitted files drawn before the rest folds. */
@@ -224,6 +238,8 @@ export function useStageColumn({
   toVerify,
   usage,
   pushAfterCommit,
+  global = false,
+  scope,
   enabled,
   t,
 }: StageColumnInput): StageColumnProps | undefined {
@@ -471,15 +487,17 @@ export function useStageColumn({
         onSelect: onShowRepository,
       },
     },
-    sessionLabel: t('agentInfo.stage.sessionCode'),
+    sessionLabel: t(global ? 'agentInfo.stage.sessionGlobal' : 'agentInfo.stage.sessionCode'),
     // The model the agent runs on, beside the session pill: the usage card's own reading.
     sessionMeta: usage?.model,
     archive,
-    ticket: ticketCard.ticket,
-    trackerStatus,
-    linkedTicket: linkedTicketCard(metadata, taskSelection, ticketHeader, ticketCard.ticket?.onClick),
+    // A global session has no ticket: no badge, no card, no tracker pill.
+    ticket: global ? undefined : ticketCard.ticket,
+    trackerStatus: global ? undefined : trackerStatus,
+    linkedTicket: global ? undefined : linkedTicketCard(metadata, taskSelection, ticketHeader, ticketCard.ticket?.onClick),
     title: ticketCard.title,
     description: ticketCard.description,
+    scope,
   }
 
   // ── The step's cards ──────────────────────────────────────────────────────────────
@@ -618,6 +636,21 @@ export function useStageColumn({
     onToggle: () => setCommitsFolds((previous) => ({ ...previous, [commitsKey]: { open: !commitsOpen, byDefault: commitsByDefault } })),
   }
 
+  if (global) {
+    // No step: the commands, the test list, the commits and the files, whatever the status.
+    return {
+      stage: 'code',
+      identity,
+      contentOverride: GLOBAL_CONTENT,
+      changes,
+      toVerify: stagedToVerify,
+      commitsPending,
+      commitsCollapse,
+      commitsEmpty: { label: t('agentInfo.stage.commits.empty'), hint: t('agentInfo.stage.commits.emptyHint') },
+      footer,
+      scripts,
+    }
+  }
   return {
     stage: model.stage,
     identity,

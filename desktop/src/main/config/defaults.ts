@@ -63,6 +63,18 @@ export function isValidAgentType(value: unknown): value is AgentType {
   return typeof value === 'string' && (AGENT_TYPES as readonly string[]).includes(value)
 }
 
+/**
+ * The type a `/metadata?type=` write leaves the agent with, or `null` to leave it as it is.
+ * A GLOBAL SESSION STAYS GLOBAL through the skills that run inside it: /magic:commit and
+ * /magic:pr re-announce `coder` on every run, and a commit made in a global session is no
+ * reason to give it a step and a ticket. Only a write that names a ticket (/magic:start,
+ * /magic:continue) turns it back into a coder: the session has taken up that ticket.
+ */
+export function announcedAgentType(current: string | undefined, announced: AgentType, namesATicket: boolean): AgentType | null {
+  if (current === 'global' && announced === 'coder' && !namesATicket) return null
+  return announced
+}
+
 /** What the settings may store as the default: every type but `reviewer` (see DEFAULT_AGENT_TYPES). */
 export function isValidDefaultAgentType(value: unknown): value is DefaultAgentType {
   return typeof value === 'string' && (DEFAULT_AGENT_TYPES as readonly string[]).includes(value)

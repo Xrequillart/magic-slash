@@ -140,7 +140,7 @@ export function buildTicketLink(
  * this one has never heard of, and that must fall back rather than render as itself.
  */
 export function resolveAgentType(type: string | undefined): AgentType {
-  return type === 'planner' || type === 'reviewer' ? type : 'coder'
+  return type === 'planner' || type === 'reviewer' || type === 'global' ? type : 'coder'
 }
 
 /**
@@ -185,6 +185,8 @@ export const STATUSES_BY_TYPE: Record<AgentType, readonly NonNullable<TerminalMe
     'done',
   ],
   reviewer: ['reviewing', 'reviewed'],
+  // A global session has no workflow: no status to pick.
+  global: [''],
 }
 
 /**

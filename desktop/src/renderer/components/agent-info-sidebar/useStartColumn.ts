@@ -28,9 +28,12 @@ interface StartColumnInput {
   model: string | undefined
   archive: TitleAgentCardProps['archive']
   onSelectRepository: (path: string) => void
+  /** A global session: no ticket slot, no ticket commands to begin with. */
+  global?: boolean
+  scope?: TitleAgentCardProps['scope']
 }
 
-export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, archive, onSelectRepository }: StartColumnInput): SidebarStart {
+export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, archive, onSelectRepository, global = false, scope }: StartColumnInput): SidebarStart {
   const t = useT()
   const colors = useRepoColors()
   const lock = primaryLock(state)
@@ -44,16 +47,18 @@ export function useStartColumn({ agentId, metadata, state, repositories, ticketC
   }))
   return {
     subject: {
-      sessionLabel: t('agentInfo.stage.sessionCode'),
+      sessionLabel: t(global ? 'agentInfo.stage.sessionGlobal' : 'agentInfo.stage.sessionCode'),
       sessionMeta: model,
       archive,
-      ticket: ticketCard.ticket,
+      ticket: global ? undefined : ticketCard.ticket,
+      scope,
       title: ticketCard.title,
       description: metadata?.description ? ticketCard.description : undefined,
-      hint: metadata?.description || begun ? undefined : t('agentInfo.start.hint'),
+      hint: metadata?.description || begun || global ? undefined : t('agentInfo.start.hint'),
     },
     actionsTitle: t('agentInfo.start.title'),
-    actions: begun ? [] : actions,
+    // The commands all begin on a ticket or an idea: a global session has neither to begin on.
+    actions: begun || global ? [] : actions,
     locked: lock ? { title: t(lock) } : undefined,
     repositoriesTitle: t(begun ? 'agentInfo.start.repositories' : 'agentInfo.start.orRepository'),
     repositories: repositories.map((repo) => ({ id: repo.path, name: repo.name, color: colors[repo.name], detail: repo.path.replace(/^\/Users\/[^/]+/, '~') })),

@@ -88,6 +88,14 @@ describe('sessionStatus', () => {
   })
 })
 
+describe('sessionStatus, global session', () => {
+  it('has no step whatever a skill reported, only an error', () => {
+    expect(sessionStatus({ status: 'committed', type: 'global' }, 'completed')).toBeUndefined()
+    expect(sessionStatus({ status: 'changes requested', type: 'global' }, 'idle')).toBeUndefined()
+    expect(sessionStatus({ status: 'in progress', type: 'global' }, 'error')).toMatchObject({ key: 'sidebar.status.error', tone: 'danger' })
+  })
+})
+
 describe('needsTheUser', () => {
   it('marks what waits on the person, and nothing that waits on nobody', () => {
     expect(needsTheUser({ key: 'sidebar.status.planned', tone: 'accent', mark: 'plan' })).toBe(true)

@@ -531,7 +531,17 @@ export function AgentInfoSidebar() {
    * With several repositories the header's name is a menu and the column follows the one
    * picked there; its cross detaches that one.
    */
-  const coderAgent = Boolean(activeTerminal) && !spec && resolveAgentType(metadata?.type) === 'coder'
+  const agentType = resolveAgentType(metadata?.type)
+  const global = agentType === 'global'
+  const coderAgent = Boolean(activeTerminal) && !spec && (agentType === 'coder' || global)
+  // THE "GLOBAL SESSION" SWITCH, on a coder's header and a global session's: on, the session
+  // is about no ticket (no step, no ticket slot); off, it is a coder again. A planner or a
+  // reviewer has its own column and no switch.
+  const scope = coderAgent && inspectedTerminalId ? {
+    label: t('agentInfo.scope.global'),
+    checked: global,
+    onChange: (next: boolean) => updateTerminalMetadata(inspectedTerminalId, { type: next ? 'global' : 'coder' }),
+  } : undefined
   /* Which repository the column shows, by agent, kept while the window lives. Until one is
      picked: the first with a PR, so a PR opened in a second repository is never out of sight,
      else the first attached. */
@@ -558,6 +568,8 @@ export function AgentInfoSidebar() {
     model: shownUsage?.model,
     archive,
     onSelectRepository: handleToggleRepository,
+    global,
+    scope,
   })
   const reviewerColumn = useReviewerColumn({
     agentId: reviewer ? inspectedTerminalId ?? '' : '',
@@ -597,6 +609,8 @@ export function AgentInfoSidebar() {
     pushAfterCommit: shownRepo
       ? getRepoConfig(shownRepo)?.commit?.pushAfterCommit === true
       : false,
+    global,
+    scope,
     enabled: isOpen && coderAgent,
     t,
   })

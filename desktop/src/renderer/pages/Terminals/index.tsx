@@ -3,7 +3,7 @@ import { Bot } from '@ds/desktop/icons'
 import { useTerminals } from '../../hooks/useTerminals'
 import { useOrderedTerminals } from '../../hooks/useOrderedTerminals'
 import { useStore } from '../../store'
-import { DEFAULT_MAX_SESSIONS, DEFAULT_SPLIT_NEW_AGENT_PANE, type InitialPromptMode, type LaunchMetadata } from '../../../types'
+import { DEFAULT_MAX_SESSIONS, DEFAULT_SPLIT_NEW_AGENT_PANE, type AgentType, type InitialPromptMode, type LaunchMetadata } from '../../../types'
 import { AgentPane } from '../../components/AgentPane'
 import { showToast } from '../../components/Toast'
 import { useT } from '../../i18n'
@@ -37,6 +37,8 @@ export interface NewTerminalDetail {
    * neither — an agent opened from the sidebar is about whatever you then type.
    */
   metadata?: LaunchMetadata
+  /** The session's kind at birth (`global` from the sidebar). Absent: the configured default. */
+  agentType?: AgentType
 }
 
 export function TerminalsPage() {
@@ -104,7 +106,7 @@ export function TerminalsPage() {
     setIsCreating(true)
     try {
       const name = getNextTerminalName()
-      const terminal = await launchClaudeTerminal(name, detail?.cwd || DEFAULT_PATH, detail?.initialPrompt, detail?.promptMode, detail?.metadata)
+      const terminal = await launchClaudeTerminal(name, detail?.cwd || DEFAULT_PATH, detail?.initialPrompt, detail?.promptMode, detail?.metadata, undefined, detail?.agentType)
       if (pane === 'right') {
         moveTerminalToPane(terminal.id, 'right')
         setSplitTerminalId(terminal.id)

@@ -2089,7 +2089,9 @@ export type InitialPromptMode = 'run' | 'draft'
  * either status silently changed the layout. The type is declared instead — by the
  * skills over `/metadata?type=`, and by the app at creation.
  */
-export const AGENT_TYPES = ['coder', 'planner', 'reviewer'] as const
+// `global`: a session about no ticket in particular (a refactor, a release, questions). It
+// has no step, no ticket and no workflow status; the person ticks it on in the right column.
+export const AGENT_TYPES = ['coder', 'planner', 'reviewer', 'global'] as const
 export type AgentType = (typeof AGENT_TYPES)[number]
 
 /**

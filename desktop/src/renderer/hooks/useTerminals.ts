@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useStore } from '../store'
-import type { TerminalState, TerminalInfo, TerminalMetadata, InitialPromptMode, LaunchMetadata, LaunchMode } from '../../types'
+import type { AgentType, TerminalState, TerminalInfo, TerminalMetadata, InitialPromptMode, LaunchMetadata, LaunchMode } from '../../types'
 
 export function useTerminals() {
   const {
@@ -179,9 +179,11 @@ export function useTerminals() {
     // A launch mode for this agent alone (Quick Launch's own, when set). Absent, the
     // configured one applies.
     launchMode?: LaunchMode,
+    // The session's kind at birth. Absent, the configured default applies (main process).
+    agentType?: AgentType,
   ) => {
     const id = `claude-${Date.now()}`
-    const result = await window.electronAPI.terminal.launchClaude(id, name, cwd, initialPrompt, promptMode, metadata, launchMode)
+    const result = await window.electronAPI.terminal.launchClaude(id, name, cwd, initialPrompt, promptMode, metadata, launchMode, agentType)
 
     const terminalInfo: TerminalInfo = {
       id: result.id,

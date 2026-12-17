@@ -255,6 +255,7 @@ export const en = {
   // for the visible shortcut hint the full-width entries carry — so the shortcut
   // moves into the tooltip and the accessible name.
   'sidebar.newAgentShortcut': 'New session ({shortcut})',
+  'sidebar.newGlobalAgent': 'New global session, no ticket',
   'sidebar.skills': 'Skills',
   'sidebar.tasks': 'Tasks',
   /** Names the menu landmark — the sidebar has two, this one and the agent list. */
@@ -2757,6 +2758,8 @@ export const en = {
   'agentInfo.stage.questionPending': 'Claude asked you a question. Answer it first.',
   'agentInfo.stage.runFailed': 'Could not reach the agent to run {skill}',
   'agentInfo.stage.sessionCode': 'Code session',
+  'agentInfo.stage.sessionGlobal': 'Global session',
+  'agentInfo.scope.global': 'Global session, no ticket',
   'agentInfo.stage.changes.files.one': '{count} file changed',
   'agentInfo.stage.changes.files.other': '{count} files changed',
   'agentInfo.stage.changes.uncommitted.one': '{count} uncommitted file',

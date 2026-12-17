@@ -226,6 +226,7 @@ describe('resolveAgentType', () => {
     expect(resolveAgentType('coder')).toBe('coder')
     expect(resolveAgentType('planner')).toBe('planner')
     expect(resolveAgentType('reviewer')).toBe('reviewer')
+    expect(resolveAgentType('global')).toBe('global')
   })
 })
 

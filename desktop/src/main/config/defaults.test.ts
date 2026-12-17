@@ -1,5 +1,23 @@
 import { describe, it, expect } from 'vitest'
-import { isValidLaunchMode } from './defaults'
+import { announcedAgentType, isValidLaunchMode } from './defaults'
+
+describe('announcedAgentType', () => {
+  it('keeps a global session global when a skill re-announces coder without a ticket', () => {
+    // /magic:commit and /magic:pr send type=coder on every run.
+    expect(announcedAgentType('global', 'coder', false)).toBeNull()
+  })
+
+  it('turns a global session back into a coder when it takes up a ticket', () => {
+    expect(announcedAgentType('global', 'coder', true)).toBe('coder')
+  })
+
+  it('applies every other announcement as it comes', () => {
+    expect(announcedAgentType('coder', 'global', false)).toBe('global')
+    expect(announcedAgentType(undefined, 'coder', false)).toBe('coder')
+    expect(announcedAgentType('global', 'planner', false)).toBe('planner')
+    expect(announcedAgentType('global', 'reviewer', false)).toBe('reviewer')
+  })
+})
 
 describe('isValidLaunchMode', () => {
   it('should return true for "plan"', () => {

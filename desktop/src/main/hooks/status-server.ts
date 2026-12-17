@@ -3,7 +3,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { URL } from 'url'
 import { CONFIG_DIR } from '../config/paths'
-import { isValidAgentType } from '../config/defaults'
+import { announcedAgentType, isValidAgentType } from '../config/defaults'
 import { isSpecPath } from '../store/spec-file'
 import { planRepository } from '../store/plan-file'
 import { expandPath } from '../config/validation'
@@ -937,7 +937,11 @@ export function startStatusServer(): Promise<number> {
             if (planPath && planPathChanged) metadata.planPath = planPath
             if (baseBranch) metadata.baseBranch = baseBranch
             if (specPath) metadata.specPath = specPath
-            if (agentType) metadata.type = agentType
+            if (agentType) {
+              const current = (agentProvider?.(terminalId) as { metadata?: { type?: string } } | null)?.metadata?.type
+              const kept = announcedAgentType(current, agentType, Boolean(ticketId))
+              if (kept) metadata.type = kept
+            }
             if (autoMode !== null) metadata.autoMode = autoMode
             if (prUrl && prRepo) {
               // Store PR URL per repository. The stored entry comes along when it is the

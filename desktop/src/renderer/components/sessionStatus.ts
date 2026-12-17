@@ -79,6 +79,11 @@ function speakingPr(metadata: TerminalMetadata | undefined): RepositoryMetadata 
 export function sessionStatus(metadata: TerminalMetadata | undefined, state: TerminalState | undefined): SessionStatus | undefined {
   const status = metadata?.status ?? ''
   if (status === '' && state !== 'error') return undefined
+  // A GLOBAL SESSION HAS NO STEP: whatever a skill run inside it reported (a commit, a PR),
+  // the row says only what the agent is doing, and an error.
+  if (resolveAgentType(metadata?.type) === 'global') {
+    return state === 'error' ? { key: 'sidebar.status.error', tone: 'danger', mark: 'alert' } : undefined
+  }
 
   // A planner's `planned` is a spec that is written, not a plan waiting for a yes.
   if (resolveAgentType(metadata?.type) === 'planner' && state !== 'error') {
