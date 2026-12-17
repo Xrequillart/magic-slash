@@ -1,6 +1,7 @@
 import { Card } from './Card'
 import { CardHeading } from './CardHeading'
 import { DiffStat } from './DiffStat'
+import { FileTypeIcon } from './FileTypeIcon'
 import { FilePen } from './icons'
 import { RowList, type RowListFold } from './RowList'
 import { Text } from './Text'
@@ -8,7 +9,7 @@ import type { UnCommittedChangesFile } from './UnCommittedChangesCard'
 
 /**
  * The uncommitted files as a card of the coder's column: the count and the total on one
- * heading, then one line per file, its folder under its name.
+ * heading, then one line per file: its type's icon, its name with its folder under it.
  *
  * `UnCommittedChangesCard` is the same fact as a small panel INSIDE a repository card; this
  * is the card that stands on its own. The totals are given, not summed: they are git's own.
@@ -34,6 +35,7 @@ function FileRow({ file, onOpen }: { file: UnCommittedChangesFile; onOpen?: () =
   const folder = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : ''
   const content = (
     <>
+      <FileTypeIcon name={file.path} />
       <span className="min-w-0 flex-1 flex flex-col">
         <Text size="sm" className="truncate">{file.name}</Text>
         {folder && <span className="truncate text-[11px] text-text-secondary">{folder}</span>}
