@@ -183,6 +183,7 @@ describe('prSummary', () => {
     bodyVerbosity: 'concise',
     hideIrrelevantSections: true,
     draft: false,
+    assignAuthor: true,
   }
 
   it('names the tracker the ticket lives in', () => {
@@ -440,6 +441,7 @@ describe('every line a setting can produce', () => {
                 bodyVerbosity,
                 hideIrrelevantSections: watchCI,
                 draft: !watchCI,
+                assignAuthor: watchCI,
               }),
             ),
           ),

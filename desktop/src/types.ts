@@ -1795,6 +1795,8 @@ export interface RepositoryConfig {
      * Absent means false, resolved at read time like the keys above.
      */
     draft?: boolean
+    /** Assign the pull request to its author, the GitHub account that opens it. True by default. */
+    assignAuthor?: boolean
   }
   issues?: {
     commentOnPR?: boolean
@@ -3920,6 +3922,7 @@ export interface OrgSharedConfig {
     bodyVerbosity?: string       // 'concise' | 'normal' | 'detailed'
     hideIrrelevantSections?: boolean
     draft?: boolean
+    assignAuthor?: boolean
   }
   repoKeywords?: Record<string, string[]>
 }

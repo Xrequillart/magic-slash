@@ -250,6 +250,8 @@ export interface PrSummaryInput {
   hideIrrelevantSections: boolean
   /** False is the default, and says nothing. */
   draft: boolean
+  /** True is the default, and says nothing. */
+  assignAuthor: boolean
 }
 
 export function prSummary(input: PrSummaryInput): SkillSummary {
@@ -284,6 +286,7 @@ export function prSummary(input: PrSummaryInput): SkillSummary {
   if (verbosity) tail.push({ key: verbosity })
   if (!input.hideIrrelevantSections) tail.push({ key: 'repo.pr.tail.keepAllSections' })
   if (input.draft) tail.push({ key: 'repo.pr.tail.draft' })
+  if (!input.assignAuthor) tail.push({ key: 'repo.pr.tail.noAssignee' })
 
   return { steps, tail }
 }

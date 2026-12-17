@@ -552,6 +552,17 @@ describe('updateRepositoryPullRequestSettings — draft', () => {
     updateRepositoryPullRequestSettings('api', { draft: false })
     expect(readConfig().repositories.api.pullRequest?.draft).toBe(false)
   })
+
+  it('persists the author assignment and ignores a non-boolean', () => {
+    updateRepositoryPullRequestSettings('api', { assignAuthor: false })
+    expect(readConfig().repositories.api.pullRequest?.assignAuthor).toBe(false)
+
+    updateRepositoryPullRequestSettings('api', { assignAuthor: 'no' as unknown as boolean })
+    expect(readConfig().repositories.api.pullRequest?.assignAuthor).toBe(false)
+
+    updateRepositoryPullRequestSettings('api', { assignAuthor: true })
+    expect(readConfig().repositories.api.pullRequest?.assignAuthor).toBe(true)
+  })
 })
 
 describe('updateRepositoryLanguages — ticket', () => {

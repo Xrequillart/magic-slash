@@ -377,6 +377,14 @@ Read `pullRequest.draft` from the config already loaded in Step 0 (default `fals
 
 If the PR creation fails, retry once. If it fails again, display **`MSG_PR_CREATION_FAILED`** and ask the user if they want to: (1) Retry, (2) Create the PR manually on GitHub. Display the branch name and base branch to help with manual creation.
 
+### 6.3.1: Assign the author
+
+Read `pullRequest.assignAuthor` from the config already loaded in Step 0 (default `true`; only the literal `false` turns it off). When it is off, skip this step.
+
+Otherwise assign the PR just created to its author, the GitHub account this run is signed in as: get its login with `mcp__github__get_me`, then call `mcp__github__issue_write` with `method: "update"`, the PR's number as `issue_number`, and `assignees: ["{login}"]`. A pull request is an issue to this call, and a new one has no assignee to lose. Without the GitHub tools, `gh pr edit {PR_NUMBER} --add-assignee "@me"` does the same.
+
+An assignment that fails (no rights to assign on the repository, the tools unreachable) never blocks the run: say so in one line and carry on to Step 6.4.
+
 ## Step 6.4: Update Magic Slash metadata
 
 > This updates the Magic Slash Desktop UI with the PR link, status, and title. Without it, the user sees stale data in the app. Always run this after creating the PR.

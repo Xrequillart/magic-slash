@@ -2287,6 +2287,8 @@ export function RepoPage({ repoName }: RepoPageProps) {
   const hideIrrelevantSectionsVal = prSettings.hideIrrelevantSections !== false
   // And only the literal `true` turns this one on.
   const draftVal = prSettings.draft === true
+  // Absent means on, as the skill reads it.
+  const assignAuthorVal = prSettings.assignAuthor !== false
   const commentOnPRVal = issuesSettings.commentOnPR !== undefined ? issuesSettings.commentOnPR : true
   const planTrackerVal = planSettings.tracker || 'ask'
   // Resolved, not read: both keys fall back to the legacy `issues.jiraUrl` /
@@ -2827,6 +2829,8 @@ export function RepoPage({ repoName }: RepoPageProps) {
       rows: [
         switchRow('draft', t('repo.pr.draft'), t('repo.pr.draftHelp'),
           draftVal, (next) => handlePRSettingChange('draft', next)),
+        switchRow('assignAuthor', t('repo.pr.assignAuthor'), t('repo.pr.assignAuthorHelp'),
+          assignAuthorVal, (next) => handlePRSettingChange('assignAuthor', next)),
         // The comment lands on the TICKET and carries the PR link. It sits here
         // rather than with the tracker's address because it is the pull request that
         // triggers it — the same reason the auto-link row above is on this tab.
@@ -3031,6 +3035,7 @@ export function RepoPage({ repoName }: RepoPageProps) {
         bodyVerbosity: bodyVerbosityVal,
         hideIrrelevantSections: hideIrrelevantSectionsVal,
         draft: draftVal,
+        assignAuthor: assignAuthorVal,
       })),
       settings: prStepSettings,
     },
