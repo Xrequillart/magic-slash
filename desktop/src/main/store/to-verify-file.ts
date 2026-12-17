@@ -114,3 +114,18 @@ export function collectToVerify(
   if (lists.length === 0) return null
   return mergeToVerify(previous, lists.flat().slice(0, MAX_TO_VERIFY_ITEMS))
 }
+
+/**
+ * THE LIST AS IT STANDS ON DISK, or `null` when that changes nothing. Read at the end of each
+ * of the agent's turns: an agent asked to edit `.magic/to-verify.json` outside /magic:start
+ * does not ping the app, and the card must follow all the same. The ticks carry over as in
+ * `collectToVerify`; a list equal to the one held is no write, so an idle turn costs a read.
+ */
+export function refreshedToVerify(
+  repositories: string[] | undefined,
+  previous: ToVerifyItem[] | undefined,
+): ToVerifyItem[] | null {
+  const next = collectToVerify(repositories, previous)
+  if (!next) return null
+  return JSON.stringify(next) === JSON.stringify(previous ?? []) ? null : next
+}

@@ -37,7 +37,7 @@ import { resolveWorkflowSettings } from '../types'
 import * as os from 'os'
 import { workflowForRepo } from './workflow/workflows'
 import { readAgents, rendererMetadataPatch } from './config/agents'
-import { collectToVerify } from './store/to-verify-file'
+import { collectToVerify, refreshedToVerify } from './store/to-verify-file'
 import { reviewSheetUpdate } from './store/review-file'
 import { readAgentPlan } from './store/plan-file'
 import { TrayManager } from './tray/tray-manager'
@@ -847,6 +847,8 @@ async function initializeHooksAndSessions() {
       // alongside it (`holdsTheTurn`). Its clear moves the agent on (below).
       if (state === 'working' && holdsTheTurn(terminalId)) return
       updateTerminalStateFromHook(terminalId, state)
+      // The end of a turn re-reads the "to verify" list: the agent may have edited it.
+      if (state === 'completed') refreshToVerify(terminalId)
       if (mainWindow) {
         mainWindow.webContents.send('terminal:state', {
           id: terminalId,
@@ -1045,6 +1047,15 @@ async function initializeHooksAndSessions() {
       const toVerify = collectToVerify(agent.repositories?.map(expandPath), agent.metadata?.toVerify)
       if (toVerify) applyMetadata(terminalId, { toVerify })
     })
+
+    // The same list, re-read at the end of each turn (the state callback above): an agent
+    // asked to change it edits the file without pinging. Unchanged: no write.
+    const refreshToVerify = (terminalId: string) => {
+      const agent = readAgents().find((a) => a.id === terminalId)
+      if (!agent) return
+      const toVerify = refreshedToVerify(agent.repositories?.map(expandPath), agent.metadata?.toVerify)
+      if (toVerify) applyMetadata(terminalId, { toVerify })
+    }
 
     // /magic:review wrote its sheet for one PR: read it into that PR's entry. A PR the agent
     // does not hold, or no usable file: nothing changes.

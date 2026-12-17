@@ -11,6 +11,7 @@ import {
   MAX_TO_VERIFY_TEXT,
   mergeToVerify,
   readToVerifyFile,
+  refreshedToVerify,
 } from './to-verify-file'
 
 /**
@@ -221,5 +222,25 @@ describe('collectToVerify', () => {
     const ticked = first.map((item, i) => (i === 0 ? { ...item, checked: true } : item))
     const again = collectToVerify([REPO, REPO_B], ticked)
     expect(again?.map((item) => item.checked)).toEqual([true, false])
+  })
+})
+
+describe('refreshedToVerify', () => {
+  it('is the new list when the agent edited the file, ticks kept', () => {
+    writeList(REPO, [{ text: 'a', kind: '' }, { text: 'b', kind: '' }])
+    const held = collectToVerify([REPO], undefined)!.map((item) => (item.text === 'a' ? { ...item, checked: true } : item))
+    writeList(REPO, [{ text: 'a', kind: '' }, { text: 'c', kind: '' }])
+    const next = refreshedToVerify([REPO], held)
+    expect(next?.map((item) => [item.text, item.checked])).toEqual([['a', true], ['c', false]])
+  })
+
+  it('is null when the file says what the card already holds', () => {
+    writeList(REPO, [{ text: 'a', kind: '' }])
+    const held = collectToVerify([REPO], undefined)!
+    expect(refreshedToVerify([REPO], held)).toBeNull()
+  })
+
+  it('is null when there is no file to read', () => {
+    expect(refreshedToVerify([REPO], [{ text: 'a', kind: '', checked: false }])).toBeNull()
   })
 })
