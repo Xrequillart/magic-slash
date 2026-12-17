@@ -63,13 +63,13 @@ export function useAgentSortAction(): SidebarSelectAction {
     // NARROWER THAN A SCRIPTS MENU, and it is the rows that decide: three short
     // phrases and no trailing hint, where a script row carries its command as well.
     // The default 280 beside a 230px column reads as a panel that overhangs the very
-    // list it belongs to; 190 sits well inside it.
+    // list it belongs to; 220 still sits inside it, with the rows at 14px.
     //
     // THE LABELS WERE CUT TO FIT IT, not truncated by it: `sidebar.sort.recent` read
     // "Du plus récent au plus ancien" in French and is "Plus récent" now. A width is
     // only honest if the longest row still reads whole at it — the row in force
     // carries a check as well, and that is the one with the least room.
-    panelWidth: 190,
+    panelWidth: 220,
     title: t('sidebar.sort.title', { mode: t(SORT_OPTIONS[current].labelKey) }),
     groups: [{
       label: t('sidebar.sort.group'),

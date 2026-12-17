@@ -193,7 +193,7 @@ function SortDemo() {
       <SelectIcon
         icon={ArrowDownUp}
         title="Sort agents"
-        panelWidth={190}
+        panelWidth={220}
         groups={[{
           label: 'Sort by',
           items: modes.map((option) => ({ ...option, selected: option.id === mode })),

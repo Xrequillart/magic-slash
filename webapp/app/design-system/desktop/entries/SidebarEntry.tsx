@@ -34,7 +34,7 @@ const ACTIONS: SidebarList['actions'] = [
     title: 'Sort agents',
     // Narrower than the default 280: three short phrases, no hint, and a 260px column
     // to hang under.
-    panelWidth: 190,
+    panelWidth: 220,
     groups: [{
       label: 'Sort by',
       items: [

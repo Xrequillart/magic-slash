@@ -135,18 +135,19 @@ const TONES: Record<SelectIconTone, { rest: string; open: string }> = {
  * TRIGGER is what shrinks down there, not the reading. `Text`'s new 10px rung does
  * not change that — it exists for detail under a label, and a menu row is not detail.
  *
- * The header and the hint are spelled in pixels because they are BELOW the scale —
- * 10 and 11 are not rungs of anything, they are the two sizes at which a line can sit
- * under a word without competing with it.
+ * THE ROWS READ AT `Menu`'S SIZE, the account menu's: 14px words beside 16px marks, on
+ * rows with rounded corners inset in the panel. A dropdown and the account menu are one
+ * kind of object, and a reader who met them at two sizes met two kinds. `text` stays the
+ * TRIGGER's word, which belongs to the control and keeps its rung.
  */
-const PANELS: Record<ButtonIconSize, { row: string; text: TextSize; mark: IconSize; small: string }> = {
-  '2xs': { row: 'px-3 py-1.5', text: 'xs', mark: 'xs', small: 'text-[10px]' },
-  xs: { row: 'px-3 py-1.5', text: 'xs', mark: 'xs', small: 'text-[10px]' },
-  sm: { row: 'px-3 py-1.5', text: 'xs', mark: 'xs', small: 'text-[10px]' },
-  md: { row: 'px-3 py-2', text: 'sm', mark: 'sm', small: 'text-[11px]' },
-  lg: { row: 'px-3.5 py-2', text: 'sm', mark: 'sm', small: 'text-[11px]' },
-  xl: { row: 'px-3.5 py-2.5', text: 'md', mark: 'md', small: 'text-[12px]' },
-  '2xl': { row: 'px-4 py-3', text: 'md', mark: 'md', small: 'text-[12px]' },
+const PANELS: Record<ButtonIconSize, { row: string; text: TextSize; item: TextSize; mark: IconSize; small: string }> = {
+  '2xs': { row: 'px-2.5 py-2', text: 'xs', item: 'sm', mark: 'md', small: 'text-xs' },
+  xs: { row: 'px-2.5 py-2', text: 'xs', item: 'sm', mark: 'md', small: 'text-xs' },
+  sm: { row: 'px-2.5 py-2', text: 'xs', item: 'sm', mark: 'md', small: 'text-xs' },
+  md: { row: 'px-2.5 py-2', text: 'sm', item: 'sm', mark: 'md', small: 'text-xs' },
+  lg: { row: 'px-3 py-2', text: 'sm', item: 'sm', mark: 'md', small: 'text-xs' },
+  xl: { row: 'px-3 py-2.5', text: 'md', item: 'md', mark: 'md', small: 'text-sm' },
+  '2xl': { row: 'px-3.5 py-3', text: 'md', item: 'md', mark: 'md', small: 'text-sm' },
 }
 
 type PanelScale = (typeof PANELS)[ButtonIconSize]
@@ -163,7 +164,7 @@ type PanelScale = (typeof PANELS)[ButtonIconSize]
  * panel that overhangs the thing it belongs to.
  */
 const DEFAULT_PANEL_WIDTH = 280
-const PANEL_MAX_HEIGHT = 320
+const PANEL_MAX_HEIGHT = 400
 /** How close to an edge the panel may sit, and how far it stands off the trigger. */
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 4
@@ -448,10 +449,10 @@ export function SelectIcon({
               // Hidden until measured, so the first paint never flashes at 0,0.
               visibility: position ? 'visible' : 'hidden',
             }}
-            className="z-[60] overflow-y-auto bg-bg-tertiary rounded-lg shadow-xl"
+            className="z-[60] flex flex-col overflow-y-auto rounded-xl bg-bg-tertiary p-1.5 shadow-xl"
           >
             {action && (
-              <div className="border-b border-ink/10">
+              <div className="-mx-1.5 mb-1.5 border-b border-line px-1.5 pb-1.5">
                 <Row
                   item={{ id: 'action', label: action.label, icon: action.icon }}
                   icon={action.icon}
@@ -477,8 +478,14 @@ export function SelectIcon({
                   // Keyed by POSITION and not by label: nothing stops two packages in a
                   // monorepo from carrying the same name, and a duplicate key there
                   // would drop a whole group out of the menu silently.
-                  <div key={groupIndex}>
-                    <GroupHeader label={group.label} panel={panel} />
+                  <div
+                    key={groupIndex}
+                    // Edge to edge, out of the panel's padding, as `Menu` rules its groups.
+                    // A pixel between rows, so two lit ones (the chosen and the hovered) do
+                    // not merge into one block.
+                    className={`flex flex-col gap-px ${groupIndex > 0 ? '-mx-1.5 mt-1.5 border-t border-line px-1.5 pt-1.5' : ''}`}
+                  >
+                    <GroupHeader label={group.label} />
                     {group.items.map((item) => (
                       <Row
                         key={item.id}
@@ -508,7 +515,7 @@ export function SelectIcon({
 function Message({ children, panel }: { children: string; panel: PanelScale }) {
   return (
     <div className={panel.row}>
-      <Text size={panel.text} tone="secondary" className="opacity-50">
+      <Text size={panel.item} tone="secondary" className="opacity-60">
         {children}
       </Text>
     </div>
@@ -520,7 +527,7 @@ function Placeholder({ children, icon, panel }: { children: string; icon: IconCo
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
       <Icon glyph={icon} size="2xl" tone="inherit" className="flex-shrink-0" />
-      <Text size={panel.text} tone="secondary">
+      <Text size={panel.item} tone="secondary">
         {children}
       </Text>
     </div>
@@ -528,10 +535,10 @@ function Placeholder({ children, icon, panel }: { children: string; icon: IconCo
 }
 
 /** The one header style, whatever the groups are grouping. */
-function GroupHeader({ label, panel }: { label: string; panel: PanelScale }) {
+function GroupHeader({ label }: { label: string }) {
   return (
     <div
-      className={`${panel.row} ${panel.small} text-text-secondary/40 uppercase tracking-wider font-semibold bg-bg-secondary/40 truncate`}
+      className={`px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-text-secondary/60 truncate`}
     >
       {label}
     </div>
@@ -562,9 +569,9 @@ function Row({
       onClick={() => !item.disabled && onSelect()}
       disabled={item.disabled}
       title={item.hint}
-      className={`w-full flex items-center gap-2 ${panel.row} text-left border-none transition-colors ${
-        item.selected ? 'bg-surface' : 'bg-transparent'
-      } ${item.disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-surface cursor-pointer'}`}
+      className={`w-full flex items-center gap-3 rounded-lg ${panel.row} text-left border-none transition-colors ${
+        item.selected ? 'bg-ink/5 text-ink' : 'bg-transparent text-text-secondary'
+      } ${item.disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-ink/5 hover:text-ink cursor-pointer'}`}
     >
       {/* THE TRIGGER'S OWN MARK unless the row brought one — see `SelectIconItem.icon`.
           The menu is opened by a play triangle and every row is a thing to play; a
@@ -572,11 +579,11 @@ function Row({
           mark per kind. It takes the accent — the rows are the one place in this
           component with an action colour, and the trigger's tone is the trigger's. */}
       <Icon glyph={item.icon ?? icon} size={panel.mark} tone="inherit" className="flex-shrink-0 text-accent" />
-      <Text size={panel.text} className={`truncate ${item.selected ? 'text-accent' : ''}`}>
+      <Text size={panel.item} tone="inherit" className="truncate">
         {item.label}
       </Text>
       {item.hint && (
-        <span className={`${panel.small} text-text-secondary/40 truncate ml-auto`}>{item.hint}</span>
+        <span className={`${panel.small} text-text-secondary/60 truncate ml-auto`}>{item.hint}</span>
       )}
       {/* `ml-auto` here and on the hint both: a row has one or the other, never both,
           and whichever is present is what pushes itself to the right edge. */}

@@ -274,7 +274,7 @@ export function Menu({
         // Hidden until measured, so the first paint never flashes at 0,0.
         visibility: position ? 'visible' : 'hidden',
       }}
-      className="z-[60] flex flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-xl border border-line bg-bg-tertiary p-2 shadow-xl"
+      className="z-[60] flex flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-xl bg-bg-tertiary p-2 shadow-xl"
     >
       {/* THE SUBJECT AND ITS GAUGES ON ONE CARD: who this is, and how much of their Claude
           account is left, are read together and pressed never. */}
