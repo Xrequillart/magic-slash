@@ -30,7 +30,7 @@ import {
 import { checkListOf } from './stageModel'
 import { REVIEW_BADGE, prUrlParts } from './prBadges'
 import { useStore } from '../../store'
-import { useT, type MessageKey, type Translate } from '../../i18n'
+import { useT, type MessageKey } from '../../i18n'
 import { showToast } from '../Toast'
 import type { PRCheck, PRState, PRWatchError, RepositoryMetadata } from '../../../types'
 
@@ -140,19 +140,6 @@ const VERDICT_LABELS: Record<ReviewerVerdict, MessageKey> = {
   pending: 'agentInfo.pr.verdict.pending',
 }
 
-async function runSlashCommand(terminalId: string, command: string, t: Translate) {
-  try {
-    const result = await window.electronAPI.prWatcher.sendCommand(terminalId, command)
-    if (result.launched) {
-      showToast(t('toast.commandSent', { command }), 'success')
-    } else if (result.copied) {
-      showToast(t('toast.commandCopied', { command }), 'warning')
-    }
-  } catch (err) {
-    showToast(err instanceof Error ? err.message : t('toast.commandFailed'), 'error')
-  }
-}
-
 export function usePRWatchCard({
   prUrl,
   agentId,
@@ -225,7 +212,6 @@ export function usePRWatchCard({
   const showMergeable = hasSnapshot && state !== 'merged' && state !== 'closed'
 
   // There is something to close out only once the PR is merged.
-  const showDone = state === 'merged' || metadata?.prMerged === true
 
   // Legacy rows have no `prLastCheckedAt`; the review timestamp is the closest honest
   // answer, and "never" is better than a blank when neither exists.
@@ -456,13 +442,5 @@ export function usePRWatchCard({
       : undefined,
     staleLabel,
     body,
-    // Merged: the last box, and the only one with a command attached.
-    done: showDone && !reviewing
-      ? {
-        label: t('agentInfo.pr.state.merged'),
-        actionLabel: t('agentInfo.launchDone'),
-        onDone: () => void runSlashCommand(agentId, '/magic:done', t),
-      }
-      : undefined,
   }
 }

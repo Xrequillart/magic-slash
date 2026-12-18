@@ -2362,7 +2362,6 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.scripts.status.error': 'S’est arrêtée sur une erreur',
   'agentInfo.scripts.dismiss': 'Retirer de la liste',
   'agentInfo.openServerInBrowser': 'Ouvrir {url} dans le navigateur',
-  'agentInfo.launchDone': 'Lancer magic-done',
   'agentInfo.files.one': '{count} fichier',
   'agentInfo.files.other': '{count} fichiers',
 

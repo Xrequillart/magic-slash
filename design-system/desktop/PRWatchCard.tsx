@@ -1,7 +1,7 @@
 import { Banner } from './Banner'
 import type { CardCollapse } from './CardHeading'
 import { CollapsibleLine } from './CollapsibleLine'
-import { CheckCircle, CheckCircle2, EyeOff, Loader2, MessagesSquare, SendHorizontal, Users } from './icons'
+import { EyeOff, Loader2, MessagesSquare, SendHorizontal, Users } from './icons'
 import { PRCardBody, PRCardNote } from './PRCardBody'
 import { PRCommentCounts } from './PRCommentCounts'
 import { PRStatusRows, type PRStatusRowsProps } from './PRStatusRows'
@@ -23,7 +23,7 @@ import { UnresolvedThreadList, type UnresolvedThreadListProps } from './Unresolv
  * THE ORDER, top to bottom: the watcher-off prompt REPLACES everything else (nothing below
  * would ever move again); otherwise the watch error, the stale note, the status rows (CI,
  * merge, preview, feedback, reviewers), the comments fold with the unresolved threads under
- * it, and the merged line with its one command.
+ * it. A merged PR has no line of its own: the step card offers /magic:done.
  */
 
 /**
@@ -102,8 +102,6 @@ export interface PRWatchCardProps {
   body?: PRWatchCardBody
   /** The comments line and its fold. Absent when nobody has commented. */
   comments?: PRWatchCardComments
-  /** Merged: the one line with a command, closing the ticket out. */
-  done?: { label: string; actionLabel: string; onDone: () => void }
   /** The whole card folds under its header: everything but the title and its toolbar. */
   collapse?: CardCollapse
   /** Margins and width. */
@@ -212,7 +210,6 @@ export function PRWatchCard({
   staleLabel,
   body,
   comments,
-  done,
   collapse,
   className,
 }: PRWatchCardProps) {
@@ -272,28 +269,6 @@ export function PRWatchCard({
           )}
 
           {comments && <Comments comments={comments} />}
-
-          {done && (
-            <CollapsibleLine
-              size="md"
-              // Ticked box, merge colour: the shape says the work is done, the purple keeps
-              // GitHub's association the header badge already uses.
-              icon={CheckCircle2}
-              tone="purple"
-              label={done.label}
-              muted
-              detail={(
-                <button
-                  type="button"
-                  onClick={done.onDone}
-                  className="flex h-7 items-center gap-1.5 px-2.5 bg-green/10 hover:bg-green/20 rounded-lg text-green text-xs font-medium transition-colors"
-                >
-                  <CheckCircle className="w-3.5 h-3.5" />
-                  {done.actionLabel}
-                </button>
-              )}
-            />
-          )}
         </>
       )}
     </PullRequestCard>

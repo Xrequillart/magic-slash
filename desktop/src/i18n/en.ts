@@ -2471,7 +2471,6 @@ export const en = {
   'agentInfo.scripts.status.error': 'Stopped on an error',
   'agentInfo.scripts.dismiss': 'Remove from the list',
   'agentInfo.openServerInBrowser': 'Open {url} in the browser',
-  'agentInfo.launchDone': 'Launch magic-done',
   'agentInfo.files.one': '{count} file',
   'agentInfo.files.other': '{count} files',
 
