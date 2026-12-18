@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.143.1] - 2026-12-18
+
+### Added
+
+- **Desktop**: remove the global session switch from the column header
+- **Desktop**: enlarge the status picker of the plan page
+
+### Fixed
+
+- **Desktop**: make the pull request card's refresh and open buttons clickable again
+
 ## [0.143.0] - 2026-12-18
 
 ### Added
@@ -4833,6 +4844,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.143.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.143.1
 [0.143.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.143.0
 [0.142.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.142.0
 [0.141.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.2
