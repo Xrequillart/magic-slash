@@ -102,18 +102,18 @@ export function OrganizationDialog({
       backdropClassName={backdropClassName}
       onAnimationEnd={onAnimationEnd}
       portalTo={portalTo}
-      className={`w-full max-w-md ${className}`.trim()}
+      className={`w-full max-w-md !rounded-[28px] ${className}`.trim()}
     >
-      <ModalHeader title={title} onClose={onCancel} closeTitle={closeTitle} gutter="wide" />
-      <div className="flex flex-col gap-3 px-6 pb-6 pt-1">
-        <Text size="sm" tone="secondary">{help}</Text>
+      <ModalHeader title={title} titleSize="lg" onClose={onCancel} closeTitle={closeTitle} gutter="wide" />
+      <div className="flex flex-col gap-4 px-6 pb-6 pt-1">
+        <Text size="md" tone="secondary" className="leading-relaxed">{help}</Text>
         <Input
           type={kind === 'invite' ? 'email' : 'text'}
           mono={kind === 'join'}
           value={field.value}
           onChange={field.onChange}
           placeholder={field.placeholder}
-          size="lg"
+          size="2xl"
           autoFocus
           onKeyDown={(e) => { if (e.key === 'Enter') send() }}
           className="w-full"
@@ -125,11 +125,12 @@ export function OrganizationDialog({
           </div>
         )}
       </div>
-      <div className="flex justify-end gap-2 px-6 pb-6">
-        <Button tone="neutral" size="md" onClick={onCancel}>{cancelLabel}</Button>
+      <div className="flex justify-end gap-3 px-6 pb-6">
+        <Button tone="neutral" size="lg" pill onClick={onCancel}>{cancelLabel}</Button>
         <Button
           tone="accent"
-          size="md"
+          size="lg"
+          pill
           icon={MARKS[kind]}
           busy={submit.busy}
           disabled={submit.disabled}

@@ -43,6 +43,8 @@ export interface ModalHeaderProps {
    * middle is what you choose with, this is what you are on.
    */
   title: string
+  /** `lg`: an edit dialog's title, at the confirmation dialog's size, over a taller band. */
+  titleSize?: 'xs' | 'lg'
   /** The mark beside it, naming the same page the word does. */
   icon?: IconComponent
   /**
@@ -156,6 +158,7 @@ export function ModalHeader({
   gutter = 'default',
   trafficLightGutter = false,
   draggable = false,
+  titleSize = 'xs',
 }: ModalHeaderProps) {
   /** See `draggable` — the controls have to opt out of the region the band opts into. */
   const noDrag = (draggable ? { WebkitAppRegion: 'no-drag' } : {}) as CSSProperties
@@ -179,7 +182,7 @@ export function ModalHeader({
     <div
       className={`grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 ${gutter === 'wide' ? 'px-6' : 'px-4'}`}
       style={{
-        height: MODAL_HEADER_HEIGHT,
+        height: titleSize === 'lg' ? MODAL_HEADER_HEIGHT + 24 : MODAL_HEADER_HEIGHT,
         ...(draggable ? { WebkitAppRegion: 'drag' } : {}),
       } as CSSProperties}
     >
@@ -195,7 +198,7 @@ export function ModalHeader({
         style={{ marginInlineStart: trafficLightGutter ? TRAFFIC_LIGHT_GUTTER : 0 }}
       >
         {icon && <Icon glyph={icon} size="sm" tone="muted" className="flex-shrink-0" />}
-        <Text size="xs" weight="bold" className="truncate">{title}</Text>
+        <Text size={titleSize} weight="bold" className="truncate">{title}</Text>
       </span>
 
       {/* The middle track, which is the strip's when there is one and empty when there is

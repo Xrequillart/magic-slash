@@ -1667,8 +1667,8 @@ function WorkflowPanel({
             title={switchTo ? t('repo.workflow.editor.switch.title', { name: switchTo }) : t('repo.workflow.editor.close.title')}
             footer={
               <>
-                <Button tone="ghost" onClick={keepEditing}>{t('repo.workflow.editor.close.keep')}</Button>
-                <Button tone="danger" onClick={leave}>{t('repo.workflow.editor.close.leave')}</Button>
+                <Button size="lg" pill tone="ghost" onClick={keepEditing}>{t('repo.workflow.editor.close.keep')}</Button>
+                <Button size="lg" pill tone="danger" onClick={leave}>{t('repo.workflow.editor.close.leave')}</Button>
               </>
             }
           >
@@ -1680,10 +1680,10 @@ function WorkflowPanel({
             title={t('repo.workflow.copy.title')}
             footer={
               <>
-                <Button tone="ghost" disabled={copying} onClick={() => setCopyOffer(null)}>
+                <Button size="lg" pill tone="ghost" disabled={copying} onClick={() => setCopyOffer(null)}>
                   {t('repo.workflow.copy.decline')}
                 </Button>
-                <Button tone="accent" busy={copying} onClick={() => copyOffer && copyToRepo(copyOffer)}>
+                <Button size="lg" pill tone="accent" busy={copying} onClick={() => copyOffer && copyToRepo(copyOffer)}>
                   {t('repo.workflow.copy.confirm')}
                 </Button>
               </>
@@ -1702,10 +1702,10 @@ function WorkflowPanel({
             title={t('repo.workflow.reset.title', { name: repoName })}
             footer={
               <>
-                <Button tone="ghost" disabled={saving} onClick={() => setResetPrompt(false)}>
+                <Button size="lg" pill tone="ghost" disabled={saving} onClick={() => setResetPrompt(false)}>
                   {t('common.cancel')}
                 </Button>
-                <Button
+                <Button size="lg" pill
                   tone="danger"
                   busy={saving}
                   onClick={async () => {
@@ -1745,10 +1745,10 @@ function WorkflowPanel({
             title={t('repo.workflow.duplicate.replace.title', { name: duplicateTarget?.name ?? '' })}
             footer={
               <>
-                <Button tone="ghost" disabled={duplicating} onClick={() => setDuplicateTarget(null)}>
+                <Button size="lg" pill tone="ghost" disabled={duplicating} onClick={() => setDuplicateTarget(null)}>
                   {t('common.cancel')}
                 </Button>
-                <Button tone="danger" busy={duplicating} onClick={() => duplicateTarget && duplicateTo(duplicateTarget.name, duplicateTarget.revision)}>
+                <Button size="lg" pill tone="danger" busy={duplicating} onClick={() => duplicateTarget && duplicateTo(duplicateTarget.name, duplicateTarget.revision)}>
                   {t('repo.workflow.duplicate.replace.confirm')}
                 </Button>
               </>
@@ -3527,13 +3527,13 @@ export function RepoPage({ repoName }: RepoPageProps) {
         title={t('repo.delete.title')}
         footer={
           <>
-            <Button tone="ghost" onClick={() => setIsDeleteModalOpen(false)}>
+            <Button size="lg" pill tone="ghost" onClick={() => setIsDeleteModalOpen(false)}>
               {t('common.cancel')}
             </Button>
             {/* `danger`, and `busy` rather than a hand-spun disabled state: the delete is
                 a round trip to the cloud, and a button that dims without moving reads as
                 refused rather than as working. */}
-            <Button tone="danger" icon={Trash2} busy={isDeleting} onClick={handleDelete}>
+            <Button size="lg" pill tone="danger" icon={Trash2} busy={isDeleting} onClick={handleDelete}>
               {isDeleting ? t('repo.delete.deleting') : t('repo.danger.deleteAction')}
             </Button>
           </>

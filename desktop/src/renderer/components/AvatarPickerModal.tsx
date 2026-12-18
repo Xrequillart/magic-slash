@@ -145,13 +145,13 @@ export function AvatarPickerModal({ isOpen, currentSrc, busy, onConfirm, onUploa
               and the photo route is an ALTERNATIVE to everything on the right rather
               than a step before it. Pushed to the far side, it reads as the other
               door out of this dialog, which is what it is. */}
-          <Button size="md" tone="neutral" icon={ImagePlus} onClick={onUploadPhoto} disabled={busy} className="mr-auto">
+          <Button size="lg" pill tone="neutral" icon={ImagePlus} onClick={onUploadPhoto} disabled={busy} className="mr-auto">
             {t('cloud.avatar.picker.upload')}
           </Button>
-          <Button size="md" tone="neutral" onClick={onClose}>
+          <Button size="lg" pill tone="neutral" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button size="md" tone="accent" icon={Check} onClick={handleConfirm} disabled={busy || unchanged}>
+          <Button size="lg" pill tone="accent" icon={Check} onClick={handleConfirm} disabled={busy || unchanged}>
             {t('cloud.avatar.picker.confirm')}
           </Button>
         </>

@@ -105,13 +105,15 @@ const PASSWORD_TRACKING = '[&:not(:placeholder-shown)]:tracking-[0.25em]'
  * still decides the padding and the type, so a paragraph field and the name field above
  * it are set at the same size and inset by the same amount.
  */
-export type InputSize = 'sm' | 'md' | 'lg' | 'xl'
+export type InputSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 
 const SIZES: Record<InputSize, { box: string; area: string }> = {
   sm: { box: 'h-6 px-2.5 text-xs rounded-lg', area: 'px-2.5 py-1 text-xs rounded-lg' },
   md: { box: 'h-7 px-3 text-xs rounded-lg', area: 'px-3 py-1.5 text-xs rounded-lg' },
   lg: { box: 'h-8 px-3 text-sm rounded-lg', area: 'px-3 py-2 text-sm rounded-lg' },
   xl: { box: 'h-9 px-3.5 text-sm rounded-xl', area: 'px-3.5 py-2.5 text-sm rounded-xl' },
+  /** An edit dialog's field: 44px at the reading size of the dialog's own text. */
+  '2xl': { box: 'h-11 px-4 text-base rounded-xl', area: 'px-4 py-3 text-base rounded-xl' },
 }
 
 /** The left inset when a mark sits in the box. One per rung, so the glyph never touches the caret. */
@@ -120,6 +122,7 @@ const WITH_ICON: Record<InputSize, string> = {
   md: 'pl-8',
   lg: 'pl-9',
   xl: 'pl-10',
+  '2xl': 'pl-11',
 }
 
 /**

@@ -1159,7 +1159,7 @@ export function CloudAccountSection() {
         title={t('cloud.username.title')}
         footer={
           <>
-            <Button size="md" tone="neutral" onClick={resetUsernameModal}>
+            <Button size="lg" pill tone="neutral" onClick={resetUsernameModal}>
               {t('common.cancel')}
             </Button>
             {/* AVAILABLE IS THE ONLY STATE THAT ENABLES THIS, which makes the button a
@@ -1169,7 +1169,8 @@ export function CloudAccountSection() {
                 guarantee — see `handleChangeUsername` on why `taken` can come back from
                 here anyway. */}
             <Button
-              size="md"
+              size="lg"
+              pill
               tone="accent"
               icon={Check}
               busy={savingUsername}
@@ -1182,7 +1183,7 @@ export function CloudAccountSection() {
         }
       >
         <div className="space-y-3">
-          <p className="text-xs text-text-secondary/60">
+          <p className="text-sm leading-relaxed text-text-secondary">
             {t('cloud.username.help', { min: USERNAME_MIN_LENGTH, max: USERNAME_MAX_LENGTH })}
           </p>
           {/* `maxLength` so the field cannot hold a string the column would refuse: a
@@ -1190,7 +1191,7 @@ export function CloudAccountSection() {
               message. The other rules cannot be expressed as an input attribute, which
               is what the line below is for. */}
           <Input
-            size="lg"
+            size="2xl"
             value={usernameDraft}
             onChange={setUsernameDraft}
             placeholder={t('cloud.username.placeholder')}
@@ -1240,11 +1241,12 @@ export function CloudAccountSection() {
         title={t('cloud.changePassword')}
         footer={
           <>
-            <Button size="md" tone="neutral" onClick={resetPasswordModal}>
+            <Button size="lg" pill tone="neutral" onClick={resetPasswordModal}>
               {t('common.cancel')}
             </Button>
             <Button
-              size="md"
+              size="lg"
+              pill
               tone="accent"
               icon={KeyRound}
               busy={changingPassword}
@@ -1260,10 +1262,10 @@ export function CloudAccountSection() {
           {/* Above the fields, where the email dialog puts its own help line: it is the
               context for what you are about to type, not a footnote about it. */}
           {passwordModalHelp && (
-            <p className="text-xs text-text-secondary/60">{passwordModalHelp}</p>
+            <p className="text-sm leading-relaxed text-text-secondary">{passwordModalHelp}</p>
           )}
           <Input
-            size="lg"
+            size="2xl"
             type="password"
             value={newPassword}
             onChange={setNewPassword}
@@ -1272,7 +1274,7 @@ export function CloudAccountSection() {
             className="w-full"
           />
           <Input
-            size="lg"
+            size="2xl"
             type="password"
             value={confirmPassword}
             onChange={setConfirmPassword}
@@ -1290,11 +1292,12 @@ export function CloudAccountSection() {
         title={t('cloud.changeEmail')}
         footer={
           <>
-            <Button size="md" tone="neutral" onClick={resetEmailModal}>
+            <Button size="lg" pill tone="neutral" onClick={resetEmailModal}>
               {t('common.cancel')}
             </Button>
             <Button
-              size="md"
+              size="lg"
+              pill
               tone="accent"
               icon={AtSign}
               busy={changingEmail}
@@ -1311,11 +1314,11 @@ export function CloudAccountSection() {
             address and a sentence saying what happens next, because what happens next
             is somewhere else entirely. */}
         <div className="space-y-3">
-          <p className="text-xs text-text-secondary/60">
+          <p className="text-sm leading-relaxed text-text-secondary">
             {t('cloud.email.linkHelp')}
           </p>
           <Input
-            size="lg"
+            size="2xl"
             type="email"
             value={newEmail}
             onChange={setNewEmail}
@@ -1336,7 +1339,7 @@ export function CloudAccountSection() {
         onClose={() => setChangedEmail(null)}
         title={t('cloud.email.changed.title')}
         footer={
-          <Button size="md" tone="accent" icon={Check} onClick={() => setChangedEmail(null)}>
+          <Button size="lg" pill tone="accent" icon={Check} onClick={() => setChangedEmail(null)}>
             {t('common.done')}
           </Button>
         }
@@ -1358,14 +1361,15 @@ export function CloudAccountSection() {
         title={t('cloud.deleteAccount')}
         footer={
           <>
-            <Button size="md" tone="neutral" onClick={() => setShowDeleteAccount(false)}>
+            <Button size="lg" pill tone="neutral" onClick={() => setShowDeleteAccount(false)}>
               {t('common.cancel')}
             </Button>
             {/* `danger` — tinted rather than filled, which is `Button`'s own judgement
                 and the right one on the button that ends an account: available, never
                 the obvious next step. It replaces a hand-built `bg-red` fill. */}
             <Button
-              size="md"
+              size="lg"
+              pill
               tone="danger"
               icon={Trash2}
               busy={deleting}
@@ -1383,7 +1387,7 @@ export function CloudAccountSection() {
           </div>
           <div className="space-y-1">
             <p className="text-sm text-ink">{t('cloud.delete.warning')}</p>
-            <p className="text-xs text-text-secondary/60">
+            <p className="text-sm leading-relaxed text-text-secondary">
               {t('cloud.delete.body')}
             </p>
           </div>

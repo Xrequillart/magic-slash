@@ -117,7 +117,7 @@ export function ProfileFieldModal({
 
   /** One option. `accent` is the chosen one, and there is at most one per group. */
   const option = (value: string, label: string, selected: boolean, onClick: () => void) => (
-    <Button key={value} size="md" tone={selected ? 'accent' : 'neutral'} onClick={onClick}>
+    <Button key={value} size="lg" pill tone={selected ? 'accent' : 'neutral'} onClick={onClick}>
       {label}
     </Button>
   )
@@ -133,11 +133,12 @@ export function ProfileFieldModal({
          the component already turns its own mark and blocks the second press. */
       footer={
         <>
-          <Button size="md" tone="neutral" onClick={onCancel}>
+          <Button size="lg" pill tone="neutral" onClick={onCancel}>
             {t('common.cancel')}
           </Button>
           <Button
-            size="md"
+            size="lg"
+            pill
             tone="accent"
             icon={Check}
             busy={saving}
@@ -151,7 +152,7 @@ export function ProfileFieldModal({
     >
       {field === 'name' && (
         <Input
-          size="lg"
+          size="2xl"
           value={text}
           onChange={setText}
           placeholder={t('profile.form.firstNamePlaceholder')}
@@ -167,7 +168,7 @@ export function ProfileFieldModal({
            the first place it has ever had the room. No Enter-to-save either: a newline is
            a legitimate thing to type in here. */
         <Input
-          size="lg"
+          size="2xl"
           multiline
           rows={6}
           value={text}
@@ -201,7 +202,7 @@ export function ProfileFieldModal({
             {STYLE_OPTIONS.map(([value, key]) =>
               option(value, t(key), choice === value, () => setChoice(choice === value ? '' : value)))}
           </div>
-          <p className="text-xs text-text-secondary/60">{t('profile.form.clearHint')}</p>
+          <p className="text-sm text-text-secondary">{t('profile.form.clearHint')}</p>
         </div>
       )}
 

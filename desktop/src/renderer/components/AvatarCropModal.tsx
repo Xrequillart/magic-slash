@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ZoomIn, ZoomOut, Check } from '@ds/desktop/icons'
 import { Modal } from './Modal'
 import { useT } from '../i18n'
-import { BTN, BTN_ICON, BTN_PRIMARY } from '../theme/controls'
+import { BTN_ICON } from '../theme/controls'
+import { Button } from '@ds/desktop'
 import {
   MAX_CROP_ZOOM,
   MIN_CROP_ZOOM,
@@ -404,17 +405,12 @@ export function AvatarCropModal({ isOpen, sourceDataUrl, onCancel, onConfirm, on
       title={t('cloud.avatar.crop.title')}
       footer={
         <>
-          <button onClick={onCancel} className={BTN}>
+          <Button size="lg" pill tone="neutral" onClick={onCancel}>
             {t('common.cancel')}
-          </button>
-          <button
-            onClick={handleConfirm}
-            disabled={!image}
-            className={`${BTN_PRIMARY} disabled:opacity-40`}
-          >
-            <Check className="w-3.5 h-3.5" />
+          </Button>
+          <Button size="lg" pill tone="accent" icon={Check} disabled={!image} onClick={handleConfirm}>
             {t('cloud.avatar.crop.confirm')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -435,7 +431,7 @@ export function AvatarCropModal({ isOpen, sourceDataUrl, onCancel, onConfirm, on
           className="w-full aspect-square block rounded-xl bg-bg-tertiary border border-line touch-none cursor-grab active:cursor-grabbing"
         />
         <div className="flex items-center justify-between gap-3">
-          <p id={HINT_ID} className="text-xs text-text-secondary/60">{t('cloud.avatar.crop.hint')}</p>
+          <p id={HINT_ID} className="text-sm text-text-secondary">{t('cloud.avatar.crop.hint')}</p>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => zoomBy(1 / ZOOM_STEP)}

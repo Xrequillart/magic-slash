@@ -101,7 +101,7 @@ export function Modal({ isOpen, onClose, title, children, footer, maxWidth = 'ma
       // they live in `index.css` and that folder cannot reach them. Ground and panel
       // animate separately, hence two classes rather than one.
       backdropClassName={closing ? 'animate-modal-backdrop-out' : 'animate-modal-backdrop'}
-      className={`w-full ${maxWidth} ${
+      className={`w-full ${maxWidth} !rounded-[28px] ${
         fillHeight ? 'h-[85vh] flex flex-col' : 'max-h-[90vh] overflow-y-auto'
       } ${closing ? 'animate-modal-content-out' : 'animate-modal-content'}`}
       onAnimationEnd={onExitAnimationEnd}
@@ -110,19 +110,19 @@ export function Modal({ isOpen, onClose, title, children, footer, maxWidth = 'ma
           close button at a padding of its own; there is one header in this app now.
           No `fullScreen`, so no expand button is drawn — there is nothing in "are you
           sure?" to expand into. */}
-      <ModalHeader title={title} onClose={onClose} closeTitle={t('modal.closeEsc')} gutter="wide" />
+      <ModalHeader title={title} titleSize="lg" onClose={onClose} closeTitle={t('modal.closeEsc')} gutter="wide" />
 
       {/* Body */}
       {/* `min-h-0` is what makes `flex-1` a real height here rather than a floor: a
           flex child defaults to its content's minimum size, and without it a terminal
           asking for 100% would push the footer off the bottom instead of fitting. */}
-      <div className={`px-6 pb-6 pt-1 text-sm text-text-secondary ${fillHeight ? 'flex-1 min-h-0' : ''}`}>
+      <div className={`px-6 pb-6 pt-1 text-base leading-relaxed text-text-secondary ${fillHeight ? 'flex-1 min-h-0' : ''}`}>
         {children}
       </div>
 
       {/* Footer */}
       {footer && (
-        <div className="flex-shrink-0 flex gap-2 justify-end px-6 pb-6">
+        <div className="flex-shrink-0 flex gap-3 justify-end px-6 pb-6">
           {footer}
         </div>
       )}
