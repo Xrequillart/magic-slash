@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CloudOff, NotebookPen, RotateCcw, Users } from '@ds/desktop/icons'
-import { FilterBar, ItemGroup, ItemNote, Loader, SectionHeader } from '@ds/desktop'
+import { FilterBar, Loader, SectionHeader } from '@ds/desktop'
 import type { PlanOverview, PlanStatus } from '../../../types'
 import { useConfig } from '../../hooks/useConfig'
 import { useT, type MessageKey } from '../../i18n'
@@ -12,7 +12,7 @@ import { buildPlanCards, filterPlanCardsBy, planRepoOptions } from '../../utils/
 import { SweepPane } from '../../components/SweepPane'
 import { buildPlanFilters } from './PlanFilters'
 import { PlanDetailPage } from './PlanDetailPage'
-import { PlanRow } from './PlanRow'
+import { PlanList } from './PlanRow'
 import { PickPlanBanner, PICK_PLAN_BAR_H } from './PickPlanBanner'
 
 /**
@@ -476,6 +476,7 @@ export function PlansPage() {
               {showFilters && (
                 <FilterBar
                   {...buildPlanFilters({ value: filter, repos: repoOptions, t, onChange: changeFilter })}
+                  size="lg"
                   top={pickAgentId ? PICK_PLAN_BAR_H : 0}
                   paneRef={paneRef}
                 />
@@ -500,35 +501,10 @@ export function PlansPage() {
               ) : empty ? (
                 <EmptyState {...empty} />
               ) : (
-                /* `ItemGroup`, AND IT HOLDS NOTHING BUT THE COLUMN. The ground, the
-                   rule between rows, the radius at the two ends and the hover are on the
-                   ROWS now — `Item`, which the repositories list stands on too, so the
-                   two pages have one answer to what a list of rows looks like instead of
-                   two.
-
-                   WHAT WENT WITH THE FRAME: the `rounded-xl bg-surface-subtle` pair, and
-                   `overflow-hidden` with it. That last one was doing real work — it
-                   clipped each row's full-bleed hover to the rounded corners — and its
-                   cost was that it clipped the focus ring too, which is why the ring had
-                   to be drawn inset to survive at all. With the radius on the first and
-                   last rows there is nothing left to clip. */
-                <ItemGroup>
-                  {visible.map((card) => (
-                    <PlanRow key={card.id} card={card} now={now} onSelect={select} />
-                  ))}
-                  {/* A list that came back at its cap says so, as its own last row INSIDE
-                      the group — the sentence is about this list, and a note floating under
-                      the stack would read as being about the page. The read is
-                      newest-first, so what is missing is always the old end of it: without
-                      this line a list silently short of its tail looks exactly like a
-                      complete one.
-
-                      `ItemNote` and not a `<p>` of our own: being the last element, it is
-                      what takes the group's bottom radius, and a bare paragraph there
-                      would take the shape while wearing no ground and leave the last real
-                      row square. */}
-                  {overview.truncated && <ItemNote>{t('plans.truncated')}</ItemNote>}
-                </ItemGroup>
+                /* ONE TABLE, one column per fact: the repository, the author, the counts,
+                   the status and the date each keep one x down the whole list. A read that
+                   came back at its cap says so as the table's last line. */
+                <PlanList cards={visible} now={now} truncated={overview.truncated} onSelect={select} />
               )}
             </div>
           </>

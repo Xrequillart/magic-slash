@@ -49,12 +49,14 @@ import { useAnchoredPanel } from './useAnchoredPanel'
 export type SelectMarker = 'dot' | 'repo'
 
 /** The heights, on `Input`'s ladder: a picker and a box in one row are the same object. */
-export type SelectSize = 'sm' | 'md' | 'lg'
+export type SelectSize = 'sm' | 'md' | 'lg' | 'xl'
 
 const SIZES: Record<SelectSize, { box: string; gap: string }> = {
   sm: { box: 'h-6 px-2.5 text-xs rounded-full', gap: 'gap-1.5' },
   md: { box: 'h-7 px-3.5 text-xs rounded-full', gap: 'gap-2' },
   lg: { box: 'h-8 px-3.5 text-sm rounded-full', gap: 'gap-2' },
+  /** A filter bar at `size="lg"`: 36px, the height of `Input`'s `xl` beside it. */
+  xl: { box: 'h-9 px-4 text-sm rounded-full', gap: 'gap-2' },
 }
 
 /** One entry: what it is worth, what it says, and what identifies it. */

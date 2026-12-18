@@ -1,7 +1,8 @@
-import { PlanItem, type StatusTone } from '@ds/desktop'
+import { useMemo } from 'react'
+import { PlanTable, type PlanTableRow, type StatusTone } from '@ds/desktop'
 import type { PlanCard } from '../../utils/planRows'
 import { planLabel, planRecency } from '../../utils/planRows'
-import { useRepoColor } from '../../components/agent-info-sidebar/RepoMark'
+import { useRepoColors } from '../../components/agent-info-sidebar/RepoMark'
 import { formatTimestamp } from '../../components/agent-info-sidebar/utils'
 import { useStore } from '../../store'
 import { configKeyForRepoId } from '../../utils/projectColors'
@@ -10,17 +11,11 @@ import { useT, type MessageKey, type Translate } from '../../i18n'
 /**
  * THE WIRING, and that is all that is left here.
  *
- * The drawing went to `@ds/desktop/PlanItem.tsx` whole — the three lines, the id badge,
- * the status and the date at the right edge, the three chips — and so did the chrome it
- * used to spell itself: the ground, the hover, the rule against the row above and the
- * focus ring are `Item`'s now, which is the same object the repositories list stands on.
- * The two lists had two answers to what a list of rows looks like.
- *
- * WHAT COULD NOT GO is everything in this file: the store, the translator, the plural
- * rule for the ticket count, the relative date, and the resolution from a plan's cloud
- * repository id to the local key its colour is filed under. A design system has no
- * dictionary and no store, so all of it arrives at the component as data — the count
- * already worded, the date already phrased, the colour already a value.
+ * The drawing is `@ds/desktop/PlanTable.tsx`: the header, the columns, the hover and the
+ * focus ring. What could not go is everything in this file: the store, the translator,
+ * the plural rule for the counts, the relative date, and the resolution from a plan's
+ * cloud repository id to the local key its colour is filed under. A design system has no
+ * dictionary and no store, so all of it arrives at the table as data.
  */
 
 /** "no ticket" / "1 ticket" / "7 tickets". */
@@ -60,50 +55,74 @@ export const STATUS_LOOK = {
   abandoned: { tone: 'red', labelKey: 'plans.status.abandoned' },
 } as const satisfies Record<PlanCard['status'], { tone: StatusTone; labelKey: MessageKey }>
 
-export function PlanRow({ card, now, onSelect }: { card: PlanCard; now: number; onSelect: (card: PlanCard) => void }) {
+export function PlanList({
+  cards,
+  now,
+  truncated,
+  onSelect,
+}: {
+  cards: PlanCard[]
+  now: number
+  /** The read came back at its cap: said as the table's last line. */
+  truncated: boolean
+  onSelect: (card: PlanCard) => void
+}) {
   const t = useT()
   const repositories = useStore((s) => s.config?.repositories)
+  const colors = useRepoColors()
 
-  /**
-   * The repository's COLOUR IDENTITY, which is not its name.
-   *
-   * `card.repoName` is the name the cloud row carries, and names are unique only within
-   * one organization: two orgs that both have an `api` produce two rows spelled the same,
-   * and the colour map — keyed by the keys of the LOCAL config, where the second one is
-   * stored as `api (Acme)` — would hand one of them the other's colour. So the row
-   * resolves the plan's cloud `repoId` (a uuid, which cannot collide) to the local key
-   * that records it, and colours by that.
-   *
-   * Undefined when this machine has no entry for the repository, which is the ordinary
-   * case for a teammate's plan on something never cloned here. The chip is then drawn on
-   * the neutral plate, which is the honest look for a repository this app knows no
-   * colour for.
-   */
-  const repoColor = useRepoColor(configKeyForRepoId(card.repoId, repositories))
+  const rows = useMemo(
+    () =>
+      cards.map((card): PlanTableRow => {
+        const { tone, labelKey } = STATUS_LOOK[card.status]
+        /**
+         * The repository's COLOUR IDENTITY, which is not its name: names are unique only
+         * within one organization, so the cloud `repoId` (a uuid) is resolved to the local
+         * key that records it. Undefined for a repository never cloned here, which draws
+         * the neutral plate.
+         */
+        const colorKey = configKeyForRepoId(card.repoId, repositories)
+        // WHEN THE PLAN WAS STARTED, the key the list is ordered by, so the column runs in
+        // order. 0 is a timestamp no Date could parse, which would otherwise read "NaNy ago".
+        const when = planRecency(card)
+        return {
+          id: card.id,
+          number: card.number,
+          title: planLabel(card),
+          idea: card.idea || undefined,
+          status: { label: t(labelKey), tone },
+          when: when > 0 ? t('relative.ago', { time: formatTimestamp(when, now, t) }) : undefined,
+          repository: { label: card.repoName ?? t('plans.noRepo'), color: colorKey ? colors[colorKey] : undefined },
+          author: { name: card.author, avatarUrl: card.avatarUrl },
+          tickets: { count: card.ticketCount, label: ticketCountLabel(card.ticketCount, t) },
+          comments: card.commentCount > 0
+            ? { count: card.commentCount, label: commentCountLabel(card.commentCount, t) ?? '' }
+            : undefined,
+          // Only on a TEAM repository: on a personal one every plan is its author's alone.
+          personal: card.orgId && card.editPolicy === 'personal' ? t('plans.access.personal') : undefined,
+        }
+      }),
+    [cards, now, t, repositories, colors],
+  )
 
-  const { tone, labelKey } = STATUS_LOOK[card.status]
-
-  // WHEN THE PLAN WAS STARTED, and also the key the list is ordered by: `planRecency`
-  // reads creation first, so the dates run in order down the column instead of
-  // contradicting the sort. It answers 0 for a timestamp no Date can parse, which is the
-  // one input that would otherwise render as "NaNy ago".
-  const when = planRecency(card)
+  const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards])
 
   return (
-    <PlanItem
-      number={card.number}
-      title={planLabel(card)}
-      status={{ label: t(labelKey), tone }}
-      when={when > 0 ? t('relative.ago', { time: formatTimestamp(when, now, t) }) : undefined}
-      idea={card.idea}
-      repository={{ label: card.repoName ?? t('plans.noRepo'), color: repoColor }}
-      author={{ name: card.author, avatarUrl: card.avatarUrl }}
-      tickets={ticketCountLabel(card.ticketCount, t)}
-      comments={commentCountLabel(card.commentCount, t)}
-      // Only on a TEAM repository: on a personal one every plan is its author's alone, and
-      // a chip on every row would say nothing. Only the author ever sees such a row.
-      personal={card.orgId && card.editPolicy === 'personal' ? t('plans.access.personal') : undefined}
-      onSelect={() => onSelect(card)}
+    <PlanTable
+      columns={{
+        plan: t('plans.column.plan'),
+        repository: t('plans.column.repository'),
+        author: t('plans.column.author'),
+        activity: t('plans.column.activity'),
+        status: t('plans.column.status'),
+        when: t('plans.column.when'),
+      }}
+      rows={rows}
+      onSelect={(id) => {
+        const card = byId.get(id)
+        if (card) onSelect(card)
+      }}
+      note={truncated ? t('plans.truncated') : undefined}
     />
   )
 }

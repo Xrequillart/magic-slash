@@ -103,8 +103,15 @@ export interface FilterBarProps {
   before?: FilterBarControl[]
   search?: FilterBarSearch
   after?: FilterBarControl[]
-  /** Its own box, not a minimum. See `FILTER_BAR_HEIGHT`. */
+  /** Its own box, not a minimum. See `FILTER_BAR_HEIGHT`; 60 at `size="lg"`. */
   height?: number
+  /**
+   * The controls' rung. `md` (28px) by default; `lg` stands every select and the search
+   * box at 36px and `text-sm`, the box a pill like the selects beside it, for a page
+   * whose list is the whole page (the Plans list).
+   * A control that names its own `size` keeps it.
+   */
+  size?: 'md' | 'lg'
   /** Where it pins, in pixels from the top of the pane. 0 unless something is above it. */
   top?: number
   /**
@@ -123,7 +130,8 @@ export function FilterBar({
   before = [],
   search,
   after = [],
-  height = FILTER_BAR_HEIGHT,
+  size = 'md',
+  height = size === 'lg' ? 60 : FILTER_BAR_HEIGHT,
   top = 0,
   paneRef,
   className = '',
@@ -176,15 +184,15 @@ export function FilterBar({
           air under whatever heads the list. */}
       <div ref={setSentinel} className="h-0 -mb-3" aria-hidden />
       <StickyBar height={height} top={top} stuck={stuck} className={className}>
-        {before.map((control) => <Control key={control.id} control={control} />)}
-        {search && <SearchField search={search} />}
-        {after.map((control) => <Control key={control.id} control={control} />)}
+        {before.map((control) => <Control key={control.id} control={control} large={size === 'lg'} />)}
+        {search && <SearchField search={search} {...(size === 'lg' ? { size: 'xl' as const, round: true } : {})} />}
+        {after.map((control) => <Control key={control.id} control={control} large={size === 'lg'} />)}
       </StickyBar>
     </>
   )
 }
 
-function Control({ control }: { control: FilterBarControl }) {
+function Control({ control, large }: { control: FilterBarControl; large: boolean }) {
   if (control.kind === 'chip') {
     // `md` is 28px, which is exactly what a `Select` stands at its own default — so a chip
     // in this row needs no border of its own to line up with its neighbours, which is what
@@ -205,7 +213,7 @@ function Control({ control }: { control: FilterBarControl }) {
   const { kind: _kind, id: _id, ...select } = control
   // `flex-shrink-0` is not spelled here: `Select` takes a fixed `width`, and the search box
   // beside it is the only thing in the row that grows.
-  return <Select {...select} />
+  return <Select {...(large ? { size: 'xl' as const } : {})} {...select} />
 }
 
 /**

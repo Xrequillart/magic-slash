@@ -26,9 +26,9 @@ import { STATUS_LOOK } from './PlanRow'
  */
 
 /** Pinned, so the control does not resize with the repository name it is showing. */
-const REPO_WIDTH = 208
+const REPO_WIDTH = 240
 /** Wide enough for "En cours d'implémentation", the longest status in either language. */
-const STATUS_WIDTH = 208
+const STATUS_WIDTH = 240
 
 export interface PlanFiltersInput {
   value: PlanFilter
