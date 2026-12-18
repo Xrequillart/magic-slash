@@ -194,8 +194,10 @@ export function PullRequestCard({
                 </div>
               )}
             </div>
-            {/* `relative`: above the fold button stretched over the header, so they stay pressable. */}
-            <div className="relative flex items-center gap-1 flex-shrink-0">
+            {/* `relative z-10`: ABOVE the fold button stretched over the header. `relative` alone
+                is not enough: the fold button comes later in the document, so at the same level
+                its stretched target painted over refresh and open and took their clicks. */}
+            <div className="relative z-10 flex items-center gap-1 flex-shrink-0">
               {footer && (
                 <ButtonIcon
                   icon={RefreshCw}
