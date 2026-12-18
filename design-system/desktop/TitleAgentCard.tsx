@@ -329,6 +329,7 @@ export function TitleAgentCard({
         trackerStatus={trackerStatus}
         ticket={ticket}
         linkedTicket={linkedTicket}
+  scope,
         title={title}
         description={description}
       />
@@ -343,6 +344,7 @@ export function TitleAgentCard({
       </div>
 
       <EditableText as="h2" variant="title" {...title} />
+        scope={scope}
 
       {/* `mt-1` and not the `mt-3` this was: both fields carry `py-1.5` of their own, so
           12px of margin sat on top of 12px of padding and pushed a description away from
