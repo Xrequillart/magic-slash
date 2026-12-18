@@ -311,6 +311,15 @@ export function reviewCommentsOutByDefault(toHandle: number, loaded: boolean): b
   return !loaded || toHandle > 0
 }
 
+/**
+ * Whether Claude's review is out when the reader has said nothing: while it is a draft, the
+ * moment Claude asks what to post. Once posted, or kept back, it folds on its heading, which
+ * still says how many went out; a new draft brings it back.
+ */
+export function reviewResultOutByDefault(state: 'draft' | 'posted' | 'not-posted'): boolean {
+  return state === 'draft'
+}
+
 /** As `isToVerifyOpen`: the reader's choice holds until the default itself changes. */
 export function isCommitsOpen(fold: CommitsFold | undefined, byDefault: boolean): boolean {
   return fold && fold.byDefault === byDefault ? fold.open : byDefault

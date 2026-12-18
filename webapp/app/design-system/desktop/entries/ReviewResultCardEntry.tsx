@@ -1,6 +1,7 @@
 'use client'
 
 import { ReviewResultCard } from '@ds/desktop'
+import { useState } from 'react'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -36,10 +37,17 @@ const PROPS: PropRow[] = [
       'One row per comment, most important first: its label on a plate, `file:line` (the file alone for a whole file, nothing for the whole PR), and its text. `posted` says whether it went out, and a posted one with a `url` opens on GitHub; its optional `tone` (green by default, accent or neutral) says, once the author pushed, whether they answered it. `muted` steps back a comment that did not go out. Empty, the list is left out.',
   },
   { name: 'onOpenComment', type: '(url: string) => void', required: true, description: 'Opens a posted comment on GitHub.' },
+  {
+    name: 'collapse',
+    type: '{ open, label, onToggle }',
+    description:
+      'Folds the figures and the comments under the heading, which keeps the count: a chevron at the far end, and the whole heading is the target. The column gives it out while the review is a draft, and folds it once posted or kept back. Absent, always out.',
+  },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the padding or the hairline that closes the band.' },
 ]
 
 export function ReviewResultCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id: string) => void }) {
+  const [open, setOpen] = useState(false)
   return (
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="ReviewResultCard" uses={usesOf('reviewresultcard')} onOpen={onOpen}>
@@ -69,6 +77,20 @@ export function ReviewResultCardEntry({ theme, onOpen }: { theme: DesktopTheme; 
           </Specimen>
           <Specimen label="no confidence score, a comment on the whole PR">
             <ReviewResultCard {...REVIEW_NO_SCORE} />
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="Folded once out"
+        note="Posted or kept back, the card folds on its heading: the count still says how many went out. A press on the heading brings the figures and the comments back, at any moment, the draft included."
+      >
+        <Stage theme={theme} className="flex flex-col gap-5 max-w-[440px]">
+          <Specimen label="posted, folded: press the heading">
+            <ReviewResultCard
+              {...REVIEW_POSTED}
+              collapse={{ open, label: open ? 'Fold' : 'Unfold', onToggle: () => setOpen(!open) }}
+            />
           </Specimen>
         </Stage>
       </EntrySection>

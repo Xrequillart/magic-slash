@@ -21,7 +21,7 @@ import type { RepoGitData } from './types'
 import { hasWatcherSnapshot } from './prCardModel'
 import { prUrlParts } from './prBadges'
 import { repoStanding } from './repoStanding'
-import { formatTimestamp } from './utils'
+import { formatTimestamp, isCommitsOpen, reviewResultOutByDefault, type CommitsFold } from './utils'
 import {
   REVIEWER_STEP_NAMES,
   REVIEWER_TOTAL,
@@ -146,6 +146,9 @@ export function useReviewerColumn({
   const [now, setNow] = useState(() => Date.now())
   // The merge the Approved step runs, while it runs.
   const [merging, setMerging] = useState(false)
+  // The reader's last press on Claude's review card, per PR of this session. In memory only: a
+  // restart goes back to the default, out while it is a draft and folded once the review is out.
+  const [reviewFolds, setReviewFolds] = useState<Record<string, CommitsFold | undefined>>({})
   useEffect(() => {
     if (!enabled || sentAt === undefined) return
     setNow(Date.now())
@@ -364,6 +367,10 @@ export function useReviewerColumn({
 
   // ── Claude's review ───────────────────────────────────────────────────────────────
   const result = reviewResultView(pr, shownId ? scoreShown(shownId) : true, status)
+  const reviewState = pr?.review?.result?.state
+  const reviewFoldKey = `${agentId}:${prUrl ?? ''}`
+  const reviewByDefault = reviewState ? reviewResultOutByDefault(reviewState) : true
+  const reviewOpen = isCommitsOpen(reviewFolds[reviewFoldKey], reviewByDefault)
   const review: ReviewResultCardProps | undefined = result && {
     title: t('agentInfo.reviewer.claude.title'),
     value: t(result.valueKey, result.valueParams),
@@ -396,6 +403,11 @@ export function useReviewerColumn({
       muted: row.muted,
     })),
     onOpenComment: (url) => window.electronAPI.shell.openExternal(url),
+    collapse: {
+      open: reviewOpen,
+      label: t(reviewOpen ? 'usage.minimize' : 'usage.expand'),
+      onToggle: () => setReviewFolds((previous) => ({ ...previous, [reviewFoldKey]: { open: !reviewOpen, byDefault: reviewByDefault } })),
+    },
   }
 
   return { identity, currentStep, review, requirements, pullRequest: prUrl ? pullRequest : undefined, scripts }

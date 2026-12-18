@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { progressTone } from '@ds/desktop/progressTones'
-import { reviewCommentsOutByDefault, toVerifyOutByDefault,
+import { reviewCommentsOutByDefault, reviewResultOutByDefault, toVerifyOutByDefault,
   formatTimestamp,
   formatRelativeDate,
   detectTicketProvider,
@@ -335,6 +335,23 @@ describe('isToVerifyOpen', () => {
 
   it('never calls an empty list done', () => {
     expect(isToVerifyDone([])).toBe(false)
+  })
+})
+
+describe('reviewResultOutByDefault', () => {
+  it('is out while the review is a draft, folded once it is posted or kept back', () => {
+    expect(isCommitsOpen(undefined, reviewResultOutByDefault('draft'))).toBe(true)
+    expect(isCommitsOpen(undefined, reviewResultOutByDefault('posted'))).toBe(false)
+    expect(isCommitsOpen(undefined, reviewResultOutByDefault('not-posted'))).toBe(false)
+  })
+
+  it('folds on posting even when the draft was unfolded by hand, and lets the reader open it again', () => {
+    // Opened by hand on the draft: posting changes the default, so the press no longer holds.
+    expect(isCommitsOpen({ open: true, byDefault: true }, reviewResultOutByDefault('posted'))).toBe(false)
+    // Opened by hand once posted: it stays out.
+    expect(isCommitsOpen({ open: true, byDefault: false }, reviewResultOutByDefault('posted'))).toBe(true)
+    // Folded by hand on the draft: it stays folded.
+    expect(isCommitsOpen({ open: false, byDefault: true }, reviewResultOutByDefault('draft'))).toBe(false)
   })
 })
 

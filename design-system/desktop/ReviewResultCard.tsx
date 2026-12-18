@@ -1,6 +1,7 @@
-import { CardHeading, type CardHeadingTone } from './CardHeading'
+import { CardHeading, type CardCollapse, type CardHeadingTone } from './CardHeading'
 import { ExternalLink, Eye } from './icons'
 import { Icon } from './Icon'
+import { Reveal } from './Reveal'
 import { RowList } from './RowList'
 import { Status, type StatusTone } from './Status'
 
@@ -15,6 +16,9 @@ import { Status, type StatusTone } from './Status'
  * share the width. No comment, no list: the heading already says so.
  *
  * NOTHING TO CHOOSE here: picking and editing the comments happens in the chat.
+ *
+ * IT FOLDS under its heading when the caller gives `collapse`: the heading keeps the count, the
+ * figures and the comments go. The column folds it once the review is out.
  */
 
 /** The verdict's own ink: settled is green, waiting on the author orange, the rest plain. */
@@ -67,6 +71,8 @@ export interface ReviewResultCardProps {
   /** Most important first. Empty, the list is left out. */
   comments: ReviewResultComment[]
   onOpenComment: (url: string) => void
+  /** Folds the figures and the comments under the heading, which keeps the count. Absent, always out. */
+  collapse?: CardCollapse
   /** Margins. Not the padding or the hairline that closes the band. */
   className?: string
 }
@@ -92,54 +98,60 @@ export function ReviewResultCard({
   confidence,
   comments,
   onOpenComment,
+  collapse,
   className = '',
 }: ReviewResultCardProps) {
   return (
-    <section className={`px-4 py-5 flex flex-col gap-4 border-b border-line-subtle ${className}`.trim()}>
-      <CardHeading icon={Eye} title={title} value={value} tone={tone} />
-      <div className="rounded-xl bg-ink/5 flex divide-x divide-line-subtle">
-        <Figure value={verdict.value} label={verdict.note} className={VERDICT_INK[verdict.tone]} wide />
-        {requirements && <Figure {...requirements} className="text-ink" />}
-        {confidence && <Figure {...confidence} className="text-ink" />}
-      </div>
-      {comments.length > 0 && (
-        <RowList>
-          {comments.map((comment) => {
-            const { posted } = comment
-            const url = posted?.url
-            return (
-              <li key={comment.id} className="px-3 py-3 flex flex-col gap-1.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Status label={comment.label} tone={comment.tone} strength="soft" size="sm" />
-                  {comment.location && (
-                    <span className="font-mono text-[13px] text-text-secondary truncate" title={comment.location}>
-                      {comment.location}
-                    </span>
-                  )}
-                  {posted && url && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenComment(url)}
-                      className={`${POSTED} ${POSTED_INK[posted.tone ?? 'green']} p-0 border-none bg-transparent cursor-pointer rounded-md hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50`}
-                    >
-                      {posted.label}
-                      <Icon glyph={ExternalLink} size="sm" tone="inherit" />
-                    </button>
-                  )}
-                  {posted && !url && (
-                    <span className={`${POSTED} ${comment.muted ? 'text-text-secondary' : POSTED_INK[posted.tone ?? 'green']}`}>
-                      {posted.label}
-                    </span>
-                  )}
-                </div>
-                <p className={`m-0 text-sm leading-snug break-words ${comment.muted ? 'text-text-secondary' : 'text-ink'}`}>
-                  {comment.text}
-                </p>
-              </li>
-            )
-          })}
-        </RowList>
-      )}
+    <section className={`px-4 py-5 flex flex-col border-b border-line-subtle ${className}`.trim()}>
+      <CardHeading icon={Eye} title={title} value={value} tone={tone} collapse={collapse} />
+      <Reveal open={collapse?.open ?? true}>
+        {/* The gap under the heading is INSIDE the fold, so it goes with the figures. */}
+        <div className="pt-4 flex flex-col gap-4">
+          <div className="rounded-xl bg-ink/5 flex divide-x divide-line-subtle">
+            <Figure value={verdict.value} label={verdict.note} className={VERDICT_INK[verdict.tone]} wide />
+            {requirements && <Figure {...requirements} className="text-ink" />}
+            {confidence && <Figure {...confidence} className="text-ink" />}
+          </div>
+          {comments.length > 0 && (
+            <RowList>
+              {comments.map((comment) => {
+                const { posted } = comment
+                const url = posted?.url
+                return (
+                  <li key={comment.id} className="px-3 py-3 flex flex-col gap-1.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Status label={comment.label} tone={comment.tone} strength="soft" size="sm" />
+                      {comment.location && (
+                        <span className="font-mono text-[13px] text-text-secondary truncate" title={comment.location}>
+                          {comment.location}
+                        </span>
+                      )}
+                      {posted && url && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenComment(url)}
+                          className={`${POSTED} ${POSTED_INK[posted.tone ?? 'green']} p-0 border-none bg-transparent cursor-pointer rounded-md hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50`}
+                        >
+                          {posted.label}
+                          <Icon glyph={ExternalLink} size="sm" tone="inherit" />
+                        </button>
+                      )}
+                      {posted && !url && (
+                        <span className={`${POSTED} ${comment.muted ? 'text-text-secondary' : POSTED_INK[posted.tone ?? 'green']}`}>
+                          {posted.label}
+                        </span>
+                      )}
+                    </div>
+                    <p className={`m-0 text-sm leading-snug break-words ${comment.muted ? 'text-text-secondary' : 'text-ink'}`}>
+                      {comment.text}
+                    </p>
+                  </li>
+                )
+              })}
+            </RowList>
+          )}
+        </div>
+      </Reveal>
     </section>
   )
 }
