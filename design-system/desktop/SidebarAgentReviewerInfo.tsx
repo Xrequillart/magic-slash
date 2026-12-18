@@ -1,6 +1,7 @@
 import { BAND, ColumnBands, ColumnFrame } from './columnFrame'
 import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
+import { ReviewCommentsSection, type ReviewCommentsSectionProps } from './ReviewCommentsSection'
 import { ReviewResultCard, type ReviewResultCardProps } from './ReviewResultCard'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
 import { RunningScriptsCard, type RunningScriptsCardProps } from './RunningScriptsCard'
@@ -41,6 +42,8 @@ export interface SidebarAgentReviewerInfoProps {
   review?: ReviewResultCardProps
   /** The pull request being read. */
   pullRequest?: PRWatchCardProps
+  /** The PR's comments, from the Posted step on: the replies to the review, answered or resolved here. */
+  reviewComments?: ReviewCommentsSectionProps
   /** The commands running on the attached repositories: launched from the toolbar, stopped here. */
   scripts?: RunningScriptsCardProps
   /** Attach another repository: the last row of the header's repository menu. */
@@ -59,6 +62,7 @@ export function SidebarAgentReviewerInfo({
   currentStep,
   review,
   pullRequest,
+  reviewComments,
   scripts,
   addRepository,
   repositorySelector,
@@ -81,6 +85,7 @@ export function SidebarAgentReviewerInfo({
           <CurrentStepCard {...currentStep} />
           {/* The pull request right under the step, in every column: always in the same place. */}
           {pullRequest && <PRWatchCard {...pullRequest} className={BAND} />}
+          {reviewComments && <ReviewCommentsSection {...reviewComments} className={BAND} />}
           {review && <ReviewResultCard {...review} />}
         </ColumnBands>
       </ColumnFrame>

@@ -5,6 +5,7 @@ import type {
   ContextAgentCardProps,
   CurrentStepCardProps,
   PRWatchCardProps,
+  ReviewCommentsSectionProps,
   ReviewResultCardProps,
   RunningScriptsCardProps,
   TitleAgentCardProps,
@@ -38,6 +39,8 @@ import {
 import { primaryLock } from './stageModel'
 import { runCommand, useIsRunning } from './commandRuns'
 import { useAnswerQuestion } from './useAnswerQuestion'
+import { usePRComments } from './usePRComments'
+import { useReviewComments } from './useReviewComments'
 import { usePRWatchCard } from './usePRWatchCard'
 import { useRunningScripts } from './useRunningScripts'
 import { showToast } from '../Toast'
@@ -96,6 +99,7 @@ export interface ReviewerColumnProps {
   currentStep: CurrentStepCardProps
   review?: ReviewResultCardProps
   pullRequest?: PRWatchCardProps
+  reviewComments?: ReviewCommentsSectionProps
   scripts: RunningScriptsCardProps
 }
 
@@ -136,6 +140,19 @@ export function useReviewerColumn({
   const question = usePendingQuestion(enabled ? agentId : '')
   const { busy, answer } = useAnswerQuestion(agentId, question, t)
   const pullRequest = usePRWatchCard({ prUrl: prUrl ?? '', agentId, metadata: pr, reviewing: true })
+  // The PR's comments from the Posted step on: the reviewer follows the replies to what they
+  // posted, answers or resolves a thread, without leaving the app.
+  const posted = metadata?.status === 'reviewed' && Boolean(prUrl)
+  const commentsFeed = usePRComments({ prUrl: prUrl ?? '', metadata: pr, enabled: enabled && posted })
+  const reviewComments = useReviewComments({
+    prUrl: prUrl ?? '',
+    agentId,
+    feed: commentsFeed,
+    show: posted,
+    locked: Boolean(primaryLock(state)),
+    waiting: state === 'waiting',
+    reviewing: true,
+  })
   const scripts = useRunningScripts({ repoPath: repoPaths, agentId })
 
   // The clock behind "Sent 3 min ago": ticks only while a posted review is on screen.
@@ -390,5 +407,5 @@ export function useReviewerColumn({
     },
   }
 
-  return { identity, currentStep, review, pullRequest: prUrl ? pullRequest : undefined, scripts }
+  return { identity, currentStep, review, pullRequest: prUrl ? pullRequest : undefined, reviewComments, scripts }
 }

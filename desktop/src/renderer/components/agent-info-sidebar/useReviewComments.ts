@@ -52,6 +52,11 @@ export interface UseReviewCommentsInput {
   locked: boolean
   /** Claude asks something: a fix under way stops turning, its button waits for the answer. */
   waiting: boolean
+  /**
+   * A review session reads somebody else's PR: the threads are followed and answered, never
+   * fixed from here, so "Fix with the agent" is not offered.
+   */
+  reviewing?: boolean
 }
 
 /** One card's own state, kept by thread id. */
@@ -112,6 +117,7 @@ export function useReviewComments({
   show,
   locked,
   waiting,
+  reviewing = false,
 }: UseReviewCommentsInput): ReviewCommentsSectionProps | undefined {
   const t = useT()
   const [activeTab, setActiveTab] = useState<ReviewCommentsTab>('toHandle')
@@ -195,7 +201,7 @@ export function useReviewComments({
     const state = ui[thread.id] ?? IDLE
     const place = threadLocation(thread)
     const inline = tab !== 'general'
-    const fixCommand = tab === 'toHandle' ? buildFixCommand(thread.id) : null
+    const fixCommand = tab === 'toHandle' && !reviewing ? buildFixCommand(thread.id) : null
     return {
       id: thread.id,
       author: thread.root.author,
