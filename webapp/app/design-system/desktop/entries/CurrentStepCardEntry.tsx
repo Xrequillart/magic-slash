@@ -17,7 +17,6 @@ const PROPS: PropRow[] = [
   { name: 'progress', type: 'number', description: 'A thin bar under the text, 0 to 1.' },
   { name: 'primary', type: 'StageAction', description: 'The one affirmative action: full width, 36px, in the step’s tone, with the skill it runs printed in mono after its label.' },
   { name: 'secondary', type: 'StageAction[]', description: 'The others: 32px, neutral, stacked under it.' },
-  { name: 'pair', type: 'boolean', fallback: 'false', description: 'The primary and the first secondary side by side at 36px: two answers to one question (approve the plan, or edit it).' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins.' },
 ]
 

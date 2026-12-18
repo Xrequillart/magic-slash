@@ -434,7 +434,6 @@ export const BOARDS: StageBoard[] = [
       body: 'Reviewed by a sub-agent: 2 remarks folded in. Nothing gets coded before you agree.',
       primary: { label: 'Approve the plan', onClick: noop },
       secondary: [{ label: 'Edit', onClick: noop }],
-      pair: true,
     },
     plan: PLAN_PROPOSAL,
     footer: { usage: usage(21) },

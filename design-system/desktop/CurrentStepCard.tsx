@@ -23,8 +23,9 @@ import type { IconComponent } from './types'
  * THE PRIMARY BUTTON RUNS A SKILL IN THE AGENT. It prints the skill beside its label in the
  * mono face (`Commit  /magic:commit`) so the reader sees exactly what will be typed.
  *
- * ONE PRIMARY AT MOST, in the step's tone. Everything else is a secondary. With `pair` (the
- * Plan board's "Approve the plan / Edit") the two stand side by side as two answers.
+ * ONE PRIMARY AT MOST, in the step's tone. Everything else is a secondary, the same button on
+ * the neutral plate. TWO BUTTONS STAND SIDE BY SIDE, always: two answers to one question
+ * ("Approve the plan / Edit"). Three or more stack.
  *
  * A `<section>` NAMED BY `label` ("Current step"), so a screen reader can jump to it.
  */
@@ -68,11 +69,6 @@ export interface CurrentStepCardProps {
   primary?: StageAction
   /** The other actions, quieter, under it. */
   secondary?: StageAction[]
-  /**
-   * Draw the primary and the FIRST secondary side by side, both at 36px: two answers to one
-   * question. Any further secondary is not drawn in this form.
-   */
-  pair?: boolean
   /** The steps behind, already joined: "Prep, Plan". Absent on the first step. */
   doneSteps?: string
   /** After the next step, how many more, already worded: "then 4 more". */
@@ -124,6 +120,31 @@ function PrimaryButton({ action, tone }: { action: StageAction; tone: StageTone 
     <Button {...common} tone="fill" color={plate.color} ink={plate.ink} />
   ) : (
     <Button {...common} tone="accent" />
+  )
+}
+
+/**
+ * A secondary: THE PRIMARY'S OWN BUTTON (size, pill, its skill on the right), on the neutral
+ * plate instead of the step's tone. Two buttons of one shape read as two answers to the same
+ * question; the colour alone says which one the step expects.
+ */
+function SecondaryButton({ action }: { action: StageAction }) {
+  return (
+    <Button
+      size="lg"
+      tone="neutral"
+      pill
+      still
+      icon={action.icon}
+      detail={action.skill}
+      onClick={action.onClick}
+      disabled={action.disabled}
+      busy={action.busy}
+      title={action.title}
+      className="w-full"
+    >
+      {action.label}
+    </Button>
   )
 }
 
@@ -203,7 +224,6 @@ export function CurrentStepCard({
   progress,
   primary,
   secondary = [],
-  pair = false,
   doneSteps,
   moreLabel,
   className = '',
@@ -219,52 +239,23 @@ export function CurrentStepCard({
   // progress"), mounts a new block and plays its entrance.
   const stepKey = `${index ?? 'done'}:${title}`
 
-  const buttons =
-    pair && primary && secondary.length > 0 ? (
-      <div className="grid grid-cols-2 gap-2">
-        <PrimaryButton action={primary} tone={tone} />
-        <Button
-          size="lg"
-          tone="neutral"
-          icon={secondary[0].icon}
-          onClick={secondary[0].onClick}
-          disabled={secondary[0].disabled}
-          busy={secondary[0].busy}
-          title={secondary[0].title}
-          className="w-full"
-        >
-          {secondary[0].label}
-        </Button>
-      </div>
-    ) : (
-      (primary || secondary.length > 0) && (
-        <div className="flex flex-col gap-2">
-          {primary && <PrimaryButton action={primary} tone={tone} />}
-          {primary?.note && (
-            <p role="status" className="flex items-center justify-center gap-1.5 text-[13px] leading-snug text-text-secondary">
-              <Icon glyph={MessageCircleQuestionMark} size="sm" tone="inherit" className="flex-shrink-0 text-yellow" />
-              <span className="min-w-0">{primary.note}</span>
-            </p>
-          )}
-          {secondary.map((action) => (
-            <Button
-              key={action.label}
-              size="md"
-              tone="neutral"
-              icon={action.icon}
-              detail={action.skill}
-              onClick={action.onClick}
-              disabled={action.disabled}
-              busy={action.busy}
-              title={action.title}
-              className="w-full"
-            >
-              {action.label}
-            </Button>
-          ))}
-        </div>
-      )
-    )
+  const actions: { action: StageAction; primary: boolean }[] = [
+    ...(primary ? [{ action: primary, primary: true }] : []),
+    ...secondary.map((action) => ({ action, primary: false })),
+  ]
+  const button = ({ action, primary: main }: (typeof actions)[number]) =>
+    main ? <PrimaryButton key={action.label} action={action} tone={tone} /> : <SecondaryButton key={action.label} action={action} />
+  const buttons = actions.length > 0 && (
+    <div className="flex flex-col gap-2">
+      <div className={actions.length === 2 ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'}>{actions.map(button)}</div>
+      {primary?.note && (
+        <p role="status" className="flex items-center justify-center gap-1.5 text-[13px] leading-snug text-text-secondary">
+          <Icon glyph={MessageCircleQuestionMark} size="sm" tone="inherit" className="flex-shrink-0 text-yellow" />
+          <span className="min-w-0">{primary.note}</span>
+        </p>
+      )}
+    </div>
+  )
 
   return (
     <section aria-label={label} className={className}>
