@@ -2537,6 +2537,8 @@ export const en = {
   'agentInfo.reviewer.approved.body': 'You can merge it: the remote branch will be deleted.',
   'agentInfo.reviewer.approved.merge': 'Merge and delete the branch',
   'agentInfo.reviewer.approved.mergeFailed': 'Merge refused: {reason}',
+  'agentInfo.reviewer.merged.cleanUp': 'Clean up the worktree',
+  'agentInfo.reviewer.merged.bodyCleanUp': 'Remove the review’s worktree from your machine, then close the session.',
   'agentInfo.reviewer.merged.title': 'PR {pr} merged',
   'agentInfo.reviewer.merged.body': 'The review is over, you can close the session.',
   'agentInfo.reviewer.closed.title': 'PR {pr} closed without a merge',

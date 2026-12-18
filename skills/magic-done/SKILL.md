@@ -110,7 +110,51 @@ Read auto mode as `references/workflow.md` §5 says and keep it as `$AUTO_MODE`.
 
 Auto mode asks nothing less here: every question of this skill is a blocker (a ticket or PR it cannot find, uncommitted changes about to be deleted, an unclear failure). It only changes the end of the run, where a chain that asks first is followed without asking (`references/workflow.md` §2, step 6).
 
-## Step 1: Extract the ticket ID
+## Step 0.5: A review session
+
+When this session reviewed somebody else's pull request (`/magic:review`), there is no ticket of
+yours to close: only the worktree the review checked the PR out in (`{repo}-review-{N}`) to remove
+from this machine. Ask the app what the session is:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && \
+  curl -sf "http://127.0.0.1:$MAGIC_SLASH_PORT/agent?id=$MAGIC_SLASH_TERMINAL_ID" \
+  | jq -c '{type: .metadata.type, repositories: (.repositories // [])}'
+```
+
+**`type` is not `reviewer`** (or nothing came back): skip this step, the rest of the skill runs as
+always.
+
+**`type` is `reviewer`**: run this step only, then Step 8, and nothing else. No ticket is moved
+(the PR's ticket belongs to its author), no PR is checked, no remote branch is deleted (the PR's
+branch is the author's, and the review branch was never pushed).
+
+1. **The worktrees**: the attached `repositories` whose name ends in `-review-{N}` (`{N}` a number),
+   each next to its repository, which is the same path without that suffix.
+2. **None**: display `MSG_REVIEW_NOTHING_TO_CLEAN`, then Step 8.
+3. **Each one**: `git -C {WORKTREE_PATH} status --porcelain`. Changes: list them and ask with
+   `AskUserQuestion` before removing it; declined, skip it. Then, from the repository:
+
+```bash
+cd {REPO_PATH} && \
+  git worktree remove --force {WORKTREE_PATH}; \
+  git branch -D review/pr-{N} 2>/dev/null || true; \
+  git worktree prune
+```
+
+4. **Detach** what was removed from the session, keeping every other repository:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && \
+  curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/repositories?id=$MAGIC_SLASH_TERMINAL_ID&repos=$(echo -n '{REMAINING_REPOS_JSON}' | jq -sRr @uri)" > /dev/null 2>&1 || true
+```
+
+`{REMAINING_REPOS_JSON}` is the `repositories` array read above without the removed worktrees.
+No status is sent: the session stays on its review steps, and its Close button is what ends it.
+
+5. Display `MSG_REVIEW_CLEANED` with one line per worktree (removed, skipped or failed, with git's
+   reason), then Step 8 with `outcome` `success`, or `failed` when a removal failed.
+
 
 Determine whether you are inside a worktree or the main repo, then extract the ticket ID accordingly.
 

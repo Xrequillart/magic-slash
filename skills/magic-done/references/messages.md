@@ -179,3 +179,43 @@ Nettoyage :
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
+
+## MSG_REVIEW_NOTHING_TO_CLEAN
+
+Step 0.5: a review session with no review worktree attached.
+
+### en
+
+```text
+🧹 No review worktree attached to this session: nothing to clean up. You can close it.
+```
+
+### fr
+
+```text
+🧹 Aucun worktree de review attaché à cette session : rien à nettoyer. Tu peux la clôturer.
+```
+
+## MSG_REVIEW_CLEANED
+
+Step 0.5: what was removed. `{LINES}` is one line per worktree: `✅ {path} removed`, `⏭️ {path} kept (local changes)` or `❌ {path}: {reason}` (in the discussion language).
+
+### en
+
+```text
+🧹 Review cleaned up on this machine
+
+{LINES}
+
+The session can be closed.
+```
+
+### fr
+
+```text
+🧹 Review nettoyée sur ta machine
+
+{LINES}
+
+Tu peux clôturer la session.
+```

@@ -12,7 +12,7 @@ import type {
 } from '@ds/desktop'
 import { useEffect, useState } from 'react'
 import { nextStageIndex, remainingAfterNext } from '@ds/desktop'
-import { Archive, CheckCircle2, ExternalLink, Eye, GitMerge } from '@ds/desktop/icons'
+import { Archive, CheckCircle2, ExternalLink, Eye, GitMerge, Trash2 } from '@ds/desktop/icons'
 import { useStore } from '../../store'
 import type { Translate } from '../../i18n'
 import { usePendingQuestion } from '../../hooks/usePendingQuestion'
@@ -204,6 +204,7 @@ export function useReviewerColumn({
   // button runs its skill: it turns until the command is over, and is locked while Claude Code
   // waits on an answer in the terminal, which the text would answer instead.
   const againKey = `reviewer:again:${prUrl ?? ''}`
+  const doneKey = `reviewer:done:${prUrl ?? ''}`
   const lockKey = primaryLock(state)
   const lock = lockKey
     ? { disabled: true, title: t(lockKey), note: state === 'waiting' ? t('agentInfo.stage.questionPending') : undefined }
@@ -238,14 +239,26 @@ export function useReviewerColumn({
     title: reviewed.length > 1 && stage.askedPr
       ? t('agentInfo.reviewer.comments.titleOn', { pr: stage.askedPr, title: sentence })
       : sentence,
-    body: stage.bodyKey ? t(stage.bodyKey, params) : undefined,
+    body: stage.finished && tryoutId
+      ? t('agentInfo.reviewer.merged.bodyCleanUp')
+      : stage.bodyKey ? t(stage.bodyKey, params) : undefined,
     doneSteps: stage.step > 1
       ? REVIEWER_STEP_NAMES.slice(0, stage.step - 1).map((key) => t(key)).join(', ')
       : undefined,
     moreLabel: more > 0
       ? t(more === 1 ? 'agentInfo.stage.thenMore.one' : 'agentInfo.stage.thenMore.other', { count: more })
       : undefined,
-    primary: stage.finished
+    // Merged or closed, with the review's worktree still there: /magic:done removes it first.
+    primary: stage.finished && tryoutId
+      ? {
+          label: t('agentInfo.reviewer.merged.cleanUp'),
+          skill: '/magic:done',
+          icon: Trash2,
+          busy: isRunning(doneKey) && state !== 'waiting',
+          ...lock,
+          onClick: () => void runCommand(agentId, doneKey, '/magic:done', t, '/magic:done'),
+        }
+      : stage.finished
       ? {
           label: t('agentInfo.stage.action.closeAgent'),
           icon: Archive,
@@ -271,7 +284,13 @@ export function useReviewerColumn({
           : answers && postKey
             ? { label: t(postKey, params), icon: stage.approves ? CheckCircle2 : undefined, busy, onClick: () => answer(answers.post) }
             : undefined,
-    secondary: stage.step >= 3
+    secondary: stage.finished && tryoutId
+      ? [{
+          label: t('agentInfo.stage.action.closeAgent'),
+          icon: Archive,
+          onClick: () => openCloseAgentModal({ terminalId: agentId, terminalName: agentName }),
+        }]
+      : stage.step >= 3
       ? prUrl
         ? [{
             label: t('agentInfo.reviewer.posted.seeOnGitHub'),

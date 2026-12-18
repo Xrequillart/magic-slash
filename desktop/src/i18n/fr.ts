@@ -2422,6 +2422,8 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.reviewer.approved.body': 'Tu peux la merger : la branche distante sera supprimée.',
   'agentInfo.reviewer.approved.merge': 'Merger et supprimer la branche',
   'agentInfo.reviewer.approved.mergeFailed': 'Merge refusé : {reason}',
+  'agentInfo.reviewer.merged.cleanUp': 'Nettoyer le worktree',
+  'agentInfo.reviewer.merged.bodyCleanUp': 'Supprime le worktree de la review sur ta machine, puis clôture la session.',
   'agentInfo.reviewer.merged.title': 'PR {pr} mergée',
   'agentInfo.reviewer.merged.body': 'La review est terminée, tu peux clôturer la session.',
   'agentInfo.reviewer.closed.title': 'PR {pr} fermée sans merge',
