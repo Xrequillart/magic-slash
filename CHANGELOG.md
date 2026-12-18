@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.144.0] - 2026-12-18
+
+### Added
+
+- **Desktop**: follow a review session through approval and merge before closing it
+- **Review**: link the reviewed ticket to the desktop app as soon as the pull request is found
+- **Desktop**: draw the step card's buttons alike and side by side when there are two
+- **Desktop**: move the pull request card under the step, folded and without comments
+
 ## [0.143.1] - 2026-12-18
 
 ### Added
@@ -4844,6 +4853,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.144.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.144.0
 [0.143.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.143.1
 [0.143.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.143.0
 [0.142.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.142.0
