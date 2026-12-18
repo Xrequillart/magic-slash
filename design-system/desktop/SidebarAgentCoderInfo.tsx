@@ -143,13 +143,13 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
  * the next and the commits always sit right above the files they take from.
  */
 const CONTENT_ORDER: readonly CoderStageContent[] = [
-  'pullRequest',
   'setup',
   'plan',
   'summary',
   'toVerify',
   'commits',
   'changes',
+  'pullRequest',
   'reviewComments',
 ]
 

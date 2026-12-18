@@ -163,10 +163,11 @@ export function usePRWatchCard({
   const t = useT()
   const [refreshing, setRefreshing] = useState(false)
   const [enabling, setEnabling] = useState(false)
-  // The whole card's fold, per agent: the hook outlives an agent switch. FOLDED by default:
-  // the header (state, title, refresh, open) is what is read most of the time.
+  // The whole card's fold, per agent: the hook outlives an agent switch. OPEN by default in a
+  // code session, where the PR is the author's own work; FOLDED in a review session, where it
+  // sits right under the step and its header (state, title, refresh, open) is what is read.
   const [opened, setOpened] = useState<Record<string, boolean>>({})
-  const cardOpen = opened[agentId] === true
+  const cardOpen = opened[agentId] ?? !reviewing
   // Absent means ON — the same reading as the watcher, the IPC handlers and the Settings
   // toggle.
   const watcherOff = useStore((state) => state.config?.prReviews?.enabled) === false
