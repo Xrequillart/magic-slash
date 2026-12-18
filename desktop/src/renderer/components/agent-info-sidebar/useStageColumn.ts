@@ -153,7 +153,7 @@ export interface StageColumnProps {
 }
 
 /** What a global session's column shows under its header, whatever a skill reported. */
-const GLOBAL_CONTENT: readonly CoderStageContent[] = ['toVerify', 'commits', 'changes']
+const GLOBAL_CONTENT: readonly CoderStageContent[] = ['toVerify', 'changes']
 
 /** The tile's mark, per meaning. */
 /** The uncommitted files drawn before the rest folds. */
@@ -637,7 +637,8 @@ export function useStageColumn({
   }
 
   if (global) {
-    // No step: the commands, the test list, the commits and the files, whatever the status.
+    // No step: the commands, the test list and the files, whatever the status. No commits
+    // card: a session about no ticket has no branch of its own to follow.
     return {
       stage: 'code',
       identity,
