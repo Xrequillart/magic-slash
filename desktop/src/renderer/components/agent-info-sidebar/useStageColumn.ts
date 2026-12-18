@@ -53,6 +53,7 @@ import { usePendingQuestion } from '../../hooks/usePendingQuestion'
 import { usePlan } from '../../hooks/usePlan'
 import { useAnswerQuestion } from './useAnswerQuestion'
 import { runCommand, useIsRunning } from './commandRuns'
+import { useRepoStanding } from './useRepoStanding'
 import { usePRWatchCard } from './usePRWatchCard'
 import { usePRComments } from './usePRComments'
 import { useReviewComments } from './useReviewComments'
@@ -266,6 +267,17 @@ export function useStageColumn({
   const prMetadata = prPath ? metadata?.repositoryMetadata?.[prPath] : undefined
   const prUrl = prMetadata?.prUrl
 
+  // A global session's repository card. Run for every agent (React's rule), drawn only there.
+  const standing = useRepoStanding({
+    agentId,
+    path: primaryPath,
+    repoName: primary?.header.name ?? '',
+    git: primaryGit,
+    repoMetadata: primaryPath ? metadata?.repositoryMetadata?.[primaryPath] : undefined,
+    state,
+    t,
+  })
+
   // Every hook runs, whatever the agent: React's rule. Their results are dropped below
   // when there is nothing for them to describe.
   // The plan /magic:start wrote, and the question the agent may be blocked on (#395).
@@ -471,6 +483,7 @@ export function useStageColumn({
       color: primary.header.color,
       branch: primary.branch,
       branchLoading: !primary.branch && !primaryGit,
+      standing: global ? standing : undefined,
       scripts: primary.header.scripts,
       editor: primary.header.editor,
       remote: primary.header.remote,

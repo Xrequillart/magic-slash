@@ -67,6 +67,7 @@ import {
   updatePRTemplate,
   getRemoteBranches
 } from '../config/validation'
+import { getRepoSync, pullRepo, pushRepo } from '../config/repoSync'
 import {
   getCommandHistory,
   addCommandToHistory,
@@ -962,6 +963,11 @@ export function setupConfigHandlers() {
   ipcMain.handle('config:getBranchCommits', async (_event, { path, targetBranch }) => {
     return getBranchCommits(path, targetBranch)
   })
+
+  // Where the branch stands against its upstream, and the two commands the column offers.
+  ipcMain.handle('config:getRepoSync', async (_event, { path, fetch }) => getRepoSync(path, { fetch: fetch === true }))
+  ipcMain.handle('config:pullRepo', async (_event, { path }) => pullRepo(path))
+  ipcMain.handle('config:pushRepo', async (_event, { path }) => pushRepo(path))
 
   // Get remote branches
   ipcMain.handle('config:getRemoteBranches', async (_event, { path }) => {

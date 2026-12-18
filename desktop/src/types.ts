@@ -3226,6 +3226,26 @@ export interface PlanOverview {
  * different thing from `failed`, exactly as on the overview: one is an answer, the other
  * is the absence of one.
  */
+/**
+ * Where a repository stands against its remote: `config:getRepoSync`. `upstream` null is a
+ * branch that was never pushed (or a detached HEAD), whose counts are then 0.
+ */
+export interface RepoSync {
+  upstream: string | null
+  /** Commits on HEAD that the upstream does not have: what a push would send. */
+  ahead: number
+  /** Commits on the upstream that HEAD does not have, as of the last fetch. */
+  behind: number
+  /** HEAD's commit. `at` in epoch milliseconds, 0 when git gave nothing parseable. */
+  lastCommit: { shortHash: string; subject: string; at: number } | null
+}
+
+/** A git command the app ran for the reader (Pull, Push): its outcome, and git's reason on failure. */
+export interface RepoGitRunResult {
+  ok: boolean
+  error?: string
+}
+
 export interface PlanDetail {
   session: PlanSession | null
   tickets: PlanTicketRead[]

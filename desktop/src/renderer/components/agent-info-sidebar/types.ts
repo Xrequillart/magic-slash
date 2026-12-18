@@ -1,3 +1,4 @@
+import type { RepoSync } from '../../../types'
 import type { ChangedFile } from '../../../types'
 
 export interface BranchCommit {
@@ -35,4 +36,6 @@ export interface RepoGitData {
   branch: string | null
   error: string | null
   gitHubUrl: string | null
+  /** Against the upstream, and HEAD's commit. Null until read, or when the read failed. */
+  sync?: RepoSync | null
 }

@@ -43,6 +43,12 @@ vi.mock('../config/defaults', () => ({
   isValidLaunchMode: vi.fn(() => true),
 }))
 
+vi.mock('../config/repoSync', () => ({
+  getRepoSync: vi.fn(),
+  pullRepo: vi.fn(),
+  pushRepo: vi.fn(),
+}))
+
 vi.mock('../config/validation', () => ({
   validateRepoName: vi.fn(),
   validateRepoPath: vi.fn(),

@@ -295,7 +295,16 @@ export function AgentInfoSidebar() {
         // Ignore GitHub URL errors
       }
 
-      return { stats, commits, branch, error, gitHubUrl }
+      // Against origin, local reads only (no fetch on this beat): a global session's
+      // repository card shows it. See `main/config/repoSync.ts`.
+      let sync: RepoGitData['sync'] = null
+      try {
+        sync = await window.electronAPI.config.getRepoSync(repoPath)
+      } catch {
+        // The card then draws no sync chips.
+      }
+
+      return { stats, commits, branch, error, gitHubUrl, sync }
     }
 
     const fetchAllGitData = async () => {

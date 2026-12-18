@@ -7,6 +7,7 @@ import { Icon } from './Icon'
 import { FolderPlus, X } from './icons'
 import { Label, type LabelProps } from './Label'
 import { RepoSwitcher, type RepoSwitcherProps } from './RepoSwitcher'
+import { RepositoryStatusCard, type RepositoryStanding } from './RepositoryStatusCard'
 import { RepoTile, repoDisplayName } from './RepoTile'
 import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import { Status, type StatusProps, type StatusTone } from './Status'
@@ -78,6 +79,13 @@ export interface TitleAgentCardRepo {
    * changes which one the column shows, and `add` becomes its last row.
    */
   switcher?: Omit<RepoSwitcherProps, 'add' | 'className'>
+  /**
+   * Where the repository stands, for a session about no ticket. GIVEN, the repository is
+   * drawn as a card under the subject (`RepositoryStatusCard`): the branch against origin,
+   * what changed, the last commit, Pull and Push. Not pinned, unlike the bar it replaces:
+   * with no step under it, there is nothing for a pinned bar to stay above.
+   */
+  standing?: RepositoryStanding
 }
 
 /** A reading on a pill: the tracker's status, the session's kind. */
@@ -269,6 +277,9 @@ function IdentityHeader({
         description={description}
         scope={scope}
       />
+      {repo.standing ? (
+        <RepositoryStatusCard repo={repo} standing={repo.standing} />
+      ) : (
       <div data-column-toolbar="" className={COLUMN_TOOLBAR} style={{ height: PANEL_BAR_HEIGHT }}>
         {/* A LIP of one pixel above the bar, on its ground: the compositor can land a pinned
             box half a pixel low, and the cards scrolling under it showed through the slit. */}
@@ -302,6 +313,7 @@ function IdentityHeader({
           </div>
         )}
       </div>
+      )}
     </div>
   )
 }
@@ -317,6 +329,7 @@ export function TitleAgentCard({
   status,
   title,
   description,
+  scope,
   className = '',
 }: TitleAgentCardProps) {
   if (repo) {
@@ -329,9 +342,9 @@ export function TitleAgentCard({
         trackerStatus={trackerStatus}
         ticket={ticket}
         linkedTicket={linkedTicket}
-  scope,
         title={title}
         description={description}
+        scope={scope}
       />
     )
   }
@@ -344,7 +357,6 @@ export function TitleAgentCard({
       </div>
 
       <EditableText as="h2" variant="title" {...title} />
-        scope={scope}
 
       {/* `mt-1` and not the `mt-3` this was: both fields carry `py-1.5` of their own, so
           12px of margin sat on top of 12px of padding and pushed a description away from

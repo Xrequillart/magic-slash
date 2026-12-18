@@ -95,6 +95,7 @@ export type EntryId =
   | 'repopageheader'
   | 'planitem'
   | 'plantable'
+  | 'repositorystatuscard'
   | 'pageoutline'
   | 'sidebaragentcoderinfo'
   | 'sidebaragentplannerinfo'
@@ -256,6 +257,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   repopageheader: 'RepoPageHeader',
   planitem: 'PlanItem',
   plantable: 'PlanTable',
+  repositorystatuscard: 'RepositoryStatusCard',
   pageoutline: 'PageOutline',
   sidebaragentcoderinfo: 'SidebarAgentCoderInfo',
   sidebaragentplannerinfo: 'SidebarAgentPlannerInfo',
@@ -368,7 +370,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   headerrepocard: ['label', 'selecticon', 'buttonicon'],
   menusidebar: ['menusidebaritem'],
   usageclaudecodecard: ['card', 'label', 'buttonicon', 'progress'],
-  titleagentcard: ['card', 'label', 'status', 'editabletext', 'buttonicon', 'icon'],
+  titleagentcard: ['card', 'label', 'status', 'editabletext', 'buttonicon', 'icon', 'repositorystatuscard'],
   menusidebaritem: ['avatar', 'icon', 'text'],
   sidebar: ['menusidebar', 'agent', 'buttonicon', 'selecticon', 'usageclaudecodecard'],
   apptitlebar: ['buttonicon', 'label'],
@@ -458,6 +460,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   repopageheader: ['buttonicon', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
   plantable: ['label', 'status', 'text'],
+  repositorystatuscard: ['branchcard', 'button', 'buttonicon', 'text'],
   pageoutline: ['icon', 'text'],
   sidebaragentcoderinfo: [
     'contextagentcard',
@@ -640,6 +643,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   repopageheader: 'The top of one repository’s settings',
   planitem: 'One plan, as one dense line',
   plantable: 'Every plan, one column per fact',
+  repositorystatuscard: 'A global session’s repository, at a glance',
   pageoutline: 'On this page, pinned beside a long document',
   sidebaragentplannerinfo: 'The right column of a planner',
   sidebaragentreviewerinfo: 'The right column of a reviewer, in three steps',

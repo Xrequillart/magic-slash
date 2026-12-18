@@ -22,9 +22,9 @@ const PROPS: PropRow[] = [
   { name: 'archive', type: '{ label, title, onClick }', description: 'Archives the session: a label at the far end of the session row, in the identity form.' },
   {
     name: 'repo',
-    type: '{ name, initial?, color?, branch?, editor?, remote?, switcher? }',
+    type: '{ name, initial?, color?, branch?, editor?, remote?, switcher?, standing? }',
     description:
-      'The repository. Given, the card draws its identity form, the right column’s fixed header: an initial on the repository’s own hue, the name, the branch in mono, the VS Code and GitHub buttons. With switcher, the name opens the list of the agent’s repositories. Absent, the four-fact card.',
+      'The repository. Given, the card draws its identity form, the right column’s fixed header: an initial on the repository’s own hue, the name, the branch in mono, the VS Code and GitHub buttons. With switcher, the name opens the list of the agent’s repositories. With standing (a global session, no ticket), the repository is drawn as a RepositoryStatusCard under the subject instead of the pinned bar. Absent, the four-fact card.',
   },
   { name: 'sessionLabel', type: 'string', description: 'The kind of session, as a pill at the end of the repository row: “Code session”.' },
   {
