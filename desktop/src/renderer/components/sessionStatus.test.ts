@@ -63,6 +63,18 @@ describe('sessionStatus', () => {
     expect(sessionStatus(reviewer('reviewing'), 'error')).toMatchObject({ tone: 'danger', mark: 'alert' })
   })
 
+  it('marks the PR approved, then merged, in a code session and in a review session', () => {
+    expect(sessionStatus(meta('PR created', { prReviewStatus: 'approved' }), 'idle')).toEqual({ key: 'sidebar.status.approved', tone: 'success', mark: 'success' })
+    expect(sessionStatus(meta('changes requested', { prReviewStatus: 'approved', prUnresolvedThreadCount: 2 }), 'idle')?.key).toBe('sidebar.status.changesCount.other')
+    const reviewer = (repo: RepositoryMetadata) =>
+      ({ type: 'reviewer' as const, status: 'reviewed' as const, repositoryMetadata: { '/api': { prUrl: PR, reviewStartedAt: 1, ...repo } } })
+    const me = { login: 'me', isViewer: true, verdict: 'approved' as const }
+    expect(sessionStatus(reviewer({ prReviewerList: [me] } as RepositoryMetadata), 'idle')?.key).toBe('sidebar.status.approved')
+    expect(sessionStatus(reviewer({ prReviewerList: [me], prMerged: true } as RepositoryMetadata), 'idle')).toEqual({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })
+    expect(needsTheUser({ key: 'sidebar.status.approved', tone: 'success', mark: 'success' })).toBe(true)
+    expect(needsTheUser({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })).toBe(true)
+  })
+
   it('draws the commit mark, blue, once the author pushed to a PR the reviewer reviewed (#406)', () => {
     const sha = (c: string) => c.repeat(40)
     const pr = (over: RepositoryMetadata = {}): RepositoryMetadata => ({
@@ -76,7 +88,7 @@ describe('sessionStatus', () => {
       ({ type: 'reviewer' as const, status, repositoryMetadata: { '/api': repo } })
     expect(sessionStatus(reviewer('reviewed', pr()), 'idle')).toEqual({ key: 'sidebar.status.newCommits', tone: 'accent', mark: 'commit' })
     expect(sessionStatus(reviewer('reviewed', pr({ prHeadSha: sha('a') })), 'idle')?.key).toBe('sidebar.status.reviewed')
-    expect(sessionStatus(reviewer('reviewed', pr({ prState: 'merged', prMerged: true })), 'idle')?.key).toBe('sidebar.status.reviewed')
+    expect(sessionStatus(reviewer('reviewed', pr({ prState: 'merged', prMerged: true })), 'idle')?.key).toBe('sidebar.status.merged')
     expect(sessionStatus(reviewer('reviewing', pr()), 'idle')?.key).toBe('sidebar.status.reviewing')
   })
 
@@ -104,7 +116,7 @@ describe('needsTheUser', () => {
     expect(needsTheUser({ key: 'sidebar.status.codeDone', tone: 'accent', mark: 'commit' })).toBe(true)
     expect(needsTheUser({ key: 'sidebar.status.coding', tone: 'accent', mark: 'code' })).toBe(false)
     expect(needsTheUser({ key: 'sidebar.status.inReview', tone: 'accent', mark: 'pr' })).toBe(false)
-    expect(needsTheUser({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })).toBe(false)
+    expect(needsTheUser({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })).toBe(true)
     expect(needsTheUser({ key: 'sidebar.status.done', tone: 'success', mark: 'success' })).toBe(false)
     expect(needsTheUser(undefined)).toBe(false)
   })

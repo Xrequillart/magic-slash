@@ -256,6 +256,7 @@ export const fr: Record<keyof typeof en, string> = {
   'sidebar.status.changesCount.one': '{count} retour à traiter',
   'sidebar.status.changesCount.other': '{count} retours à traiter',
   'sidebar.status.addressed': 'Retours traités',
+  'sidebar.status.approved': 'PR approuvée',
   'sidebar.status.merged': 'PR mergée',
   'sidebar.status.done': 'Terminé',
   'sidebar.status.error': 'Arrêté sur une erreur',

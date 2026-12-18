@@ -294,6 +294,7 @@ export const en = {
   'sidebar.status.changesCount.one': '{count} review comment to address',
   'sidebar.status.changesCount.other': '{count} review comments to address',
   'sidebar.status.addressed': 'Review addressed',
+  'sidebar.status.approved': 'PR approved',
   'sidebar.status.merged': 'PR merged',
   'sidebar.status.done': 'Done',
   'sidebar.status.error': 'Stopped on an error',

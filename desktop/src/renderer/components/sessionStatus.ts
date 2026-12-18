@@ -5,7 +5,7 @@ import type { RepositoryMetadata, TerminalMetadata, TerminalState } from '../../
 import { checkListOf, ciFailure, resolveStage, type StageModel } from './agent-info-sidebar/stageModel'
 import { checksProgress } from './agent-info-sidebar/prCardModel'
 import { resolveAgentType } from './agent-info-sidebar/utils'
-import { authorPush, isReviewedPr } from './agent-info-sidebar/reviewerModel'
+import { authorPush, isReviewedPr, viewerVerdict } from './agent-info-sidebar/reviewerModel'
 
 /**
  * WHERE A SESSION STANDS, as the mark at the end of its row in the left sidebar and the few
@@ -99,6 +99,13 @@ export function sessionStatus(metadata: TerminalMetadata | undefined, state: Ter
     if (Object.values(metadata?.repositoryMetadata ?? {}).some((repo) => isReviewedPr(repo) && authorPush(repo, status))) {
       return { key: 'sidebar.status.newCommits', tone: 'accent', mark: 'commit' }
     }
+    const reviewed = Object.values(metadata?.repositoryMetadata ?? {}).filter(isReviewedPr)
+    if (status === 'reviewed' && reviewed.some((repo) => repo.prMerged || repo.prState === 'merged')) {
+      return { key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' }
+    }
+    if (status === 'reviewed' && reviewed.some((repo) => viewerVerdict(repo) === 'approved' && !repo.prClosed && repo.prState !== 'closed')) {
+      return { key: 'sidebar.status.approved', tone: 'success', mark: 'success' }
+    }
     if (status === 'reviewed') return { key: 'sidebar.status.reviewed', tone: 'success', mark: 'success' }
     if (state !== 'error') return { key: 'sidebar.status.reviewing', tone: 'accent', mark: 'pr' }
   }
@@ -122,6 +129,12 @@ export function sessionStatus(metadata: TerminalMetadata | undefined, state: Ter
     if (checks.running > 0) {
       return { key: 'sidebar.status.ciRunning', params: { done: checks.done, total: checks.total }, tone: model.tone, mark: 'pr' }
     }
+  }
+
+  // An open PR GitHub holds approved, with nothing red or left to address: ready to merge.
+  if ((model.stage === 'pr' || model.stage === 'review') && model.tone !== 'danger' && model.tone !== 'review'
+    && pr?.prReviewStatus === 'approved' && !pr.prMerged && !pr.prClosed && pr.prState !== 'merged' && pr.prState !== 'closed') {
+    return { key: 'sidebar.status.approved', tone: 'success', mark: 'success' }
   }
 
   const mark = markOf(model)
@@ -154,6 +167,9 @@ const NEEDS_THE_USER: ReadonlySet<MessageKey> = new Set<MessageKey>([
   'sidebar.status.changesCount.other',
   'sidebar.status.newCommits',
   'sidebar.status.error',
+  // The PR's outcome: approved, it waits for a merge; merged, for /magic:done or a close.
+  'sidebar.status.approved',
+  'sidebar.status.merged',
 ])
 
 /** Whether the status waits on the person, and so is marked on the row. */
