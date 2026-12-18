@@ -30,7 +30,6 @@ import {
   ListTodo,
   NotebookPen,
   Plus,
-  Sparkles,
 } from '@ds/desktop/icons'
 import { AppTitleBar, Sidebar, type SidebarAgentRow } from '@ds/desktop'
 import { useT } from '@/lib/i18n/useLanguage'
@@ -531,7 +530,6 @@ export function AppWindowMockup() {
             menu={[
               { id: 'plans', icon: NotebookPen, label: t('site.agentsCard.plans'), shortcut: '⌘T', onClick: noop },
               { id: 'tasks', icon: ListTodo, label: t('site.agentsCard.tasks'), shortcut: '⌘J', onClick: noop },
-              { id: 'skills', icon: Sparkles, label: t('site.agentsCard.skills'), shortcut: '⌘;', onClick: noop },
               // THE REPOSITORIES, and this row was the ACCOUNT until the app moved the
               // person up into the title bar — where this drawing now shows them, at the
               // far right of the bar above. What opens behind this row is a list of

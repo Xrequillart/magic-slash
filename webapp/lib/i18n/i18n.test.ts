@@ -223,18 +223,10 @@ describe('message catalogues', () => {
         // too. The repository slug on the rail above is a literal in the component, so
         // only this half of the pair reaches the catalogues at all.
         'site.orgTeam.config',
-        // The Agents sidebar's own three: "Skills" is the product's word for them in both
-        // languages, and so is "Agents" — the label over the list, which the app's French
-        // catalogue also leaves as it is. "Plans" is the third, and it is the app's own
-        // French label too (`sidebar.plans` in `desktop/src/i18n/fr.ts`): the page is
-        // named after the plan documents it lists, and the word did not need translating.
-        'site.agentsCard.skills',
+        // "Plans" is the app's own French label too (`sidebar.plans` in
+        // `desktop/src/i18n/fr.ts`): the page is named after the plan documents it lists,
+        // and the word did not need translating.
         'site.agentsCard.plans',
-        // The Skills window's gauge prints its own unit under each bar, and the app's
-        // French catalogue spells "tokens" exactly the same way — `skills.budget.unitTokens`
-        // in `desktop/src/i18n/fr.ts`. The characters unit beside it is NOT the same word
-        // ("car."), which is why only this half is listed.
-        'site.skillsCard.unitTokens',
         // The info sidebar's cards print the app's own labels, and the app keeps these
         // in English in both languages: a card heading, a menu, its script categories.
         'site.infoSidebar.session',

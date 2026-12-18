@@ -10,7 +10,6 @@ import {
   MessageCircleQuestionMark,
   NotebookPen,
   Plus,
-  Sparkles,
   XCircle,
 } from "@ds/desktop/icons";
 import {
@@ -157,7 +156,6 @@ export function AgentsSidebarMockup({ legend = true }: { legend?: boolean } = {}
   const menu: MenuSidebarEntry[] = [
     { id: "plans", icon: NotebookPen, label: t("site.agentsCard.plans"), shortcut: "⌘T", onClick: noop },
     { id: "tasks", icon: ListTodo, label: t("site.agentsCard.tasks"), shortcut: "⌘J", onClick: noop },
-    { id: "skills", icon: Sparkles, label: t("site.agentsCard.skills"), shortcut: "⌘;", onClick: noop },
     // THE REPOSITORIES, and this row was the ACCOUNT until the app moved the person into
     // the title bar (`SidebarAccount.tsx`, `useRepositoriesMenuEntry`). What opens behind
     // it is a list of repositories, so it wears that page's mark and that page's word

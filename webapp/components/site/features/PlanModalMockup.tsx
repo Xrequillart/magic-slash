@@ -15,7 +15,7 @@ import { FeatureLegend, LegendTile } from './FeatureLegend'
  *
  * THAT IS THE ONE THING THIS FILE DOES DIFFERENTLY, and it is worth reading before
  * changing anything here. Every other mockup on this page — `TasksModalMockup` next
- * door, `SkillsModalMockup` under it — traces the app band by band in the site's own
+ * door — traces the app band by band in the site's own
  * tokens, because the app paints from CSS variables and this webapp has one light
  * palette. That trade buys a drawing that cannot be wrong on this site and can drift
  * from the product on any release.

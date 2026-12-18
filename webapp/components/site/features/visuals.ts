@@ -30,7 +30,6 @@ import {
 import { PullRequestCardMockup } from './PullRequestCardMockup'
 import { DevServerMockup, RepoCardMockup } from './RepoCardMockup'
 import { ReviewDrawerMockup } from './ReviewDrawerMockup'
-import { SkillsModalMockup } from './SkillsModalMockup'
 import { SplitViewMockup } from './SplitViewMockup'
 import { SpotlightBarMockup } from './SpotlightBarMockup'
 import { TasksModalMockup } from './TasksModalMockup'
@@ -85,7 +84,6 @@ export const VISUALS: Record<FeatureVisual, () => React.ReactElement> = {
   resolvedThreads: ResolvePuzzleArt,
   reviewDrawer: ReviewDrawerMockup,
   reviewThreads: ReviewSearchArt,
-  skillsModal: SkillsModalMockup,
   startTerminal: StartLiftoffArt,
   tasksModal: TasksModalMockup,
   ticketCard: TicketCardMockup,

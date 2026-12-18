@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from 'react'
 import { AppTitleBar, Sidebar, type SidebarAgentRow } from '@ds/desktop'
-import { FolderGit2, ListTodo, NotebookPen, Plus, Sparkles } from '@ds/desktop/icons'
+import { FolderGit2, ListTodo, NotebookPen, Plus } from '@ds/desktop/icons'
 import { MIDNIGHT_VARS } from './theme'
 
 export const WINDOW = { width: 1280, height: 800 }
@@ -67,7 +67,6 @@ export function AppWindow({
             menu={[
               { id: 'plans', icon: NotebookPen, label: 'Plans', shortcut: '⌘T', onClick: noop, active: page === 'plans' },
               { id: 'tasks', icon: ListTodo, label: 'Tasks', shortcut: '⌘J', onClick: noop, active: page === 'tasks' },
-              { id: 'skills', icon: Sparkles, label: 'Skills', shortcut: '⌘;', onClick: noop },
               { id: 'repositories', icon: FolderGit2, label: 'Repositories', shortcut: '⌘P', onClick: noop, active: page === 'repositories' },
             ]}
             lists={[

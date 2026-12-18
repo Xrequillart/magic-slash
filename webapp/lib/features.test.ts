@@ -55,7 +55,6 @@ const EXPECTED: { family: string; anchor: string; layout: string; features: stri
     features: [
       'plans',
       'tasks',
-      'skillsPage',
       'worktrees',
       'splitView',
       'spotlight',
@@ -439,7 +438,6 @@ describe('FEATURE_FAMILIES', () => {
       'resolvedThreads',
       'reviewDrawer',
       'reviewThreads',
-      'skillsModal',
       'splitView',
       'spotlightBar',
       'startTerminal',
@@ -473,7 +471,6 @@ describe('FEATURE_FAMILIES', () => {
     expect(rowVisuals).toEqual([
       'desktop/plans',
       'desktop/tasks',
-      'desktop/skillsPage',
       'desktop/worktrees',
       'desktop/splitView',
       'desktop/spotlight',

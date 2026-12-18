@@ -431,7 +431,6 @@ export type FeatureVisual =
   | 'resolvedThreads'
   | 'reviewDrawer'
   | 'reviewThreads'
-  | 'skillsModal'
   | 'splitView'
   | 'spotlightBar'
   | 'startTerminal'
@@ -754,27 +753,6 @@ export const FEATURE_FAMILIES: readonly FeatureFamily[] = [
         title: 'Tasks',
         description: 'site.features.tasksDesc',
         visual: 'tasksModal',
-      },
-      {
-        // A BLOCK, AND IT WAS A SHOWCASE — a sentence with a light drawing of a list
-        // beside it. What that shape could not say is that this window is not a list at
-        // all: it is a rail of every skill on the machine, a budget gauge scaled to the
-        // model that is running, and a warnings band that offers to fix what it found.
-        // Three things, and a thumbnail beside a paragraph shows none of them.
-        //
-        // So it takes the shape `Agents` takes, two rows down: a heading, a paragraph,
-        // the screen at full width, and a legend under it naming the parts of the screen
-        // that a still image cannot explain.
-        //
-        // "Skills" AND NOT "The Skills page", for the reason `Tasks` and `Agents` are
-        // headed the way they are: it is the word on the window's own title bar, in both
-        // languages, and heading the row with anything else would be the page and the
-        // app disagreeing about the name of a screen.
-        id: 'skillsPage',
-        icon: 'Layers',
-        title: 'Skills',
-        description: 'site.features.skillsPageDesc',
-        visual: 'skillsModal',
       },
       {
         // "Agents", the sidebar's own heading for the list — the same call `Tasks` above
