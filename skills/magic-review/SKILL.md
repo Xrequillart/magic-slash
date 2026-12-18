@@ -106,6 +106,36 @@ fi
 
 Every review of somebody else's PR sends it, a second review of the same PR included.
 
+Then **link the ticket**, still for somebody else's PR only and still before you read the code, so
+the app can open it from the right column from the first minute instead of after Step 3. Find its ID
+as `references/intent.md` §1.2 says, from what you already have (the argument, the PR's title, its
+head branch: read the PR's body only if neither names one), and read only its header: the title,
+the status and the page's URL (Jira `{site}/browse/{KEY}`, or the issue's GitHub URL). No ticket
+found, or it cannot be read: send nothing, Step 3 says so. In Step 3, reuse what you read here.
+
+`{TICKET_JSON}` is `{"id": "...", "title": "...", "status": "...", "url": "https://..."}`, as its
+tracker spells them, leaving out a field you do not know (never `id`, `title` or `url`). The sheet of
+an earlier round of this PR keeps its requirements and its review: only its ticket is replaced.
+
+```bash
+# The heredoc stays quoted: the shell must expand none of the ticket's text.
+DIR="$HOME/.config/magic-slash/reviews"; FILE="$DIR/{owner}__{repo}__{PR_NUMBER}.json"; FILE_TMP="$FILE.$$.tmp"
+TICKET=$(jq -ce 'objects' 2>/dev/null <<'REVIEW_TICKET'
+{TICKET_JSON}
+REVIEW_TICKET
+) || TICKET=""
+if [ -n "$TICKET" ] && [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && mkdir -p "$DIR" \
+   && { jq -e --argjson t "$TICKET" 'objects | .ticket = $t' "$FILE" 2>/dev/null \
+        || jq -n --argjson t "$TICKET" '{version: 1, source: "ticket", ticket: $t, requirements: []}'; } > "$FILE_TMP"
+then
+  mv "$FILE_TMP" "$FILE" && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/review/sheet?id=$MAGIC_SLASH_TERMINAL_ID&prUrl=$(printf '%s' "{PR_URL}" | jq -sRr @uri)&prRepo=$(printf '%s' "{PR_REPO}" | jq -sRr @uri)" > /dev/null 2>&1
+else
+  rm -f "$FILE_TMP"
+fi || true
+```
+
+With several PRs (`references/multi-repo.md`), once per PR: they share the ticket.
+
 ## Step 2: Gather the context
 
 Every read is `mcp__github__pull_request_read` with `owner`, `repo`, `pullNumber` and a `method`:
