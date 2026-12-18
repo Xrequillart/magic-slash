@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.143.0] - 2026-12-18
+
+### Added
+
+- **Desktop**: show the repository as a card with pull and push in global sessions
+- **Desktop**: drop the commits card from global sessions
+- **Desktop**: turn the plan page into one document with an outline
+- **Desktop**: show the plans list as a table with larger filters
+- **Landing**: stop presenting the skills page on the site and in the film
+- **Desktop**: remove the skills page
+- **Desktop**: fold the pull request card of the right column
+- **Desktop**: align the page overlay header on its corner and drop full screen
+- **Desktop**: enlarge the edit dialogs with round buttons and larger fields
+
+### Changed
+
+- **Desktop**: drop the design system components only the skills page used
+
+### Fixed
+
+- **Desktop**: show the global session switch in the column header
+
 ## [0.142.0] - 2026-12-17
 
 ### Added
@@ -4811,6 +4833,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.143.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.143.0
 [0.142.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.142.0
 [0.141.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.2
 [0.141.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.141.1
