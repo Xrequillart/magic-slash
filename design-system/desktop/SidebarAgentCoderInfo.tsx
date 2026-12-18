@@ -150,7 +150,6 @@ const CONTENT_ORDER: readonly CoderStageContent[] = [
   'toVerify',
   'commits',
   'changes',
-  'pullRequest',
   'reviewComments',
 ]
 
