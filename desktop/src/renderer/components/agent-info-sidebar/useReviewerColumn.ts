@@ -167,7 +167,7 @@ export function useReviewerColumn({
     hasPr: prNumber !== undefined,
     verdict: viewerVerdict(pr),
     push,
-    replies: push ? authorReplies(pr) : undefined,
+    replies: status === 'reviewed' ? authorReplies(pr) : undefined,
     merged: pr?.prMerged === true || pr?.prState === 'merged',
     closed: pr?.prClosed === true || pr?.prState === 'closed',
   })
@@ -237,9 +237,8 @@ export function useReviewerColumn({
             busy: merging,
             onClick: () => void merge(prUrl),
           }
-        // Posted: the author answers, then the review runs again. Pushed since is the same
-        // button, said louder by the title.
-        : stage.step === 3 && prUrl
+        // Only once the author answered (pushed or replied): before, it would read the same PR.
+        : stage.again && prUrl
           ? {
               label: t('agentInfo.reviewer.pushed.reviewAgain'),
               skill: '/magic:review',

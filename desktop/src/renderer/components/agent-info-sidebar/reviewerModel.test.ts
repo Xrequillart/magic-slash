@@ -80,7 +80,7 @@ describe('reviewerStage', () => {
       step: 2, tone: 'warning', count: 4, askedPr: '#527', answers: { post: 0, nothing: 3 },
       postKey: 'agentInfo.reviewer.comments.post.other',
     })
-    expect(stage({ status: 'reviewed', state: 'completed' })).toMatchObject({ step: 3, tone: 'accent' })
+    expect(stage({ status: 'reviewed', state: 'completed' })).toMatchObject({ step: 3, tone: 'warning' })
   })
 
   it('goes back to Reading when the review runs again', () => {
@@ -123,7 +123,7 @@ describe('reviewerStage', () => {
     expect(stage({ status: 'in review' }).step).toBe(1)
     expect(stage({ status: '' }).step).toBe(1)
     expect(stage({ state: 'error' })).toMatchObject({ step: 1, tone: 'danger' })
-    expect(stage({ status: 'reviewed', state: 'error' }).tone).toBe('accent')
+    expect(stage({ status: 'reviewed', state: 'error' }).tone).toBe('warning')
   })
 
   it('loops on Posted, approves, merges, and only then offers to close', () => {
@@ -131,6 +131,12 @@ describe('reviewerStage', () => {
     expect(stage({ status: 'reviewed', author: 'ana' })).toMatchObject({ step: 3, bodyKey: 'agentInfo.reviewer.posted.body' })
     expect(stage({ status: 'reviewed' }).bodyKey).toBe('agentInfo.reviewer.posted.bodyAnon')
     expect(stage({ status: 'reviewed' }).finished).toBeUndefined()
+    // Waiting on the author: no review again until they push or reply.
+    expect(stage({ status: 'reviewed', author: 'ana' })).toMatchObject({ eyebrowKey: 'agentInfo.reviewer.eyebrow.author' })
+    expect(stage({ status: 'reviewed', author: 'ana' }).again).toBeUndefined()
+    expect(stage({ status: 'reviewed', replies: { replied: 0, total: 3 } })).toMatchObject({ bodyKey: 'agentInfo.reviewer.posted.bodyNoReply' })
+    expect(stage({ status: 'reviewed', author: 'ana', replies: { replied: 2, total: 3 } })).toMatchObject({ again: true, titleKey: 'agentInfo.reviewer.answered.title.other' })
+    expect(stage({ status: 'reviewed', push: { count: 1 } })).toMatchObject({ again: true, pushed: true })
     // Approved on GitHub: the merge step, ahead of a push since the review.
     expect(stage({ status: 'reviewed', verdict: 'approved', push: {} })).toMatchObject({ step: 4, approved: true })
     // Merged or closed: the end, whatever the verdict.
@@ -441,6 +447,7 @@ describe('the author pushed since the review (#406)', () => {
       bodyKey: 'agentInfo.reviewer.pushed.body.one',
       replies: { replied: 1, total: 2 },
       pushed: true,
+      again: true,
       commits: 2,
     })
     expect(stage({ status: 'reviewed', state: 'idle', author: 'paul', push: { count: 1 } }).titleKey).toBe('agentInfo.reviewer.pushed.title.one')

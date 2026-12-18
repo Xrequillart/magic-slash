@@ -98,6 +98,8 @@ export interface ReviewerStage {
   finished?: true
   /** The author pushed since the review (#406): the card offers to review it again. */
   pushed?: true
+  /** The author answered (pushed or replied): the card offers to review it again. */
+  again?: true
   /** Commits pushed since the review, when known. */
   commits?: number
   /** The author's replies to the posted comments, for the body's `{replied}` and `{total}`. */
@@ -250,20 +252,41 @@ export function reviewerStage({
         ? { bodyKey: replies.replied === 0 ? 'agentInfo.reviewer.pushed.body.none' : replies.replied === 1 ? 'agentInfo.reviewer.pushed.body.one' : 'agentInfo.reviewer.pushed.body.other', replies }
         : {}),
       pushed: true,
+      again: true,
       ...(push.count !== undefined ? { commits: push.count } : {}),
     }
   }
 
-  if (status === 'reviewed') {
+  // Replied without pushing: there is something to read again.
+  if (status === 'reviewed' && replies && replies.replied > 0) {
     return {
       step: 3,
       tone: 'accent',
       eyebrowKey: 'agentInfo.stage.eyebrow.next',
+      titleKey: author
+        ? replies.replied === 1 ? 'agentInfo.reviewer.answered.title.one' : 'agentInfo.reviewer.answered.title.other'
+        : replies.replied === 1 ? 'agentInfo.reviewer.answered.titleAnon.one' : 'agentInfo.reviewer.answered.titleAnon.other',
+      bodyKey: 'agentInfo.reviewer.answered.body',
+      replies,
+      again: true,
+    }
+  }
+
+  // Posted, and the author has done nothing since: the review waits on them. No "review again"
+  // yet, it would read the same PR.
+  if (status === 'reviewed') {
+    return {
+      step: 3,
+      tone: 'warning',
+      eyebrowKey: 'agentInfo.reviewer.eyebrow.author',
       // What GitHub holds, and nothing more: the status is the same when nothing was posted.
       titleKey: hasPr
         ? (verdict && POSTED_TITLES[verdict]) ?? 'agentInfo.reviewer.posted.titleOn'
         : 'agentInfo.reviewer.posted.title',
-      bodyKey: author ? 'agentInfo.reviewer.posted.body' : 'agentInfo.reviewer.posted.bodyAnon',
+      bodyKey: replies && replies.total > 0
+        ? 'agentInfo.reviewer.posted.bodyNoReply'
+        : author ? 'agentInfo.reviewer.posted.body' : 'agentInfo.reviewer.posted.bodyAnon',
+      ...(replies && replies.total > 0 ? { replies } : {}),
     }
   }
 
