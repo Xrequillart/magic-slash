@@ -18,6 +18,7 @@ import {
   reviewSubject,
   reviewerRepoIds,
   reviewerStage,
+  reviewerSessionTitle,
   shownReview,
   type ReviewerStageInput,
 } from './reviewerModel'
@@ -59,6 +60,15 @@ describe('reviewAnswers', () => {
     expect(reviewAnswers(ask({ options: OPTIONS.slice(0, 3) }))).toBeUndefined()
     // Close is not the same: "Post all but the nits" is another answer.
     expect(reviewAnswers(ask({ options: [{ label: 'Post all but the nits' }, OPTIONS[3]] }))).toBeUndefined()
+  })
+})
+
+describe('reviewerSessionTitle', () => {
+  it('names an untitled review after its PR, and nothing else', () => {
+    const repositoryMetadata = { '/r': { prUrl: 'https://github.com/o/r/pull/5', prTitle: 'Add export' } }
+    expect(reviewerSessionTitle({ type: 'reviewer', repositoryMetadata })).toBe('Add export')
+    expect(reviewerSessionTitle({ type: 'coder', repositoryMetadata })).toBeUndefined()
+    expect(reviewerSessionTitle({ type: 'reviewer' })).toBeUndefined()
   })
 })
 

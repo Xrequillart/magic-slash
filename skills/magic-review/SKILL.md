@@ -106,6 +106,14 @@ fi
 
 Every review of somebody else's PR sends it, a second review of the same PR included.
 
+Then **name the session** after the PR, so the agent list on the left reads what the right column
+shows instead of "Claude 9". `{PR_TITLE}` is the PR's title as GitHub spells it (`get` it now if
+Step 1 found the PR without it):
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(printf '%s' "#{PR_NUMBER}: {PR_TITLE}" | jq -sRr @uri)" > /dev/null 2>&1 || true
+```
+
 Then **link the ticket**, still for somebody else's PR only and still before you read the code, so
 the app can open it from the right column from the first minute instead of after Step 3. Find its ID
 as `references/intent.md` §1.2 says, from what you already have (the argument, the PR's title, its
@@ -132,6 +140,13 @@ then
 else
   rm -f "$FILE_TMP"
 fi || true
+```
+
+Once the ticket is sent, name the session after it instead, the way `/magic:start` does, so the
+left list and the right column read the same title:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(printf '%s' "{TICKET_ID}: {TICKET_TITLE}" | jq -sRr @uri)" > /dev/null 2>&1 || true
 ```
 
 With several PRs (`references/multi-repo.md`), once per PR: they share the ticket.

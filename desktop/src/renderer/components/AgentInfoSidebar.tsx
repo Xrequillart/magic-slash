@@ -589,6 +589,7 @@ export function AgentInfoSidebar() {
     usage: shownUsage,
     copiedBranch,
     onCopyBranchName: copyBranchName,
+    ticketCard,
     enabled: isOpen && reviewer,
     t,
   })

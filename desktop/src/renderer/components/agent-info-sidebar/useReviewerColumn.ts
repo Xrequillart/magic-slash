@@ -1,4 +1,6 @@
 import type {
+  EditableTextContent,
+  EditableTextFieldContent,
   CoderRepository,
   ContextAgentCardProps,
   CurrentStepCardProps,
@@ -83,6 +85,11 @@ interface ReviewerColumnInput {
   onCopyBranchName: (branch: string) => void
   /** The column is open and describes a reviewer: off, nothing is read for it. */
   enabled: boolean
+  /**
+   * The session's own title and description, editable as a code session's are
+   * (`useTicketCard`). Shown when set; the ticket's or the PR's words stand in otherwise.
+   */
+  ticketCard?: TitleAgentCardProps
   t: Translate
 }
 
@@ -113,6 +120,7 @@ export function useReviewerColumn({
   copiedBranch,
   onCopyBranchName,
   enabled,
+  ticketCard,
   t,
 }: ReviewerColumnInput): ReviewerColumnProps | undefined {
   const openCloseAgentModal = useStore((s) => s.openCloseAgentModal)
@@ -302,8 +310,24 @@ export function useReviewerColumn({
       }
     : undefined
 
-  // Read-only, all of it: the words are the ticket's or the PR's, and neither is edited from here.
-  const { title, description, ticket } = reviewSubject(pr, { title: metadata?.title, description: metadata?.description })
+  // The ticket's or the PR's words, under the session's own once it has some: both editable, as a
+  // code session's. A title the skill wrote as "PROJ-123: …" reads without its id here, where
+  // the ticket card below already names it.
+  const { title, description, ticket } = reviewSubject(pr, {})
+  const ownTitle = (metadata?.title ?? '').replace(/^(#\d+|[A-Z][A-Z0-9]+-\d+)\s*:\s*/, '')
+  // Editing starts from what is shown, not from an empty field when the words are the PR's.
+  const editable = (field: EditableTextContent, value: string): EditableTextContent =>
+    'readOnly' in field && field.readOnly
+      ? { ...field, value }
+      : {
+          ...(field as EditableTextFieldContent),
+          value,
+          onStartEditing: () => {
+            ;(field as EditableTextFieldContent).onStartEditing()
+            ;(field as EditableTextFieldContent).onDraftChange(value)
+          },
+        }
+  const subjectDescription = description && ('text' in description ? description.text : t(description.key, description.params))
   const identity: TitleAgentCardProps = {
     repo,
     sessionLabel: t('agentInfo.reviewer.session'),
@@ -316,11 +340,10 @@ export function useReviewerColumn({
       status: ticket.status ? { label: ticket.status } : undefined,
       onOpen: () => window.electronAPI.shell.openExternal(ticket.url),
     },
-    title: { readOnly: true, value: title },
-    description: description && {
-      readOnly: true,
-      value: 'text' in description ? description.text : t(description.key, description.params),
-    },
+    title: ticketCard?.title ? editable(ticketCard.title, ownTitle || title || metadata?.title || '') : { readOnly: true, value: ownTitle || title },
+    description: ticketCard?.description
+      ? editable(ticketCard.description, metadata?.description || subjectDescription || '')
+      : subjectDescription ? { readOnly: true, value: subjectDescription } : undefined,
   }
 
   // ── What was asked ────────────────────────────────────────────────────────────────

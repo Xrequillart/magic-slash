@@ -12,6 +12,7 @@ import { useRepositoriesMenuEntry } from './SidebarAccount'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useStatusControl } from './statusPanel/useStatusControl'
 import { needsTheUser, sessionStatus } from './sessionStatus'
+import { reviewerSessionTitle } from './agent-info-sidebar/reviewerModel'
 import { useT } from '../i18n'
 
 /**
@@ -229,7 +230,8 @@ export function Sidebar() {
     colors: Record<string, string>,
   ): SidebarAgentRow[] => list.map((terminal, index) => {
     const groupKey = groupKeyOf(terminal)
-    const name = terminal.metadata?.title || terminal.name
+    // A review the skill never named reads what its right column heads with.
+    const name = terminal.metadata?.title || reviewerSessionTitle(terminal.metadata) || terminal.name
     const status = sessionStatus(terminal.metadata, terminal.state)
     const label = status && t(status.key, status.params)
     // ONLY WHAT WAITS ON THE PERSON IS MARKED: the loader of an agent at work, the bubble of

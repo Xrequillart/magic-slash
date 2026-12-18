@@ -402,6 +402,17 @@ export interface ReviewSubject {
  * THE TICKET COMES FROM THE REVIEW'S SHEET, never from `metadata.ticketId`: that one says which
  * ticket a session WORKS on, and a reviewer works on none.
  */
+/**
+ * The name of a reviewer session WITHOUT a title of its own (a review started before the skill
+ * named it): what its right column heads with, the ticket's title or else the PR's. Undefined for
+ * any other session, or a review with nothing read yet: the agent's own name stays.
+ */
+export function reviewerSessionTitle(metadata: { type?: string; repositoryMetadata?: Record<string, RepositoryMetadata> } | undefined): string | undefined {
+  if (metadata?.type !== 'reviewer') return undefined
+  const pr = Object.values(metadata.repositoryMetadata ?? {}).find(isReviewedPr)
+  return reviewSubject(pr, {}).title || undefined
+}
+
 export function reviewSubject(
   pr: RepositoryMetadata | undefined,
   session: { title?: string; description?: string },
