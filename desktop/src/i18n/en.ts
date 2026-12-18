@@ -2695,7 +2695,6 @@ export const en = {
   'agentInfo.stage.runFailed': 'Could not reach the agent to run {skill}',
   'agentInfo.stage.sessionCode': 'Code session',
   'agentInfo.stage.sessionGlobal': 'Global session',
-  'agentInfo.scope.global': 'Global session, no ticket',
   'agentInfo.stage.changes.files.one': '{count} file changed',
   'agentInfo.stage.changes.files.other': '{count} files changed',
   'agentInfo.stage.changes.uncommitted.one': '{count} uncommitted file',

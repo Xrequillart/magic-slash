@@ -119,7 +119,6 @@ interface StageColumnInput {
    */
   global?: boolean
   /** The header's "global session" switch. */
-  scope?: TitleAgentCardProps['scope']
   /** The column is open and describes a coder: off, nothing is read for it. */
   enabled: boolean
   t: Translate
@@ -240,7 +239,6 @@ export function useStageColumn({
   usage,
   pushAfterCommit,
   global = false,
-  scope,
   enabled,
   t,
 }: StageColumnInput): StageColumnProps | undefined {
@@ -510,8 +508,7 @@ export function useStageColumn({
     linkedTicket: global ? undefined : linkedTicketCard(metadata, taskSelection, ticketHeader, ticketCard.ticket?.onClick),
     title: ticketCard.title,
     description: ticketCard.description,
-    scope,
-  }
+    }
 
   // ── The step's cards ──────────────────────────────────────────────────────────────
   const filesChanged = primaryGit?.stats?.isGitRepo ? primaryGit.stats.filesChanged : 0

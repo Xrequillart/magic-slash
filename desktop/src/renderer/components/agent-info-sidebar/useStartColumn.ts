@@ -32,12 +32,11 @@ interface StartColumnInput {
   global?: boolean
   /** The header's switch, shown on a global session only: the way back to a coder. A new
    *  session turns global from its last way to begin instead. */
-  scope?: TitleAgentCardProps['scope']
   /** Turns the session global: the last way to begin. */
   onGoGlobal?: () => void
 }
 
-export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, archive, onSelectRepository, global = false, scope, onGoGlobal }: StartColumnInput): SidebarStart {
+export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, archive, onSelectRepository, global = false, onGoGlobal }: StartColumnInput): SidebarStart {
   const t = useT()
   const colors = useRepoColors()
   const lock = primaryLock(state)
@@ -68,7 +67,6 @@ export function useStartColumn({ agentId, metadata, state, repositories, ticketC
       sessionMeta: model,
       archive,
       ticket: global ? undefined : ticketCard.ticket,
-      scope: global ? scope : undefined,
       title: ticketCard.title,
       description: metadata?.description ? ticketCard.description : undefined,
       hint: metadata?.description || begun || global ? undefined : t('agentInfo.start.hint'),

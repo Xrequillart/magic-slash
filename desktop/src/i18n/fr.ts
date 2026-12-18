@@ -2579,7 +2579,6 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.stage.runFailed': 'Impossible de joindre l’agent pour lancer {skill}',
   'agentInfo.stage.sessionCode': 'Session code',
   'agentInfo.stage.sessionGlobal': 'Session globale',
-  'agentInfo.scope.global': 'Session globale, sans ticket',
   'agentInfo.stage.changes.files.one': '{count} fichier modifié',
   'agentInfo.stage.changes.files.other': '{count} fichiers modifiés',
   'agentInfo.stage.changes.uncommitted.one': '{count} fichier non commité',

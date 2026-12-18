@@ -11,7 +11,6 @@ import { RepositoryStatusCard, type RepositoryStanding } from './RepositoryStatu
 import { RepoTile, repoDisplayName } from './RepoTile'
 import { SelectIcon, type SelectIconProps } from './SelectIcon'
 import { Status, type StatusProps, type StatusTone } from './Status'
-import { Switch } from './Switch'
 import { COLUMN_GROUND, PANEL_BAR_HEIGHT } from './plate'
 import { Text } from './Text'
 import { TicketCard, type TicketCardProps } from './TicketCard'
@@ -148,12 +147,6 @@ export interface TitleAgentCardProps {
   /** What it is for, in a line or two. Under the title, in both forms. */
   description?: EditableTextContent
   /**
-   * WHETHER THE SESSION IS ABOUT A TICKET, as a switch on a line of its own at the foot of the
-   * subject: "Global session, no ticket". On, the caller drops the ticket slot and the step;
-   * this card only draws the switch. Identity form and the column with no repository.
-   */
-  scope?: { label: string; checked: boolean; onChange: (next: boolean) => void }
-  /**
    * Margins. Not the ground, the radius or the padding — those are the card's. Not read in
    * the identity form, which is laid straight into its column.
    */
@@ -170,9 +163,8 @@ export function AgentSubject({
   linkedTicket,
   title,
   description,
-  scope,
   hint,
-}: Pick<TitleAgentCardProps, 'sessionLabel' | 'sessionMeta' | 'archive' | 'trackerStatus' | 'ticket' | 'linkedTicket' | 'title' | 'description' | 'scope'> & {
+}: Pick<TitleAgentCardProps, 'sessionLabel' | 'sessionMeta' | 'archive' | 'trackerStatus' | 'ticket' | 'linkedTicket' | 'title' | 'description'> & {
   /** One line under the title, where there is no description yet. */
   hint?: string
 }) {
@@ -221,12 +213,6 @@ export function AgentSubject({
           </div>
         )
       )}
-      {scope && (
-        <label className="flex items-center gap-2.5 min-w-0 px-2 cursor-pointer">
-          <Text size="xs" tone="secondary" className="flex-1 min-w-0 truncate">{scope.label}</Text>
-          <Switch checked={scope.checked} onChange={scope.onChange} label={scope.label} size="sm" />
-        </label>
-      )}
     </div>
   )
 }
@@ -254,7 +240,6 @@ function IdentityHeader({
   linkedTicket,
   title,
   description,
-  scope,
 }: Omit<TitleAgentCardProps, 'className'> & { repo: TitleAgentCardRepo }) {
   const tools = repo.scripts || repo.editor || repo.remote
   // With the switcher, attaching one more is its menu's last row.
@@ -275,7 +260,6 @@ function IdentityHeader({
         linkedTicket={linkedTicket}
         title={title}
         description={description}
-        scope={scope}
       />
       {repo.standing ? (
         <RepositoryStatusCard repo={repo} standing={repo.standing} />
@@ -329,7 +313,6 @@ export function TitleAgentCard({
   status,
   title,
   description,
-  scope,
   className = '',
 }: TitleAgentCardProps) {
   if (repo) {
@@ -344,7 +327,6 @@ export function TitleAgentCard({
         linkedTicket={linkedTicket}
         title={title}
         description={description}
-        scope={scope}
       />
     )
   }
