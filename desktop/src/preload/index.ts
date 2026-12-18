@@ -760,6 +760,8 @@ const prWatcherApi = {
    */
   refresh: (prUrl?: string): Promise<{ refreshed: boolean }> =>
     ipcRenderer.invoke('prWatcher:refresh', prUrl),
+  /** Merges the PR with its repository's default method and deletes its remote branch. */
+  merge: (prUrl: string): Promise<RepoGitRunResult> => ipcRenderer.invoke('prWatcher:merge', prUrl),
   /**
    * The comment threads of one PR, fetched on demand — nothing polls this and
    * nothing caches it. Resolves to a named error rather than rejecting when GitHub

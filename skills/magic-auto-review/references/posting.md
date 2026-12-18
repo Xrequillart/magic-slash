@@ -51,9 +51,11 @@ unresolved threads of other reviewers you agree with, which are counted but not 
 
 | Comments posted and open findings | Event |
 | --------------------------------- | ----- |
-| none, or only `nit` and `general comment` | `APPROVE` |
+| no `to address` (none at all, or only `minor`, `question`, `nit`, `general comment`) | `APPROVE` |
 | at least one `to address` | `REQUEST_CHANGES` |
-| otherwise (`minor`, `question`) | `COMMENT` |
+
+Nothing left to address IS the approval: the remaining remarks go with it, and the app then
+offers to merge the PR. `COMMENT` is only for your own PR (below).
 
 The body names each open finding in one line (`Still open: @reviewer's point on path:line`), so
 the event is explained by what the reader can see.

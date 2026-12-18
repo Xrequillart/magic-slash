@@ -70,7 +70,7 @@ describe('reviewerStage', () => {
       step: 2, tone: 'warning', count: 4, askedPr: '#527', answers: { post: 0, nothing: 3 },
       postKey: 'agentInfo.reviewer.comments.post.other',
     })
-    expect(stage({ status: 'reviewed', state: 'completed' })).toMatchObject({ step: 3, tone: 'success' })
+    expect(stage({ status: 'reviewed', state: 'completed' })).toMatchObject({ step: 3, tone: 'accent' })
   })
 
   it('goes back to Reading when the review runs again', () => {
@@ -95,13 +95,14 @@ describe('reviewerStage', () => {
     const counted = (description: string) => stage({ question: ask({ options: [{ label: 'Post all', description }, OPTIONS[3]] }) })
     expect(counted('The 1 comments, as a COMMENT review.').postKey).toBe('agentInfo.reviewer.comments.post.one')
     expect(counted('Les 2 commentaires, en review COMMENT.').count).toBe(2)
-    expect(counted('The 0 comments, as a APPROVE review.').postKey).toBe('agentInfo.reviewer.comments.postNone')
+    expect(counted('The 0 comments, as a APPROVE review.')).toMatchObject({ approves: true, postKey: 'agentInfo.reviewer.comments.approve', bodyKey: 'agentInfo.reviewer.comments.bodyApproveNone' })
+    expect(counted('Les 2 commentaires, en review APPROVE.')).toMatchObject({ approves: true, count: 2, bodyKey: 'agentInfo.reviewer.comments.bodyApprove' })
     expect(counted('An approval, without any comment.').postKey).toBe('agentInfo.reviewer.comments.postNone')
   })
 
   it('says what GitHub holds once over, and claims nothing was posted otherwise', () => {
     const over = (verdict?: ReviewerStageInput['verdict'], hasPr = true) => stage({ status: 'reviewed', hasPr, verdict }).titleKey
-    expect(over('approved')).toBe('agentInfo.reviewer.posted.titleApproved')
+    expect(over('approved')).toBe('agentInfo.reviewer.approved.title')
     expect(over('changes_requested')).toBe('agentInfo.reviewer.posted.titleChanges')
     expect(over('commented')).toBe('agentInfo.reviewer.posted.titleOn')
     expect(over(undefined)).toBe('agentInfo.reviewer.posted.titleOn')
@@ -112,7 +113,21 @@ describe('reviewerStage', () => {
     expect(stage({ status: 'in review' }).step).toBe(1)
     expect(stage({ status: '' }).step).toBe(1)
     expect(stage({ state: 'error' })).toMatchObject({ step: 1, tone: 'danger' })
-    expect(stage({ status: 'reviewed', state: 'error' }).tone).toBe('success')
+    expect(stage({ status: 'reviewed', state: 'error' }).tone).toBe('accent')
+  })
+
+  it('loops on Posted, approves, merges, and only then offers to close', () => {
+    // Posted: no close, the review runs again once the author answers.
+    expect(stage({ status: 'reviewed', author: 'ana' })).toMatchObject({ step: 3, bodyKey: 'agentInfo.reviewer.posted.body' })
+    expect(stage({ status: 'reviewed' }).bodyKey).toBe('agentInfo.reviewer.posted.bodyAnon')
+    expect(stage({ status: 'reviewed' }).finished).toBeUndefined()
+    // Approved on GitHub: the merge step, ahead of a push since the review.
+    expect(stage({ status: 'reviewed', verdict: 'approved', push: {} })).toMatchObject({ step: 4, approved: true })
+    // Merged or closed: the end, whatever the verdict.
+    expect(stage({ status: 'reviewed', verdict: 'approved', merged: true })).toMatchObject({ step: 5, finished: true, titleKey: 'agentInfo.reviewer.merged.title' })
+    expect(stage({ status: 'reviewed', closed: true })).toMatchObject({ step: 5, finished: true, titleKey: 'agentInfo.reviewer.closed.title' })
+    // Not while the review is still under way.
+    expect(stage({ status: 'reviewing', merged: true }).step).toBe(1)
   })
 
   it('names as many steps as it counts', () => {

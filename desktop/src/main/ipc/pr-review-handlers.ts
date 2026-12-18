@@ -8,6 +8,7 @@ import type { PRReviewWatcher } from '../pr-review-watcher/watcher'
 // enforcement point can import them instead of restating the numbers.
 import { MIN_POLL_INTERVAL_MS, MAX_POLL_INTERVAL_MS } from '../pr-review-watcher/scheduling'
 import { parsePRUrl } from '../github'
+import { mergePullRequest } from '../prMerge'
 import { fetchPRCommentsGraphQL } from '../github-graphql'
 import { replyToReviewThread, resolveReviewThread } from '../github-pr-mutations'
 
@@ -93,6 +94,19 @@ export function setupPRReviewHandlers(watcher: PRReviewWatcher) {
    * spacing is for window-focus ticks, and an explicit click is exactly the case
    * it must not swallow.
    */
+  /**
+   * Merges the PR the way its repository merges by default and deletes its remote branch, then
+   * re-reads it so the review's last step (merged) shows. See `prMerge.ts`.
+   */
+  ipcMain.handle('prWatcher:merge', async (_event, prUrl?: unknown) => {
+    if (typeof prUrl !== 'string' || parsePRUrl(prUrl) === null) {
+      throw new Error(`Invalid pull request URL: ${String(prUrl)}`)
+    }
+    const result = await mergePullRequest(prUrl)
+    if (result.ok) await watcher.refresh(prUrl).catch(() => undefined)
+    return result
+  })
+
   ipcMain.handle('prWatcher:refresh', async (_event, prUrl?: unknown) => {
     // Renderer-supplied, so it is validated here rather than trusted: `undefined`
     // legitimately means "refresh everything", but anything present must be a

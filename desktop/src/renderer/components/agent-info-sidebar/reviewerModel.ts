@@ -14,26 +14,31 @@ import { detectTicketProvider } from './utils'
 import { normalizeTicketId } from '../../utils/taskAgents'
 
 /**
- * WHERE A REVIEWER SESSION STANDS (#347): /magic:review on a colleague's PR, in three steps,
- * Reading, Comments and Posted.
+ * WHERE A REVIEWER SESSION STANDS (#347): /magic:review on a colleague's PR, in five steps,
+ * Reading, Comments, Posted, Approved and Merged. The review loops on Posted (the author
+ * answers, the reviewer runs /magic:review again) until a run finds nothing to address: its
+ * review is then an APPROVE, the PR moves to Approved, whose button merges it, and only a merged
+ * (or closed) PR offers to close the session.
  *
  * PURE AND KEYS ONLY, for `stageModel.ts`'s reasons: the root Vitest suite has no React, and
  * the caller owns the words.
  *
- * TWO STATUSES FOR THREE STEPS. The skill says `reviewing` then `reviewed`; what splits the
+ * TWO STATUSES FOR THE FIRST THREE STEPS; GitHub says the last two. The skill says `reviewing` then `reviewed`; what splits the
  * first in two is the question it asks before it posts. So the middle step exists exactly as
  * long as that question does, and a repository set to post on its own never shows it.
  */
 
-export type ReviewerStep = 1 | 2 | 3
+export type ReviewerStep = 1 | 2 | 3 | 4 | 5
 
-export const REVIEWER_TOTAL = 3
+export const REVIEWER_TOTAL = 5
 
 /** The steps' names, in order. */
 export const REVIEWER_STEP_NAMES: readonly MessageKey[] = [
   'agentInfo.reviewer.name.reading',
   'agentInfo.reviewer.name.comments',
   'agentInfo.reviewer.name.posted',
+  'agentInfo.reviewer.name.approved',
+  'agentInfo.reviewer.name.merged',
 ]
 
 /**
@@ -85,6 +90,12 @@ export interface ReviewerStage {
   answers?: ReviewAnswers
   /** The button that posts. Only with `answers`. */
   postKey?: MessageKey
+  /** The review the question would post is an APPROVE: nothing left to address. */
+  approves?: true
+  /** Step 4: the reviewer approved the open PR, the card offers to merge it. */
+  approved?: true
+  /** Step 5: the PR is merged or closed, the card offers to close the session. */
+  finished?: true
   /** The author pushed since the review (#406): the card offers to review it again. */
   pushed?: true
   /** Commits pushed since the review, when known. */
@@ -109,6 +120,9 @@ export interface ReviewerStageInput {
   push?: AuthorPush
   /** The author's replies to the posted comments: `authorReplies`. */
   replies?: { replied: number; total: number }
+  /** The PR is merged, or closed without a merge. */
+  merged?: boolean
+  closed?: boolean
 }
 
 /**
@@ -152,6 +166,11 @@ export function commentCount(question: TrayQuestion, answers: ReviewAnswers): nu
   return figure && Number(figure) > 0 ? Number(figure) : undefined
 }
 
+/** The review the question would post is an APPROVE: its "Post all" says so, in either language. */
+export function postsApproval(question: TrayQuestion, answers: ReviewAnswers): boolean {
+  return /\bAPPROVE\b/.test(question.options[answers.post]?.description ?? '')
+}
+
 /** The PR a question names: "What do I post on PR #527?". */
 function prIn(question: TrayQuestion): string | undefined {
   return question.prompt.match(/#\d+/)?.[0]
@@ -193,7 +212,32 @@ export function reviewerStage({
   verdict,
   push,
   replies,
+  merged,
+  closed,
 }: ReviewerStageInput): ReviewerStage {
+  // GitHub's word first: a merged or closed PR ends the review whatever the session says.
+  if (status === 'reviewed' && (merged || closed)) {
+    return {
+      step: 5,
+      tone: merged ? 'merged' : 'accent',
+      eyebrowKey: 'agentInfo.stage.eyebrow.done',
+      titleKey: merged ? 'agentInfo.reviewer.merged.title' : 'agentInfo.reviewer.closed.title',
+      bodyKey: 'agentInfo.reviewer.merged.body',
+      finished: true,
+    }
+  }
+
+  if (status === 'reviewed' && verdict === 'approved') {
+    return {
+      step: 4,
+      tone: 'success',
+      eyebrowKey: 'agentInfo.stage.eyebrow.next',
+      titleKey: 'agentInfo.reviewer.approved.title',
+      bodyKey: 'agentInfo.reviewer.approved.body',
+      approved: true,
+    }
+  }
+
   if (status === 'reviewed' && push) {
     const amount = push.count === undefined ? 'unknown' : push.count === 1 ? 'one' : 'other'
     return {
@@ -213,13 +257,13 @@ export function reviewerStage({
   if (status === 'reviewed') {
     return {
       step: 3,
-      tone: 'success',
-      eyebrowKey: 'agentInfo.stage.eyebrow.done',
+      tone: 'accent',
+      eyebrowKey: 'agentInfo.stage.eyebrow.next',
       // What GitHub holds, and nothing more: the status is the same when nothing was posted.
       titleKey: hasPr
         ? (verdict && POSTED_TITLES[verdict]) ?? 'agentInfo.reviewer.posted.titleOn'
         : 'agentInfo.reviewer.posted.title',
-      bodyKey: 'agentInfo.reviewer.posted.body',
+      bodyKey: author ? 'agentInfo.reviewer.posted.body' : 'agentInfo.reviewer.posted.bodyAnon',
     }
   }
 
@@ -252,6 +296,18 @@ export function reviewerStage({
       }
     }
     const count = commentCount(question, answers)
+    // Nothing to address: the post is an approval, and the button says so.
+    if (postsApproval(question, answers)) {
+      return {
+        ...asked,
+        answers,
+        ...(count !== undefined ? { count } : {}),
+        approves: true,
+        titleKey: 'agentInfo.reviewer.comments.titleApprove',
+        bodyKey: count ? 'agentInfo.reviewer.comments.bodyApprove' : 'agentInfo.reviewer.comments.bodyApproveNone',
+        postKey: 'agentInfo.reviewer.comments.approve',
+      }
+    }
     if (count === undefined) {
       return {
         ...asked,
@@ -561,7 +617,7 @@ export function reviewStanding(
   // While reviewing, a verdict given before this round began says nothing of it.
   const mine = repo?.prReviewerList?.find((reviewer) => reviewer.isViewer)
   const previousRound =
-    stage.step !== 3 && mine?.submittedAt !== undefined && Date.parse(mine.submittedAt) < (repo?.reviewStartedAt ?? 0)
+    stage.step < 3 && mine?.submittedAt !== undefined && Date.parse(mine.submittedAt) < (repo?.reviewStartedAt ?? 0)
   switch (previousRound ? undefined : mine?.verdict) {
     case 'approved':
       return { key: 'agentInfo.reviewer.repo.approved', params }
@@ -570,6 +626,6 @@ export function reviewStanding(
     case 'commented':
       return { key: 'agentInfo.reviewer.repo.commented', params }
     default:
-      return { key: stage.step === 3 ? 'agentInfo.reviewer.repo.reviewed' : 'agentInfo.reviewer.repo.reading', params }
+      return { key: stage.step >= 3 ? 'agentInfo.reviewer.repo.reviewed' : 'agentInfo.reviewer.repo.reading', params }
   }
 }

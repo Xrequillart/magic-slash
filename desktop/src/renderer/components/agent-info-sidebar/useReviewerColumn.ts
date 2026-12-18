@@ -10,7 +10,7 @@ import type {
 } from '@ds/desktop'
 import { useEffect, useState } from 'react'
 import { nextStageIndex, remainingAfterNext } from '@ds/desktop'
-import { Archive, ExternalLink, Eye } from '@ds/desktop/icons'
+import { Archive, CheckCircle2, ExternalLink, Eye, GitMerge } from '@ds/desktop/icons'
 import { useStore } from '../../store'
 import type { Translate } from '../../i18n'
 import { usePendingQuestion } from '../../hooks/usePendingQuestion'
@@ -40,6 +40,7 @@ import { runCommand, useIsRunning } from './commandRuns'
 import { useAnswerQuestion } from './useAnswerQuestion'
 import { usePRWatchCard } from './usePRWatchCard'
 import { useRunningScripts } from './useRunningScripts'
+import { showToast } from '../Toast'
 
 /**
  * THE DATA OF THE REVIEWER COLUMN (#347), as `SidebarAgentReviewerInfo`'s props: the identity
@@ -135,6 +136,8 @@ export function useReviewerColumn({
   // The clock behind "Sent 3 min ago": ticks only while a posted review is on screen.
   const sentAt = pr?.review?.result?.state === 'posted' ? pr.review.receivedAt : undefined
   const [now, setNow] = useState(() => Date.now())
+  // The merge the Approved step runs, while it runs.
+  const [merging, setMerging] = useState(false)
   useEffect(() => {
     if (!enabled || sentAt === undefined) return
     setNow(Date.now())
@@ -157,6 +160,8 @@ export function useReviewerColumn({
     verdict: viewerVerdict(pr),
     push,
     replies: push ? authorReplies(pr) : undefined,
+    merged: pr?.prMerged === true || pr?.prState === 'merged',
+    closed: pr?.prClosed === true || pr?.prState === 'closed',
   })
   const params = {
     count: stage.count ?? 0,
@@ -179,6 +184,14 @@ export function useReviewerColumn({
   const next = nextStageIndex(stage.step, REVIEWER_TOTAL)
   const more = remainingAfterNext(stage.step, REVIEWER_TOTAL)
   const { answers, postKey } = stage
+  // Merged with the repository's default method, remote branch deleted. GitHub's refusal is
+  // said as is: a check still running, a protected branch, a missing approval.
+  const merge = async (url: string) => {
+    setMerging(true)
+    const result = await window.electronAPI.prWatcher.merge(url).catch(() => ({ ok: false, error: t('agentInfo.unknownError') }))
+    setMerging(false)
+    if (!result.ok) showToast(t('agentInfo.reviewer.approved.mergeFailed', { reason: result.error ?? '' }), 'error')
+  }
   const currentStep: CurrentStepCardProps = {
     label: t('agentInfo.stage.label'),
     stepper: {
@@ -203,25 +216,34 @@ export function useReviewerColumn({
     moreLabel: more > 0
       ? t(more === 1 ? 'agentInfo.stage.thenMore.one' : 'agentInfo.stage.thenMore.other', { count: more })
       : undefined,
-    primary: stage.pushed && prUrl
+    primary: stage.finished
       ? {
-          label: t('agentInfo.reviewer.pushed.reviewAgain'),
-          skill: '/magic:review',
-          icon: Eye,
-          busy: isRunning(againKey) && state !== 'waiting',
-          ...lock,
-          onClick: () => void runCommand(agentId, againKey, `/magic:review ${prUrl}`, t, '/magic:review'),
+          label: t('agentInfo.stage.action.closeAgent'),
+          icon: Archive,
+          onClick: () => openCloseAgentModal({ terminalId: agentId, terminalName: agentName }),
         }
-      : stage.step === 3
+      : stage.approved && prUrl
         ? {
-            label: t('agentInfo.stage.action.closeAgent'),
-            icon: Archive,
-            onClick: () => openCloseAgentModal({ terminalId: agentId, terminalName: agentName }),
+            label: t('agentInfo.reviewer.approved.merge'),
+            icon: GitMerge,
+            busy: merging,
+            onClick: () => void merge(prUrl),
           }
-        : answers && postKey
-          ? { label: t(postKey, params), busy, onClick: () => answer(answers.post) }
-          : undefined,
-    secondary: stage.step === 3
+        // Posted: the author answers, then the review runs again. Pushed since is the same
+        // button, said louder by the title.
+        : stage.step === 3 && prUrl
+          ? {
+              label: t('agentInfo.reviewer.pushed.reviewAgain'),
+              skill: '/magic:review',
+              icon: Eye,
+              busy: isRunning(againKey) && state !== 'waiting',
+              ...lock,
+              onClick: () => void runCommand(agentId, againKey, `/magic:review ${prUrl}`, t, '/magic:review'),
+            }
+          : answers && postKey
+            ? { label: t(postKey, params), icon: stage.approves ? CheckCircle2 : undefined, busy, onClick: () => answer(answers.post) }
+            : undefined,
+    secondary: stage.step >= 3
       ? prUrl
         ? [{
             label: t('agentInfo.reviewer.posted.seeOnGitHub'),
