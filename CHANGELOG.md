@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.145.0] - 2026-12-18
+
+### Added
+
+- **Desktop**: mark each session of the left sidebar with its kind: code, review, plan or global
+
 ## [0.144.4] - 2026-12-18
 
 ### Added
@@ -4887,6 +4893,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.145.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.145.0
 [0.144.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.144.4
 [0.144.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.144.3
 [0.144.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.144.2
