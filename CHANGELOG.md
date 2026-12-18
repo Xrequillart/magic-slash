@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.144.2] - 2026-12-18
+
+### Fixed
+
+- **Desktop**: draw the pull request card once, so cards of other sessions no longer pile up
+
 ## [0.144.1] - 2026-12-18
 
 ### Added
@@ -4865,6 +4871,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.144.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.144.2
 [0.144.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.144.1
 [0.144.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.144.0
 [0.143.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.143.1
