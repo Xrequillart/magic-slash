@@ -132,6 +132,10 @@ export function useReviewerColumn({
   const rowIds = reviewerRepoIds(repoPaths, byRepo, isConfigured)
   const reviewed = rowIds.filter((id) => isReviewedPr(byRepo?.[id]))
   const shownId = shownReview(rowIds, byRepo, pick)
+  // The worktree /magic:review checks the PR out in (`{repo}-review-{N}`): the scripts and the
+  // editor of the card run there, on the PR's code, and it is not a second row of the switcher.
+  const tryoutOf = (id: string) => rowIds.find((other) => other !== id && other.startsWith(`${id}-review-`))
+  const tryoutId = shownId ? tryoutOf(shownId) : undefined
   const shownMetadata = shownId ? byRepo?.[shownId] : undefined
   const pr = isReviewedPr(shownMetadata) ? shownMetadata : undefined
   const prUrl = pr?.prUrl
@@ -284,6 +288,8 @@ export function useReviewerColumn({
   const row = (id: string) => repositories.find((repo) => repo.id === id)
   const nameOf = (id: string) => row(id)?.header.name ?? id.split('/').pop() ?? id
   const shown = shownId ? row(shownId) : undefined
+  const tryout = tryoutId ? row(tryoutId) : undefined
+  const switcherIds = rowIds.filter((id) => !rowIds.some((main) => main !== id && id.startsWith(`${main}-review-`)))
   const branch = pr?.prHeadBranch
   const repo: TitleAgentCardProps['repo'] = shownId
     ? {
@@ -303,13 +309,13 @@ export function useReviewerColumn({
           : pr ? undefined : shown?.branch,
         // Until the first read of the PR, which a watcher switched off never makes.
         branchLoading: Boolean(pr) && !branch && !watcherOff && !hasWatcherSnapshot(pr) && !pr?.prWatchError,
-        scripts: shown?.header.scripts,
-        editor: shown?.header.editor,
+        scripts: (tryout ?? shown)?.header.scripts,
+        editor: (tryout ?? shown)?.header.editor,
         remote: shown?.header.remote,
         remove: shown?.header.remove,
         switcher: {
           label: t('agentInfo.repoSwitcher.label'),
-          repos: rowIds.map((id) => {
+          repos: switcherIds.map((id) => {
             const standing = reviewStanding(byRepo?.[id], stage, reviewed.length > 1, status)
             return {
               id,

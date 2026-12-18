@@ -151,6 +151,53 @@ left list and the right column read the same title:
 
 With several PRs (`references/multi-repo.md`), once per PR: they share the ticket.
 
+Then **prepare a worktree to try the PR**, still for somebody else's PR only, and only when its
+repository is configured (`{PR_REPO}` is a path). It sits beside the repository, on the PR's head
+commit, so the reviewer can run the app or the tests on it while the review itself keeps reading the
+code with `git show` (`references/analysis.md` §1.1). It is created on every review, without a
+question; a later review of the same PR reuses it and moves it to the new head commit. Silent when
+it fails: the review never depends on it.
+
+```bash
+REPO_PATH="{PR_REPO}"; WT="${REPO_PATH%/}-review-{PR_NUMBER}"; BR="review/pr-{PR_NUMBER}"
+WT_STATE=""
+if git -C "$REPO_PATH" fetch origin "pull/{PR_NUMBER}/head" --quiet 2>/dev/null \
+   && HEAD_SHA=$(git -C "$REPO_PATH" rev-parse --verify --quiet FETCH_HEAD); then
+  if [ -d "$WT" ]; then
+    # Moved only when nothing of the reviewer's would be lost: no local change, a fast-forward.
+    if [ -z "$(git -C "$WT" status --porcelain 2>/dev/null)" ] && git -C "$WT" merge --ff-only --quiet "$HEAD_SHA" 2>/dev/null; then
+      WT_STATE="updated"
+    else
+      WT_STATE="kept"
+    fi
+  else
+    git -C "$REPO_PATH" worktree prune 2>/dev/null
+    git -C "$REPO_PATH" worktree add --quiet -B "$BR" "$WT" "$HEAD_SHA" 2>/dev/null && WT_STATE="created"
+  fi
+fi
+echo "WT_STATE=$WT_STATE WT=$WT"
+```
+
+- **`created`**: copy the repository's `worktreeFiles` (`.repositories.<name>.worktreeFiles` in the
+  config, read in Step 0) from `{PR_REPO}` into `$WT`, each one only if it exists, silently skipping
+  the others. No list configured: copy nothing, and ask nothing. Dependencies are not installed.
+- **`created`** or **`updated`**: attach the worktree to the session, after the repository, so the
+  right column shows the project and the branch to run:
+
+```bash
+if [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && [ -d "$WT" ]; then
+  REPOS=$(curl -sf "http://127.0.0.1:$MAGIC_SLASH_PORT/agent?id=$MAGIC_SLASH_TERMINAL_ID" \
+    | jq -r --arg repo "{PR_REPO}" --arg wt "$WT" '[$repo, $wt] + ((.repositories // []) - [$repo, $wt]) | tojson | @uri') || REPOS=""
+  [ -n "$REPOS" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/repositories?id=$MAGIC_SLASH_TERMINAL_ID&repos=$REPOS" > /dev/null 2>&1 || true
+fi
+```
+
+Then display `MSG_REVIEW_WORKTREE` (`created` or `updated`), or `MSG_REVIEW_WORKTREE_KEPT` when the
+worktree holds local changes, or the PR was force-pushed (not a fast-forward): it is left as it is, and the review
+still reads the PR's head commit. Empty `WT_STATE` (the fetch or the `worktree add` failed): say
+nothing and carry on. The worktree stays after the review; removing it is the reviewer's call
+(`git worktree remove "$WT"`).
+
 ## Step 2: Gather the context
 
 Every read is `mcp__github__pull_request_read` with `owner`, `repo`, `pullNumber` and a `method`:

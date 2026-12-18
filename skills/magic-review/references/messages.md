@@ -103,6 +103,39 @@ request awaiting your review (four at most, most recent first).
 ℹ️  La PR #{PR_NUMBER} est la tienne : je la relis en auto-review (GitHub n'accepte qu'un COMMENT sur ta propre PR). /magic:auto-review fait pareil, puis passe à l'étape suivante de ton workflow.
 ```
 
+## MSG_REVIEW_WORKTREE
+
+`/magic:review` only, Step 1: the worktree to try the PR is ready. One line, then carry on.
+
+### en
+
+```text
+🌿 PR #{PR_NUMBER} checked out in {WORKTREE_PATH} (branch review/pr-{PR_NUMBER}), attached to this session to run it.
+```
+
+### fr
+
+```text
+🌿 PR #{PR_NUMBER} récupérée dans {WORKTREE_PATH} (branche review/pr-{PR_NUMBER}), attachée à cette session pour la lancer.
+```
+
+## MSG_REVIEW_WORKTREE_KEPT
+
+`/magic:review` only, Step 1: the worktree has local changes, or the PR's history was rewritten (a
+force-push), so it was not moved to the new head commit. One line, then carry on.
+
+### en
+
+```text
+⚠️  {WORKTREE_PATH} has local changes, or the PR was force-pushed: I left it as it is. The review still reads the PR's latest commit.
+```
+
+### fr
+
+```text
+⚠️  {WORKTREE_PATH} a des modifications locales, ou la PR a été force-pushée : je n'y touche pas. La review lit quand même le dernier commit de la PR.
+```
+
 ## MSG_REVIEW_DRAFT
 
 Step 6, before anything is posted. With `review.confidenceScore` off, drop the score line and
