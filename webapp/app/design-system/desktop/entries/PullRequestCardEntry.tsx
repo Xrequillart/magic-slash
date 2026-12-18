@@ -54,6 +54,7 @@ const PROPS: PropRow[] = [
     description:
       'inset is the chip in the repository card: bg-ink/5, rounded-lg, a hairline over every band. raised is the pull request section : the card surface, rounded-xl, 16px between the parts, no rule between them, and its actions as two header buttons. The sidebar’s PRWatchCard asks for raised; the site’s drawings keep the chip.',
   },
+  { name: 'collapse', type: '{ open, label, onToggle }', description: 'Raised only. The bands fold under the header: a chevron after the toolbar, and the whole header is the target.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins and width. Not the ground, the radius or the dividers.' },
 ]
 

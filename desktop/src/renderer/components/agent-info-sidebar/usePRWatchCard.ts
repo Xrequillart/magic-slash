@@ -230,6 +230,10 @@ export function usePRWatchCard({
   const t = useT()
   const [refreshing, setRefreshing] = useState(false)
   const [enabling, setEnabling] = useState(false)
+  // The whole card, folded by the reader, per agent: the hook outlives an agent switch.
+  // Out until pressed: the pull request is the step's news.
+  const [folded, setFolded] = useState<Record<string, boolean>>({})
+  const cardOpen = !folded[agentId]
   // Comments start folded, always: the count is the answer most of the time.
   const [commentsOpen, setCommentsOpen] = useState(false)
   // The threads themselves, which no poll carries and nothing persists — read the first
@@ -633,6 +637,11 @@ export function usePRWatchCard({
     ),
     badge,
     open: { label: t('agentInfo.viewPullRequest'), onOpen: () => window.electronAPI.shell.openExternal(prUrl) },
+    collapse: {
+      open: cardOpen,
+      label: t(cardOpen ? 'usage.minimize' : 'usage.expand'),
+      onToggle: () => setFolded((previous) => ({ ...previous, [agentId]: cardOpen })),
+    },
     // Dropped while the watcher is off: a refresh button would be a control that cannot do
     // what it says.
     footer: watcherOff

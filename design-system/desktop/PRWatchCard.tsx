@@ -1,4 +1,5 @@
 import { Banner } from './Banner'
+import type { CardCollapse } from './CardHeading'
 import { CollapsibleLine } from './CollapsibleLine'
 import { CheckCircle, CheckCircle2, EyeOff, Loader2, MessagesSquare, SendHorizontal, Users } from './icons'
 import { PRCardBody, PRCardNote } from './PRCardBody'
@@ -103,6 +104,8 @@ export interface PRWatchCardProps {
   comments?: PRWatchCardComments
   /** Merged: the one line with a command, closing the ticket out. */
   done?: { label: string; actionLabel: string; onDone: () => void }
+  /** The whole card folds under its header: everything but the title and its toolbar. */
+  collapse?: CardCollapse
   /** Margins and width. */
   className?: string
 }
@@ -210,6 +213,7 @@ export function PRWatchCard({
   body,
   comments,
   done,
+  collapse,
   className,
 }: PRWatchCardProps) {
   return (
@@ -224,6 +228,7 @@ export function PRWatchCard({
       badge={badge}
       open={open}
       footer={watcherOff ? undefined : footer}
+      collapse={collapse}
       className={className}
     >
       {watcherOff ? (

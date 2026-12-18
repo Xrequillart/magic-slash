@@ -18,6 +18,7 @@ const PROPS: PropRow[] = [
   { name: 'body', type: 'PRWatchCardBody', description: 'The diff, which the header carries, then one row per question and one per reviewer (PRStatusRows).' },
   { name: 'comments', type: 'PRWatchCardComments', description: 'The comments line and its fold: counts, who spoke, the threads once read, the bulk hand-off, and the unresolved threads from the snapshot.' },
   { name: 'done', type: '{ label, actionLabel, onDone }', description: 'Merged: the one line with a command, closing the ticket out.' },
+  { name: 'collapse', type: '{ open, label, onToggle }', description: 'The whole card folds under its header, as the column’s other cards do: a chevron after the toolbar, the header as the target.' },
   { name: 'className', type: 'string', description: 'Margins and width.' },
 ]
 

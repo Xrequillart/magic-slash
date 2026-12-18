@@ -1,7 +1,9 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { ButtonIcon } from './ButtonIcon'
-import { ExternalLink, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, RefreshCw } from './icons'
+import type { CardCollapse } from './CardHeading'
+import { ChevronDown, ExternalLink, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, RefreshCw } from './icons'
 import { Icon } from './Icon'
+import { Reveal } from './Reveal'
 import { PR_BADGE, PR_MARK, type PRTone } from './prTones'
 import { Text } from './Text'
 
@@ -130,6 +132,11 @@ export interface PullRequestCardProps {
   }
   /** The inset chip (default) or the board's raised section. See `PullRequestCardSurface`. */
   surface?: PullRequestCardSurface
+  /**
+   * RAISED ONLY: the card folds under its header, as the column's other cards do under
+   * `CardHeading`. A chevron after the toolbar, and the whole header is the target.
+   */
+  collapse?: CardCollapse
   /** Margins and width. Not the ground, the radius or the dividers. */
   className?: string
 }
@@ -145,6 +152,7 @@ export function PullRequestCard({
   children,
   footer,
   surface = 'inset',
+  collapse,
   className = '',
 }: PullRequestCardProps) {
   const mark = state ? PR_STATE_MARK[state] : { icon: GitPullRequest, tone: 'neutral' as PRTone }
@@ -154,14 +162,14 @@ export function PullRequestCard({
   return (
     <SurfaceContext.Provider value={surface}>
       <div
-        className={`${raised ? 'bg-surface rounded-xl px-4 py-5 flex flex-col gap-4' : 'bg-ink/5 rounded-lg'} overflow-hidden ${className}`.trim()}
+        className={`${raised ? 'bg-surface rounded-xl px-4 py-5 flex flex-col' : 'bg-ink/5 rounded-lg'} overflow-hidden ${className}`.trim()}
       >
         {raised ? (
           /* RAISED: THE SIDEBAR'S OWN SECTION. The title is read in full, on two lines, where
              the inset chip truncates it; and the two things to do with the pull request,
              read it again and open it, are buttons of the header's toolbar size. How old the
              reading is lives in the refresh button's tooltip. */
-          <div className="flex items-start gap-3">
+          <div className="group relative flex items-start gap-3">
             <span className="w-6 h-6 flex-shrink-0 flex items-center justify-center">
               {/* `lg`, as every card heading of the column (`CardHeading`). */}
               <Icon glyph={mark.icon} size="lg" tone="inherit" className={PR_MARK[mark.tone]} />
@@ -186,7 +194,8 @@ export function PullRequestCard({
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-1 flex-shrink-0">
+            {/* `relative`: above the fold button stretched over the header, so they stay pressable. */}
+            <div className="relative flex items-center gap-1 flex-shrink-0">
               {footer && (
                 <ButtonIcon
                   icon={RefreshCw}
@@ -198,6 +207,25 @@ export function PullRequestCard({
               )}
               <ButtonIcon icon={ExternalLink} title={open.label} onClick={open.onOpen} size="lg" />
             </div>
+            {collapse && (
+              // As `CardHeading`: `after:inset-0` stretches the button over the whole header,
+              // so the title stays a heading instead of being swallowed by a button.
+              <button
+                type="button"
+                onClick={collapse.onToggle}
+                aria-expanded={collapse.open}
+                aria-label={collapse.label}
+                title={collapse.label}
+                className="flex-shrink-0 h-8 flex items-center p-0 rounded-md border-none bg-transparent cursor-pointer text-icon group-hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 after:absolute after:inset-0 after:content-['']"
+              >
+                <Icon
+                  glyph={ChevronDown}
+                  size="md"
+                  tone="inherit"
+                  className={`block transition-transform duration-300 motion-reduce:transition-none ${collapse.open ? 'rotate-180' : ''}`}
+                />
+              </button>
+            )}
           </div>
         ) : (
         <div className="flex items-center p-2">
@@ -254,7 +282,10 @@ export function PullRequestCard({
              can sit here — `CollapsibleLine`, an `inset` `Banner`, `PRCardBody` — carry a
              `px-3` gutter of their own: pulled out by as much, their content lands on the
              card's 16px like the header's. */
-          <div className="-mx-3 flex flex-col gap-3">{children}</div>
+          /* The 16px under the header is INSIDE the fold, so it goes with the bands. */
+          <Reveal open={collapse?.open ?? true}>
+            <div className="-mx-3 pt-4 flex flex-col gap-3">{children}</div>
+          </Reveal>
         ) : (
           <div className="[&>*]:border-t [&>*]:border-line-subtle">{children}</div>
         ))}
