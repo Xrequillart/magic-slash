@@ -83,9 +83,10 @@ export function SidebarAgentReviewerInfo({
           )}
           {scripts && scripts.scripts.length > 0 && <RunningScriptsCard {...scripts} className={BAND} />}
           <CurrentStepCard {...currentStep} />
+          {/* The pull request right under the step, in every column: always in the same place. */}
+          {pullRequest && <PRWatchCard {...pullRequest} className={BAND} />}
           {review && <ReviewResultCard {...review} />}
           {requirements && <RequirementsCard {...requirements} />}
-          {pullRequest && <PRWatchCard {...pullRequest} className={BAND} />}
         </ColumnBands>
       </ColumnFrame>
       {/* Outside the column's box: a dialog is not column content, and it portals anyway. */}

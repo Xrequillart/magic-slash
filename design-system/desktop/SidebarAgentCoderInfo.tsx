@@ -127,21 +127,23 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
   plan: ['plan', 'commits', 'changes'],
   code: ['plan', 'commits', 'changes'],
   commit: ['toVerify', 'commits', 'changes'],
-  pr: ['toVerify', 'commits', 'changes', 'pullRequest', 'reviewComments'],
-  review: ['toVerify', 'commits', 'changes', 'pullRequest', 'reviewComments'],
+  pr: ['toVerify', 'commits', 'changes', 'reviewComments'],
+  review: ['toVerify', 'commits', 'changes', 'reviewComments'],
   // No commits once the pull request is merged: the summary says how many there were.
   merged: ['summary', 'changes'],
   done: ['summary', 'changes'],
 }
 
 /**
- * ONE ORDER FOR EVERY STEP, under the current step: what the step is about (setup, plan or
- * summary), then the test list with its boxes, the commits, the files changed, the pull
+ * ONE ORDER FOR EVERY STEP, under the current step: THE PULL REQUEST FIRST, at every step and in
+ * every column, as soon as there is one (like the files changed, no step leaves it out); then what
+ * the step is about (setup, plan or summary), then the test list with its boxes, the commits, the files changed, the pull
  * request, and its review comments. A step picks WHICH of these it shows (`STAGE_CONTENT`, or
  * a `contentOverride`); it never reorders them, so a card keeps its place from one step to
  * the next and the commits always sit right above the files they take from.
  */
 const CONTENT_ORDER: readonly CoderStageContent[] = [
+  'pullRequest',
   'setup',
   'plan',
   'summary',
@@ -343,11 +345,12 @@ function StageColumn({
   | 'scripts'
   | 'addRepository'
 > & { identity: TitleAgentCardProps }) {
-  // UNCOMMITTED CHANGES ARE SHOWN AT EVERY STEP, an override included: files left behind after
-  // a commit are work the person has to see. The card draws only with changes (`changes` is
-  // undefined at zero). Then every card takes its place in the one order.
+  // UNCOMMITTED CHANGES AND THE PULL REQUEST ARE SHOWN AT EVERY STEP, an override included:
+  // files left behind after a commit are work the person has to see, and the pull request is
+  // where they go to read it. Each draws only with data (`changes` undefined at zero, no
+  // `pullRequest` without one). Then every card takes its place in the one order.
   const stepContent = contentOverride ?? STAGE_CONTENT[stage]
-  const picked = stepContent.includes('changes') ? stepContent : [...stepContent, 'changes' as const]
+  const picked: readonly CoderStageContent[] = [...stepContent, 'changes', 'pullRequest']
   const content = CONTENT_ORDER.filter((kind) => picked.includes(kind))
   // As soon as the branch's commits are read, none or many: at zero it says so, and a push
   // still to come waits for the first commit (`CommitsCard`).

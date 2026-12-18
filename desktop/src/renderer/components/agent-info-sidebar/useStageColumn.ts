@@ -329,7 +329,6 @@ export function useStageColumn({
     agentId,
     metadata: prMetadata,
     comments: prShown ? commentsFeed : undefined,
-    underReviewSection: showReviewComments,
   })
   const reviewComments = useReviewComments({
     prUrl: prUrl ?? '',

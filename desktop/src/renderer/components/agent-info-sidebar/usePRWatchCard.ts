@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   REVIEWER_VERDICT_TONE,
   type PRStatusRow,
   type PRTone,
   type PRWatchCardBody,
-  type PRWatchCardComments,
   type PRWatchCardProps,
-  type PRWatchCardThread,
   type PullRequestState,
   type ReviewerVerdict,
 } from '@ds/desktop'
 import { AlertTriangle, CheckCircle2, GitMerge, Globe, Loader2, MessagesSquare, MinusCircle, XCircle } from '@ds/desktop/icons'
 import type { IconComponent } from '@ds/desktop/types'
 import { formatTimestamp } from './utils'
-import { usePRComments, type PRCommentsFeed } from './usePRComments'
+import type { PRCommentsFeed } from './usePRComments'
 import {
   checkTiming,
   checksProgress,
@@ -26,18 +24,15 @@ import {
   previewLink,
   showsStaleNote,
   staleNoteReadAt,
-  threadPlace,
   unresolvedFigures,
   type CISummary,
 } from './prCardModel'
 import { checkListOf } from './stageModel'
-import { REVIEW_BADGE, REVIEW_STATE_BADGE, THREAD_STATE, prUrlParts } from './prBadges'
+import { REVIEW_BADGE, prUrlParts } from './prBadges'
 import { useStore } from '../../store'
-import { bracketedPaste, resolveAgentTarget } from '../../utils/agentTerminals'
-import { formatThreadsContext, selectUnresolvedThreads } from '../../utils/prThreadContext'
 import { useT, type MessageKey, type Translate } from '../../i18n'
 import { showToast } from '../Toast'
-import type { PRCheck, PRReviewThread, PRState, PRWatchError, RepositoryMetadata } from '../../../types'
+import type { PRCheck, PRState, PRWatchError, RepositoryMetadata } from '../../../types'
 
 /**
  * THE DATA HALF of the sidebar's pull request card. The drawing is `PRWatchCard` in the
@@ -81,11 +76,6 @@ export interface UsePRWatchCardInput {
    * reads on its own when the fold opens.
    */
   comments?: PRCommentsFeed
-  /**
-   * The Review step's comments section is on screen above the card: the card drops its
-   * comments fold, since the section already lists the threads.
-   */
-  underReviewSection?: boolean
 }
 
 /**
@@ -150,11 +140,6 @@ const VERDICT_LABELS: Record<ReviewerVerdict, MessageKey> = {
   pending: 'agentInfo.pr.verdict.pending',
 }
 
-interface CommentRow {
-  label: MessageKey
-  value: number
-}
-
 async function runSlashCommand(terminalId: string, command: string, t: Translate) {
   try {
     const result = await window.electronAPI.prWatcher.sendCommand(terminalId, command)
@@ -168,131 +153,24 @@ async function runSlashCommand(terminalId: string, command: string, t: Translate
   }
 }
 
-/**
- * One thread, as `ReviewThreadLine` wants it: the four or five already-worded strings the
- * row draws. The row reports a click; the card knows what to open it on.
- */
-function threadLine(
-  thread: PRReviewThread,
-  onOpen: (threadId: string) => void,
-  now: number,
-  t: Translate,
-): PRWatchCardThread {
-  const { root } = thread
-  // When the thread was OPENED — the same stamp the list is sorted on, so the ages read
-  // down the column in order. Not `updatedAt`: a row that said "5 min ago" between two
-  // saying "2 d ago" would look misfiled.
-  const createdAt = root.createdAt ? Date.parse(root.createdAt) : NaN
-  const verdict = thread.kind === 'review' ? REVIEW_STATE_BADGE[(root.reviewState || '').toUpperCase()] : undefined
-
-  // The basename only: a sidebar column cannot hold the full path, and the title keeps it.
-  const where = thread.path
-    ? `${thread.path.split('/').pop()}${typeof thread.line === 'number' ? `:${thread.line}` : ''}`
-    : undefined
-
-  // Only the inline threads have one: a conversation comment and a review summary are not
-  // threads GitHub tracks the state of.
-  const state = thread.kind === 'inline' ? THREAD_STATE[thread.state] : undefined
-
-  return {
-    id: thread.id,
-    author: root.author,
-    badge: verdict
-      ? { label: t(REVIEW_BADGE[verdict].label), tone: REVIEW_BADGE[verdict].tone }
-      /* A review whose verdict has no badge — DISMISSED, today. Untinted on purpose: it is
-         the row saying which connection it came from. */
-      : thread.kind === 'review'
-        ? { label: t('agentInfo.pr.threadReview'), tone: 'muted' }
-        : undefined,
-    location: where,
-    locationTitle: thread.path,
-    // Two keys rather than one: the catalogue interpolates but does not pluralise.
-    replies:
-      thread.replyCount > 0
-        ? t(thread.replyCount === 1 ? 'agentInfo.pr.threadReply' : 'agentInfo.pr.threadReplies', { count: thread.replyCount })
-        : undefined,
-    state: state ? { icon: state.Icon, label: t(state.label), tone: state.tone, strong: state.strong } : undefined,
-    age: Number.isFinite(createdAt) ? formatTimestamp(createdAt, now, t) : undefined,
-    resolved: thread.state === 'resolved',
-    openLabel: t('prComments.openThread'),
-    onOpen: () => onOpen(thread.id),
-  }
-}
-
 export function usePRWatchCard({
   prUrl,
   agentId,
   metadata,
   comments: sharedFeed,
-  underReviewSection = false,
   reviewing = false,
 }: UsePRWatchCardInput): PRWatchCardProps {
   const t = useT()
   const [refreshing, setRefreshing] = useState(false)
   const [enabling, setEnabling] = useState(false)
-  // The whole card, folded by the reader, per agent: the hook outlives an agent switch.
-  // Out until pressed: the pull request is the step's news.
-  const [folded, setFolded] = useState<Record<string, boolean>>({})
-  const cardOpen = !folded[agentId]
-  // Comments start folded, always: the count is the answer most of the time.
-  const [commentsOpen, setCommentsOpen] = useState(false)
-  // The threads themselves, which no poll carries and nothing persists — read the first
-  // time the fold is opened. From the caller's reader when it hands one over (the column
-  // does, so the card and the Review step's section share one read); otherwise from this
-  // card's own, which only reads while the fold is open.
-  const ownFeed = usePRComments({ prUrl, metadata, enabled: commentsOpen && !sharedFeed })
-  const feed = sharedFeed ?? ownFeed
-  const comments = feed.threads
-  const commentsError = feed.error
-  const commentsLoading = feed.loading
-
+  // The whole card's fold, per agent: the hook outlives an agent switch. FOLDED by default:
+  // the header (state, title, refresh, open) is what is read most of the time.
+  const [opened, setOpened] = useState<Record<string, boolean>>({})
+  const cardOpen = opened[agentId] === true
   // Absent means ON — the same reading as the watcher, the IPC handlers and the Settings
   // toggle.
   const watcherOff = useStore((state) => state.config?.prReviews?.enabled) === false
   const setConfig = useStore((state) => state.setConfig)
-
-  /** Hand the sliding panel this card's whole loaded list, anchored on the row clicked. */
-  const openPRComments = useStore((state) => state.openPRComments)
-  const openComments = useCallback((threadId: string) => {
-    if (comments) openPRComments({ prUrl, threads: comments }, threadId)
-  }, [openPRComments, prUrl, comments])
-
-  /**
-   * Whether there is a terminal to paste into at all. A NAMED target — this card's own
-   * agent — never the selection. Narrowed to the boolean so a change of live target does
-   * not re-render the card.
-   */
-  const canSendToAgent = useStore(
-    (state) => resolveAgentTarget(agentId, state.activeTerminalId, state.terminals) !== null,
-  )
-
-  /**
-   * Paste a composed context into the agent's prompt — and stop there.
-   *
-   * A raw `terminal.write` rather than `prWatcher.sendCommand`: that path is a skill
-   * AUTO-LAUNCH and it submits. This text is composed from review comments written by
-   * anyone who can comment on the PR, so it lands in the prompt and the reader presses
-   * Enter.
-   */
-  const sendToAgent = useCallback(async (text: string) => {
-    // Re-read from the store, and guarded as well as disabled: the agent can be closed
-    // between the render that enabled the button and the click.
-    const state = useStore.getState()
-    const id = resolveAgentTarget(agentId, state.activeTerminalId, state.terminals)
-    if (!id) {
-      showToast(t('agentInfo.pr.prepareThreadNoAgent'), 'error')
-      return
-    }
-    if (text === '') return
-
-    // AWAITED: an exited terminal keeps its entry in the store, so a dead pty is only
-    // knowable from the write itself.
-    const delivered = await window.electronAPI.terminal.write(id, bracketedPaste(text))
-    if (!delivered) showToast(t('agentInfo.pr.prepareThreadFailed'), 'error')
-  }, [agentId, t])
-
-  // The inline threads still open — what the fold's bulk control is about.
-  const unresolvedThreads = comments ? selectUnresolvedThreads(comments) : []
 
   // The clock every relative label and every live duration is drawn against.
   const [now, setNow] = useState(() => Date.now())
@@ -335,8 +213,6 @@ export function usePRWatchCard({
     const id = setInterval(() => setNow(Date.now()), liveChecks ? 1_000 : 30_000)
     return () => clearInterval(id)
   }, [prUrl, liveChecks])
-  const counts = metadata?.prCommentCounts
-  const authors = metadata?.prCommentAuthors ?? metadata?.prReviewers ?? []
   const watchError = metadata?.prWatchError
 
   // Whether a read has ever landed on this PR. A card built from `prUrl` alone knows
@@ -372,32 +248,6 @@ export function usePRWatchCard({
       : t('agentInfo.pr.staleDataUndated')
     : undefined
 
-  // Counters are only worth a row once one of them is non-zero. The pre-split total is
-  // the fallback for rows written before the buckets existed.
-  const legacyCommentCount = metadata?.prReviewCommentCount ?? 0
-  const splitRows: CommentRow[] = counts
-    ? [
-      { label: 'agentInfo.pr.commentsInline', value: counts.inline },
-      { label: 'agentInfo.pr.commentsConversation', value: counts.conversation },
-      { label: 'agentInfo.pr.commentsReviews', value: counts.reviewSummaries },
-    ]
-    : legacyCommentCount > 0
-      ? [{ label: 'agentInfo.pr.comments', value: legacyCommentCount }]
-      : []
-  const commentRows = splitRows.filter((row) => row.value > 0)
-  const commentTotal = counts
-    ? counts.inline + counts.conversation + counts.reviewSummaries
-    : legacyCommentCount
-
-  /**
-   * The fold's open state belongs to this card, and another PR closes it. The stage-driven
-   * column calls this hook once for whichever agent is inspected, so the same instance
-   * outlives a switch between two PRs. The list itself is reset by `usePRComments`.
-   */
-  useEffect(() => {
-    setCommentsOpen(false)
-  }, [prUrl])
-
   const diff = metadata?.prDiff
   const reviewerList = metadata?.prReviewerList
   const conflict = conflictState(metadata?.prMergeable)
@@ -408,8 +258,6 @@ export function usePRWatchCard({
   const unresolvedIncomplete = metadata?.prUnresolvedThreadCountIncomplete === true
   const unresolved = unresolvedFigures(unresolvedCount, unresolvedList.length, unresolvedIncomplete)
   const showUnresolved = unresolvedCount > 0 || unresolvedIncomplete
-  // The compact list stands in for the threads until the fold has read them.
-  const showUnresolvedList = unresolvedList.length > 0 && !(commentsOpen && comments !== null)
 
   // Under the CI row: one line per check, its state, and how long it ran — or, for a
   // queued one, how long it has waited, said as such.
@@ -524,71 +372,6 @@ export function usePRWatchCard({
       }
       : undefined
 
-  // Every line gates itself on having something to say: an empty band under a hairline
-  // reads as a rendering bug.
-  const showComments = !underReviewSection && (commentRows.length > 0 || authors.length > 0 || showUnresolved)
-
-  const commentsProps: PRWatchCardComments | undefined = showComments
-    ? {
-      label: t('agentInfo.pr.commentsLabel'),
-      // Two keys rather than one: the catalogue interpolates but does not pluralise.
-      total:
-        commentTotal > 0
-          ? t(commentTotal === 1 ? 'agentInfo.pr.commentCount' : 'agentInfo.pr.commentsCount', { count: commentTotal })
-          : undefined,
-      open: commentsOpen,
-      onToggle: () => {
-        // Opening after a failed read is a retry. A shared reader stays enabled while the
-        // fold is shut, so the fold alone would never re-run it: ask it to read again.
-        if (!commentsOpen && feed.error) feed.reload()
-        setCommentsOpen(!commentsOpen)
-      },
-      tally: commentRows.length > 0 ? commentRows.map((row) => ({ label: t(row.label), value: row.value })) : undefined,
-      // Who spoke, until we know what they said: the threads name their own authors.
-      authors: authors.length > 0 && comments === null ? authors.join(', ') : undefined,
-      loadingLabel: commentsLoading ? t('agentInfo.pr.commentsLoading') : undefined,
-      error:
-        commentsError && !commentsLoading
-          ? { label: t(WATCH_ERROR_LABELS[commentsError].label), fix: t(WATCH_ERROR_LABELS[commentsError].fix) }
-          : undefined,
-      threads:
-        comments !== null && comments.length > 0
-          ? comments.map((thread) => threadLine(thread, openComments, now, t))
-          : undefined,
-      // Only when there is something to send; disabled, with its reason, when the agent is
-      // gone.
-      sendAll:
-        !reviewing && unresolvedThreads.length > 0
-          ? {
-            label: t('agentInfo.pr.prepareAllThreads'),
-            disabled: !canSendToAgent,
-            disabledTitle: t('agentInfo.pr.prepareThreadNoAgent'),
-            onSend: () => void sendToAgent(formatThreadsContext(unresolvedThreads)),
-          }
-          : undefined,
-      // Counted but unreadable: every body came back empty.
-      emptyLabel:
-        comments !== null && comments.length === 0 && !commentsLoading ? t('agentInfo.pr.commentsEmpty') : undefined,
-      // Where the open threads are, from the snapshot alone. A row opens the fold above.
-      unresolvedList: showUnresolvedList
-        ? {
-          rows: unresolvedList.map((thread) => {
-            const place = threadPlace(thread.path, thread.line)
-            return {
-              place: place.file,
-              location: place.dir,
-              locationTitle: place.full,
-              onOpen: () => setCommentsOpen(true),
-            }
-          }),
-          stateLabel: t(THREAD_STATE.open.label),
-          openLabel: t('agentInfo.pr.showComments'),
-          more: unresolved.hidden ? t('agentInfo.pr.unresolvedMore', { count: unresolved.hidden }) : undefined,
-        }
-        : undefined,
-    }
-    : undefined
-
   const handleEnableWatcher = async () => {
     setEnabling(true)
     try {
@@ -610,7 +393,7 @@ export function usePRWatchCard({
       await window.electronAPI.prWatcher.refresh(prUrl)
       // The threads too: a reader whose last read failed has nothing in its signature that
       // the watcher's refresh would move when the PR itself did not change.
-      feed.reload()
+      sharedFeed?.reload()
     } catch (err) {
       showToast(err instanceof Error ? err.message : t('agentInfo.pr.refreshFailed'), 'error')
     } finally {
@@ -640,7 +423,7 @@ export function usePRWatchCard({
     collapse: {
       open: cardOpen,
       label: t(cardOpen ? 'usage.minimize' : 'usage.expand'),
-      onToggle: () => setFolded((previous) => ({ ...previous, [agentId]: cardOpen })),
+      onToggle: () => setOpened((previous) => ({ ...previous, [agentId]: !cardOpen })),
     },
     // Dropped while the watcher is off: a refresh button would be a control that cannot do
     // what it says.
@@ -672,7 +455,6 @@ export function usePRWatchCard({
       : undefined,
     staleLabel,
     body,
-    comments: commentsProps,
     // Merged: the last box, and the only one with a command attached.
     done: showDone && !reviewing
       ? {
