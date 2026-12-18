@@ -81,14 +81,21 @@ const PROPS: PropRow[] = [
     type: 'string',
     required: true,
     description:
-      'The name of the cross — the accessible name of the only control in the dialog, which ButtonIcon will not take a mark without. Translated: this folder has no dictionary.',
+      'The name of the cross: its accessible name, which ButtonIcon will not take a mark without. Translated: this folder has no dictionary.',
+  },
+  {
+    name: 'dismissLabel',
+    type: 'string',
+    required: true,
+    description:
+      'The round button at the foot, at the confirmation dialog’s size: “Continue”. It closes, like the cross, Escape and the ground, so the page ends on something to press.',
   },
   {
     name: 'onClose',
     type: '() => void',
     required: true,
     description:
-      'What the cross, Escape and a click on the ground all call. The cross is the only control here, and that is the point: nothing in this dialog has to be decided, so an accent button at the foot reading “Got it” was an action where there is no action. It said “confirm” about a page you had merely finished reading.',
+      'What the button at the foot, the cross, Escape and a click on the ground all call.',
   },
   {
     name: 'backdropClassName · className · onAnimationEnd',
@@ -195,6 +202,7 @@ export function WhatsNewDialogEntry({
   date={formatReleaseDate(release.releaseDate, locale)}
   categories={parseRelease(release.releaseNotes, t)}
   closeLabel={t('common.close')}
+  dismissLabel={t('whatsNew.dismiss')}
   onClose={dismiss}
 />`}</Snippet>
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
@@ -237,6 +245,7 @@ function Playback() {
           date="16 September 2026"
           categories={CATEGORIES}
           closeLabel="Close"
+          dismissLabel="Continue"
           onClose={() => setOpen(false)}
           portalTo={portal}
         />

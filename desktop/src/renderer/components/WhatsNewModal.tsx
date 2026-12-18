@@ -272,6 +272,7 @@ export function WhatsNewModal() {
       categories={categories}
       banner={banner}
       closeLabel={t('common.close')}
+      dismissLabel={t('whatsNew.dismiss')}
       onClose={handleClose}
       // The app's keyframes, which is the one thing the design system cannot supply: they
       // live in `index.css` and that folder cannot reach them. Ground and panel animate

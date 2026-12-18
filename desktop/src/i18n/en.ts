@@ -3052,6 +3052,7 @@ export const en = {
   // `site.changelog.*`, which is the page this dialog is typeset after.
   'whatsNew.added': 'Added',
   'whatsNew.changed': 'Changed',
+  'whatsNew.dismiss': 'Continue',
   'whatsNew.fixed': 'Fixed',
 
   // ── Modals & file preview ────────────────────────────────────────────────

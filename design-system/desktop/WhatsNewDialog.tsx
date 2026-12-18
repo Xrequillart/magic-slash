@@ -1,4 +1,5 @@
 import { useState, type AnimationEvent } from 'react'
+import { Button } from './Button'
 import { ButtonIcon } from './ButtonIcon'
 import { X } from './icons'
 import { Modal } from './Modal'
@@ -129,6 +130,11 @@ export interface WhatsNewDialogProps {
    * in the dialog — see `ButtonIcon`, which will not take a mark without one. Translated.
    */
   closeLabel: string
+  /**
+   * The round button at the foot, at the confirmation dialog's size: "Continue". It closes, like
+   * the cross, Escape and the ground; it is there so the page ends on something to press.
+   */
+  dismissLabel: string
   /** What the cross, Escape and a click on the ground all call. */
   onClose: () => void
   /**
@@ -153,6 +159,7 @@ export function WhatsNewDialog({
   categories,
   banner,
   closeLabel,
+  dismissLabel,
   onClose,
   backdropClassName,
   className = '',
@@ -227,12 +234,12 @@ export function WhatsNewDialog({
             drawing beside it is in. */}
         {/* On a banner the cross sits on a photograph, whatever its colours: a paper plate
             under it keeps it the drawing's own dark mark on white. */}
-        <div className={`absolute right-3 top-3 ${picture ? 'rounded-lg bg-release-paper/85 shadow-sm' : ''}`.trim()}>
-          <ButtonIcon icon={X} title={closeLabel} onClick={onClose} tone="paper" />
+        <div className={`absolute right-4 top-4 rounded-full ${picture ? 'bg-release-paper/85 shadow-sm' : ''}`.trim()}>
+          <ButtonIcon icon={X} title={closeLabel} onClick={onClose} tone="paper" size="lg" round />
         </div>
       </div>
 
-      <div className="px-5 pb-6 pt-5">
+      <div className="px-7 pb-7 pt-6">
         {/* NOT A `Text`, AND THAT IS THE ONE DECISION WORTH READING HERE. `Text`'s ladder
             is `ComponentSize` — the same seven rungs `Button`, `Label` and `Status` stand
             on — and it tops out at `2xl`, which is 24px. That ladder is for type IN a
@@ -264,7 +271,7 @@ export function WhatsNewDialog({
             that already says what the page is, two stacked lines of metadata are two
             lines of furniture. The separator is drawn here rather than folded into either
             string so that a release with no date is a version and nothing else. */}
-        <Text size="xs" tone="secondary" className="mt-1.5 block">
+        <Text size="md" tone="secondary" className="mt-2 block">
           {date ? `${version} · ${date}` : version}
         </Text>
 
@@ -272,20 +279,20 @@ export function WhatsNewDialog({
             one-line items only read as three groups if the space between them is several
             times the space inside them. The changelog's own two numbers. */}
         {categories.length > 0 && (
-          <div className="mt-6 flex flex-col gap-6">
+          <div className="mt-7 flex flex-col gap-7">
             {categories.map((category) => (
               <div key={category.id}>
                 <div className="flex items-center gap-2">
                   <span
                     aria-hidden
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[category.hue]}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${DOTS[category.hue]}`}
                   />
                   {/* The shape of a LABEL rather than of a line of prose, which is what
                       keeps it from reading as the first entry of the list under it. The
                       quietest thing in the column, because it is the only thing there a
                       reader already knows. */}
                   <Text
-                    size="xs"
+                    size="sm"
                     tone="secondary"
                     weight="bold"
                     className="uppercase tracking-[0.08em]"
@@ -294,11 +301,11 @@ export function WhatsNewDialog({
                   </Text>
                 </div>
 
-                <ul className="mt-3 flex flex-col gap-2">
+                <ul className="mt-3.5 flex flex-col gap-2.5">
                   {category.entries.map((entry, index) => (
                     // Index is a legitimate key: this is one release's notes, parsed
                     // once, never reordered, inserted into or filtered.
-                    <li key={index} className="flex gap-2.5">
+                    <li key={index} className="flex gap-3">
                       {/* A DRAWN BULLET, not `list-disc`. The marker a browser draws sits
                           on the first line's baseline and is styled with the text, so a
                           wrapped entry hangs under its own bullet rather than beside it.
@@ -309,7 +316,7 @@ export function WhatsNewDialog({
                           font size rather than a distance. */}
                       <span
                         aria-hidden
-                        className="mt-[0.6em] h-1 w-1 shrink-0 rounded-full bg-ink/30"
+                        className="mt-[0.65em] h-1.5 w-1.5 shrink-0 rounded-full bg-ink/30"
                       />
                       {/* TWO `Text`s AND NOT ONE WITH A SPAN IN IT, because `Text` takes
                           a STRING — its own rule, and the reason a scope had to be a prop
@@ -319,9 +326,9 @@ export function WhatsNewDialog({
                           column of them can be scanned without reading the lines. */}
                       <span className="min-w-0 leading-relaxed">
                         {entry.scope && (
-                          <Text size="sm" weight="bold" tone="ink">{`${entry.scope} : `}</Text>
+                          <Text size="md" weight="bold" tone="ink">{`${entry.scope} : `}</Text>
                         )}
-                        <Text size="sm" tone="secondary">
+                        <Text size="md" tone="secondary">
                           {entry.text}
                         </Text>
                       </span>
@@ -332,6 +339,11 @@ export function WhatsNewDialog({
             ))}
           </div>
         )}
+
+        {/* AT THE CONFIRMATION DIALOG'S SIZE, round like every button of the app's dialogs. */}
+        <Button tone="accent" size="lg" pill onClick={onClose} className="mt-8 w-full">
+          {dismissLabel}
+        </Button>
       </div>
     </Modal>
   )

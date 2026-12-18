@@ -2861,6 +2861,7 @@ export const fr: Record<keyof typeof en, string> = {
   'whatsNew.title': 'Nouveautés',
   'whatsNew.added': 'Ajouts',
   'whatsNew.changed': 'Modifications',
+  'whatsNew.dismiss': 'Continuer',
   'whatsNew.fixed': 'Corrections',
 
   // ── Modales et aperçu de fichier ─────────────────────────────────────────
