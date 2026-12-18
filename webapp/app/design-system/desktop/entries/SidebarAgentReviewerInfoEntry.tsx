@@ -33,11 +33,6 @@ const PROPS: PropRow[] = [
     type: 'ReviewResultCardProps',
     description: 'Claude’s review, right under the step: the draft while Claude asks what to post, then what went out. Absent while Claude reads.',
   },
-  {
-    name: 'requirements',
-    type: 'RequirementsCardProps',
-    description: 'What the ticket asks, or what the PR says when there is no ticket, then how the code answers. Absent until the review has read it.',
-  },
   { name: 'pullRequest', type: 'PRWatchCardProps', description: 'The pull request being read, its reviewers included: the reader’s own line says “you”.' },
   { name: 'scripts', type: 'RunningScriptsCardProps', description: 'The commands running on the attached repositories.' },
   { name: 'addRepository', type: '{ label, onClick }', description: 'Attaches another repository: the last row of the header’s repository menu.' },
@@ -73,7 +68,6 @@ export function SidebarAgentReviewerInfoEntry({
                   identity={board.identity}
                   currentStep={board.currentStep}
                   review={board.review}
-                  requirements={board.requirements}
                   pullRequest={board.pullRequest}
                 />
               </div>

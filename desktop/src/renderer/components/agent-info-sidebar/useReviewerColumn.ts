@@ -5,7 +5,6 @@ import type {
   ContextAgentCardProps,
   CurrentStepCardProps,
   PRWatchCardProps,
-  RequirementsCardProps,
   ReviewResultCardProps,
   RunningScriptsCardProps,
   TitleAgentCardProps,
@@ -28,7 +27,6 @@ import {
   authorPush,
   authorReplies,
   isReviewedPr,
-  requirementsView,
   reviewResultView,
   reviewStanding,
   reviewSubject,
@@ -97,7 +95,6 @@ export interface ReviewerColumnProps {
   identity: TitleAgentCardProps
   currentStep: CurrentStepCardProps
   review?: ReviewResultCardProps
-  requirements?: RequirementsCardProps
   pullRequest?: PRWatchCardProps
   scripts: RunningScriptsCardProps
 }
@@ -348,23 +345,6 @@ export function useReviewerColumn({
       : subjectDescription ? { readOnly: true, value: subjectDescription } : undefined,
   }
 
-  // ── What was asked ────────────────────────────────────────────────────────────────
-  const asked = requirementsView(pr)
-  const requirements: RequirementsCardProps | undefined = asked && {
-    title: t(asked.titleKey),
-    value: asked.covered === undefined
-      ? String(asked.total)
-      : t('agentInfo.reviewer.requirements.covered', { count: asked.covered, total: asked.total }),
-    items: asked.items,
-    markLabels: {
-      pending: t('agentInfo.reviewer.requirements.mark.pending'),
-      implemented: t('agentInfo.reviewer.requirements.mark.implemented'),
-      partly: t('agentInfo.reviewer.requirements.mark.partly'),
-      missing: t('agentInfo.reviewer.requirements.mark.missing'),
-      unknown: t('agentInfo.reviewer.requirements.mark.unknown'),
-    },
-  }
-
   // ── Claude's review ───────────────────────────────────────────────────────────────
   const result = reviewResultView(pr, shownId ? scoreShown(shownId) : true, status)
   const reviewState = pr?.review?.result?.state
@@ -410,5 +390,5 @@ export function useReviewerColumn({
     },
   }
 
-  return { identity, currentStep, review, requirements, pullRequest: prUrl ? pullRequest : undefined, scripts }
+  return { identity, currentStep, review, pullRequest: prUrl ? pullRequest : undefined, scripts }
 }

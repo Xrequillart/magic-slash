@@ -54,7 +54,6 @@ export type EntryId =
   | 'prstatusrows'
   | 'checklistcard'
   | 'toverifycard'
-  | 'requirementscard'
   | 'reviewresultcard'
   | 'fieldtable'
   | 'factlist'
@@ -216,7 +215,6 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   prstatusrows: 'PRStatusRows',
   checklistcard: 'ChecklistCard',
   toverifycard: 'ToVerifyCard',
-  requirementscard: 'RequirementsCard',
   reviewresultcard: 'ReviewResultCard',
   fieldtable: 'FieldTable',
   factlist: 'FactList',
@@ -417,7 +415,6 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   prstatusrows: ['checklist', 'avatar', 'icon', 'text'],
   checklistcard: ['collapsibleline', 'icon', 'text'],
   toverifycard: ['card', 'icon', 'text'],
-  requirementscard: ['icon', 'text'],
   reviewresultcard: ['icon', 'status', 'text'],
   fieldtable: ['button', 'text'],
   factlist: ['status', 'text'],
@@ -483,7 +480,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'text',
   ],
   sidebaragentplannerinfo: ['contextagentcard', 'speccard'],
-  sidebaragentreviewerinfo: ['titleagentcard', 'runningscriptscard', 'currentstepcard', 'reviewresultcard', 'requirementscard', 'prwatchcard', 'repositoryselector'],
+  sidebaragentreviewerinfo: ['titleagentcard', 'runningscriptscard', 'currentstepcard', 'reviewresultcard', 'prwatchcard', 'repositoryselector'],
   modal: [],
   repositoryselector: ['modal', 'card', 'label', 'buttonicon'],
   speccard: ['card', 'label', 'status', 'editabletext', 'buttonicon'],
@@ -690,7 +687,6 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   prstatusrows: 'Where a pull request stands, one line per question',
   checklistcard: 'What is left to do, and how far through you are',
   toverifycard: 'What the agent could not check, for you to test. Nothing without items',
-  requirementscard: 'What a pull request was asked to do, and how its code answers',
   reviewresultcard: 'Claude’s review of a pull request: the draft, then what was posted',
   fieldtable: 'A list of settings, as a table',
   factlist: 'A list of facts, nothing to press',

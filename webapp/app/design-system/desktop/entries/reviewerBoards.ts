@@ -6,7 +6,6 @@
 import type {
   CurrentStepCardProps,
   PRWatchCardProps,
-  RequirementsCardProps,
   ReviewResultCardProps,
   ReviewResultComment,
   TitleAgentCardProps,
@@ -44,40 +43,6 @@ const withoutTicket: TitleAgentCardProps = {
   title: { readOnly: true, value: 'fix(invoices): round the VAT once, on the total' },
   description: { readOnly: true, value: 'PR #527 by paul' },
   linkedTicket: undefined,
-}
-
-/** What the ticket asks, before a line of code is read. */
-export const ASKED: RequirementsCardProps = {
-  title: 'What the ticket asks',
-  value: '3',
-  markLabels: { pending: 'Not checked yet', implemented: 'Done', partly: 'Partly done', missing: 'Missing', unknown: 'Cannot tell' },
-  items: [
-    { text: 'The VAT is rounded once, on the total' },
-    { text: 'Invoices already sent keep their amount' },
-    { text: 'The rounding is logged once per invoice' },
-  ],
-}
-
-/** The same list once the code has been checked. */
-export const CHECKED: RequirementsCardProps = {
-  ...ASKED,
-  value: '1 of 3',
-  items: [
-    { ...ASKED.items[0], verdict: 'partly', detail: 'Credit notes still round per line' },
-    { ...ASKED.items[1], verdict: 'missing', detail: 'A sent invoice is recomputed when reopened' },
-    { ...ASKED.items[2], verdict: 'implemented', detail: 'logger.ts:8' },
-  ],
-}
-
-/** Without a ticket: what the pull request says of itself. */
-export const CLAIMED: RequirementsCardProps = {
-  ...ASKED,
-  title: 'What the PR says',
-  value: '1 of 2',
-  items: [
-    { text: 'The VAT is rounded once, on the total', verdict: 'implemented', detail: 'totals.ts:38' },
-    { text: 'No change for the other taxes', verdict: 'unknown', detail: 'No test confirms it' },
-  ],
 }
 
 /** Claude's four comments on the PR, most important first, as the draft lists them. */
@@ -249,16 +214,15 @@ export interface ReviewerBoard {
   currentStep: CurrentStepCardProps
   /** Absent while Claude reads. */
   review?: ReviewResultCardProps
-  requirements: RequirementsCardProps
   pullRequest: PRWatchCardProps
 }
 
 export const REVIEWER_BOARDS: ReviewerBoard[] = [
-  { id: 'reading', title: '1 · Reading: nothing to press', identity: identity(API), currentStep: READING, requirements: ASKED, pullRequest: pullRequest('pending') },
-  { id: 'comments', title: '2 · Comments: the question, answered here', identity: identity(API), currentStep: COMMENTS, review: REVIEW_DRAFT, requirements: CHECKED, pullRequest: pullRequest('pending') },
-  { id: 'posted', title: '3 · Posted', identity: identity(API), currentStep: POSTED, review: REVIEW_POSTED, requirements: CHECKED, pullRequest: pullRequest('changes_requested') },
-  { id: 'pushed', title: 'The author pushed: review again', identity: identity(API), currentStep: PUSHED, review: REVIEW_PUSHED, requirements: CHECKED, pullRequest: pullRequest('changes_requested') },
-  { id: 'noticket', title: 'No ticket: what the PR says of itself', identity: withoutTicket, currentStep: COMMENTS, review: { ...REVIEW_DRAFT, requirements: { value: '1 of 2', label: 'Requirements' } }, requirements: CLAIMED, pullRequest: pullRequest('pending') },
+  { id: 'reading', title: '1 · Reading: nothing to press', identity: identity(API), currentStep: READING, pullRequest: pullRequest('pending') },
+  { id: 'comments', title: '2 · Comments: the question, answered here', identity: identity(API), currentStep: COMMENTS, review: REVIEW_DRAFT, pullRequest: pullRequest('pending') },
+  { id: 'posted', title: '3 · Posted', identity: identity(API), currentStep: POSTED, review: REVIEW_POSTED, pullRequest: pullRequest('changes_requested') },
+  { id: 'pushed', title: 'The author pushed: review again', identity: identity(API), currentStep: PUSHED, review: REVIEW_PUSHED, pullRequest: pullRequest('changes_requested') },
+  { id: 'noticket', title: 'No ticket: what the PR says of itself', identity: withoutTicket, currentStep: COMMENTS, review: { ...REVIEW_DRAFT, requirements: { value: '1 of 2', label: 'Requirements' } }, pullRequest: pullRequest('pending') },
   {
     id: 'several',
     title: 'Two PRs: each one’s review in the repository menu',
@@ -276,7 +240,6 @@ export const REVIEWER_BOARDS: ReviewerBoard[] = [
     }),
     currentStep: { ...COMMENTS, title: '#527: 4 comments ready to go out under your name' },
     review: REVIEW_DRAFT,
-    requirements: CHECKED,
     pullRequest: pullRequest('pending'),
   },
 ]

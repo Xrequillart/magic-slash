@@ -1,7 +1,6 @@
 import { BAND, ColumnBands, ColumnFrame } from './columnFrame'
 import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
-import { RequirementsCard, type RequirementsCardProps } from './RequirementsCard'
 import { ReviewResultCard, type ReviewResultCardProps } from './ReviewResultCard'
 import { RepositorySelector, type RepositorySelectorProps } from './RepositorySelector'
 import { RunningScriptsCard, type RunningScriptsCardProps } from './RunningScriptsCard'
@@ -40,8 +39,6 @@ export interface SidebarAgentReviewerInfoProps {
   currentStep: CurrentStepCardProps
   /** Claude's review: its draft, then what was posted. Absent while Claude reads. */
   review?: ReviewResultCardProps
-  /** What the PR was asked to do, then how it answers. Absent when nothing is known of it. */
-  requirements?: RequirementsCardProps
   /** The pull request being read. */
   pullRequest?: PRWatchCardProps
   /** The commands running on the attached repositories: launched from the toolbar, stopped here. */
@@ -61,7 +58,6 @@ export function SidebarAgentReviewerInfo({
   identity,
   currentStep,
   review,
-  requirements,
   pullRequest,
   scripts,
   addRepository,
@@ -86,7 +82,6 @@ export function SidebarAgentReviewerInfo({
           {/* The pull request right under the step, in every column: always in the same place. */}
           {pullRequest && <PRWatchCard {...pullRequest} className={BAND} />}
           {review && <ReviewResultCard {...review} />}
-          {requirements && <RequirementsCard {...requirements} />}
         </ColumnBands>
       </ColumnFrame>
       {/* Outside the column's box: a dialog is not column content, and it portals anyway. */}
