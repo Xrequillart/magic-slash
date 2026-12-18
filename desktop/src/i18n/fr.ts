@@ -1902,6 +1902,7 @@ export const fr: Record<keyof typeof en, string> = {
   'plans.column.activity': 'Activité',
   'plans.column.status': 'Statut',
   'plans.column.when': 'Créé',
+  'plans.detail.outline': 'Sur cette page',
   'plans.filter.all': 'Tous les dépôts',
   'plans.filter.allStatuses': 'Tous les statuts',
   'plans.filter.searchPlaceholder': 'Rechercher dans le titre ou l’idée…',

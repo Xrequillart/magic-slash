@@ -89,6 +89,7 @@ import { RepositoryCardEntry } from './entries/RepositoryCardEntry'
 import { ItemEntry } from './entries/ItemEntry'
 import { PlanItemEntry } from './entries/PlanItemEntry'
 import { PlanTableEntry } from './entries/PlanTableEntry'
+import { PageOutlineEntry } from './entries/PageOutlineEntry'
 import { RepositoryItemEntry } from './entries/RepositoryItemEntry'
 import { RepositoryListEntry } from './entries/RepositoryListEntry'
 import { RepoPageHeaderEntry } from './entries/RepoPageHeaderEntry'
@@ -295,6 +296,7 @@ const ENTRIES: Record<
   repopageheader: RepoPageHeaderEntry,
   planitem: PlanItemEntry,
   plantable: PlanTableEntry,
+  pageoutline: PageOutlineEntry,
   scriptcard: ScriptCardEntry,
   sidebaragentcoderinfo: SidebarAgentCoderInfoEntry,
   sidebaragentplannerinfo: SidebarAgentPlannerInfoEntry,

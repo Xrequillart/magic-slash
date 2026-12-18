@@ -95,6 +95,7 @@ export type EntryId =
   | 'repopageheader'
   | 'planitem'
   | 'plantable'
+  | 'pageoutline'
   | 'sidebaragentcoderinfo'
   | 'sidebaragentplannerinfo'
   | 'sidebaragentreviewerinfo'
@@ -255,6 +256,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   repopageheader: 'RepoPageHeader',
   planitem: 'PlanItem',
   plantable: 'PlanTable',
+  pageoutline: 'PageOutline',
   sidebaragentcoderinfo: 'SidebarAgentCoderInfo',
   sidebaragentplannerinfo: 'SidebarAgentPlannerInfo',
   sidebaragentreviewerinfo: 'SidebarAgentReviewerInfo',
@@ -456,6 +458,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   repopageheader: ['buttonicon', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
   plantable: ['label', 'status', 'text'],
+  pageoutline: ['icon', 'text'],
   sidebaragentcoderinfo: [
     'contextagentcard',
     'titleagentcard',
@@ -637,6 +640,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   repopageheader: 'The top of one repository’s settings',
   planitem: 'One plan, as one dense line',
   plantable: 'Every plan, one column per fact',
+  pageoutline: 'On this page, pinned beside a long document',
   sidebaragentplannerinfo: 'The right column of a planner',
   sidebaragentreviewerinfo: 'The right column of a reviewer, in three steps',
   apptitlebar: 'The bar across the top, and it knows nothing either',

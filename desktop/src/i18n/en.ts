@@ -1947,6 +1947,7 @@ export const en = {
   'plans.column.activity': 'Activity',
   'plans.column.status': 'Status',
   'plans.column.when': 'Created',
+  'plans.detail.outline': 'On this page',
   'plans.filter.all': 'All repositories',
   'plans.filter.allStatuses': 'All statuses',
   'plans.filter.searchPlaceholder': 'Search by title or idea…',

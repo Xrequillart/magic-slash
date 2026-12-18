@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { AlertTriangle, ArrowLeft, BotMessageSquare, CloudOff, FileText, FileWarning, History, Lightbulb, Lock, NotebookPen, RotateCcw, Unlink } from '@ds/desktop/icons'
+import { AlertTriangle, ArrowLeft, BotMessageSquare, CloudOff, FileText, FileWarning, History, Lightbulb, Link2, Lock, NotebookPen, RotateCcw, Ticket, Unlink } from '@ds/desktop/icons'
 import { PLAN_STATUSES, type PlanComment, type PlanDetail, type PlanEditPolicy, type PlanLocalSpec, type PlanSpecUpdateResult, type PlanStatus, type PlanStatusUpdateResult, type PlanTicketRead, type PlanTicketStates } from '../../../types'
 import { useT, type MessageKey } from '../../i18n'
 import { BTN_PRIMARY } from '../../theme/controls'
@@ -41,7 +41,7 @@ import { codeToMarkdown, richTextToMarkdown, type RichNode } from '../../utils/r
 import { blockShortcut, inlineShortcut } from '../../utils/markdownShortcuts'
 import { detectTicketProvider } from '../../components/agent-info-sidebar/utils'
 import {
-  AvatarStack, Banner, Button, CommentCard as TurnCard, Label, Status, StickyBar, TabStrip, Text, TrackerBadge, caretOffsetIn,
+  AvatarStack, Banner, Button, CommentCard as TurnCard, Label, PageOutline, Status, StickyBar, Text, TrackerBadge, caretOffsetIn,
   type AvatarStackPerson, type RichTextBlockProps,
 } from '@ds/desktop'
 import { JiraStatusPill, StateChip } from '../Tasks/parts'
@@ -50,6 +50,7 @@ import { PlanIdBadge } from './PlanIdBadge'
 import { PlanLinks } from './PlanLinks'
 import { PlanAccess } from './PlanAccess'
 import { PlanHistory } from './PlanHistory'
+import { usePlanOutline, type PlanOutlineSection } from './usePlanOutline'
 
 /**
  * One plan, given the whole page — the Plans page's second view, not a panel beside its
@@ -216,8 +217,6 @@ const READ_ONLY_HINT_KEY: Partial<Record<PlanEditPolicy, MessageKey>> = {
 }
 
 /** The idea, the plan and its history share one place on the page, behind three tabs. */
-type PlanTab = 'idea' | 'spec' | 'history'
-
 /**
  * The spec itself, behind a memo boundary — the same one `pr-comments/PRThread` puts
  * around a comment body, and for the same reason: `MarkdownView` is `react-markdown`,
@@ -579,7 +578,6 @@ export function PlanDetailPage({
    * the other tabs, only hidden: a block being edited and its pending autosave must survive a
    * look at the history, where unmounting would drop both.
    */
-  const [tab, setTab] = useState<PlanTab>('spec')
 
   /**
    * THE SPEC, AS THIS PAGE HOLDS IT: the row's markdown, plus whatever the reader has written
@@ -1691,6 +1689,48 @@ export function PlanDetailPage({
    * FIRST, WHO HAS IT OPEN (#306), as faces, the reader's own first: in the bar for the
    * reason the actions are, so it stays in sight however far down the spec the reader is.
    */
+  /**
+   * The outline's anchors. `specRef` is the document's own box, where its headings are
+   * read from; `outlineRootRef` holds every `data-outline` section.
+   */
+  const outlineRootRef = useRef<HTMLDivElement>(null)
+  const specRef = useRef<HTMLDivElement>(null)
+  const ticketCount = detail?.tickets.length ?? 0
+  const outlineSections = useMemo<PlanOutlineSection[]>(() => [
+    { id: 'tickets', label: t('plans.detail.tickets'), icon: Ticket, count: ticketCount || undefined },
+    { id: 'links', label: t('plans.links.title'), icon: Link2 },
+    { id: 'idea', label: t('plans.detail.idea'), icon: Lightbulb },
+    { id: 'spec', label: t('plans.detail.spec'), icon: FileText, holdsSpec: true },
+    { id: 'history', label: t('plans.history.title'), icon: History },
+  ], [t, ticketCount])
+  const outline = usePlanOutline({
+    sections: outlineSections,
+    rootRef: outlineRootRef,
+    specRef,
+    paneRef,
+    top: TOP_BAR_H,
+    ready: !!session,
+  })
+
+  /**
+   * The history is READ WHEN IT COMES NEAR THE SCREEN, once, and kept: it is a read of its
+   * own (every revision, and a diff per row), and the reader who opened the plan to read
+   * the spec should not pay for it. The margin starts it a little before it is reached.
+   */
+  const historyRef = useRef<HTMLElement>(null)
+  const [historyShown, setHistoryShown] = useState(false)
+  useEffect(() => {
+    const el = historyRef.current
+    const pane = paneRef.current
+    if (historyShown || !el || !pane) return
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setHistoryShown(true) },
+      { root: pane, rootMargin: '0px 0px 400px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [historyShown, paneRef, session])
+
   const planActions = session && (
     <div className="flex shrink-0 items-center gap-2">
       <AvatarStack people={present} max={4} label={t('plans.presence.label')} className="mr-1" />
@@ -1769,6 +1809,23 @@ export function PlanDetailPage({
         )}
         {!condensed && planActions}
       </StickyBar>
+
+      {/* THE OUTLINE BESIDE THE DOCUMENT: "On this page", pinned under the bar, every
+          section and the spec's headings one click away. Drawn once the read is in, since
+          it lists what the read brought; left out on a narrow window, where the column it
+          would take is the document's. */}
+      <div ref={outlineRootRef} className="flex items-start gap-8">
+        {session && (
+          <PageOutline
+            label={t('plans.detail.outline')}
+            entries={outline.entries}
+            activeId={outline.activeId}
+            onSelect={outline.go}
+            top={TOP_BAR_H}
+            className="hidden lg:flex w-52 flex-shrink-0"
+          />
+        )}
+        <div className="min-w-0 flex-1 max-w-[860px] pt-2 pb-16">
 
       {/* The heading is the CARD's, drawn before the read comes back and unchanged by it:
           the reader clicked this row and must see its title straight away, not a spinner
@@ -1855,38 +1912,11 @@ export function PlanDetailPage({
             </Banner>
           )}
 
-          {/* THE PAGE'S TABS, between the heading and everything under it: the idea the plan
-              came from, the plan itself (its tickets, its links, its spec), and its history.
-              The spec is where a reader lands. */}
-          <TabStrip
-            ariaLabel={t('plans.detail.tabs')}
-            className="mt-6"
-            items={[
-              { key: 'idea', label: t('plans.detail.idea'), icon: Lightbulb },
-              { key: 'spec', label: t('plans.detail.spec'), icon: FileText },
-              { key: 'history', label: t('plans.history.title'), icon: History },
-            ]}
-            activeKey={tab}
-            onSelect={(key) => setTab(key as PlanTab)}
-          />
-
-          {/* The idea: the prompt /magic:plan was started with, as it was given. */}
-          {tab === 'idea' && (
-            <>
-              <SectionHeading hint={t('plans.detail.ideaHint')}>{t('plans.detail.idea')}</SectionHeading>
-              {session.idea ? (
-                <div className="px-4 py-3 rounded-xl bg-surface-subtle">
-                  <p className="text-sm text-ink/80 whitespace-pre-line">{session.idea}</p>
-                </div>
-              ) : (
-                <p className="py-6 text-center text-sm text-text-secondary bg-surface-subtle rounded-xl">
-                  {t('plans.detail.noIdea')}
-                </p>
-              )}
-            </>
-          )}
-
-          <div hidden={tab !== 'spec'}>
+          {/* ONE PAGE, NO TABS: the tickets it filed and the links first (what a reader
+              comes back for), then the idea, the spec and the history, each with its `data-outline` anchor for the column
+              on the left. A tab hid everything but itself, so the reader of the spec could
+              not see the plan had twelve tickets without leaving it. */}
+          <section data-outline="tickets">
           <SectionHeading>{t('plans.detail.tickets')}</SectionHeading>
           {detail.tickets.length === 0 ? (
             <p className="py-6 text-center text-sm text-text-secondary bg-surface-subtle rounded-xl">
@@ -1899,8 +1929,10 @@ export function PlanDetailPage({
               states={ticketStates}
             />
           )}
+          </section>
 
-          {/* The plan's external links — Figma, Notion, a Claude artifact — under its tickets
+          <section data-outline="links">
+          {/* The plan's external links (Figma, Notion, a Claude artifact) under its tickets
               and in their shape. Rows of their own, never part of the spec below. */}
           <PlanLinks
             sessionId={session.id}
@@ -1909,7 +1941,22 @@ export function PlanDetailPage({
             heading={(title) => <SectionHeading>{title}</SectionHeading>}
             onChange={bumpLinks}
           />
+          </section>
 
+          <section data-outline="idea">
+            <SectionHeading hint={t('plans.detail.ideaHint')}>{t('plans.detail.idea')}</SectionHeading>
+            {session.idea ? (
+              <div className="px-4 py-3 rounded-xl bg-surface-subtle">
+                <p className="text-sm text-ink/80 whitespace-pre-line">{session.idea}</p>
+              </div>
+            ) : (
+              <p className="py-6 text-center text-sm text-text-secondary bg-surface-subtle rounded-xl">
+                {t('plans.detail.noIdea')}
+              </p>
+            )}
+          </section>
+
+          <section data-outline="spec">
           {/* The heading, with the autosave's state on its right: the one sign that the text
               takes a caret, and then where the writing is. Quiet on purpose — the document
               is the editor, and a status louder than a caption would read as a toolbar. */}
@@ -1988,7 +2035,7 @@ export function PlanDetailPage({
               <date>". So the markdown wins when there is any, and the flag downgrades it
               to a stale copy instead of suppressing it; only a row with no markdown at all
               gets the "never uploaded" wording, which is the one place it is true. */}
-          <div className="px-6 py-5 rounded-xl bg-surface">
+          <div ref={specRef} className="px-6 py-5 rounded-xl bg-surface">
             {spec ? (
               <>
                 {session.specOversize && (
@@ -2037,23 +2084,25 @@ export function PlanDetailPage({
               <p className="text-sm text-text-secondary">{t('plans.detail.specPending')}</p>
             )}
           </div>
+          </section>
 
-          </div>
-
-          {/* Who changed the spec and the links, and how — by hand or with Claude — with the
-              diff of the revision selected. Mounted only while its tab is open, so it reads
-              itself fresh each time it is opened. */}
-          {tab === 'history' && (
-            <div className="mt-6">
+          {/* Who changed the spec and the links, and how (by hand or with Claude), with the
+              diff of the revision selected. Read once the section first comes near the
+              screen, not with the page: most readers never scroll that far. */}
+          <section data-outline="history" ref={historyRef}>
+            <SectionHeading>{t('plans.history.title')}</SectionHeading>
+            {historyShown && (
               <PlanHistory
                 sessionId={session.id}
                 version={`${session.updatedAt ?? ''}:${linksVersion}`}
                 now={now}
               />
-            </div>
-          )}
+            )}
+          </section>
         </>
       )}
+        </div>
+      </div>
     </div>
   )
 }
