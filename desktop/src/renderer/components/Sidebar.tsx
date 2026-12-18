@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useMemo, useState } from 'react'
-import { Plus, Sparkles, NotebookPen, ListTodo } from '@ds/desktop/icons'
+import { Plus, NotebookPen, ListTodo } from '@ds/desktop/icons'
 import { Sidebar as SidebarColumn, type MenuSidebarEntry, type SidebarAgentRow, type SidebarList } from '@ds/desktop'
 import { useStore, type ModalId } from '../store'
 import { useTerminals } from '../hooks/useTerminals'
@@ -33,7 +33,7 @@ import { useT } from '../i18n'
  * The ⌘/Ctrl shortcuts that open a page overlay, keyed by `KeyboardEvent.key`.
  *
  * KEYED BY LETTER, NOT BY POSITION, and the two deliberately disagree: the menu below
- * reads Plans, Tasks, Skills, while ⌘T opens the first of them and ⌘J the second. The
+ * reads Plans, Tasks, while ⌘T opens the first of them and ⌘J the second. The
  * letters were bound before Plans took Team's place and are what people's hands know —
  * rebinding them to follow a reordered column would break every reader's muscle memory
  * to make a table look tidy. Moving a row changes the reading order and nothing else.
@@ -48,7 +48,6 @@ import { useT } from '../i18n'
  * in the map either, and is not one of these modals: it opens the settings window.
  */
 const PAGE_SHORTCUTS: Record<string, ModalId> = {
-  ';': 'skills',
   j: 'tasks',
   t: 'plans',
 }
@@ -150,7 +149,6 @@ export function Sidebar() {
   // Detect platform for keyboard shortcut display
   const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0
   const shortcutKey = isMac ? '⌘N' : 'Ctrl+N'
-  const skillsShortcutKey = isMac ? '⌘;' : 'Ctrl+;'
   const tasksShortcutKey = isMac ? '⌘J' : 'Ctrl+J'
   const plansShortcutKey = isMac ? '⌘T' : 'Ctrl+T'
   const settingsShortcutKey = isMac ? '⌘P' : 'Ctrl+P'
@@ -332,13 +330,12 @@ export function Sidebar() {
   }, [isSplitMode, terminals.length, sortAction, t, shortcutKey, ordered, activeTerminalId, colorMap, toRows, handleSelectTerminal, leftTerminals, rightTerminals, splitColorMap, focusedPane, splitTerminalId, rightPaneTerminalIds.length, dragOverZone, handleSelectLeftTerminal, handleSelectRightTerminal, handleAgentDragStart, handleDragOverZone, handleDropOnZone])
 
   /* THE ORDER IS THE ORDER THE WORK HAPPENS IN: you plan something, then you pick it up,
-     Skills is the reference material for doing so, and the repositories come last. */
+     and the repositories come last. */
   const menu = useMemo<MenuSidebarEntry[]>(() => [
     { id: 'plans', icon: NotebookPen, label: t('sidebar.plans'), shortcut: plansShortcutKey, onClick: () => openModal('plans') },
     { id: 'tasks', icon: ListTodo, label: t('sidebar.tasks'), shortcut: tasksShortcutKey, onClick: () => openModal('tasks') },
-    { id: 'skills', icon: Sparkles, label: t('sidebar.skills'), shortcut: skillsShortcutKey, onClick: () => openModal('skills') },
     accountEntry,
-  ], [t, plansShortcutKey, tasksShortcutKey, skillsShortcutKey, openModal, accountEntry])
+  ], [t, plansShortcutKey, tasksShortcutKey, openModal, accountEntry])
 
   return (
     <>

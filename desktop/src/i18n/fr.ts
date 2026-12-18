@@ -23,7 +23,6 @@ export const fr: Record<keyof typeof en, string> = {
   'menu.newAgent': 'Nouvelle session',
   'menu.archiveSession': 'Archiver la session',
   'menu.tasks': 'Tâches',
-  'menu.skills': 'Skills',
   'menu.plans': 'Plans',
   'menu.account': 'Compte',
   'menu.checkUpdates': 'Rechercher les mises à jour…',
@@ -224,7 +223,6 @@ export const fr: Record<keyof typeof en, string> = {
   // ── Barre latérale gauche ────────────────────────────────────────────────
   'sidebar.newAgent': 'Nouvelle session',
   'sidebar.newAgentShortcut': 'Nouvelle session ({shortcut})',
-  'sidebar.skills': 'Skills',
   'sidebar.tasks': 'Tâches',
   /** Names the menu landmark — the sidebar has two, this one and the agent list. */
   'sidebar.menu.aria': 'Pages',
@@ -532,7 +530,6 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.shortcuts.help.toggleAgentInfo': 'Affiche ou masque le panneau à droite de la session sélectionnée.',
   'settings.shortcuts.help.toggleAgentsList': 'Affiche ou masque la liste des sessions à gauche.',
   'settings.shortcuts.help.toggleSplit': 'Divise la fenêtre en deux panneaux, ou la ramène à un seul.',
-  'settings.shortcuts.help.skills': 'Ouvre la page des skills.',
   'settings.shortcuts.help.tasks': 'Ouvre vos tâches Jira et GitHub.',
   'settings.shortcuts.help.plans': 'Ouvre la page des plans.',
   'settings.shortcuts.help.repositories': 'Ouvre la fenêtre des dépôts.',
@@ -821,7 +818,7 @@ export const fr: Record<keyof typeof en, string> = {
   'repo.workflow.picker.skills': 'Skills',
   'repo.workflow.picker.skillsHint': 'Une étape qui lance un skill : intégré, le vôtre, celui du dépôt ou d’un plugin.',
   'repo.workflow.picker.back': 'Retour',
-  'repo.workflow.picker.empty': 'Aucun skill à ajouter. Créez-en un dans la page Skills d’abord.',
+  'repo.workflow.picker.empty': 'Aucun skill à ajouter : aucun n’est installé sur cette machine.',
   'repo.workflow.inWorkflow': 'Dans le workflow',
   'repo.workflow.source.builtin': 'Étapes Magic Slash',
   'repo.workflow.source.custom': 'Vos skills',
@@ -2109,116 +2106,10 @@ export const fr: Record<keyof typeof en, string> = {
   'skillHours.optIn.failed': 'Enregistrement impossible. Réessaie.',
 
   // ── Skills ───────────────────────────────────────────────────────────────
-  'skills.budget.section': 'Budget des skills',
-  'skills.budget.help': 'Ce que coûtent les descriptions de vos skills, à chaque message.',
-  'skills.budget.tokens': 'Tokens (estimation)',
-  'skills.budget.chars': 'Caractères (budget réel)',
-  'skills.budget.unitTokens': 'tokens',
-  'skills.budget.unitChars': 'car.',
-  'skills.budget.window.label': 'Fenêtre de contexte',
-  'skills.budget.window.small': '200K tokens',
-  'skills.budget.window.large': '1M tokens',
-  'skills.budget.window.auto': 'Auto',
-  'skills.budget.window.autoValue': 'Auto · {window}',
-  'skills.budget.window.autoDetected': 'Détectée sur la session en cours.',
-  'skills.budget.window.autoNoAgent': 'Aucune session en cours, repli sur {window}.',
-  'skills.budget.window.forced': 'Forcée à {window}, quoi qu’il tourne.',
-  'skills.budget.over':
-    'Dépassement de {over} caractères. Claude Code liste déjà certains skills par leur nom seul : il peut encore les lancer, mais il ne sait plus quand ils s’appliquent.',
-  'skills.budget.truncated.one':
-    '{count} skill a une description de plus de {max} caractères. Tout ce qui dépasse est coupé avant que Claude ne le voie : il est donc compté à {max} ici.',
-  'skills.budget.truncated.other':
-    '{count} skills ont une description de plus de {max} caractères. Tout ce qui dépasse est coupé avant que Claude ne le voie : ils sont donc comptés à {max} ici.',
-  'skills.budget.cut': 'coupé',
-  'skills.budget.how': 'Comment c’est calculé',
-  'skills.budget.card.scope.title': 'Tout skill listé compte',
-  'skills.budget.card.scope.body':
-    'Claude Code injecte à chaque tour un catalogue de tous les skills qu’il peut atteindre : leur nom, leur description et leur when_to_use. Vos plugins et les skills synchronisés par votre organisation en font partie, pas seulement ceux que gère cette page. Le corps du SKILL.md n’y est pas : il ne se charge qu’au moment où le skill s’exécute. Les skills en disable-model-invocation, ou réglés sur off ou user-invocable-only dans skillOverrides, en sont exclus ; ceux en name-only coûtent leur nom. Les skills intégrés à Claude Code n’ont pas de fichier à lire et ne sont pas comptés : /doctor reste le chiffre exact.',
-  'skills.budget.card.formula.title': 'Le budget suit le modèle',
-  'skills.budget.card.formula.body':
-    'budget = fenêtre de contexte × 4 caractères par token × {percent} %. Pour une fenêtre de {context} tokens, cela fait {chars} caractères, soit environ {tokens} tokens.',
-  'skills.budget.card.cap.title': '{max} caractères par skill',
-  'skills.budget.card.cap.body':
-    'La description et le when_to_use de chaque entrée sont plafonnés à {max} caractères cumulés (skillListingMaxDescChars). Une description plus longue est tronquée avant d’atteindre Claude : c’est pourquoi cette page la facture au plafond et non à sa longueur réelle. Mettez le cas d’usage principal en premier.',
-  'skills.budget.card.overflow.title': 'En dépassement, les descriptions disparaissent',
-  'skills.budget.card.overflow.body':
-    'Le catalogue n’est pas rogné uniformément. Claude Code supprime des descriptions entières, en commençant par les skills que vous invoquez le moins, et ne liste plus que leur nom. Claude peut encore les lancer si vous les nommez, mais il ne sait plus y penser tout seul.',
-  'skills.budget.card.why.title': 'D’où vient la fenêtre',
-  'skills.budget.card.why.body':
-    'Le budget étant une fraction de la fenêtre de contexte, un même ensemble de skills tient à l’aise sur un modèle 1M et déborde sur un 200K. En Auto, la fenêtre est lue sur la session que vous avez en cours : la vraie, remontée par Claude Code lui-même. Les deux préréglages la forcent, pour voir ce que donneraient vos skills sur un autre modèle ou quand rien ne tourne. Dans tous les cas, cela ne change que les jauges de cette page.',
-  'skills.budget.card.override.title': 'Changer le budget lui-même',
-  'skills.budget.card.override.body':
-    'Dans settings.json, skillListingBudgetFraction relève la part de 1 % et skillListingMaxDescChars le plafond par skill ; la variable d’environnement SLASH_COMMAND_TOOL_CHAR_BUDGET remplace tout le calcul par un nombre de caractères fixe. Lancez /doctor pour voir ce que le catalogue coûte vraiment.',
-  'skills.budget.details': 'Détail par skill',
-  'skills.budget.card.formula.fixed':
-    'SLASH_COMMAND_TOOL_CHAR_BUDGET est défini : le budget est fixé à {chars} caractères, soit environ {tokens} tokens, quel que soit le modèle.',
-  'skills.budget.nameOnly':
-    'nom seul',
-  'skills.budget.tok': '{count} tok',
-  'skills.weight.high': 'Élevé',
-  'skills.weight.medium': 'Moyen',
-  'skills.weight.low': 'Faible',
-  'skills.source.builtIn': 'intégré',
-  'skills.source.custom': 'perso',
-  'skills.source.repo': 'dépôt',
-  'skills.source.plugin':
-    'plugin',
-  'skills.source.repoNamed': 'dépôt ({name})',
 
-  'skills.warnings': 'Avertissements',
-  'skills.duplicates.one':
-    '{count} nom de skill est utilisé dans plusieurs sources. Les doublons peuvent provoquer des comportements inattendus.',
-  'skills.duplicates.other':
-    '{count} noms de skills sont utilisés dans plusieurs sources. Les doublons peuvent provoquer des comportements inattendus.',
-  'skills.duplicates.times': '{count}×',
-  'skills.longDesc.one':
-    '{count} skill dont la description dépasse 110 mots. Envisagez de l’optimiser pour de meilleures performances.',
-  'skills.longDesc.other':
-    '{count} skills dont les descriptions dépassent 110 mots. Envisagez de les optimiser pour de meilleures performances.',
-  'skills.longDesc.words': '{count} mots',
-  'skills.openInVSCode': 'Ouvrir dans VS Code',
-  'skills.fixWithAgent': 'Corriger dans une session',
-  'skills.fixAgentName': 'Corriger les descriptions de skills',
 
-  'skills.editor.newTitle': 'Nouveau skill',
-  'skills.editor.editTitle': 'Modifier {name}',
-  'skills.editor.share': 'Partager',
-  'skills.editor.sharing': 'Partage…',
-  'skills.editor.name': 'Nom',
-  'skills.editor.nameHelp': 'Uniquement des minuscules, des chiffres et des tirets',
-  'skills.editor.description': 'Description',
-  'skills.editor.descriptionPlaceholder': 'Décrivez quand ce skill doit se déclencher…',
-  'skills.editor.allowedTools': 'Outils autorisés',
-  'skills.editor.image': 'Image (facultatif)',
-  'skills.editor.change': 'Remplacer',
-  'skills.editor.upload': 'Téléverser',
-  'skills.editor.content': 'Contenu (Markdown)',
-  'skills.editor.contentPlaceholder': 'Rédigez les instructions du skill en markdown…',
-  'skills.editor.deleting': 'Suppression…',
-  'skills.doc.readOnly': 'Lecture seule',
-  'skills.doc.rendered': 'Rendu',
-  'skills.doc.raw': 'Brut',
-  'skills.doc.argumentHint': 'Argument :',
-  'skills.doc.empty': 'Ce skill ne contient aucune instruction.',
 
-  'skills.error.nameRequired': 'Le nom du skill est obligatoire',
-  'skills.error.nameFormat':
-    'Le nom du skill ne peut contenir que des minuscules, des chiffres et des tirets',
 
-  'skills.allSkills': 'Tous les skills',
-  'skills.builtIn': 'Intégrés',
-  'skills.builtInHelp': 'Les skills cœur de Magic Slash, qui pilotent le cycle de développement',
-  'skills.custom': 'Personnalisés',
-  'skills.customHelp': 'Vos skills, disponibles dans tous les projets',
-  'skills.import': 'Importer',
-  'skills.new': 'Nouveau skill',
-  'skills.customEmpty': 'Aucun skill personnalisé pour l’instant',
-  'skills.create': 'Créer un skill',
-  'skills.importFolder': 'Importer un dossier',
-  'skills.repos': 'Skills des dépôts',
-  'skills.reposHelp':
-    'Skills définis dans vos dépôts enregistrés (.claude/skills/ et .claude/commands/)',
-  'skills.reposEmpty': 'Aucun skill trouvé dans les dépôts enregistrés',
 
   // ── État d'un terminal (popover de la barre de menus) ────────────────────
   'agentState.working': 'Au travail',

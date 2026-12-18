@@ -3,12 +3,8 @@ import * as path from 'path'
 import { parseOutcomesField } from '../workflow/overlay'
 
 /**
- * WHAT CLAUDE CODE PUTS IN ITS SKILL LISTING, read off the disk for the Skills page gauge.
- *
- * The page lists the skills you manage here: `~/.claude/skills` and each repository's
- * `.claude/skills` and `.claude/commands`. The listing Claude Code injects every turn is
- * wider than that, and the gauge used to read only the narrow half, so it looked
- * comfortable while plugins were eating the budget. This module walks every source the
+ * WHAT CLAUDE CODE PUTS IN ITS SKILL LISTING, read off the disk for the chat's `/` menu,
+ * the workflow editor's skill picker and a paired iPhone. It walks every source the
  * listing draws from that exists as a file:
  *
  *   - user skills and commands (`~/.claude/skills/*`, `~/.claude/commands/*.md`)
@@ -19,7 +15,7 @@ import { parseOutcomesField } from '../workflow/overlay'
  *     it moves
  *
  * Skills bundled inside the Claude Code binary (`/loop`, `/simplify`…) have no file to
- * read and stay out; the page says so and points at `/doctor` for the exact figure.
+ * read and stay out.
  *
  * Each entry also says how it is listed, because not every skill costs the same:
  * `disable-model-invocation: true` and the `off` / `user-invocable-only` overrides remove

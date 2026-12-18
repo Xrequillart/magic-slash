@@ -44,10 +44,8 @@ export const CHORDS: readonly (readonly [MessageKey, MessageKey, string | readon
   ['settings.shortcuts.toggleView', 'settings.shortcuts.help.toggleView', 'E'],
   // ⌃ and not ⌘, twice: the chord Claude Code's own TUI reads, carried over to the chat.
   ['settings.shortcuts.newSession', 'settings.shortcuts.help.newSession', ['⌃', 'C', 'C']],
-  // The four windows the sidebar opens, in its own order. Tasks and Plans were missing
-  // from this list for as long as it existed — a page claiming to be every shortcut,
-  // quietly short by two. See `PAGE_SHORTCUTS` in `Sidebar.tsx` for why these letters.
-  ['sidebar.skills', 'settings.shortcuts.help.skills', ';'],
+  // The windows the sidebar opens, in its own order. See `PAGE_SHORTCUTS` in
+  // `Sidebar.tsx` for why these letters.
   ['tasks.title', 'settings.shortcuts.help.tasks', 'J'],
   ['plans.title', 'settings.shortcuts.help.plans', 'T'],
   ['settings.tab.repositories', 'settings.shortcuts.help.repositories', 'P'],

@@ -153,7 +153,6 @@ function createMenu() {
         { type: 'separator' as const },
         { label: t('menu.plans'), click: () => sendMenuCommand('plans') },
         { label: t('menu.tasks'), click: () => sendMenuCommand('tasks') },
-        { label: t('menu.skills'), click: () => sendMenuCommand('skills') },
         { label: t('menu.account'), click: () => sendMenuCommand('account') },
         ...(isMac
           ? []

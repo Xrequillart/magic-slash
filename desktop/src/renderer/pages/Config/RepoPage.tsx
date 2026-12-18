@@ -79,7 +79,7 @@ import {
   actionNodeId, addAction, isActionNodeId, nextActionId, removeAction, setAction,
 } from '../../../workflow/overlay'
 import { ACTION_VARIABLES } from '../../../workflow/actions'
-import type { ListingEntry } from '../../hooks/useSkills'
+import type { ListingEntry } from '../../utils/skillListing'
 import { useWorkflowHistory } from '../../hooks/useWorkflowHistory'
 import { buildWorkflowHistory, skillOfNode, type StartSettingKey, type StartSettingValue, type WorkflowHistoryChange } from '../../utils/workflowHistory'
 import { planAuthor } from '../../utils/planRows'
@@ -739,8 +739,8 @@ function WorkflowPanel({
     }
   }, [refreshUnshared])
 
-  // The skills a step may run. Read once per repository: the Skills page is where they
-  // change, and leaving this tab for it remounts the panel on the way back.
+  // The skills a step may run. Read once per repository: they change on disk, outside
+  // the app, and leaving this tab remounts the panel on the way back.
   useEffect(() => {
     let live = true
     window.electronAPI.skills.listingEntries().then(

@@ -571,7 +571,6 @@ const windowApi = {
 // Dialog API
 const dialogApi = {
   openFolder: (): Promise<string | null> => ipcRenderer.invoke('dialog:openFolder'),
-  openFile: (): Promise<string | null> => ipcRenderer.invoke('dialog:openFile'),
 }
 
 /**
@@ -599,19 +598,6 @@ const repoApi = {
 
 // Skills API
 const skillsApi = {
-  list: () => ipcRenderer.invoke('skills:list'),
-  get: (name: string) => ipcRenderer.invoke('skills:get', { name }),
-  create: (name: string, content: string, imagePath?: string) =>
-    ipcRenderer.invoke('skills:create', { name, content, imagePath }),
-  update: (name: string, content: string, imagePath?: string) =>
-    ipcRenderer.invoke('skills:update', { name, content, imagePath }),
-  delete: (name: string) => ipcRenderer.invoke('skills:delete', { name }),
-  getImage: (name: string): Promise<string | null> => ipcRenderer.invoke('skills:getImage', { name }),
-  download: (name: string) => ipcRenderer.invoke('skills:download', { name }),
-  import: (): Promise<{ success: boolean; name?: string; canceled?: boolean }> =>
-    ipcRenderer.invoke('skills:import'),
-  listRepoSkills: () => ipcRenderer.invoke('skills:listRepoSkills'),
-  getRepoSkill: (filePath: string) => ipcRenderer.invoke('skills:getRepoSkill', { filePath }),
   listingEntries: () => ipcRenderer.invoke('skills:listingEntries'),
   /**
    * How far the repo's copy of `<skill>` (`.claude/skills/<dir>` or `.claude/commands/<rel>.md`)

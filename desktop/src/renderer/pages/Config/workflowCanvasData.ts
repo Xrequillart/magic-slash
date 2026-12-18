@@ -5,7 +5,7 @@ import type { Workflow } from '../../../workflow/model'
 import {
   PLAN_NODE_ID, START_NODE_ID, canDisable, customNodeId, isBuiltInNodeId, isCustomNodeId, noteNodeId, type WorkflowOverlay, type WorkflowProblem,
 } from '../../../workflow/overlay'
-import type { ListingEntry } from '../../hooks/useSkills'
+import type { ListingEntry } from '../../utils/skillListing'
 
 /**
  * The engine's workflow, as the design system's canvas wants it.

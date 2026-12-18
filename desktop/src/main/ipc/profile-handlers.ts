@@ -1,11 +1,30 @@
 import fs from 'fs'
-import { ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { readProfile, writeProfile } from '../config/profile'
 import { getStore } from '../store/Store'
 import { validateAvatarFile, type AvatarSourceResult, type AvatarWriteResult } from '../../avatar'
 import { validateUsername, type UsernameCheckResult, type UsernameSaveResult } from '../../username'
-import { openImageFileDialog } from './skills-handlers'
+import { t } from '../i18n'
 import type { AccountSettings, UserProfile } from '../../types'
+
+/**
+ * Show the native image picker and return the chosen path, or null.
+ *
+ * null covers both "the user dismissed it" and "there is no focused window to parent a
+ * modal to". Neither is an error and neither yields a file. SVG is not offered: an avatar
+ * refuses it anyway (see MIME_BY_EXTENSION in desktop/src/avatar.ts).
+ */
+async function openImageFileDialog(): Promise<string | null> {
+  const window = BrowserWindow.getFocusedWindow()
+  if (!window) return null
+  const result = await dialog.showOpenDialog(window, {
+    properties: ['openFile'],
+    title: t('dialog.selectImage'),
+    filters: [{ name: t('dialog.filter.images'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+  })
+  if (result.canceled || result.filePaths.length === 0) return null
+  return result.filePaths[0]
+}
 
 export function setupProfileHandlers(): void {
   // Cloud is the source of truth. Read it and mirror to profile.md so the skills
@@ -141,8 +160,7 @@ export function setupProfileHandlers(): void {
    * So the picker and the read are ONE operation, here, and the renderer neither
    * supplies a path nor learns one. The only thing it can ask for is "the file the
    * user just chose in the dialog you opened", which is exactly the capability the
-   * feature needs and nothing else. `openImageFileDialog` is the same dialog
-   * `dialog:openFile` still shows — shared, not copied, so the two cannot drift.
+   * feature needs and nothing else.
    *
    * WHY THE VALIDATION IS HERE AND IN THIS ORDER
    * -----------------------------------------------------------------------

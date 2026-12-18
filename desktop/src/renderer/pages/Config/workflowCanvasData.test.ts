@@ -5,7 +5,7 @@ import {
   EMPTY_OVERLAY, addLink, addStep, composeWorkflow, customNodeId, isLinkIntoStart, problems, sameOverlay, setLinkKind,
 } from '../../../workflow/overlay'
 import { WORKFLOW_STEP_COLORS, nextWorkflowStepColor, workflowStepColor } from '@ds/desktop/palette'
-import type { ListingEntry } from '../../hooks/useSkills'
+import type { ListingEntry } from '../../utils/skillListing'
 import {
   folderSkillsOf, modeHasEffect, problemNodeIds, skillDescription, skillDisplayName, skillOptions, stepColors, stepHints, workflowCanvasData,
 } from './workflowCanvasData'

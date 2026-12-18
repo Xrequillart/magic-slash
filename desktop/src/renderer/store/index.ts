@@ -6,7 +6,6 @@ import {
   commentFileKey, commentFileKeyPrefix,
   type CommentTarget, type LineRange,
 } from '../utils/commentAnchors'
-import { migrateSkillsContextWindow } from '../pages/Skills/contextWindow'
 import { selectInfoSidebarOpen, selectInspectedTerminalId } from './infoSidebar'
 import type { TasksTarget } from '../utils/taskSelection'
 import type { SettingsTab } from '../components/SettingsModal'
@@ -17,32 +16,7 @@ interface CloseAgentModalData {
 }
 
 /** Agents is the only page; everything else opens as a centered overlay. */
-export type ModalId = 'settings' | 'skills' | 'plans' | 'tasks'
-
-
-/**
- * The two windows the Skills page offers as presets — the ones worth comparing,
- * and the two values its switch can force.
- *
- * Kept as a closed pair rather than a bare `number`: the switch renders one
- * segment per member, so widening this type would silently leave a preset
- * undrawn.
- */
-export type SkillsContextWindow = 200_000 | 1_000_000
-
-/**
- * The model context window the Skills page sizes its listing budget against.
- *
- * Claude Code derives that budget from the window (1% of it, in characters), so
- * the same set of skills is comfortable on a 1M model and already over budget on
- * a 200k one. On 'auto' — the default — the page reads the window off the agents
- * actually running, which Claude Code reports through the statusline hook. The
- * two presets are explicit overrides: what these skills would look like on
- * another model, and the answer when nothing is running.
- *
- * A viewing preference, never written back to Claude Code's settings.
- */
-export type SkillsContextWindowSetting = 'auto' | SkillsContextWindow
+export type ModalId = 'settings' | 'plans' | 'tasks'
 
 /**
  * The single-file preview's payload, which is now the SPEC panel's surface alone.
@@ -326,9 +300,6 @@ interface AppState {
    */
   pageModalFullScreen: boolean
   leftSidebarVisible: boolean
-  // Which context window the Skills page's budget gauges are scaled to. See
-  // SkillsContextWindowSetting above.
-  skillsContextWindow: SkillsContextWindowSetting
 
   // Script terminals
   scriptTerminals: ScriptTerminalInfo[]
@@ -511,7 +482,6 @@ interface AppState {
   toggleInfoSidebar: () => void
   toggleLeftSidebar: () => void
   togglePageModalFullScreen: () => void
-  setSkillsContextWindow: (contextWindow: SkillsContextWindowSetting) => void
 
   // Close agent modal actions
   openCloseAgentModal: (data: CloseAgentModalData) => void
@@ -662,7 +632,6 @@ export const useStore = create<AppState>()(
         // preference nobody has expressed yet must not change what the app looks like.
         pageModalFullScreen: false,
         leftSidebarVisible: true,
-        skillsContextWindow: 'auto',
 
         scriptTerminals: [],
         scriptTerminalModal: null,
@@ -1047,7 +1016,6 @@ export const useStore = create<AppState>()(
         },
         toggleLeftSidebar: () => set((state) => ({ leftSidebarVisible: !state.leftSidebarVisible })),
         togglePageModalFullScreen: () => set((state) => ({ pageModalFullScreen: !state.pageModalFullScreen })),
-        setSkillsContextWindow: (skillsContextWindow) => set({ skillsContextWindow }),
 
         // Close agent modal actions
         openCloseAgentModal: (data) => set({ closeAgentModal: data }),
@@ -1246,28 +1214,19 @@ export const useStore = create<AppState>()(
     // Local storage persist for UI preferences (permanent)
     {
       name: 'magic-slash-storage',
-      // v1 — skillsContextWindow gained an 'auto' state and made it the default.
-      // Without a migration, every user carries a stored `200_000` written by the
-      // old default and keeps overriding the window their agents report; the
-      // point of the feature is precisely that the stored value stops winning
-      // over reality.
-      version: 1,
-      // Annotated: zustand infers the persisted shape from what `migrate` returns,
-      // and an inferred `'auto' | 1_000_000` would then reject the 200K preset in
-      // `partialize` below.
+      // v2 — the Skills page is gone, and with it the context window its budget gauges
+      // were scaled to (`skillsContextWindow`, made 'auto' in v1). Dropped from what is
+      // stored rather than left to linger in every user's local storage.
+      version: 2,
       migrate: (persistedState): Partial<AppState> => {
-        const state = (persistedState ?? {}) as Partial<AppState>
-        return {
-          ...state,
-          skillsContextWindow: migrateSkillsContextWindow(state.skillsContextWindow),
-        }
+        const { skillsContextWindow: _dropped, ...state } = (persistedState ?? {}) as Partial<AppState> & { skillsContextWindow?: unknown }
+        return state
       },
       partialize: (state) => ({
         leftSidebarVisible: state.leftSidebarVisible,
         // No `version` bump for this: it is a new key with a default, so nothing already
         // stored changes meaning and there is no old value to migrate.
         pageModalFullScreen: state.pageModalFullScreen,
-        skillsContextWindow: state.skillsContextWindow,
       }),
     }
   )

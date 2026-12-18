@@ -1,6 +1,6 @@
 import { quickLaunchRepo } from '../quickLaunchRepo'
 import { useEffect, useCallback, useRef, useMemo, useState } from 'react'
-import { FolderGit2, ListTodo, NotebookPen, RotateCcw, Sparkles, FolderOpen } from '@ds/desktop/icons'
+import { FolderGit2, ListTodo, NotebookPen, RotateCcw, FolderOpen } from '@ds/desktop/icons'
 import { ConfirmDialog, Loader } from '@ds/desktop'
 import { REASON_META, buildRepoSetup, needsRepoSetup } from './utils/repoSetup'
 import type { InvalidRepo } from '../preload'
@@ -21,7 +21,6 @@ import { ScriptTerminalModal } from './components/ScriptTerminalModal'
 import { SettingsModal } from './components/SettingsModal'
 import { ConfigPage } from './pages/Config'
 import { TerminalsPage } from './pages/Terminals'
-import { SkillsPage } from './pages/Skills'
 import { PlansPage } from './pages/Plans'
 import { TasksPage } from './pages/Tasks'
 import { PageModal } from './components/PageModal'
@@ -39,9 +38,9 @@ import { BTN_PRIMARY } from './theme/controls'
 import { dismissSplash } from './utils/splash'
 
 /**
- * The app's four page overlays, in the order the sidebar's top group lists them — which
- * is also the order the work runs in: you plan, the plan files tickets, the skills are
- * what act on them, and the settings are how all three behave.
+ * The app's three page overlays, in the order the sidebar's top group lists them — which
+ * is also the order the work runs in: you plan, the plan files tickets, and the settings
+ * are how the work behaves.
  *
  * MODULE SCOPE, not built inside the component. `TabStrip` takes `items` as a prop and
  * measures its pill against them; an array rebuilt on every render would be a new
@@ -57,7 +56,6 @@ import { dismissSplash } from './utils/splash'
 const PAGE_TABS: { key: ModalId; labelKey: MessageKey; icon: LucideIcon }[] = [
   { key: 'plans', labelKey: 'plans.title', icon: NotebookPen },
   { key: 'tasks', labelKey: 'tasks.title', icon: ListTodo },
-  { key: 'skills', labelKey: 'sidebar.skills', icon: Sparkles },
   // Settings is LAST, and it is the REPOSITORIES — a folder mark and the word, not a
   // gear and not a face. It was drawn as whoever was signed in, with their photo and
   // their name, on the grounds that Settings was the one page about the reader rather
@@ -275,9 +273,6 @@ export function App() {
           break
         case 'tasks':
           store.openModal('tasks')
-          break
-        case 'skills':
-          store.openModal('skills')
           break
         case 'plans':
           store.openModal('plans')
@@ -577,10 +572,10 @@ export function App() {
 
           Only the ACTIVE tab's page is mounted. Each is a full page with its own reads —
           the board alone asks every tracked repository for its issues — and keeping the
-          other three alive to preserve a filter would mean paying for four on every open
-          of any. It is also what keeps each one's own navigation honest: Settings and
-          Skills have rails of their own, and reopening a tab lands on its default rather
-          than wherever it was abandoned. */}
+          other two alive to preserve a filter would mean paying for three on every open
+          of any. It is also what keeps each one's own navigation honest: Settings has a
+          rail of its own, and reopening a tab lands on its default rather than wherever it
+          was abandoned. */}
       {activeModal && (
         <PageModal
           title={t(activePage.labelKey)}
@@ -601,7 +596,6 @@ export function App() {
         >
           {activeModal === 'plans' && <PlansPage />}
           {activeModal === 'tasks' && <TasksPage />}
-          {activeModal === 'skills' && <SkillsPage />}
           {activeModal === 'settings' && <ConfigPage />}
         </PageModal>
       )}

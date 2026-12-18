@@ -3,8 +3,8 @@ import { INTERACTIVE_COMMANDS, PLAIN_COMMANDS, opensInTerminal } from '../../pro
 
 /**
  * What the chat's `/` menu offers: Claude Code's own commands, then every skill and
- * command on disk the way the CLI lists them (`skills:listingEntries`, the same walk
- * the Skills page budget reads: user, repository and plugin skills).
+ * command on disk the way the CLI lists them (`skills:listingEntries`: user, repository and
+ * plugin skills).
  *
  * THE BUILT-INS ARE A LIST WRITTEN HERE because they live inside the Claude Code binary
  * and have no file to read. `interactive` is a command whose answer is a dialog of the
