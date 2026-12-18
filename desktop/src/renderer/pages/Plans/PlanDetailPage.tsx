@@ -1123,9 +1123,10 @@ export function PlanDetailPage({
         value={planStatus}
         onSelect={(value) => { void changeStatus(value) }}
         align="right"
+        size="xl"
       />
     )
-    : <Status label={t(labelKey)} tone={tone} />
+    : <Status label={t(labelKey)} tone={tone} size="xl" />
   const session = detail?.session
 
   /**
