@@ -13,7 +13,17 @@ import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useStatusControl } from './statusPanel/useStatusControl'
 import { needsTheUser, sessionStatus } from './sessionStatus'
 import { reviewerSessionTitle } from './agent-info-sidebar/reviewerModel'
+import type { AgentKind } from '@ds/desktop'
+import type { AgentType } from '../../types'
 import { useT } from '../i18n'
+
+/** The mark in front of each session's name: what kind of session it is. */
+const AGENT_KIND: Record<AgentType, AgentKind> = {
+  coder: 'code',
+  reviewer: 'review',
+  planner: 'plan',
+  global: 'global',
+}
 
 /**
  * The left column, WIRED — and nothing else.
@@ -248,6 +258,7 @@ export function Sidebar() {
       // The name first: in the compact column the tooltip is all the row says.
       title: [name, label, terminal.asleep ? t('sidebar.asleep') : undefined].filter(Boolean).join(' · '),
       active: activeId === terminal.id,
+      kind: AGENT_KIND[terminal.metadata?.type ?? 'coder'],
       heading: showRepoHeaders && isGroupStart(list, index)
         ? {
           label: groupKey ? repoLabel(groupKey) : t('sidebar.group.noRepository'),

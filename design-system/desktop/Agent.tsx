@@ -2,8 +2,8 @@ import { useInsertionEffect } from 'react'
 import type { DragEvent, MouseEvent } from 'react'
 import { Icon } from './Icon'
 import {
-  Bot, Check, CheckCircle2, ClipboardCheck, GitCommitHorizontal, GitMerge, GitPullRequest,
-  MessageCircle, MessageCircleQuestionMark, SquareTerminal, TriangleAlert, XCircle,
+  Bot, Check, CheckCircle2, ClipboardCheck, Code, GitCommitHorizontal, GitMerge, GitPullRequest, Globe, Lightbulb,
+  MessageCircle, MessageCircleQuestionMark, ScanEye, SquareTerminal, TriangleAlert, XCircle,
 } from './icons'
 import { Loader } from './Loader'
 import type { StageTone } from './stage'
@@ -157,6 +157,16 @@ function useAgentStyles() {
   }, [])
 }
 
+/** What kind of session the row is: it is drawn as a mark in front of the name. */
+export type AgentKind = 'code' | 'review' | 'plan' | 'global'
+
+const KIND_MARKS: Record<AgentKind, IconComponent> = {
+  code: Code,
+  review: ScanEye,
+  plan: Lightbulb,
+  global: Globe,
+}
+
 export interface AgentProps {
   /**
    * What the agent is called. It truncates: a title is written by whoever started the
@@ -195,6 +205,12 @@ export interface AgentProps {
    * it is a fact about the process, not a sixth state of the work.
    */
   asleep?: boolean
+  /**
+   * The kind of session, as a mark in front of the name: code, review, plan or global. In the
+   * row's own colour, so it brightens with the name on hover and on the active row. Compact,
+   * it replaces the robot an idle row wears.
+   */
+  kind?: AgentKind
   /** Margins and width. Not the grounds, the padding or any of the state colours. */
   className?: string
 }
@@ -211,6 +227,7 @@ export function Agent({
   onDragStart,
   compact = false,
   asleep = false,
+  kind,
   className = '',
 }: AgentProps) {
   useAgentStyles()
@@ -233,7 +250,7 @@ export function Agent({
   ) : state !== 'idle' ? (
     <span className={`flex flex-shrink-0 items-center ${STATES[state]}`}><StateGlyph state={state} /></span>
   ) : compact ? (
-    <span className={`flex items-center ${STATES.idle}`}><Icon glyph={Bot} size="md" tone="inherit" /></span>
+    <span className={`flex items-center ${STATES.idle}`}><Icon glyph={kind ? KIND_MARKS[kind] : Bot} size="md" tone="inherit" /></span>
   ) : null
 
   return (
@@ -253,6 +270,9 @@ export function Agent({
     >
       {/* `min-w-0` on the growing child, or a flex item refuses to shrink below its
           content and the mark is pushed off the end instead of the name giving way. */}
+      {!compact && kind && (
+        <Icon glyph={KIND_MARKS[kind]} size="sm" tone="inherit" className="flex-shrink-0 opacity-70" />
+      )}
       {!compact && (
         <span className="min-w-0 flex-1 truncate text-sm">
           {ticketId && <span className="text-text-secondary/70">{ticketId} </span>}

@@ -37,6 +37,12 @@ const PROPS: PropRow[] = [
       'A ticket id in front of the name, drawn quieter than it. Not a Label: a plate here would be a third weight in a row that already has a title and a badge, and the id is a prefix to the name rather than a thing beside it.',
   },
   {
+    name: 'kind',
+    type: "'code' | 'review' | 'plan' | 'global'",
+    description:
+      'The kind of session, as a mark in front of the name, in the row’s own colour. Compact, it replaces the robot an idle row wears.',
+  },
+  {
     name: 'active',
     type: 'boolean',
     fallback: 'false',
@@ -110,6 +116,18 @@ export function AgentEntry({
               </span>
             ))}
           </div>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="The kind of session"
+        note="A mark in front of the name says what the session is: code, review, plan or global."
+      >
+        <Stage theme={theme} className="flex w-full max-w-xs flex-col gap-0.5">
+          <Agent kind="code" name="PER-5138 export button" state="working" />
+          <Agent kind="review" name="#527 add the export" state="idle" />
+          <Agent kind="plan" name="Offline mode" state="waiting" />
+          <Agent kind="global" name="Release 0.145" state="idle" />
         </Stage>
       </EntrySection>
 
