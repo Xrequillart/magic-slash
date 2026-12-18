@@ -299,7 +299,8 @@ export function PageModal({
         style={{
           maxWidth: fullScreen ? '100vw' : size === 'column' && rail ? PAGE_MODAL_RAIL_WIDTH : PAGE_MODAL_WIDTH[size],
           height: fullScreen ? '100vh' : '85vh',
-          borderRadius: fullScreen ? 0 : rail && size === 'column' ? SETTINGS_PANEL_RADIUS : '1rem',
+          // One corner for every page overlay: the settings window's, drawn around its round close button.
+          borderRadius: fullScreen ? 0 : SETTINGS_PANEL_RADIUS,
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -354,6 +355,8 @@ export function PageModal({
           <>
             <ModalHeader
               {...header}
+              titleSize="lg"
+              inset={SETTINGS_CORNER_INSET}
               trafficLightGutter={fullScreen && trafficLightGutter}
               draggable={fullScreen}
             />

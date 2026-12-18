@@ -3,7 +3,6 @@ import { PageModal as PageModalGround, type ModalHeaderProps, type PageModalSize
 import type { IconComponent } from '@ds/desktop/types'
 import { useTrafficLights } from '../hooks/useTrafficLights'
 import { useModalExit } from '../hooks/useModalExit'
-import { useStore } from '../store'
 import { useT } from '../i18n'
 
 /**
@@ -119,8 +118,6 @@ interface PageModalProps {
 
 export function PageModal({ title, titleIcon, onClose, tabs, headerRight, size, bodyKey, rail, children }: PageModalProps) {
   const t = useT()
-  const fullScreen = useStore((s) => s.pageModalFullScreen)
-  const toggleFullScreen = useStore((s) => s.togglePageModalFullScreen)
 
   /**
    * THE OVERLAY'S FULL SCREEN AND THE WINDOW'S ARE TWO DIFFERENT THINGS, and this is the
@@ -165,38 +162,14 @@ export function PageModal({ title, titleIcon, onClose, tabs, headerRight, size, 
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [requestClose, id])
 
-  /**
-   * ⌘⇧F, and only while a modal is up — the listener is mounted with it.
-   *
-   * Free against both of the app's global shortcuts (⌘B for the sidebar, ⌘/ for the
-   * split view, `App.tsx`), and deliberately NOT ⌃⌘F: that is macOS's own window
-   * fullscreen, which the title bar already observes through `useIsFullScreen`. Two
-   * different fullscreens on one chord would leave the reader unable to ask for either.
-   *
-   * `e.key` is compared case-insensitively because Shift is part of the chord: the
-   * browser reports `F` rather than `f` when it is held.
-   */
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey) return
-      if (e.key.toLowerCase() !== 'f') return
-      // The flag is shared by every overlay, so two listeners would toggle it twice and
-      // nothing would move. Same arbitration as Escape, and for a plainer reason.
-      if (!isTopmost(id)) return
-      e.preventDefault()
-      toggleFullScreen()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [toggleFullScreen, id])
 
   if (!mounted) return null
 
   return (
     <PageModalGround
-      // The settings window has no full-screen mode: its rail and column are sized for the
-      // inset panel, and the button only ever made a wider gap between them.
-      fullScreen={rail ? false : fullScreen}
+      // No full-screen mode: every overlay is the inset panel, with its corner drawn
+      // around the close button.
+      fullScreen={false}
       trafficLightGutter={trafficLights}
       size={size}
       bodyKey={bodyKey}
@@ -206,14 +179,6 @@ export function PageModal({ title, titleIcon, onClose, tabs, headerRight, size, 
         icon: titleIcon,
         tabs,
         right: headerRight,
-        ...(rail ? {} : {
-          fullScreen: {
-            expanded: fullScreen,
-            onToggle: toggleFullScreen,
-            expandTitle: t('modal.fullScreen'),
-            collapseTitle: t('modal.exitFullScreen'),
-          },
-        }),
         onClose: requestClose,
         closeTitle: t('modal.closeEsc'),
       }}

@@ -45,6 +45,12 @@ export interface ModalHeaderProps {
   title: string
   /** `lg`: an edit dialog's title, at the confirmation dialog's size, over a taller band. */
   titleSize?: 'xs' | 'lg'
+  /**
+   * The corner inset, in px: the close button stands this far from the top and the
+   * right edge, and the band is as tall as the button plus that inset twice. The title
+   * takes the same inset on the left, plus the room a word needs to clear the corner.
+   */
+  inset?: number
   /** The mark beside it, naming the same page the word does. */
   icon?: IconComponent
   /**
@@ -159,6 +165,7 @@ export function ModalHeader({
   trafficLightGutter = false,
   draggable = false,
   titleSize = 'xs',
+  inset,
 }: ModalHeaderProps) {
   /** See `draggable` — the controls have to opt out of the region the band opts into. */
   const noDrag = (draggable ? { WebkitAppRegion: 'no-drag' } : {}) as CSSProperties
@@ -180,9 +187,10 @@ export function ModalHeader({
     // its text, which is what turns a word too long for the space into an ellipsis
     // instead of an overlap. The strip cannot be reached at all.
     <div
-      className={`grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 ${gutter === 'wide' ? 'px-6' : 'px-4'}`}
+      className={`grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 ${inset !== undefined ? '' : gutter === 'wide' ? 'px-6' : 'px-4'}`}
       style={{
-        height: titleSize === 'lg' ? MODAL_HEADER_HEIGHT + 24 : MODAL_HEADER_HEIGHT,
+        height: inset !== undefined ? inset * 2 + 32 : titleSize === 'lg' ? MODAL_HEADER_HEIGHT + 24 : MODAL_HEADER_HEIGHT,
+        ...(inset !== undefined ? { paddingLeft: inset + 8, paddingRight: inset } : {}),
         ...(draggable ? { WebkitAppRegion: 'drag' } : {}),
       } as CSSProperties}
     >
@@ -197,7 +205,7 @@ export function ModalHeader({
         className="flex min-w-0 items-center gap-2 transition-[margin] duration-300 ease-out motion-reduce:transition-none"
         style={{ marginInlineStart: trafficLightGutter ? TRAFFIC_LIGHT_GUTTER : 0 }}
       >
-        {icon && <Icon glyph={icon} size="sm" tone="muted" className="flex-shrink-0" />}
+        {icon && <Icon glyph={icon} size={titleSize === 'lg' ? 'lg' : 'sm'} tone="muted" className="flex-shrink-0" />}
         <Text size={titleSize} weight="bold" className="truncate">{title}</Text>
       </span>
 
