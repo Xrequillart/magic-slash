@@ -1,6 +1,6 @@
 import { Avatar } from './Avatar'
 import { Icon } from './Icon'
-import { AlertTriangle, Image as ImageGlyph } from './icons'
+import { AlertTriangle } from './icons'
 import { Text } from './Text'
 import type { IconComponent } from './types'
 
@@ -47,19 +47,6 @@ export interface MenuSidebarItemProps {
    */
   avatar?: { src: string | null; alt: string }
   /**
-   * A SQUARE PICTURE in front of the word — a skill's own artwork, as the skills rail
-   * draws it. Wins over `icon`, loses to `avatar`.
-   *
-   * SQUARE AND NOT `avatar`, which is the whole reason it is a second slot rather than
-   * a flag: `Avatar` is `rounded-full` throughout because it draws a FACE, and a picture
-   * a skill shipped with is artwork. A round crop of artwork cuts its corners off.
-   * `SkillCard` makes the same call at 48px.
-   *
-   * Data and not a node, the way `avatar` is, and `alt` is the empty string for its
-   * reason: the label beside it already names the thing.
-   */
-  thumb?: { src: string | null; alt: string }
-  /**
    * The accelerator, pre-formatted by the caller — `⌘T`, `Ctrl+,`. Which modifier a
    * platform spells is the app's question, not this folder's.
    */
@@ -99,7 +86,6 @@ export function MenuSidebarItem({
   label,
   icon,
   avatar,
-  thumb,
   shortcut,
   alert = false,
   active,
@@ -136,17 +122,6 @@ export function MenuSidebarItem({
     >
       {avatar ? (
         <Avatar src={avatar.src} alt={avatar.alt} size="xs" fallback="glyph" />
-      ) : thumb ? (
-        // 20px, `rounded` — the radius a 20px square wears inside an `rounded-lg` row.
-        // The plate stays under the picture so a row with no artwork is the same shape
-        // as one with it, rather than a glyph floating where a square should be.
-        <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center overflow-hidden rounded bg-surface-strong">
-          {thumb.src ? (
-            <img src={thumb.src} alt={thumb.alt} className="h-full w-full object-cover" />
-          ) : (
-            <Icon glyph={ImageGlyph} size="2xs" tone="inherit" />
-          )}
-        </span>
       ) : (
         icon && <Icon glyph={icon} size={size === 'lg' ? 'md' : undefined} tone="inherit" className="flex-shrink-0" />
       )}

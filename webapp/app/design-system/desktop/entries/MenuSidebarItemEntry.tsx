@@ -1,20 +1,14 @@
 'use client'
 
 import { MenuSidebarItem } from '@ds/desktop'
-import { ListTodo, LogIn, NotebookPen, Settings, Sparkles } from '@ds/desktop/icons'
+import { ListTodo, LogIn, NotebookPen, Settings } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
 
 const PROPS: PropRow[] = [
   { name: 'label', type: 'string', required: true, description: 'The word. Translated, and it truncates.' },
-  { name: 'icon', type: 'IconComponent', description: 'The mark. Ignored when avatar or thumb is given.' },
-  {
-    name: 'thumb',
-    type: '{ src: string | null; alt: string }',
-    description:
-      'A SQUARE picture in front of the word \u2014 a skill\u2019s own artwork, as the skills rail draws it. Square and not avatar, which is rounded-full throughout because it draws a FACE: a round crop of artwork cuts its corners off. Wins over icon, loses to avatar.',
-  },
+  { name: 'icon', type: 'IconComponent', description: 'The mark. Ignored when avatar is given.' },
   {
     name: 'active',
     type: 'boolean',
@@ -76,7 +70,6 @@ export function MenuSidebarItemEntry({
           <Column>
             <MenuSidebarItem icon={NotebookPen} label="Plans" shortcut="⌘T" onClick={() => undefined} />
             <MenuSidebarItem icon={ListTodo} label="Tasks" shortcut="⌘J" onClick={() => undefined} />
-            <MenuSidebarItem icon={Sparkles} label="Skills" shortcut="⌘;" onClick={() => undefined} />
           </Column>
           <span className="font-mono text-[10px] text-text-secondary">
             hover them — nothing at rest, the row tints and the word goes to ink

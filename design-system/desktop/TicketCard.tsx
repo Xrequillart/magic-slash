@@ -23,8 +23,7 @@ import type { IconComponent } from './types'
  * NO OUTLINE. It wore `border border-line-field` with a hover that swapped it for
  * `border-accent/40`, and a column of eight of them was eight rectangles drawn on a
  * plate that is already a rectangle. The PLATE is the card: `surface` on the column's
- * own `surface-subtle`, stepping to `surface-strong` under the cursor. `SkillCard`
- * dropped the same border for the same reason and the note there says it at length.
+ * own `surface-subtle`, stepping to `surface-strong` under the cursor.
  *
  * THE AGENT TINT REPLACED THE GREEN BORDER, and it says the thing louder rather than
  * quieter: the whole plate goes green at 10% instead of a 1px rule around it, which is

@@ -88,8 +88,7 @@ export const PAGE_MODAL_WIDTH: Record<PageModalSize, string> = {
 }
 
 /**
- * The settings window's left column, in px — `SettingsRail`'s width, and `SkillsRail`'s
- * (`w-56`), because the two are the same object in two windows.
+ * The settings window's left column, in px: `SettingsRail`'s width.
  */
 export const SETTINGS_RAIL_WIDTH = 248
 

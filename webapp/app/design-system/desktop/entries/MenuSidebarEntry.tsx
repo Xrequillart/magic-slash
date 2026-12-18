@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { MenuSidebar, type MenuSidebarEntry as Entry } from '@ds/desktop'
-import { ListTodo, NotebookPen, Sparkles } from '@ds/desktop/icons'
+import { ListTodo, NotebookPen } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -11,7 +11,6 @@ import { usesOf } from './ids'
 const PAGES: Omit<Entry, 'onClick'>[] = [
   { id: 'plans', icon: NotebookPen, label: 'Plans', shortcut: '⌘T' },
   { id: 'tasks', icon: ListTodo, label: 'Tasks', shortcut: '⌘J' },
-  { id: 'skills', icon: Sparkles, label: 'Skills', shortcut: '⌘;' },
 ]
 
 const ACCOUNT: Omit<Entry, 'onClick'> = {
@@ -102,7 +101,6 @@ export function MenuSidebarEntry({
           <Snippet>{`items={[
   { id: 'plans', icon: NotebookPen, label: t('sidebar.plans'), shortcut: '⌘T', onClick: openPlans },
   { id: 'tasks', icon: ListTodo, label: t('sidebar.tasks'), shortcut: '⌘J', onClick: openTasks },
-  { id: 'skills', icon: Sparkles, label: t('sidebar.skills'), shortcut: '⌘;', onClick: openSkills },
   accountEntry,
 ]}`}</Snippet>
           <span className="font-mono text-[10px] text-text-secondary">

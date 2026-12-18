@@ -142,7 +142,7 @@ const SOURCES = { custom: 'Your skills', repo: 'This repository', plugin: 'Plugi
 
 export const PICKER_LABELS: WorkflowSkillPickerLabels = {
   title: 'Add to the workflow',
-  empty: 'No skill to add. Create one in the Skills page first.',
+  empty: 'No skill to add: none is installed on this machine.',
   inWorkflow: 'In the workflow',
   sources: SOURCES,
   skills: 'Skills',

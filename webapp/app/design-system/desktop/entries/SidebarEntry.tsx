@@ -8,7 +8,7 @@ import {
   type SidebarAgentRow,
   type SidebarList,
 } from '@ds/desktop'
-import { Activity, ArrowDownUp, Clock, FolderGit2, ListTodo, NotebookPen, Plus, Sparkles } from '@ds/desktop/icons'
+import { Activity, ArrowDownUp, Clock, FolderGit2, ListTodo, NotebookPen, Plus } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -21,7 +21,6 @@ const noop = () => undefined
 const MENU: MenuSidebarEntry[] = [
   { id: 'plans', icon: NotebookPen, label: 'Plans', shortcut: '⌘T', onClick: noop },
   { id: 'tasks', icon: ListTodo, label: 'Tasks', shortcut: '⌘J', onClick: noop },
-  { id: 'skills', icon: Sparkles, label: 'Skills', shortcut: '⌘;', onClick: noop },
   { id: 'account', avatar: { src: null, alt: '' }, label: 'Camille', shortcut: '⌘,', onClick: noop },
 ]
 

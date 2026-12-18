@@ -65,13 +65,6 @@ export type EntryId =
   | 'healthcard'
   | 'repairlist'
   | 'noticecard'
-  | 'breakdownlist'
-  | 'budgetmeter'
-  | 'notecard'
-  | 'skillcard'
-  | 'skillsrail'
-  | 'skillbudget'
-  | 'skillsoverview'
   | 'ticketcard'
   | 'boardcolumn'
   | 'taskboard'
@@ -85,9 +78,6 @@ export type EntryId =
   | 'metablock'
   | 'commentcard'
   | 'emptystate'
-  | 'formfield'
-  | 'imagefield'
-  | 'skillheader'
   | 'skillintro'
   | 'outputsample'
   | 'ratelimitbar'
@@ -234,13 +224,6 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   healthcard: 'HealthCard',
   repairlist: 'RepairList',
   noticecard: 'NoticeCard',
-  breakdownlist: 'BreakdownList',
-  budgetmeter: 'BudgetMeter',
-  notecard: 'NoteCard',
-  skillcard: 'SkillCard',
-  skillsrail: 'SkillsRail',
-  skillbudget: 'SkillBudget',
-  skillsoverview: 'SkillsOverview',
   ticketcard: 'TicketCard',
   boardcolumn: 'BoardColumn',
   taskboard: 'TaskBoard',
@@ -254,9 +237,6 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   metablock: 'MetaBlock',
   commentcard: 'CommentCard',
   emptystate: 'EmptyState',
-  formfield: 'FormField',
-  imagefield: 'ImageField',
-  skillheader: 'SkillHeader',
   skillintro: 'SkillIntro',
   outputsample: 'OutputSample',
   ratelimitbar: 'RateLimitBar',
@@ -442,13 +422,6 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   healthcard: ['banner', 'card', 'icon', 'loader', 'repairlist', 'settingrow', 'text'],
   repairlist: ['button', 'text'],
   noticecard: ['banner', 'card', 'label', 'text'],
-  breakdownlist: ['label', 'text'],
-  budgetmeter: ['progress', 'text'],
-  notecard: ['icon', 'text'],
-  skillcard: ['icon', 'label', 'text'],
-  skillsrail: ['buttonicon', 'icon', 'label', 'menusidebaritem', 'text'],
-  skillbudget: ['banner', 'breakdownlist', 'budgetmeter', 'notecard', 'sectionheader', 'tabstrip', 'text'],
-  skillsoverview: ['emptystate', 'label', 'loader', 'noticecard', 'sectionheader', 'skillbudget', 'skillcard', 'text'],
   ticketcard: ['buttonicon', 'copybutton', 'icon', 'label', 'status', 'text', 'trackerbadge'],
   boardcolumn: ['icon', 'text'],
   taskboard: ['boardcolumn', 'emptystate', 'filterbar', 'noticecard', 'sectionheader', 'ticketcard'],
@@ -462,9 +435,6 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   metablock: ['text'],
   commentcard: ['card', 'text'],
   emptystate: ['button', 'icon', 'text'],
-  formfield: ['input', 'text'],
-  imagefield: ['button', 'buttonicon', 'icon', 'text'],
-  skillheader: ['icon', 'label', 'text'],
   skillintro: ['card', 'commandchip', 'text'],
   outputsample: ['text'],
   ratelimitbar: ['progress', 'text'],
@@ -719,13 +689,6 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   healthcard: 'Is this working, and what is wrong if not',
   repairlist: 'What is broken, and the way to it not being',
   noticecard: 'One fact, and the things it counts',
-  breakdownlist: 'What a total is made of, ranked',
-  budgetmeter: 'A quantity against its allowance',
-  notecard: 'One thing worth knowing, on a quiet plate',
-  skillcard: 'One skill as a tile you can open',
-  skillsrail: 'Every skill on the machine, down the left',
-  skillbudget: 'What the skill listing costs, against the model’s window',
-  skillsoverview: 'The Skills page’s overview: warnings, budget, cards',
   ticketcard: 'One ticket on a board, in three bands',
   boardcolumn: 'One column of a board, heading and all',
   taskboard: 'A board of tickets, and the page around it',
@@ -739,9 +702,6 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   metablock: 'One field of a metadata column',
   commentcard: 'One turn in a conversation',
   emptystate: 'Nothing here yet, and the ways to change that',
-  formfield: 'One entry of a form you fill in',
-  imagefield: 'A picture a thing will wear',
-  skillheader: 'What a skill is, read rather than edited',
   skillintro: 'What a command does, above its settings',
   outputsample: 'What the settings will actually produce',
   ratelimitbar: 'One plan limit, and when it turns over',

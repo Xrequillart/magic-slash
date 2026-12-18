@@ -21,11 +21,7 @@ import type { IconComponent } from './types'
  * is optional per run, and the gap between runs stays either way — it is what says they
  * are different kinds of thing; the word says which.
  *
- * `SkillsRail`'s column — the width and the sunken ground — because the two are the same
- * object in two windows: a list on the left, the page it picks on the right. A reader who
- * has learnt one has learnt the other.
- *
- * NO RULE ON THE RIGHT, on either rail. The sunken ground already says where the column
+ * NO RULE ON THE RIGHT. The sunken ground already says where the column
  * ends, and a hairline beside a tint is a second answer to the same question — the
  * reason `TabStrip`'s track lost its border.
  *

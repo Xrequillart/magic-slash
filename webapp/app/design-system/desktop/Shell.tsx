@@ -41,13 +41,6 @@ import { DisclosureCardEntry } from './entries/DisclosureCardEntry'
 import { HealthCardEntry } from './entries/HealthCardEntry'
 import { RepairListEntry } from './entries/RepairListEntry'
 import { NoticeCardEntry } from './entries/NoticeCardEntry'
-import { BreakdownListEntry } from './entries/BreakdownListEntry'
-import { BudgetMeterEntry } from './entries/BudgetMeterEntry'
-import { NoteCardEntry } from './entries/NoteCardEntry'
-import { SkillCardEntry } from './entries/SkillCardEntry'
-import { SkillsRailEntry } from './entries/SkillsRailEntry'
-import { SkillBudgetEntry } from './entries/SkillBudgetEntry'
-import { SkillsOverviewEntry } from './entries/SkillsOverviewEntry'
 import { TicketCardEntry } from './entries/TicketCardEntry'
 import { BoardColumnEntry } from './entries/BoardColumnEntry'
 import { TaskBoardEntry } from './entries/TaskBoardEntry'
@@ -61,9 +54,6 @@ import { StickyBarEntry } from './entries/StickyBarEntry'
 import { MetaBlockEntry } from './entries/MetaBlockEntry'
 import { CommentCardEntry } from './entries/CommentCardEntry'
 import { EmptyStateEntry } from './entries/EmptyStateEntry'
-import { FormFieldEntry } from './entries/FormFieldEntry'
-import { ImageFieldEntry } from './entries/ImageFieldEntry'
-import { SkillHeaderEntry } from './entries/SkillHeaderEntry'
 import { SkillIntroEntry } from './entries/SkillIntroEntry'
 import { OutputSampleEntry } from './entries/OutputSampleEntry'
 import { RateLimitBarEntry } from './entries/RateLimitBarEntry'
@@ -250,13 +240,6 @@ const ENTRIES: Record<
   healthcard: HealthCardEntry,
   repairlist: RepairListEntry,
   noticecard: NoticeCardEntry,
-  breakdownlist: BreakdownListEntry,
-  budgetmeter: BudgetMeterEntry,
-  notecard: NoteCardEntry,
-  skillcard: SkillCardEntry,
-  skillsrail: SkillsRailEntry,
-  skillbudget: SkillBudgetEntry,
-  skillsoverview: SkillsOverviewEntry,
   ticketcard: TicketCardEntry,
   boardcolumn: BoardColumnEntry,
   taskboard: TaskBoardEntry,
@@ -270,9 +253,6 @@ const ENTRIES: Record<
   metablock: MetaBlockEntry,
   commentcard: CommentCardEntry,
   emptystate: EmptyStateEntry,
-  formfield: FormFieldEntry,
-  imagefield: ImageFieldEntry,
-  skillheader: SkillHeaderEntry,
   skillintro: SkillIntroEntry,
   outputsample: OutputSampleEntry,
   ratelimitbar: RateLimitBarEntry,
@@ -466,7 +446,7 @@ export function Shell() {
 
           {/* THE SEARCH, above everything it filters. Names AND descriptions: a reader
               looking for "the thing with the progress" does not know it is called
-              `BudgetMeter`, and the one-line note under each entry is what says so. */}
+              `ProgressBar`, and the one-line note under each entry is what says so. */}
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
             <input
