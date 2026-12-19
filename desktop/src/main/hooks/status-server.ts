@@ -7,7 +7,7 @@ import { announcedAgentType, isValidAgentType } from '../config/defaults'
 import { isSpecPath } from '../store/spec-file'
 import { planRepository } from '../store/plan-file'
 import { expandPath } from '../config/validation'
-import { AGENT_PHASES, type AgentPhase, type PlanTicket, type RepositoryMetadata, type TerminalUsage } from '../../types'
+import { AGENT_PHASES, type AgentPhase, type PlanProposedTicket, type PlanTicket, type RepositoryMetadata, type TerminalUsage } from '../../types'
 
 /**
  * Where the running server publishes its port.
@@ -50,7 +50,7 @@ function unpublishPort(): void {
 
 type StateCallback = (terminalId: string, state: string) => void
 /** `null` only ever for `phase`: a status other than `in progress` clears it. */
-type MetadataValue = string | boolean | null | string[] | Record<string, RepositoryMetadata>
+type MetadataValue = string | boolean | number | null | string[] | PlanProposedTicket[] | Record<string, RepositoryMetadata>
 type MetadataCallback = (terminalId: string, metadata: Record<string, MetadataValue>) => void
 type CommandStartCallback = (terminalId: string, command: string) => void
 type CommandEndCallback = (terminalId: string, exitCode: number) => void
@@ -640,6 +640,24 @@ function isBrowsableUrl(value: unknown): value is string {
   }
 }
 
+/**
+ * Parse the `tickets` parameter of `GET /plan/proposed`: the tickets a plan is about to file,
+ * `[{ "title": "…", "kind": "epic" }, …]`. Titles are free text and shown as text only; an
+ * entry without a title or with another kind is dropped. Capped: a breakdown of more than 50
+ * tickets is not one a column lists. Exported for unit testing.
+ */
+export function parsePlanProposed(raw: string): PlanProposedTicket[] {
+  const parsed = JSON.parse(raw)
+  if (!Array.isArray(parsed)) return []
+  return parsed.flatMap((entry): PlanProposedTicket[] => {
+    if (!entry || typeof entry !== 'object') return []
+    const { title, kind } = entry as Record<string, unknown>
+    if (typeof title !== 'string' || title.trim() === '') return []
+    if (kind !== 'epic' && kind !== 'story') return []
+    return [{ title: title.trim().slice(0, 300), kind }]
+  }).slice(0, 50)
+}
+
 export function parsePlanTickets(raw: string): PlanTicket[] {
   const parsed = JSON.parse(raw)
   if (!Array.isArray(parsed)) return []
@@ -1203,6 +1221,26 @@ export function startStatusServer(): Promise<number> {
             }
           }
 
+          res.writeHead(200)
+          res.end('OK')
+        } else if (url.pathname === '/plan/proposed' || url.pathname === '/plan/progress') {
+          // The plan's tickets BEFORE they exist (its review), then how many are filed so far
+          // (its creation). Local only, on the agent: the column lists them, nothing reaches
+          // the cloud until /plan/tickets.
+          const terminalId = url.searchParams.get('id')
+          if (terminalId && !terminalId.startsWith('sidebar-') && metadataCallback) {
+            try {
+              if (url.pathname === '/plan/proposed') {
+                const raw = url.searchParams.get('tickets')
+                if (raw) metadataCallback(terminalId, { planProposed: parsePlanProposed(raw), planCreated: 0 })
+              } else {
+                const created = Number(url.searchParams.get('created'))
+                if (Number.isInteger(created) && created >= 0 && created <= 50) metadataCallback(terminalId, { planCreated: created })
+              }
+            } catch (e) {
+              console.error('[Plan] Failed to parse the proposed tickets:', e)
+            }
+          }
           res.writeHead(200)
           res.end('OK')
         } else if (url.pathname === '/plan/tickets') {

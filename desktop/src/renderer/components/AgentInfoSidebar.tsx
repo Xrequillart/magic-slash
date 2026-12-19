@@ -11,6 +11,7 @@ import { useStore, selectInfoSidebarOpen, selectInspectedTerminalId } from '../s
 import { useTerminals } from '../hooks/useTerminals'
 import { useTicketCard } from './agent-info-sidebar/ticketCard'
 import { useSpecCard } from './agent-info-sidebar/specCard'
+import { usePlannerColumn } from './agent-info-sidebar/usePlannerColumn'
 import { useToVerifyCard } from './agent-info-sidebar/toVerifyCard'
 import { useUsageCard } from './agent-info-sidebar/usageCard'
 import { toCoderRepository } from './agent-info-sidebar/coderRepository'
@@ -453,19 +454,15 @@ export function AgentInfoSidebar() {
     updateTerminalMetadata,
   })
 
-  /* `repoPath`/`filePath` are '' when there is no spec, which no card ever sees: the
-     planner column below is only rendered when `spec` is there. */
+  /* `repoPath`/`filePath` are '' when there is no spec, which no band ever sees: the
+     planner column only draws the spec once the agent has said where it writes it. */
   const specCard = useSpecCard({
     agentId: inspectedTerminalId ?? '',
-    identity,
-    repoNames: configuredAttachedRepos.map(getRepoName),
-    status: metadata?.status ?? '',
     planId: metadata?.planId,
     planNumber: metadata?.planNumber,
     repoPath: spec?.repoPath ?? '',
     filePath: spec?.filePath ?? '',
     refreshToken: specRefreshToken,
-    onStatusChange: handleStatusChange,
   })
 
   const repositorySelector = useRepositorySelector({
@@ -542,7 +539,10 @@ export function AgentInfoSidebar() {
    */
   const agentType = resolveAgentType(metadata?.type)
   const global = agentType === 'global'
-  const coderAgent = Boolean(activeTerminal) && !spec && (agentType === 'coder' || global)
+  /* A PLANNER by its type, from the first write of /magic:plan, or by its spec for an agent
+     from before the type: the planner column follows its seven steps from the idea on. */
+  const plannerAgent = Boolean(activeTerminal) && (agentType === 'planner' || Boolean(spec))
+  const coderAgent = Boolean(activeTerminal) && !plannerAgent && (agentType === 'coder' || global)
   /* Which repository the column shows, by agent, kept while the window lives. Until one is
      picked: the first with a PR, so a PR opened in a second repository is never out of sight,
      else the first attached. */
@@ -571,6 +571,20 @@ export function AgentInfoSidebar() {
     onSelectRepository: handleToggleRepository,
     global,
     onGoGlobal: inspectedTerminalId ? () => updateTerminalMetadata(inspectedTerminalId, { type: 'global' }) : undefined,
+  })
+  const plannerColumn = usePlannerColumn({
+    agentId: inspectedTerminalId ?? '',
+    agentName: activeTerminal?.name ?? '',
+    metadata,
+    state: activeTerminal?.state,
+    identity,
+    model: shownUsage?.model,
+    repoNames: configuredAttachedRepos.map(getRepoName),
+    archive,
+    spec: specCard,
+    hasSpec: Boolean(spec),
+    enabled: plannerAgent,
+    t,
   })
   const reviewerColumn = useReviewerColumn({
     agentId: reviewer ? inspectedTerminalId ?? '' : '',
@@ -617,25 +631,18 @@ export function AgentInfoSidebar() {
   })
 
   /**
-   * WHICH COLUMN, and it is a choice between two components rather than a mode inside one.
+   * WHICH COLUMN, and it is a choice between components rather than a mode inside one.
    *
-   * A planner that has announced a spec file gets the planner column: no ticket card, no
-   * repository cards, no add-repository box — it has no branch, no diff and no PR, so those
-   * would be four empty cards above the one thing worth reading.
-   *
-   * A planner that has NOT announced one yet keeps the ordinary column, which is why this
-   * is keyed on `spec` and not on the agent's type: an empty frame where the document will
-   * be is worse than the header the agent already has.
+   * A planner gets the planner column from its first write: its step, then the tickets it
+   * filed and the spec once it has said where it writes it. It has no branch, no diff and
+   * no PR, so the coder's cards would all be empty.
    *
    * A REVIEWER always gets its own column, repository or not: its type only arrives with the
    * PR it reads.
    */
-  const planning = Boolean(activeTerminal && spec)
-  /* THE COLUMN AND EVERY CARD IN IT are the design system's — the ground, the fold, the face,
-     the order of the regions, the cards themselves, and the repository picker the column's
-     own box opens. What is left in this file is which agent this is and what each region
-     SAYS. */
-  return planning ? (
+  /* THE COLUMN AND EVERY CARD IN IT are the design system's. What is left in this file is
+     which agent this is and what each region SAYS. */
+  return plannerColumn ? (
     <SidebarAgentPlannerInfo
       // A new file starts fresh: at the top of the NEW spec rather than wherever the
       // previous one had been left.
@@ -643,8 +650,7 @@ export function AgentInfoSidebar() {
       width={width}
       collapsed={!isOpen}
       animate={animateWidth}
-      usage={shownUsage}
-      spec={specCard}
+      {...plannerColumn}
     />
   ) : reviewerColumn ? (
     <SidebarAgentReviewerInfo
@@ -658,7 +664,9 @@ export function AgentInfoSidebar() {
   ) : (
     <SidebarAgentCoderInfo
       width={width}
-      collapsed={!isOpen}
+      /* Folded with no session on screen (board A4): the centre offers what to open, and a
+         column with nothing to say would only narrow it. */
+      collapsed={!isOpen || !activeTerminal}
       animate={animateWidth}
       emptyLabel={activeTerminal ? undefined : t('agentInfo.noActiveAgent')}
       /* Switched off from Appearance → Sidebars; on by default, and shown for the whole life

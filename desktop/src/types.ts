@@ -1429,7 +1429,18 @@ export interface ToVerifyItem {
  * The list is the server's whitelist too: a value outside it is dropped, and a test locks
  * every `phase=` a SKILL.md sends to a member here.
  */
-export const AGENT_PHASES = ['prep', 'plan', 'code', 'code-done', 'committing'] as const
+export const CODER_PHASES = ['prep', 'plan', 'code', 'code-done', 'committing'] as const
+
+/**
+ * Where a PLANNER stands inside `planning`, as /magic:plan announces it: taking the idea and
+ * picking the repository, reading the code, the framing questions, sizing and splitting,
+ * the review of the spec and its tickets, then filing them. `planned` ends it: the server
+ * clears the phase on any status written without one, as for a coder.
+ */
+export const PLANNER_PHASES = ['idea', 'explore', 'frame', 'split', 'approve', 'create'] as const
+export type PlannerPhase = (typeof PLANNER_PHASES)[number]
+
+export const AGENT_PHASES = [...CODER_PHASES, ...PLANNER_PHASES] as const
 export type AgentPhase = (typeof AGENT_PHASES)[number]
 
 /** Where one step of the agent's plan stands. Anything else in the file reads as `pending`. */
@@ -1532,6 +1543,18 @@ export interface TerminalMetadata {
    * it (see `PlanSession.number`). Absent on a row from before numbers existed.
    */
   planNumber?: number
+  /**
+   * The tickets a planner filed, as /magic:plan sends them to `/plan/tickets`: kept on the
+   * agent too, so its column lists them without reading the cloud (and with sync off).
+   */
+  planTickets?: PlanTicket[]
+  /**
+   * The tickets the plan PROPOSES, before any exists: /magic:plan sends them at its review
+   * (`/plan/proposed`), so the column lists what is about to be filed. Local only.
+   */
+  planProposed?: PlanProposedTicket[]
+  /** How many of them are filed so far, during the creation step (`/plan/progress`). */
+  planCreated?: number
   /**
    * Absent on agents created before the type existed, and on any agent whose skill
    * has not announced one yet. Readers must treat absent as `coder`: that is what
@@ -2979,6 +3002,12 @@ export type PlanEditPolicy = (typeof PLAN_EDIT_POLICIES)[number]
 
 export function isPlanEditPolicy(value: unknown): value is PlanEditPolicy {
   return typeof value === 'string' && (PLAN_EDIT_POLICIES as readonly string[]).includes(value)
+}
+
+/** One ticket a plan proposes, before it is filed: its title and whether it is the epic. */
+export interface PlanProposedTicket {
+  title: string
+  kind: 'epic' | 'story'
 }
 
 /**

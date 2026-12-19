@@ -43,6 +43,7 @@ import {
   setJiraCallbackHandler,
   setReporterCheck,
   parsePlanTickets,
+  parsePlanProposed,
 } from './status-server'
 
 describe('parseStatusLinePayload', () => {
@@ -1206,5 +1207,27 @@ describe('parsePlanTickets', () => {
     expect(parsePlanTickets(JSON.stringify([
       { key: 'A', url: ' JavaScript:alert(1)', kind: 'story' },
     ]))).toEqual([])
+  })
+})
+
+describe('parsePlanProposed', () => {
+  it('keeps a title and a kind, and drops anything else', () => {
+    const raw = JSON.stringify([
+      { title: ' Epic ', kind: 'epic', extra: 1 },
+      { title: 'Story', kind: 'story' },
+      { title: '', kind: 'story' },
+      { title: 'Bug', kind: 'bug' },
+      null,
+    ])
+    expect(parsePlanProposed(raw)).toEqual([
+      { title: 'Epic', kind: 'epic' },
+      { title: 'Story', kind: 'story' },
+    ])
+  })
+
+  it('reads a non-array as nothing, and caps the list', () => {
+    expect(parsePlanProposed('{}')).toEqual([])
+    const many = JSON.stringify(Array.from({ length: 80 }, (_, i) => ({ title: `T${i}`, kind: 'story' })))
+    expect(parsePlanProposed(many)).toHaveLength(50)
   })
 })

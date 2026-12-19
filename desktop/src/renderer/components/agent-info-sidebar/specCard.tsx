@@ -1,5 +1,8 @@
 import { useCallback, useMemo } from 'react'
-import type { SpecCardProps } from '@ds/desktop'
+import type { LabelProps, SpecCardProps } from '@ds/desktop'
+
+/** The plan's badge, as the column's subject draws it. */
+export type PlannerPlanLabel = Omit<LabelProps, 'size' | 'truncate'>
 import { NO_COMMENTS, useStore } from '../../store'
 import FileContentRenderer from '../file-preview/FileContentRenderer'
 import ReviewCommentsButton from '../file-preview/ReviewCommentsButton'
@@ -7,10 +10,7 @@ import { commentFileKey, SPEC_FINGERPRINT, type CommentTarget } from '../../util
 import {
   collectDocumentComments, type ReviewComment, type ReviewCommentGroup,
 } from '../../utils/reviewComments'
-import { useRepoColors } from './RepoMark'
-import { useStatusPicker } from './statusPicker'
 import { NotebookPen } from '@ds/desktop/icons'
-import { useAgentIdentityFields, type AgentIdentity } from './AgentIdentityFields'
 import { useT } from '../../i18n'
 
 /**
@@ -53,21 +53,6 @@ interface SpecCardOptions {
    */
   agentId: string
   /**
-   * The title, plus its editing state. This card is the ONLY one on screen, so it carries
-   * the agent's identity that the ticket card would otherwise hold — read AND editable, so
-   * replacing that card takes no capability away. The description is not rendered: the spec
-   * itself is the planning agent's long-form text.
-   */
-  identity: AgentIdentity
-  /**
-   * Names of the repositories attached to the agent. They are this card's heading: the
-   * repository CARDS are gone for a planning agent — it has no branch, no diff and no PR
-   * for them to show — but which repository is being planned against still matters, and it
-   * is the one thing those cards said that is worth keeping.
-   */
-  repoNames: string[]
-  status: string
-  /**
    * The plan's row, written onto the agent by the desktop as soon as it exists — see
    * `TerminalMetadata.planId`. Absent while signed out, or before the first write lands.
    */
@@ -80,28 +65,21 @@ interface SpecCardOptions {
   filePath: string
   /** From `usePlanSpec`; every bump re-reads the file in place. */
   refreshToken: number
-  onStatusChange?: (status: string) => void
 }
 
 export function useSpecCard({
   agentId,
-  identity,
-  repoNames,
-  status,
   planId,
   planNumber,
   repoPath,
   filePath,
   refreshToken,
-  onStatusChange,
-}: SpecCardOptions): SpecCardProps {
+}: SpecCardOptions): { plan: PlannerPlanLabel; card: SpecCardProps } {
   const t = useT()
   const setSelectedFile = useStore(s => s.setSelectedFile)
   const openPlansModal = useStore(s => s.openPlansModal)
   const openPlansPicker = useStore(s => s.openPlansPicker)
-  const openRepoSettings = useStore(s => s.openRepoSettings)
   const focusFileComment = useStore(s => s.focusFileComment)
-  const repoColors = useRepoColors()
 
   /**
    * How this document's comments are named in the store — the same key the layer below
@@ -177,24 +155,11 @@ export function useSpecCard({
     setSelectedFile({ repoPath, path: filePath, status: '', spec: { agentId } })
   }, [setSelectedFile, repoPath, filePath, agentId])
 
-  const statusPicker = useStatusPicker({ status, agentType: 'planner', onStatusChange })
-  const { title } = useAgentIdentityFields(identity)
-
   return {
-    // Clickable like a coder's repository header, and to the same page.
-    repos: repoNames.map(name => ({ name, color: repoColors[name], onClick: () => openRepoSettings(name) })),
-    // With no repository attached the spec's own file name stands in, so the row is never
-    // left empty. The card decides WHEN to use it — it is the one that knows whether the
-    // chips above drew anything.
-    emptyLabel: filePath,
     // From the first write: the plan exists before a word of the spec does. Until it
-    // does — signed out, or an agent from before the link — the badge is the ticket
-    // badge's placeholder, and picking one attaches it by hand.
-    //
-    // THE TICKET BADGE'S SHAPE, with our own mark where a tracker's would be: the
-    // `magic-slash` tone the Plans page's `#7` wears, so the badge and the row it opens
-    // read as the same plan. No icon passed — the tone brings the logo, as a tracker's
-    // tone brings Jira's.
+    // does (signed out, or an agent from before the link) the badge is the placeholder,
+    // and picking one attaches it by hand. The column's subject carries it, as a coder's
+    // carries its ticket.
     plan: planId
       ? {
           children: typeof planNumber === 'number'
@@ -213,43 +178,43 @@ export function useSpecCard({
           onClick: () => openPlansPicker(agentId),
           className: 'gap-1',
         },
-    comments: commentCount > 0 ? (
-      <ReviewCommentsButton
-        variant="header"
-        repoPath={repoPath}
-        groups={groups}
-        total={commentCount}
-        /* The agent that OWNS this spec, whatever terminal is active. */
-        targetTerminalId={agentId}
-        onJump={handleJumpToComment}
-        /* No `onSent`: the card sits beside the terminal the paste landed in rather than
-           over it, so there is nothing to get out of the way. */
-      />
-    ) : undefined,
-    status: statusPicker,
-    expand: { title: t('agentInfo.spec.open'), onClick: handleExpand },
-    title,
-    scrollToTopLabel: t('agentInfo.spec.scrollToTop'),
-    /* Pinned: a spec is read with `status: ''`, so it never gets diff annotation and raw
-       markdown would cost the reader the formatting for nothing.
+    card: {
+      title: t('agentInfo.spec.title'),
+      comments: commentCount > 0 ? (
+        <ReviewCommentsButton
+          variant="header"
+          repoPath={repoPath}
+          groups={groups}
+          total={commentCount}
+          /* The agent that OWNS this spec, whatever terminal is active. */
+          targetTerminalId={agentId}
+          onJump={handleJumpToComment}
+          /* No `onSent`: the card sits beside the terminal the paste landed in rather than
+             over it, so there is nothing to get out of the way. */
+        />
+      ) : undefined,
+      expand: { label: t('agentInfo.spec.openShort'), onClick: handleExpand },
+      /* Pinned: a spec is read with `status: ''`, so it never gets diff annotation and raw
+         markdown would cost the reader the formatting for nothing.
 
-       `commentable="spec"`, and the string rather than `true` is the whole of it: the reader
-       may quote a passage of the spec and leave a note on it, and those notes are keyed so
-       that they survive the agent rewriting the document underneath them.
-       `FileContentRenderer`'s own prop carries the argument, and `SPEC_FINGERPRINT` the key
-       arithmetic behind it. Nothing else here changes — `refreshToken` already re-reads in
-       place rather than remounting, which is what lets a marker settle back onto its passage
-       instead of being unmounted with the subtree it was in. */
-    children: (
-      <FileContentRenderer
-        repoPath={repoPath}
-        filePath={filePath}
-        status=""
-        markdownMode="rendered"
-        refreshToken={refreshToken}
-        notFoundLabel={t('agentInfo.spec.drafting')}
-        commentable="spec"
-      />
-    ),
+         `commentable="spec"`, and the string rather than `true` is the whole of it: the reader
+         may quote a passage of the spec and leave a note on it, and those notes are keyed so
+         that they survive the agent rewriting the document underneath them.
+         `FileContentRenderer`'s own prop carries the argument, and `SPEC_FINGERPRINT` the key
+         arithmetic behind it. Nothing else here changes — `refreshToken` already re-reads in
+         place rather than remounting, which is what lets a marker settle back onto its passage
+         instead of being unmounted with the subtree it was in. */
+      children: (
+        <FileContentRenderer
+          repoPath={repoPath}
+          filePath={filePath}
+          status=""
+          markdownMode="rendered"
+          refreshToken={refreshToken}
+          notFoundLabel={t('agentInfo.spec.drafting')}
+          commentable="spec"
+        />
+      ),
+    },
   }
 }

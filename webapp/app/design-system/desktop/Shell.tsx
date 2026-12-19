@@ -98,6 +98,7 @@ import { SidebarAgentCoderInfoEntry } from './entries/SidebarAgentCoderInfoEntry
 import { SidebarAgentPlannerInfoEntry } from './entries/SidebarAgentPlannerInfoEntry'
 import { SidebarAgentReviewerInfoEntry } from './entries/SidebarAgentReviewerInfoEntry'
 import { SpecCardEntry } from './entries/SpecCardEntry'
+import { PlanTicketsCardEntry } from './entries/PlanTicketsCardEntry'
 import { ModalEntry } from './entries/ModalEntry'
 import { RepositorySelectorEntry } from './entries/RepositorySelectorEntry'
 import { ColorsEntry } from './entries/ColorsEntry'
@@ -302,6 +303,7 @@ const ENTRIES: Record<
   sidebaragentplannerinfo: SidebarAgentPlannerInfoEntry,
   sidebaragentreviewerinfo: SidebarAgentReviewerInfoEntry,
   speccard: SpecCardEntry,
+  planticketscard: PlanTicketsCardEntry,
   modal: ModalEntry,
   repositoryselector: RepositorySelectorEntry,
   banner: BannerEntry,

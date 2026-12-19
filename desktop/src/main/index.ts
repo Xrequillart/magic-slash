@@ -1080,6 +1080,8 @@ async function initializeHooksAndSessions() {
     // app already has it.
     setPlanTicketsCallback((terminalId: string, tickets) => {
       const specPath = readAgents().find((a) => a.id === terminalId)?.metadata?.specPath
+      // On the agent first: its column lists them, whatever the cloud does with them.
+      applyMetadata(terminalId, { planTickets: tickets })
       if (!specPath) return
       void syncPlanTickets(terminalId, specPath, tickets)
     })

@@ -3,11 +3,22 @@ import { Bot } from '@ds/desktop/icons'
 import { useTerminals } from '../../hooks/useTerminals'
 import { useOrderedTerminals } from '../../hooks/useOrderedTerminals'
 import { useStore } from '../../store'
-import { DEFAULT_MAX_SESSIONS, DEFAULT_SPLIT_NEW_AGENT_PANE, type AgentType, type InitialPromptMode, type LaunchMetadata } from '../../../types'
+import { DEFAULT_MAX_SESSIONS, type TerminalState, DEFAULT_SPLIT_NEW_AGENT_PANE, type AgentType, type InitialPromptMode, type LaunchMetadata } from '../../../types'
 import { AgentPane } from '../../components/AgentPane'
+import { NoSessionState, type NoSessionStateTone } from '@ds/desktop'
 import { showToast } from '../../components/Toast'
 import { useT } from '../../i18n'
+import { formatTimestamp } from '../../components/agent-info-sidebar/utils'
 import { BTN_PRIMARY } from '../../theme/controls'
+
+/** The dot of a session to pick up again, in the left sidebar's tones. */
+const SESSION_TONE: Record<TerminalState, NoSessionStateTone> = {
+  working: 'working',
+  waiting: 'waiting',
+  completed: 'done',
+  error: 'error',
+  idle: 'idle',
+}
 
 const DEFAULT_PATH = '~/Documents'
 
@@ -283,7 +294,6 @@ export function TerminalsPage() {
 
   // Detect platform for keyboard shortcut display
   const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0
-  const shortcutKey = isMac ? '⌘N' : 'Ctrl+N'
 
   // Memoize filtered terminal lists using zone assignments
   const primaryTerminals = useMemo(
@@ -295,6 +305,28 @@ export function TerminalsPage() {
     [terminals, isSplitMode, rightPaneTerminalIds]
   )
 
+  /* BOARD A4: sessions exist and none is on screen (a reload whose last session was a script
+     terminal clears the active one). The latest are offered to pick up again rather than an
+     empty pane. With no session at all, only the way to start one. */
+  const noneOpen = !isSplitMode && terminals.length > 0 && !terminals.some(terminal => terminal.id === activeTerminalId)
+  // When each session was last active: its current conversation's last write, the reading the
+  // title bar's history makes. Only read while the list is on screen.
+  const [lastActive, setLastActive] = useState<Record<string, number>>({})
+  const terminalIds = terminals.map(terminal => terminal.id).join(',')
+  useEffect(() => {
+    if (!noneOpen) return
+    let cancelled = false
+    void Promise.all(terminalIds.split(',').map(async (id) => {
+      const sessions = await window.electronAPI.terminal.listSessions(id).catch(() => [])
+      const current = sessions.find(session => session.current)
+      return [id, current?.lastActiveAt ?? current?.startedAt] as const
+    })).then((entries) => {
+      if (cancelled) return
+      setLastActive(Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => typeof entry[1] === 'number')))
+    })
+    return () => { cancelled = true }
+  }, [noneOpen, terminalIds])
+
   // Guarded focus handlers - only update store when pane actually changes
   const handlePrimaryFocus = useCallback(() => {
     if (focusedPane !== 'primary') setFocusedPane('primary')
@@ -303,30 +335,36 @@ export function TerminalsPage() {
     if (focusedPane !== 'secondary') setFocusedPane('secondary')
   }, [focusedPane, setFocusedPane])
 
-  if (terminals.length === 0 || debugEmptyState) {
+  if (terminals.length === 0 || debugEmptyState || noneOpen) {
+    // Latest first, by the last write of each session's conversation; one never read yet
+    // falls back on when the agent was created.
+    const activeAt = (terminal: (typeof terminals)[number]) => lastActive[terminal.id] ?? terminal.tsCreate ?? 0
+    const now = Date.now()
+    const recent = debugEmptyState ? [] : [...terminals].sort((a, b) => activeAt(b) - activeAt(a)).slice(0, 3)
     return (
-      // Same sunken wash as the two sidebars: with no terminal painted over it,
-      // the pane reads as part of the chrome rather than as a hole in it.
-      <div className="h-full flex items-center justify-center bg-surface-sunken animate-fade-in">
-        <div className="w-80 max-w-[80%] bg-surface border border-line rounded-2xl px-8 py-9 text-center">
-          <div className="w-14 h-14 mx-auto mb-5 rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center">
-            <Bot className="w-7 h-7 text-accent" />
-          </div>
-          <p className="text-lg font-semibold mb-1.5">{t('terminals.emptyTitle')}</p>
-          <p className="text-text-secondary text-sm leading-relaxed mb-6">{t('terminals.emptyHint')}</p>
-          <button
-            // Wrapped rather than passed straight through: the handler's first
-            // argument is now a launch detail, and a click event is not one.
-            onClick={() => createTerminal()}
-            disabled={isCreating}
-            className={`${BTN_PRIMARY} w-full justify-center disabled:opacity-50`}
-          >
-            <Bot className="w-3.5 h-3.5" />
-            {isCreating ? t('terminals.launching') : t('terminals.launch')}
-            <span className="ml-1 px-1.5 py-0.5 rounded bg-on-brand/15 text-[10px] font-medium">{shortcutKey}</span>
-          </button>
-        </div>
-      </div>
+      <NoSessionState
+        title={t(recent.length > 0 ? 'terminals.noneOpenTitle' : 'terminals.emptyTitle')}
+        hint={t(recent.length > 0 ? 'terminals.noneOpenHint' : 'terminals.emptyHint')}
+        sessionsTitle={t('terminals.recent')}
+        sessions={recent.map(terminal => ({
+          id: terminal.id,
+          name: terminal.metadata?.title || terminal.name,
+          detail: [
+            terminal.repositories[0]?.split('/').filter(Boolean).pop(),
+            activeAt(terminal) ? formatTimestamp(activeAt(terminal), now, t) : undefined,
+          ].filter(Boolean).join(' · ') || undefined,
+          tone: SESSION_TONE[terminal.state],
+          onSelect: () => setActiveTerminal(terminal.id),
+        }))}
+        newSession={{
+          // Wrapped rather than passed straight through: the handler's first argument is a
+          // launch detail, and a click event is not one.
+          label: isCreating ? t('terminals.launching') : t('terminals.launch'),
+          onClick: () => void createTerminal(),
+          busy: isCreating,
+          shortcut: isMac ? ['⌘', 'N'] : ['Ctrl', 'N'],
+        }}
+      />
     )
   }
 

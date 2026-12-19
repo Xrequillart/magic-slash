@@ -100,6 +100,7 @@ export type EntryId =
   | 'sidebaragentplannerinfo'
   | 'sidebaragentreviewerinfo'
   | 'speccard'
+  | 'planticketscard'
   | 'modal'
   | 'repositoryselector'
   | 'banner'
@@ -261,6 +262,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   sidebaragentplannerinfo: 'SidebarAgentPlannerInfo',
   sidebaragentreviewerinfo: 'SidebarAgentReviewerInfo',
   speccard: 'SpecCard',
+  planticketscard: 'PlanTicketsCard',
   modal: 'Modal',
   repositoryselector: 'RepositorySelector',
   banner: 'Banner',
@@ -479,11 +481,12 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'icon',
     'text',
   ],
-  sidebaragentplannerinfo: ['contextagentcard', 'speccard'],
+  sidebaragentplannerinfo: ['titleagentcard', 'currentstepcard', 'planticketscard', 'speccard'],
   sidebaragentreviewerinfo: ['titleagentcard', 'runningscriptscard', 'currentstepcard', 'reviewresultcard', 'prwatchcard', 'repositoryselector'],
   modal: [],
   repositoryselector: ['modal', 'card', 'label', 'buttonicon'],
-  speccard: ['card', 'label', 'status', 'editabletext', 'buttonicon'],
+  speccard: ['card', 'button'],
+  planticketscard: ['card', 'trackerbadge', 'status'],
   banner: ['button', 'icon', 'text'],
   agent: ['loader', 'icon', 'text'],
   livepill: [],
@@ -632,6 +635,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   accountcard: 'Who is signed in, and what you can do about it',
   whatsnewdialog: 'What the version you just installed brought',
   speccard: 'A plan being written, live',
+  planticketscard: 'The tickets a plan filed',
   modal: 'The ground a dialog floats on',
   repositoryselector: 'Which repositories an agent works in',
   item: 'One row of a list, and the stack it belongs to',
