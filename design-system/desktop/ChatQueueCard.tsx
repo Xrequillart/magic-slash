@@ -27,21 +27,21 @@ export interface ChatQueueCardProps {
 
 export function ChatQueueCard({ prompts, labels }: ChatQueueCardProps) {
   return (
-    <div className={`rounded-xl border border-line ${RAISED_PLATE} p-1`}>
-      <div className="px-2.5 pb-1.5 pt-1.5">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
+    <div className={`rounded-2xl border border-line ${RAISED_PLATE} p-1.5`}>
+      <div className="px-3 pb-2 pt-1.5">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
           {labels.title}
-          <span className="rounded-full bg-accent/10 px-1.5 text-[11px] tabular-nums text-accent">{prompts.length}</span>
+          <span className="rounded-full bg-accent/10 px-2 text-xs tabular-nums text-accent">{prompts.length}</span>
         </p>
-        <p className="text-xs text-text-secondary/70">{labels.hint}</p>
+        <p className="text-sm text-text-secondary/70">{labels.hint}</p>
       </div>
       <ol className="max-h-72 overflow-y-auto">
         {prompts.map((prompt, index) => (
-          <li key={prompt.id} className="flex items-start gap-2.5 rounded-lg px-2.5 py-1.5">
-            <span className="mt-px flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-ink/5 text-[10px] font-medium tabular-nums text-text-secondary">
+          <li key={prompt.id} className="flex items-start gap-2.5 rounded-xl px-3 py-2">
+            <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-ink/5 text-[11px] font-medium tabular-nums text-text-secondary">
               {index + 1}
             </span>
-            <span className="min-w-0 flex-1 whitespace-pre-wrap break-words text-xs text-ink line-clamp-4" title={prompt.text}>
+            <span className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm text-ink line-clamp-4" title={prompt.text}>
               {prompt.text}
             </span>
           </li>

@@ -40,7 +40,7 @@ export function ChatCommandMenu({ commands, highlighted, onPick, onHover, intera
     <div
       ref={listRef}
       role="listbox"
-      className={`max-h-72 overflow-y-auto rounded-xl border border-line ${RAISED_PLATE} p-1`}
+      className={`max-h-72 overflow-y-auto rounded-2xl border border-line ${RAISED_PLATE} p-1.5`}
     >
       {commands.map((command, index) => {
         const on = index === highlighted
@@ -56,13 +56,13 @@ export function ChatCommandMenu({ commands, highlighted, onPick, onHover, intera
               onPick(command)
             }}
             onMouseEnter={() => onHover(index)}
-            className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 ${on ? 'bg-accent/10' : ''}`}
+            className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 ${on ? 'bg-accent/10' : ''}`}
           >
-            <span className={`flex-shrink-0 font-mono text-xs font-medium ${on ? 'text-accent' : 'text-ink'}`}>/{command.name}</span>
-            <span className="min-w-0 flex-1 truncate text-xs text-text-secondary/70">{command.description}</span>
+            <span className={`flex-shrink-0 font-mono text-sm font-medium ${on ? 'text-accent' : 'text-ink'}`}>/{command.name}</span>
+            <span className="min-w-0 flex-1 truncate text-sm text-text-secondary/70">{command.description}</span>
             {command.interactive && (
               <span title={interactiveHint} className="flex-shrink-0">
-                <SquareTerminal className="w-3.5 h-3.5 text-icon-muted" />
+                <SquareTerminal className="w-4 h-4 text-icon-muted" />
               </span>
             )}
           </div>
