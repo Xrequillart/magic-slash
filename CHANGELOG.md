@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.146.0] - 2026-12-19
+
+### Added
+
+- **Desktop**: paint the composer focus, send button and typed commands in the prompt colour
+
+### Changed
+
+- **Desktop**: shape the chat bubbles as a messaging thread, tightening the corners between grouped replies
+- **Desktop**: round the chat command, subagent and queue cards more and enlarge their text
+- **Desktop**: keep the branch card and its copy button green with or without a base branch
+- **Desktop**: draw the pull request card's error and watcher-off notices as rounded tiles
+
 ## [0.145.2] - 2026-12-18
 
 ### Changed
@@ -4907,6 +4920,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.146.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.146.0
 [0.145.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.145.2
 [0.145.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.145.1
 [0.145.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.145.0
