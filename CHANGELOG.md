@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.149.1] - 2026-12-19
+
+### Changed
+
+- **Desktop**: hide the composer's border until it takes the focus
+
 ## [0.149.0] - 2026-12-19
 
 ### Added
@@ -4965,6 +4971,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.149.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.149.1
 [0.149.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.149.0
 [0.148.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.148.0
 [0.147.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.147.0
