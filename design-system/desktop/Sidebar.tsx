@@ -249,8 +249,11 @@ export function Sidebar({
   const width = compact ? SIDEBAR_COMPACT_WIDTH : SIDEBAR_WIDTH
 
   return (
+    /* THE THEME'S OWN FLOOR, `bg`: one step up from the chat (`surface-sunken`) and one
+       below the info column (`COLUMN_GROUND`), so the window reads chat, this, then the
+       column, the conversation staying the darkest and quietest thing on screen. */
     <div
-      className={`bg-surface-sunken flex flex-col h-full relative z-10
+      className={`bg-bg flex flex-col h-full relative z-10
         transition-all duration-300 ease-in-out ${className}`}
       style={{ width, marginLeft: collapsed ? -width : 0 }}
     >
