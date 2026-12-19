@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import FileContentRenderer from './file-preview/FileContentRenderer'
-import FileHeader, { statusConfigFor } from './file-preview/FileHeader'
+import FileHeader from './file-preview/FileHeader'
 import FileReviewCard from './file-preview/FileReviewCard'
 import ReviewHeader from './file-preview/ReviewHeader'
 import ChangeNavigator from './file-preview/ChangeNavigator'
@@ -22,6 +22,7 @@ import {
 import { SPEC_FINGERPRINT, type CommentTarget } from '../utils/commentAnchors'
 import { cumulativeOffsetTop, findScrollContainer } from '../utils/scrollGeometry'
 import { useT } from '../i18n'
+import { ReviewFileList } from '@ds/desktop'
 
 /**
  * How long a step between two changes takes.
@@ -182,8 +183,15 @@ export default function FilePreviewPanel() {
   // Store actions: their identity never changes, so they need no memoising.
   const focusFileComment = useStore(s => s.focusFileComment)
   const toggleReviewFileCollapsed = useStore(s => s.toggleReviewFileCollapsed)
+  const openRepoReview = useStore(s => s.openRepoReview)
   const prevTerminalId = useRef(activeTerminalId)
   const [isClosing, setIsClosing] = useState(false)
+  /**
+   * The card the review is scrolled to, lit in the file list: the last card whose top
+   * has reached the top of the view. Set straight away on a click in the list, so the
+   * row lights before the scroll lands.
+   */
+  const [activeFileIndex, setActiveFileIndex] = useState(0)
   const isClosingRef = useRef(false)
   const [prevSelectedFile, setPrevSelectedFile] = useState(selectedFile)
   const [prevReviewRepo, setPrevReviewRepo] = useState<string | null>(review?.repoPath ?? null)
@@ -320,6 +328,10 @@ export default function FilePreviewPanel() {
     resetGeometry()
   }
 
+  if (reviewRepo !== prevReviewRepo || anchorSeq !== prevAnchorSeq) {
+    const anchored = review ? review.files.findIndex(f => f.path === review.anchorPath) : -1
+    if (anchored !== activeFileIndex) setActiveFileIndex(Math.max(0, anchored))
+  }
   if (reviewRepo !== prevReviewRepo) {
     // A different repository: different cards, different everything.
     setPrevReviewRepo(reviewRepo)
@@ -656,6 +668,35 @@ export default function FilePreviewPanel() {
     if (!container) return
     animateScrollTo(container, jumpScrollTop(offsetPx, trackHeight, readView(container)))
   }, [readView, animateScrollTo])
+
+  /**
+   * Which card the reader is on, read off the scroll: the last one whose top has come
+   * within a card gap of the view's top. A review only: a single file has no list.
+   */
+  const trackActiveFile = useCallback(() => {
+    const container = scrollRef.current
+    const content = contentRef.current
+    if (!review || !container || !content) return
+    const top = container.getBoundingClientRect().top + ANCHOR_MARGIN_PX + 1
+    let active = 0
+    for (const card of content.querySelectorAll<HTMLElement>('[data-file-index]')) {
+      if (card.getBoundingClientRect().top > top) break
+      active = Number(card.dataset.fileIndex)
+    }
+    setActiveFileIndex(active)
+  }, [review])
+
+  const handleScrollAndTrack = useCallback(() => {
+    handleScroll()
+    trackActiveFile()
+  }, [handleScroll, trackActiveFile])
+
+  /** A row of the file list: the review re-anchors on that file, as a sidebar click does. */
+  const handleSelectFile = useCallback((index: number) => {
+    if (!review) return
+    setActiveFileIndex(index)
+    openRepoReview({ repoPath: review.repoPath, repoName: review.repoName, files: review.files }, review.files[index].path)
+  }, [review, openRepoReview])
 
   const handleClose = useCallback(() => {
     if (isClosingRef.current) return
@@ -1036,11 +1077,6 @@ export default function FilePreviewPanel() {
 
   if (!isOpen) return null
 
-  // Only for the drawer's left rail. A REVIEW gets the neutral one: `statusConfigFor`
-  // answers for one status, and a repository holds several — painting the rail from any
-  // one file's would state something false about the other thirty-nine.
-  const statusCfg = selectedFile ? statusConfigFor(selectedFile.status) : null
-
   /**
    * The ruler's geometry, recomputed each render from the numbers in state — or `null`
    * for the previews that get no ruler at all.
@@ -1078,15 +1114,27 @@ export default function FilePreviewPanel() {
   return (
     <>
       <div
-        className="fixed inset-0 z-[59]"
+        className={`fixed inset-0 z-[59] bg-black/40 transition-opacity ${isClosing ? 'opacity-0' : ''}`}
         onClick={handleClose}
       />
-      <div className={`fixed right-0 top-0 h-full w-[70%] z-[60] flex flex-col bg-bg border-l-4 ${statusCfg?.border ?? 'border-l-line'} ${isClosing ? 'animate-slide-out' : 'animate-slide-in'}`}>
+      {/* A SHEET FLOATING OVER THE APP, off its edges: the whole window for a review, which
+          lists its files in a column beside the cards; the right 70% for a single file.
+          No status rail any more: the list's dots and the header's badge say it. */}
+      <div className={`fixed z-[60] flex overflow-hidden rounded-[28px] bg-bg shadow-2xl ring-1 ring-line ${review ? 'inset-3' : 'right-3 top-3 bottom-3 w-[70%]'} ${isClosing ? 'animate-slide-out' : 'animate-slide-in'}`}>
+        {review && review.files.length > 0 && (
+          <ReviewFileList
+            className="w-72 flex-shrink-0 border-r border-line-subtle px-2 pt-4 pb-2 electron-no-drag"
+            title={review.repoName}
+            subtitle={t(review.files.length === 1 ? 'filePreview.filesChanged.one' : 'filePreview.filesChanged.other', { count: review.files.length })}
+            files={review.files}
+            activeIndex={activeFileIndex}
+            onSelect={handleSelectFile}
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
         {review ? (
           <ReviewHeader
-            repoName={review.repoName}
-            repoPath={review.repoPath}
-            fileCount={review.files.length}
+            path={review.files[activeFileIndex]?.path ?? null}
             counts={repoCounts}
             onClose={handleClose}
           />
@@ -1136,7 +1184,7 @@ export default function FilePreviewPanel() {
         <div className="relative flex-1 min-h-0 flex flex-col">
           <div
             ref={scrollRef}
-            onScroll={handleScroll}
+            onScroll={handleScrollAndTrack}
             tabIndex={-1}
             /* `RULER_GUTTER` matches the band's own width, and only appears with it:
                the `<pre>` inside CodeView scrolls horizontally on its own, so a long
@@ -1256,6 +1304,7 @@ export default function FilePreviewPanel() {
             onPrevious={goToPrevious}
             onNext={goToNext}
           />
+        </div>
         </div>
       </div>
     </>

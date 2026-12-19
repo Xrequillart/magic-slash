@@ -55,6 +55,17 @@ export function StatusBadge({ status }: { status: string }) {
   )
 }
 
+/** The dot of a git status, as the review's file list draws it: the colour, no letter. */
+const STATUS_DOT: Record<string, string> = {
+  modified: 'bg-yellow', added: 'bg-green', deleted: 'bg-red', renamed: 'bg-accent', untracked: 'bg-orange',
+}
+
+export function StatusDot({ status }: { status: string }) {
+  const cfg = statusConfigFor(status)
+  if (!cfg) return null
+  return <span title={cfg.label} className={`shrink-0 h-1.5 w-1.5 rounded-full ${STATUS_DOT[status] ?? STATUS_DOT.modified}`} />
+}
+
 /**
  * Fold/unfold between a file's changed regions and the whole of it.
  *
@@ -80,7 +91,7 @@ export function WholeFileToggle({ showWholeFile, onToggle }: { showWholeFile: bo
       title={label}
       aria-label={label}
       aria-pressed={showWholeFile}
-      className="shrink-0 p-1.5 rounded-md text-text-secondary hover:text-ink hover:bg-surface-strong transition-colors border-none cursor-pointer bg-transparent"
+      className={`shrink-0 flex h-7 w-7 items-center justify-center rounded-full transition-colors border-none cursor-pointer ${showWholeFile ? 'bg-ink/10 text-ink' : 'bg-transparent text-text-secondary hover:text-ink hover:bg-ink/10'}`}
     >
       {showWholeFile ? <FoldVertical className="w-3.5 h-3.5" /> : <UnfoldVertical className="w-3.5 h-3.5" />}
     </button>
@@ -114,7 +125,7 @@ export function MarkdownModeToggle({ mode, onChange }: { mode: MarkdownMode; onC
     <div
       role="group"
       aria-label={t('filePreview.markdownMode')}
-      className="shrink-0 flex items-center p-0.5 rounded-lg bg-surface-subtle border border-line-field"
+      className="shrink-0 flex items-center p-0.5 rounded-full bg-ink/5"
     >
       {(['raw', 'rendered'] as const).map((option) => (
         <button
@@ -122,9 +133,9 @@ export function MarkdownModeToggle({ mode, onChange }: { mode: MarkdownMode; onC
           type="button"
           onClick={() => onChange(option)}
           aria-pressed={mode === option}
-          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+          className={`h-6 px-3 text-xs font-medium rounded-full transition-colors ${
             mode === option
-              ? 'bg-surface-strong text-ink'
+              ? 'bg-ink/10 text-ink'
               : 'text-text-secondary hover:text-ink'
           }`}
         >
@@ -150,9 +161,9 @@ export function DrawerCloseButton({ onClose }: { onClose: () => void }) {
       onClick={onClose}
       title={t('modal.closeEsc')}
       aria-label={t('modal.closeEsc')}
-      className="p-1.5 rounded-md hover:bg-surface-strong text-text-secondary hover:text-ink transition-colors"
+      className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/[0.07] text-text-secondary hover:text-ink hover:bg-ink/10 transition-colors"
     >
-      <X size={16} />
+      <X size={15} />
     </button>
   )
 }
@@ -169,7 +180,14 @@ export function DrawerCloseButton({ onClose }: { onClose: () => void }) {
  * and nothing about the symptom points at the cause — which is exactly why the next
  * header to be added must not have to rediscover it.
  */
-export const DRAWER_HEADER = 'electron-no-drag flex items-center justify-between px-4 py-3 border-b border-line shrink-0'
+export const DRAWER_HEADER = 'electron-no-drag flex items-start justify-between pl-5 pr-3 py-3 shrink-0'
+
+/**
+ * The header's right-hand controls, one close-button tall: with the header's `pt-3 pr-3`
+ * the 32px button sits 12px off the sheet's top and right edges, which is what the
+ * sheet's 28px corner is drawn around (16 + 12).
+ */
+export const DRAWER_HEADER_TRAILING = 'flex h-8 items-center gap-2 ml-3 shrink-0'
 
 const EXT_LABELS: Record<string, string> = {
   ts: 'TypeScript', tsx: 'TSX', js: 'JavaScript', jsx: 'JSX',
@@ -231,14 +249,14 @@ export default function FileHeader({ filePath, status, canExpand, showWholeFile,
 
   return (
     <div className={DRAWER_HEADER}>
-      <div className="flex items-center gap-2.5 min-w-0">
-        <StatusBadge status={status} />
+      <div className="flex min-h-8 items-center gap-2.5 min-w-0">
+        <StatusDot status={status} />
         <div className="flex flex-col min-w-0">
-          <span className="text-sm font-medium text-ink truncate">{fileName}</span>
-          <span className="text-xs text-text-secondary truncate">{filePath}</span>
+          <span className="text-[15px] font-medium text-ink truncate">{fileName}</span>
+          <span className="font-mono text-xs text-text-secondary truncate">{filePath}</span>
         </div>
       </div>
-      <div className="flex items-center gap-2 ml-3 shrink-0">
+      <div className={DRAWER_HEADER_TRAILING}>
         {trailing}
         {/* The same pill as the extension label beside it — same type scale, background,
             border and radius — so the header reads as one row of chips rather than as a
@@ -247,7 +265,7 @@ export default function FileHeader({ filePath, status, canExpand, showWholeFile,
             Shared with the review's file cards rather than respelled there: a second
             copy is how the two would end up disagreeing about the minus sign. */}
         <ChangeCountChip counts={counts} />
-        <span className="text-[10px] font-medium text-text-secondary bg-surface border border-line-field rounded px-1.5 py-0.5">
+        <span className="flex h-6 items-center rounded-full bg-ink/[0.07] px-2.5 text-[11px] font-medium text-text-secondary">
           {getExtLabel(filePath)}
         </span>
         {canExpand && <WholeFileToggle showWholeFile={showWholeFile} onToggle={onToggleWholeFile} />}
