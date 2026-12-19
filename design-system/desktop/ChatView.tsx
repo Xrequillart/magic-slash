@@ -973,12 +973,14 @@ export function ChatView({
               aria-hidden
               className="pointer-events-none absolute -inset-x-2.5 -top-2.5 -bottom-5 backdrop-blur-md [mask-image:linear-gradient(to_bottom,transparent,black_10px)]"
             />
+            {/* THE BORDER WEARS THE PLATE'S OWN COLOUR at rest, so the card reads as one
+                surface, and only the focus draws its edge. */}
             {/* ONE LINE IS A PILL, as the prompts it sends are: the card is fully round while
                 it holds a single line, its round buttons at either end, and takes the softer
                 card corners back once the text wraps or a file is attached. */}
             <div
               ref={fieldCardRef}
-              className={`relative ${composerOneLine && attachments.length === 0 ? 'rounded-full' : 'rounded-2xl'} border border-line ${RAISED_PLATE} p-2 transition-colors focus-within:[border-color:var(--prompt-focus)]`}
+              className={`relative ${composerOneLine && attachments.length === 0 ? 'rounded-full' : 'rounded-2xl'} border ${RAISED_PLATE} [border-color:color-mix(in_srgb,rgb(var(--c-bg-tertiary)),rgb(var(--c-ink))_var(--c-plate-lift,9%))] p-2 transition-colors focus-within:[border-color:var(--prompt-focus)]`}
               style={{ '--prompt-focus': promptFill(promptColor) } as CSSProperties}
             >
               {attachments.length > 0 && (
