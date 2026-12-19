@@ -6,7 +6,7 @@ import { ButtonIcon } from './ButtonIcon'
 import { Loader } from './Loader'
 import { ToolMarkStack } from './ToolMarkStack'
 import { RAISED_PLATE } from './plate'
-import { CLAUDE_CORAL, ClaudeCode } from './brand'
+import { CLAUDE_CORAL, ClaudeCode, Claude } from './brand'
 import { ClaudeCodeTitle } from './ChatHeader'
 import { ClaudeCodeMascot } from './ClaudeCodeMascot'
 import { TypingBubble } from './TypingBubble'
@@ -1447,7 +1447,7 @@ function ReplyRow({ children, avatar = true }: { children: ReactNode; avatar?: b
   return (
     <div className="flex items-end gap-2">
       <span aria-hidden className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${avatar ? 'bg-ink/10' : ''}`}>
-        {avatar && <ClaudeCode className="h-[18px] w-[18px]" style={{ color: CLAUDE_CORAL }} />}
+        {avatar && <Claude className="h-[18px] w-[18px]" />}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5"><ReplyRun>{children}</ReplyRun></div>
     </div>

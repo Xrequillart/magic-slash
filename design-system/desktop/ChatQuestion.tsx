@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from
 import { SquareTerminal } from './icons'
 import { Button } from './Button'
 import { ChatMarkdown } from './ChatMarkdown'
-import { CLAUDE_CORAL, ClaudeCode } from './brand'
+import { Claude } from './brand'
 import type { MenuBarAnswer } from './MenuBarQuestion'
 
 /**
@@ -188,7 +188,7 @@ function QuestionRow({ children, avatar = true }: { children: ReactNode; avatar?
   return (
     <div className="flex items-end gap-2">
       <span aria-hidden className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${avatar ? 'bg-ink/10' : ''}`}>
-        {avatar && <ClaudeCode className="h-[18px] w-[18px]" style={{ color: CLAUDE_CORAL }} />}
+        {avatar && <Claude className="h-[18px] w-[18px]" />}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
