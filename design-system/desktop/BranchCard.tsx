@@ -18,7 +18,8 @@ import { Text } from './Text'
  * would spend a whole row saying the same word twice. Which of those the caller is
  * in is the caller's question; this one only draws what it is handed.
  *
- * GREEN IS THE CURRENT BRANCH and grey is the base, and that is not decoration. The
+ * GREEN IS THE CURRENT BRANCH, its plate with or without a base, and grey is the base.
+ * That is not decoration. The
  * repository card spends green on where you are and red on deletions; a reader
  * scanning four of these cards down a sidebar picks their branch out by colour
  * before reading a single name.
@@ -86,7 +87,7 @@ export function BranchCard({ branch, base, copy, className = '' }: BranchCardPro
       )}
 
       <div
-        className={`${half} flex-1 pr-2 text-green ${base ? '-ml-2.5 min-w-[90px] pl-[18px] bg-green/10' : 'min-w-0 pl-2 bg-ink/5'}`}
+        className={`${half} flex-1 pr-2 text-green bg-green/10 ${base ? '-ml-2.5 min-w-[90px] pl-[18px]' : 'min-w-0 pl-2'}`}
         style={base ? { clipPath: NOTCH } : undefined}
       >
         <Icon glyph={GitBranch} tone="inherit" className="flex-shrink-0" />
@@ -98,15 +99,15 @@ export function BranchCard({ branch, base, copy, className = '' }: BranchCardPro
           // chip that is already one, and the 24px rung would be 24 of this row's 32.
           // Both are `ButtonIcon`'s own answers to being nested — see its notes.
           //
-          // THE TICK'S GREEN IS A TONE and not a class in `className`. It was the
-          // latter for one measurement, which is how long it took to find out the
-          // tick came out grey: two colour classes on one element are settled by the
-          // order Tailwind emitted them in. `ButtonIcon` carries exactly one.
+          // GREEN, THE MARK AND THE TICK ALIKE: it is the current branch's ink, on the
+          // current branch's plate. A TONE and not a class in `className`: two colour
+          // classes on one element are settled by the order Tailwind emitted them in,
+          // which is how the tick once came out grey. `ButtonIcon` carries exactly one.
           <ButtonIcon
             icon={copy.copied ? Check : Copy}
             title={copy.label}
             onClick={copy.onCopy}
-            tone={copy.copied ? 'success' : 'ghost'}
+            tone="success"
             size="xs"
             className="ml-auto"
           />

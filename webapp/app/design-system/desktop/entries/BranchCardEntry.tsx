@@ -135,12 +135,11 @@ export function BranchCardEntry({
   }}
 />`}</Snippet>
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
-          The copy control is a <code>ButtonIcon</code> at <code>ghost</code> and{' '}
-          <code>xs</code>, and both of those exist because of this row. A neutral button
-          inside the chip would be <code>bg-ink/5</code> over <code>bg-ink/5</code> — a square
-          visible at all times inside a plate that is already one — and the 24px rung would be
-          24 of this row’s 32. Neither is a quieter default: they are what a button nested in
-          something else needs, and they belong nowhere near a control standing on its own.
+          The copy control is a <code>ButtonIcon</code> at <code>success</code> and{' '}
+          <code>xs</code>: plate-less and green, the current branch’s own ink on the current
+          branch’s plate, which is green whether a base is drawn or not. A plated button inside
+          the chip would be a square visible at all times inside a plate that is already one,
+          and the 24px rung would be 24 of this row’s 32.
         </p>
       </EntrySection>
     </article>
