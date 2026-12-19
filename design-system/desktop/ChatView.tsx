@@ -862,6 +862,7 @@ export function ChatView({
               onAnswer={onAnswer}
               onShowTerminal={onShowTerminal}
               busy={answering}
+              tint={{ fill: promptFill(promptColor), ink: promptInk(promptColor), hue: promptHue(promptColor) }}
             />
           )}
           {typing && (
