@@ -22,6 +22,8 @@ export function WindowChrome() {
   const splitTerminalId = useStore((s) => s.splitTerminalId)
   const focusedPane = useStore((s) => s.focusedPane)
   const leftSidebarVisible = useStore((s) => s.leftSidebarVisible)
+  // The file drawer floats over the whole window, the buttons' corner included.
+  const drawerOpen = useStore((s) => s.review !== null || s.selectedFile !== null)
   const openCloseAgentModal = useStore((s) => s.openCloseAgentModal)
   const setDisplayMode = useStore((s) => s.setDisplayMode)
   const settingsTab = useStore((s) => s.settingsTab)
@@ -34,10 +36,11 @@ export function WindowChrome() {
   const inspected = terminals.find((terminal) => terminal.id === inspectedId)
 
   // Put back on the way out: a screen with no left sidebar (setup, sign-in) keeps its buttons.
+  // Hidden too while the file drawer is open: its sheet covers the corner they stand in.
   useEffect(() => {
-    void window.electronAPI.window.setButtonsVisible(leftSidebarVisible)
+    void window.electronAPI.window.setButtonsVisible(leftSidebarVisible && !drawerOpen)
     return () => { void window.electronAPI.window.setButtonsVisible(true) }
-  }, [leftSidebarVisible])
+  }, [leftSidebarVisible, drawerOpen])
 
   // Here because this is mounted for as long as the window is: the status button's badge
   // counts the app's setup and its own update (#379, #380) with the sheet shut.
