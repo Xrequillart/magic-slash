@@ -974,7 +974,8 @@ export function ChatView({
                 card corners back once the text wraps or a file is attached. */}
             <div
               ref={fieldCardRef}
-              className={`relative ${composerOneLine && attachments.length === 0 ? 'rounded-full' : 'rounded-2xl'} border border-line ${RAISED_PLATE} p-2 transition-colors focus-within:border-accent`}
+              className={`relative ${composerOneLine && attachments.length === 0 ? 'rounded-full' : 'rounded-2xl'} border border-line ${RAISED_PLATE} p-2 transition-colors focus-within:[border-color:var(--prompt-focus)]`}
+              style={{ '--prompt-focus': promptFill(promptColor) } as CSSProperties}
             >
               {attachments.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 px-1 pb-2 pt-0.5">
@@ -1020,8 +1021,8 @@ export function ChatView({
                     className={`pointer-events-none absolute inset-0 overflow-hidden ${FIELD_TEXT} text-ink`}
                   >
                     {spans.map((span, i) => (span.command
-                      ? <span key={i} className="text-accent">{span.text}</span>
-                      : pasteSpans(span.text, pastes).map((part, j) => (part.paste ? <span key={`${i}.${j}`} className="text-accent">{part.text}</span> : part.text))))}
+                      ? <span key={i} style={{ color: promptHue(promptColor) }}>{span.text}</span>
+                      : pasteSpans(span.text, pastes).map((part, j) => (part.paste ? <span key={`${i}.${j}`} style={{ color: promptHue(promptColor) }}>{part.text}</span> : part.text))))}
                     {ghost && <span className="text-text-secondary/40">{ghost}</span>}
                     {/* A trailing newline would collapse in the mirror and not in the textarea. */}
                     {draft.endsWith('\n') && '\u200b'}
@@ -1040,7 +1041,8 @@ export function ChatView({
                     className={`relative block w-full resize-none bg-transparent ${FIELD_TEXT} text-transparent caret-ink outline-none focus:outline-none focus-visible:outline-none focus:ring-0 placeholder:text-text-secondary/50`}
                   />
                 </div>
-                <ButtonIcon icon={ArrowUp} title={labels.send} onClick={send} tone={ready ? 'accent' : 'solid'} size="md" disabled={!ready} round />
+                {/* The prompt's colour: what is sent here is drawn in it. */}
+                <ButtonIcon icon={ArrowUp} title={labels.send} onClick={send} tone={ready ? 'accent' : 'solid'} fill={ready && promptColor !== 'accent' ? { color: promptFill(promptColor), ink: promptInk(promptColor) } : undefined} size="md" disabled={!ready} round />
                 {queue.length > 0 && (
                   <span className="relative flex-shrink-0 animate-fade-in motion-reduce:animate-none">
                     <ButtonIcon
@@ -1328,6 +1330,15 @@ export function promptFill(color: ChatPromptColor): string {
   // THE ACCENT STAYS THE ACCENT: it is the send button's colour, and the default.
   if (color === 'accent') return 'rgb(var(--c-accent))'
   return `color-mix(in srgb, rgb(var(--c-${color})), rgb(var(--prompt-base, 0 0 0)) var(--prompt-mix, 0%))`
+}
+
+/**
+ * The prompt's colour as INK, on the composer's own ground: a command or a paste in the text
+ * box. The hue itself and not `promptFill`, which a light theme mixes toward white for a
+ * bubble's ground and would leave pale as text.
+ */
+export function promptHue(color: ChatPromptColor): string {
+  return `rgb(var(--c-${color}))`
 }
 
 /** The text on a prompt's fill: the brand's own over the accent, the theme's over the others. */

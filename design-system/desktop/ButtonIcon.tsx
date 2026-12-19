@@ -270,6 +270,12 @@ export interface ButtonIconProps {
    * emit order to arbitrate.
    */
   round?: boolean
+  /**
+   * A fill the tone does not name: the chat's send button, in the colour the reader chose for
+   * their prompts. Any CSS colour (a `color-mix` included), with the ink drawn on it. It
+   * replaces the tone's ground and ink; hovering darkens it a step, as the accent's hover does.
+   */
+  fill?: { color: string; ink: string }
   /** Margins and placement — `ml-auto`, a gap. Not the size, the ground or the hover. */
   className?: string
   /**
@@ -313,6 +319,7 @@ export const ButtonIcon = forwardRef<HTMLButtonElement, ButtonIconProps>(functio
     tabIndex,
     busy = false,
     round = false,
+    fill,
     className = '',
   },
   ref,
@@ -338,8 +345,9 @@ export const ButtonIcon = forwardRef<HTMLButtonElement, ButtonIconProps>(functio
       className={`${shape.h} ${shape.w} ${radius} inline-flex items-center justify-center
         border-none cursor-pointer transition-colors flex-shrink-0
         disabled:cursor-not-allowed ${busy ? '' : 'disabled:opacity-50'} ${
-          active ? ACTIVE[activeTone] : TONES[tone]
+          active ? ACTIVE[activeTone] : fill ? 'hover:brightness-90' : TONES[tone]
         } ${className}`}
+      style={fill && !active ? { backgroundColor: fill.color, color: fill.ink } : undefined}
     >
       {/* The loader takes the mark's own rung — `Loader`'s sizes are `Icon`'s, in pixels
           — so the chip does not resize under it and a row of these does not twitch when
