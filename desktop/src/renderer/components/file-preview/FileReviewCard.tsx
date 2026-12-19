@@ -3,7 +3,7 @@ import type { RefObject } from 'react'
 import { ChevronDown } from '@ds/desktop/icons'
 import FileContentRenderer, { isMarkdownPath } from './FileContentRenderer'
 import ChangeCountChip from './ChangeCountChip'
-import { MarkdownModeToggle, StatusBadge, WholeFileToggle } from './FileHeader'
+import { MarkdownModeToggle, StatusDot, WholeFileToggle } from './FileHeader'
 import { reservedCardHeight, reviewFileKey } from '../../utils/reviewLayout'
 import type { MarkdownMode } from '../../utils/markdownPath'
 import { useStore } from '../../store'
@@ -163,7 +163,7 @@ function FileReviewCard({ repoPath, file, fileIndex, scrollerRef, onFingerprintC
       // No `overflow-hidden` is needed for the corners, despite the note below: a
       // background-colour is clipped to the border box by `border-radius` on its own. It is
       // the CHILDREN that would overflow it, and the body still clips its own.
-      className="rounded-xl border border-line bg-bg-secondary"
+      className="rounded-[18px] bg-bg-secondary"
     >
       {/* Zero height, no margin, nothing to see: it exists only to be watched. It marks
           where the top of the card WOULD be, which is the one thing a stuck header can
@@ -209,7 +209,7 @@ function FileReviewCard({ repoPath, file, fileIndex, scrollerRef, onFingerprintC
           "next change" would land the block under this header. */}
       <div
         data-card-header
-        className={`sticky top-0 z-10 flex items-center gap-2.5 px-3 py-2.5 bg-bg-secondary bg-[linear-gradient(var(--c-surface),var(--c-surface))] ${stuck ? '' : 'rounded-t-xl'} ${collapsed ? 'rounded-b-xl' : ''}`}
+        className={`sticky top-0 z-10 flex items-center gap-2.5 py-2 pl-2 pr-2 bg-bg-secondary ${stuck ? '' : 'rounded-t-[18px]'} ${collapsed ? 'rounded-b-[18px]' : ''}`}
       >
         <button
           type="button"
@@ -218,7 +218,7 @@ function FileReviewCard({ repoPath, file, fileIndex, scrollerRef, onFingerprintC
           aria-controls={bodyId}
           title={collapseLabel}
           aria-label={collapseLabel}
-          className="shrink-0 p-1 -m-1 rounded text-text-secondary hover:text-ink hover:bg-surface-strong transition-colors border-none cursor-pointer bg-transparent"
+          className="shrink-0 flex h-7 w-7 items-center justify-center rounded-full text-text-secondary hover:text-ink hover:bg-ink/10 transition-colors border-none cursor-pointer bg-transparent"
         >
           {/* Rotated rather than swapped for a second icon, so the state reads as one
               control turning — the same gesture PRWatchCard uses for its checks list. */}
@@ -227,7 +227,7 @@ function FileReviewCard({ repoPath, file, fileIndex, scrollerRef, onFingerprintC
 
         {/* The same badge the drawer's own header draws, never a second one — table and
             rendering both, so the two cannot drift. */}
-        <StatusBadge status={file.status} />
+        <StatusDot status={file.status} />
 
         {/* The whole path, not just the file name: two files called `index.ts` in one
             review are the ordinary case, and the name alone would not tell them apart.
@@ -243,13 +243,13 @@ function FileReviewCard({ repoPath, file, fileIndex, scrollerRef, onFingerprintC
           className="flex flex-col min-w-0 flex-1 cursor-pointer"
         >
           <span className="text-sm font-medium text-ink truncate">{fileName}</span>
-          <span className="text-xs text-text-secondary truncate" title={file.path}>{file.path}</span>
+          <span className="font-mono text-[11px] text-text-secondary truncate" title={file.path}>{file.path}</span>
         </div>
 
         {/* This file's OWN figures, from the snapshot rather than from the measurement:
             they have to be right while the card is still loading, and they have to stay
             right while it is collapsed and there is nothing to measure. */}
-        <ChangeCountChip counts={{ added: file.additions, removed: file.deletions }} surface="bg-bg-secondary" />
+        <ChangeCountChip counts={{ added: file.additions, removed: file.deletions }} />
 
         {/* Only for markdown, which is the one file type with two readings. Per card and
             hidden while folded, for the same reasons as the fold toggle beside it. */}
@@ -274,7 +274,7 @@ function FileReviewCard({ repoPath, file, fileIndex, scrollerRef, onFingerprintC
           gives its `<pre>` its own `overflow-auto`, so horizontal scrolling happens
           inside it and never reaches this box. */}
       {!collapsed && (
-        <div id={bodyId} className="border-t border-line-subtle rounded-b-xl overflow-hidden">
+        <div id={bodyId} className="border-t border-line-subtle rounded-b-[18px] overflow-hidden">
           {/* `reservedHeight` holds the card open while its read is in flight, and only
               while it is — the renderer applies it to its own skeleton, which unmounts
               the moment the content lands, so a file shorter than the estimate leaves no
