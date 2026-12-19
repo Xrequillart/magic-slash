@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Building2, Lock } from '@ds/desktop/icons'
-import { RepositoryList } from '@ds/desktop'
+import { Building2, FolderGit2, FolderPlus, Lock } from '@ds/desktop/icons'
+import { FilterBar, RepositoryList, SectionHeader, type RepositoryListRow } from '@ds/desktop'
 import { RepoPage } from './RepoPage'
 import { SweepPane } from '../../components/SweepPane'
 import { useStore } from '../../store'
@@ -9,6 +9,7 @@ import type { RepositoryConfig } from '../../../types'
 import { showToast } from '../../components/Toast'
 import { getProjectColorMap } from '../../utils/projectColors'
 import { useT } from '../../i18n'
+import { resolveJiraProject, resolveTracker } from '../../../tracker'
 
 
 /**
@@ -91,7 +92,11 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
     contentScrollRef.current?.scrollTo({ top: 0 })
   }, [contentKey])
 
-  const [githubStatus, setGithubStatus] = useState<Record<string, boolean>>({})
+  // The branch each local clone has checked out, read once per list of repositories.
+  const [branches, setBranches] = useState<Record<string, string>>({})
+  const [query, setQuery] = useState('')
+  // '' for every scope, 'personal', or an organization's id.
+  const [scope, setScope] = useState('')
   const [isAdding, setIsAdding] = useState(false)
   const repos = Object.entries(config?.repositories || {})
   const projectNames = repos.map(([name]) => name)
@@ -153,52 +158,75 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
     return counts
   }, [terminals, repos])
 
-  // One row of the repositories list, as `RepositoryItem`'s props. Shared by the Personal
-  // and Team sections.
-  const repoRow = ([name, repo]: [string, RepositoryConfig]) => {
-    const agentCount = agentCountByRepo[name] || 0
+  // Who each repository belongs to, worded: the scope column and the scope picker say the same.
+  const scopeOf = (repo: RepositoryConfig): string =>
+    repo.orgId ? orgSections.find((section) => section.id === repo.orgId)?.name ?? t('settings.repos.otherOrg') : t('settings.repos.scope.personal')
+
+  /**
+   * Where its tickets live, as the column's logos. `ask` with both sides configured shows
+   * both: the list shows what is there, which one wins is the detail page's question.
+   */
+  const trackersOf = (repo: RepositoryConfig): NonNullable<RepositoryListRow['trackers']> => {
+    const jiraKey = resolveJiraProject(repo)
+    const github = { tracker: 'github' as const, label: 'GitHub' }
+    const jira = { tracker: 'jira' as const, label: jiraKey || 'Jira' }
+    const tracker = resolveTracker(repo)
+    if (tracker === 'github') return [github]
+    if (tracker === 'jira') return [jira]
+    const hasJira = Boolean(jiraKey || repo.jira?.siteUrl || repo.issues?.jiraUrl)
+    const hasGitHub = /github\.com/i.test(repo.remoteUrl || repo.issues?.githubIssuesUrl || '')
+    return [...(hasGitHub ? [github] : []), ...(hasJira ? [jira] : [])]
+  }
+
+  // One line of the table, as `RepositoryList`'s row.
+  const repoRow = ([name, repo]: [string, RepositoryConfig]): RepositoryListRow => {
+    const count = agentCountByRepo[name] || 0
     return {
-      key: name,
+      id: name,
       name,
       ...(colorMap[name] ? { color: colorMap[name] } : {}),
-      href: `#/repo/${encodeURIComponent(name)}`,
-      // Only meaningful once a local folder is bound: until then there is nothing to read
-      // a remote off, so the chip stays away rather than reporting none.
-      ...(repo.needsLocalPath
-        ? { missingPath: t('settings.repos.noLocalFolder') }
-        : {
-          remote: {
-            connected: !!githubStatus[name],
-            label: githubStatus[name] ? t('settings.repos.connected') : t('settings.repos.noRemote'),
-          },
-          path: repo.path,
-        }),
-      // Worded here, where the catalogue is. The row takes the sentence, not the number —
-      // the plural rule is the app's and not the design system's.
-      ...(agentCount > 0
-        ? { agents: t(agentCount > 1 ? 'settings.repos.agents.other' : 'settings.repos.agents.one', { count: agentCount }) }
-        : {}),
+      ...(repo.needsLocalPath ? { missingPath: t('settings.repos.noLocalFolder') } : { path: repo.path }),
+      scope: scopeOf(repo),
+      ...(branches[name] ? { branch: branches[name] } : {}),
+      trackers: trackersOf(repo),
+      // Worded here, where the catalogue is: the plural rule is the app's.
+      sessions: {
+        count,
+        label: count === 0
+          ? t('settings.repos.agents.none')
+          : t(count > 1 ? 'settings.repos.agents.other' : 'settings.repos.agents.one', { count }),
+      },
     }
   }
 
-  // Check GitHub remote status for all repos
+  // The personal repositories first, then each organization's, in the order it is listed.
+  const ordered = [...personalRepos, ...orgSections.flatMap((section) => section.repos)]
+  const needle = query.trim().toLowerCase()
+  const visible = ordered.filter(([name, repo]) => {
+    if (scope === 'personal' && repo.orgId) return false
+    if (scope && scope !== 'personal' && repo.orgId !== scope) return false
+    return !needle || name.toLowerCase().includes(needle) || (repo.path || '').toLowerCase().includes(needle)
+  })
+  const scopeOptions = [
+    { value: 'personal', label: t('settings.repos.scope.personal'), icon: Lock },
+    ...orgSections.map((section) => ({ value: section.id, label: section.name, icon: Building2 })),
+  ]
+
+  // The branch of every bound clone. Read in one pass, and again when the list changes.
   useEffect(() => {
-    const checkGitHubRemotes = async () => {
-      const repoList = config?.repositories || {}
-      const status: Record<string, boolean> = {}
-
-      for (const [name, repo] of Object.entries(repoList)) {
-        try {
-          status[name] = await window.electronAPI.config.hasGitHubRemote(repo.path)
-        } catch {
-          status[name] = false
-        }
+    let cancelled = false
+    const list = Object.entries(config?.repositories || {}).filter(([, repo]) => repo.path && !repo.needsLocalPath)
+    void Promise.all(list.map(async ([name, repo]) => {
+      try {
+        const status = await window.electronAPI.config.getGitStatus(repo.path)
+        return [name, status?.branch || ''] as const
+      } catch {
+        return [name, ''] as const
       }
-
-      setGithubStatus(status)
-    }
-
-    checkGitHubRemotes()
+    })).then((entries) => {
+      if (!cancelled) setBranches(Object.fromEntries(entries.filter(([, branch]) => branch)))
+    })
+    return () => { cancelled = true }
   }, [config?.repositories])
 
   const handleOpenProject = async () => {
@@ -285,31 +313,67 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
       {/* The repository list — the whole of this window, the detail above excepted. The
           drawing is `RepositoryList`'s; what each row says is worked out here. */}
       {!isRepoRoute && (
-        <RepositoryList
-          add={{
-            label: isAdding ? t('settings.repos.adding') : t('settings.repos.add'),
-            busy: isAdding,
-            onClick: handleOpenProject,
-          }}
-          empty={{ title: t('settings.repos.emptyTitle'), hint: t('settings.repos.emptyHint') }}
-          sections={[
-            {
-              id: 'personal',
-              icon: Lock,
-              title: t('settings.repos.personal'),
-              rows: personalRepos.map(repoRow),
-              empty: t('settings.repos.noPersonal'),
-            },
-            // One section per organization, in the order useOrgList lists them.
-            ...orgSections.map((section) => ({
-              id: section.id,
-              icon: Building2,
-              title: section.name,
-              rows: section.repos.map(repoRow),
-              empty: t('settings.repos.noTeam'),
-            })),
-          ]}
-        />
+        // The Plans page's column: heading, bar and list in one `gap-3`, so the two lists
+        // of the window stand at the same distances.
+        <div className="flex flex-col gap-3">
+          <SectionHeader
+            icon={FolderGit2}
+            title={t('settings.repos.title')}
+            count={repos.length}
+            actions={[{
+              id: 'add',
+              label: isAdding ? t('settings.repos.adding') : t('settings.repos.add'),
+              icon: FolderPlus,
+              busy: isAdding,
+              onClick: handleOpenProject,
+            }]}
+            spacing="none"
+          />
+
+          {repos.length > 0 && (
+            <FilterBar
+              size="lg"
+              paneRef={contentScrollRef}
+              search={{
+                value: query,
+                onChange: setQuery,
+                placeholder: t('settings.repos.filter.search'),
+                clearLabel: t('settings.repos.filter.clearSearch'),
+              }}
+              // Offered only when there is a choice: with no organization, every repository
+              // is personal and the picker could only narrow the list to itself.
+              // BEFORE the search box, where the Plans page puts its status picker.
+              before={orgSections.length > 0 ? [{
+                kind: 'select',
+                id: 'scope',
+                value: scope,
+                options: scopeOptions,
+                onChange: setScope,
+                placeholder: t('settings.repos.filter.allScopes'),
+                clearLabel: t('settings.repos.filter.allScopes'),
+                width: 200,
+                active: Boolean(scope),
+              }] : []}
+              className="-mx-6 px-6"
+            />
+          )}
+
+          <RepositoryList
+            columns={{
+              repository: t('settings.repos.column.repository'),
+              scope: t('settings.repos.column.scope'),
+              branch: t('settings.repos.column.branch'),
+              tracker: t('settings.repos.column.tracker'),
+              sessions: t('settings.repos.column.sessions'),
+            }}
+            rows={visible.map(repoRow)}
+            onSelect={(name) => { window.location.hash = `#/repo/${encodeURIComponent(name)}` }}
+            {...(repos.length === 0 ? {
+              empty: { title: t('settings.repos.emptyTitle'), hint: t('settings.repos.emptyHint'), onAdd: handleOpenProject, busy: isAdding },
+            } : {})}
+            noMatch={t('settings.repos.noMatch')}
+          />
+        </div>
       )}
 
         </SweepPane>

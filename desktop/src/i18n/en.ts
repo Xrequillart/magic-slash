@@ -355,19 +355,26 @@ export const en = {
   'settings.footer.signOut': 'Sign out',
 
   // ── Settings → Repositories ──────────────────────────────────────────────
+  'settings.repos.title': 'Repositories',
+  'settings.repos.scope.personal': 'Personal',
+  'settings.repos.column.repository': 'Repository',
+  'settings.repos.column.scope': 'Scope',
+  'settings.repos.column.branch': 'Branch',
+  'settings.repos.column.tracker': 'Tracker',
+  'settings.repos.column.sessions': 'Sessions',
+  'settings.repos.filter.allScopes': 'All scopes',
+  'settings.repos.filter.search': 'Search a repository…',
+  'settings.repos.filter.clearSearch': 'Clear the search',
+  'settings.repos.noMatch': 'No repository matches.',
+  'settings.repos.agents.none': 'No session',
   'settings.repos.add': 'Add repository',
   'settings.repos.adding': 'Adding…',
   'settings.repos.emptyTitle': 'No repositories configured',
   'settings.repos.emptyHint': 'Click to add your first project',
-  'settings.repos.personal': 'Personal',
-  'settings.repos.noPersonal': 'No personal repository — use “Add repository” above.',
-  'settings.repos.noTeam': 'No shared repository in this organization yet.',
   // A repository points at an organization the account's list does not hold: the
   // membership is gone, or the list has not come back. The row still gets a heading.
   'settings.repos.otherOrg': 'Other organization',
-  'settings.repos.connected': 'Connected',
-  'settings.repos.noRemote': 'No remote',
-  'settings.repos.noLocalFolder': 'No local folder — click to set it',
+  'settings.repos.noLocalFolder': 'No local folder',
   'settings.repos.agents.one': '{count} session',
   'settings.repos.agents.other': '{count} sessions',
 

@@ -1,7 +1,6 @@
 'use client'
 
-import { RepositoryList } from '@ds/desktop'
-import { Building2, Lock } from '@ds/desktop/icons'
+import { RepositoryList, type RepositoryListRow } from '@ds/desktop'
 import { PROJECT_COLORS } from '@ds/desktop/palette'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
@@ -9,38 +8,54 @@ import { usesOf } from './ids'
 
 const noop = () => undefined
 
+const COLUMNS = { repository: 'Repository', scope: 'Scope', branch: 'Branch', tracker: 'Tracker', sessions: 'Sessions' }
+
+const ROWS: RepositoryListRow[] = [
+  { id: 'magic-slash', name: 'magic-slash', color: PROJECT_COLORS[0], path: '~/Documents/magic-slash', scope: 'Personal', branch: 'develop', trackers: [{ tracker: 'github', label: 'GitHub' }], sessions: { count: 3, label: '3 sessions' } },
+  { id: 'webapp', name: 'webapp', color: PROJECT_COLORS[3], path: '~/Code/webapp', scope: 'Acme', branch: 'main', trackers: [{ tracker: 'jira', label: 'WEB' }], sessions: { count: 1, label: '1 session' } },
+  { id: 'tokens', name: 'design-tokens', color: PROJECT_COLORS[5], missingPath: 'No local folder', scope: 'Acme', trackers: [{ tracker: 'github', label: 'GitHub' }], sessions: { count: 0, label: 'No session' } },
+]
+
 const PROPS: PropRow[] = [
-  { name: 'add', type: '{ label, busy?, onClick }', required: true, description: 'The one action, at the right edge. busy spins the mark: adding hits the cloud, and a button that only dims says “unavailable” about a control that is working.' },
-  { name: 'sections', type: 'RepositoryListSection[]', required: true, description: 'One per owner — the reader’s own, each organization’s — with RepositoryItem props per row, and the sentence for an owner with none.' },
-  { name: 'empty', type: '{ title, hint }', description: 'No repository at all: the whole list becomes one dashed box that adds the first one.' },
+  { name: 'columns', type: '{ repository, scope, branch, tracker, sessions }', required: true, description: 'The header’s words, translated.' },
+  { name: 'rows', type: 'RepositoryListRow[]', required: true, description: 'One per repository: its colour, its folder or the sentence saying it has none, who it belongs to, the branch checked out, where its tickets live (a logo and a word each), and how many sessions work in it.' },
+  { name: 'onSelect', type: '(id) => void', required: true, description: 'Opens one repository. The whole row is the target.' },
+  { name: 'empty', type: '{ title, hint, onAdd, busy? }', description: 'No repository at all: one dashed box that adds the first one, in place of the table.' },
+  { name: 'noMatch', type: 'string', description: 'Repositories exist but the search and the scope leave none: one line saying so.' },
 ]
 
 export function RepositoryListEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id: string) => void }) {
   return (
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="RepositoryList" uses={usesOf('repositorylist')} onOpen={onOpen}>
-        The Repositories page: the button that adds one, and a section per owner with a
-        RepositoryItem per repository.
+        The Repositories page’s list, as a table: one line per repository, one column per
+        fact. The heading, the search and the scope picker are the page’s own SectionHeader
+        and FilterBar, as on the Plans page.
       </EntryHeader>
 
       <EntrySection
-        title="Two owners, and one with nothing yet"
-        note="No heading over the whole: the window has one page and the page is the repositories. What a row says — which remote, how many agents, whether a folder is bound — is worked out by the app."
+        title="Three repositories, one without a local folder"
+        note="The owner is a column rather than a section: “which of these is on Jira” or “which one has nobody in it” is read down a line."
       >
         <Stage theme={theme}>
-          <Specimen label="personal, an organization, an empty organization">
+          <Specimen label="a personal repository, two of an organization">
             <div className="w-full">
-              <RepositoryList
-                add={{ label: 'Add repository', onClick: noop }}
-                sections={[
-                  { id: 'me', icon: Lock, title: 'Personal', empty: 'No personal repository.', rows: [{ key: 'side', name: 'side-project', color: PROJECT_COLORS[4], href: '#', path: '~/Code/side-project', remote: { connected: true, label: 'Connected' } }] },
-                  { id: 'acme', icon: Building2, title: 'Acme', empty: 'No shared repository yet.', rows: [
-                    { key: 'api', name: 'checkout-api', color: PROJECT_COLORS[0], href: '#', path: '~/Code/acme/checkout-api', remote: { connected: true, label: 'Connected' }, agents: '2 agents' },
-                    { key: 'mobile', name: 'mobile-app', color: PROJECT_COLORS[2], href: '#', missingPath: 'No local folder — click to set it' },
-                  ] },
-                  { id: 'labs', icon: Building2, title: 'Acme Labs', empty: 'No shared repository in this organization yet.', rows: [] },
-                ]}
-              />
+              <RepositoryList columns={COLUMNS} rows={ROWS} onSelect={noop} />
+            </div>
+          </Specimen>
+        </Stage>
+      </EntrySection>
+
+      <EntrySection title="Nothing yet, and nothing left">
+        <Stage theme={theme}>
+          <Specimen label="no repository at all">
+            <div className="w-full">
+              <RepositoryList columns={COLUMNS} rows={[]} onSelect={noop} empty={{ title: 'No repository configured', hint: 'Click to add your first project', onAdd: noop }} />
+            </div>
+          </Specimen>
+          <Specimen label="a search that matches none">
+            <div className="w-full">
+              <RepositoryList columns={COLUMNS} rows={[]} onSelect={noop} noMatch="No repository matches." />
             </div>
           </Specimen>
         </Stage>
@@ -51,9 +66,10 @@ export function RepositoryListEntry({ theme, onOpen }: { theme: DesktopTheme; on
         <Snippet>{`import { RepositoryList } from '@ds/desktop'
 
 <RepositoryList
-  add={{ label: t('settings.repos.add'), busy: isAdding, onClick: handleOpenProject }}
-  empty={{ title: t('settings.repos.emptyTitle'), hint: t('settings.repos.emptyHint') }}
-  sections={sections}
+  columns={columns}
+  rows={visible.map(repoRow)}
+  onSelect={(name) => openRepository(name)}
+  noMatch={t('settings.repos.noMatch')}
 />`}</Snippet>
       </EntrySection>
     </article>

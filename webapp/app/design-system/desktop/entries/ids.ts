@@ -455,7 +455,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   // caller's, the same way `Card`'s children are.
   item: [],
   repositoryitem: ['item', 'icon', 'label', 'text'],
-  repositorylist: ['button', 'icon', 'repositoryitem', 'sectionheader'],
+  repositorylist: ['icon'],
   repopageheader: ['buttonicon', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
   plantable: ['label', 'status', 'text'],
@@ -640,7 +640,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   repositoryselector: 'Which repositories an agent works in',
   item: 'One row of a list, and the stack it belongs to',
   repositoryitem: 'A repository, as a list scans it',
-  repositorylist: 'Every repository, a section per owner',
+  repositorylist: 'Every repository, one column per fact',
   repopageheader: 'The top of one repository’s settings',
   planitem: 'One plan, as one dense line',
   plantable: 'Every plan, one column per fact',
