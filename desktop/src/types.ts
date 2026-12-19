@@ -1286,7 +1286,16 @@ export type ChatEntry =
       diff?: ChatDiff
       /** What a shell command changed on disk, measured around it (main/chat/command-diff.ts). */
       diffs?: ChatDiff[]
+      /** An answered AskUserQuestion: each question and what the person picked or wrote. */
+      answers?: ChatAnswer[]
     }
+
+/** One question of an answered AskUserQuestion, and its answer. */
+export interface ChatAnswer {
+  question: string
+  header?: string
+  answer: string
+}
 
 /**
  * A prompt Claude Code holds until the turn at work lets it in: typed while the agent

@@ -69,6 +69,13 @@ export class ChatTranscript {
   /** The background agents still running, oldest first. Replaced on every change, never mutated. */
   background: ChatBackgroundAgent[] = []
   private readonly tools = new Map<string, Extract<ChatEntry, { kind: 'tool' }>>()
+  /**
+   * The AskUserQuestion calls not answered yet, by their call's id. No tool line is drawn
+   * for one while it waits: the chat shows the question itself (ChatQuestion). Once
+   * answered it is one entry carrying each question and its answer, which the chat draws
+   * as Claude's bubble; refused, a plain tool line in error.
+   */
+  private readonly questions = new Map<string, { blockId: string; questions: AskedQuestion[] }>()
   /** What a command changed, measured by the app (see command-diff.ts), for a call not read yet. */
   private readonly commandDiffs = new Map<string, ChatDiff[]>()
 
@@ -180,6 +187,24 @@ export class ChatTranscript {
           const at = typeof data.timestamp === 'string' ? Date.parse(data.timestamp) : NaN
           this.entries.push({ kind: 'assistant', id: blockId, text, ...(Number.isFinite(at) ? { at } : {}) })
         }
+        changed = true
+      } else if (block?.type === 'tool_use' && data.type === 'assistant' && block.name === 'AskUserQuestion' && block.id && askedQuestions(block.input).length) {
+        this.questions.set(block.id, { blockId, questions: askedQuestions(block.input) })
+      } else if (block?.type === 'tool_result' && block.tool_use_id && this.questions.has(block.tool_use_id)) {
+        const asked = this.questions.get(block.tool_use_id)!
+        this.questions.delete(block.tool_use_id)
+        const answers = block.is_error ? [] : questionAnswers(asked.questions, data.toolUseResult, resultText(block.content))
+        this.entries.push({
+          kind: 'tool',
+          id: asked.blockId,
+          name: 'AskUserQuestion',
+          summary: asked.questions[0].question.split('\n')[0],
+          status: block.is_error ? 'error' : 'done',
+          ...(block.is_error ? { output: resultText(block.content) } : {}),
+          ...(answers.some(Boolean)
+            ? { answers: asked.questions.map((q, i) => ({ ...q, answer: answers[i] })).filter((a) => a.answer) }
+            : {}),
+        })
         changed = true
       } else if (block?.type === 'tool_use' && data.type === 'assistant') {
         const entry: Extract<ChatEntry, { kind: 'tool' }> = {
@@ -342,6 +367,41 @@ export function localCommandOutput(raw: string): string | null {
   const match = raw.match(/<local-command-std(?:out|err)>([\s\S]*?)<\/local-command-std(?:out|err)>/)
   if (!match) return null
   return stripAnsi(match[1]).trim()
+}
+
+interface AskedQuestion {
+  question: string
+  header?: string
+}
+
+/** The questions of an AskUserQuestion call, in order. */
+function askedQuestions(input: Record<string, unknown> | undefined): AskedQuestion[] {
+  const list = input?.questions
+  if (!Array.isArray(list)) return []
+  return list
+    .filter((q): q is { question: string; header?: unknown } => typeof q?.question === 'string' && q.question.trim() !== '')
+    .map((q) => ({ question: q.question.trim(), ...(typeof q.header === 'string' && q.header.trim() ? { header: q.header.trim() } : {}) }))
+}
+
+/**
+ * What the person answered, one per question ('' where none): from the `answers` Claude
+ * Code records beside the result, keyed by the question's text, else read back from the
+ * result's own sentence, `…answered: "question"="answer", "question"="answer". …`.
+ */
+export function questionAnswers(questions: AskedQuestion[], result: unknown, content: string): string[] {
+  const recorded = (result as { answers?: unknown } | null)?.answers
+  if (recorded && typeof recorded === 'object') {
+    const map = recorded as Record<string, unknown>
+    const answers = questions.map((q) => (typeof map[q.question] === 'string' ? (map[q.question] as string).trim() : ''))
+    if (answers.some(Boolean)) return answers
+  }
+  return questions.map((q) => {
+    const at = content.indexOf(`"${q.question}"="`)
+    if (at < 0) return ''
+    const rest = content.slice(at + q.question.length + 4)
+    const end = rest.search(/"(?:, "|\.\s|\.?$)/)
+    return (end < 0 ? rest : rest.slice(0, end)).trim()
+  })
 }
 
 /** The argument that says what a tool call is doing. */

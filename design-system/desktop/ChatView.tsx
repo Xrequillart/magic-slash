@@ -1,6 +1,6 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { ReplyRun, ReplyRunUnder, useReplyCorners } from './replyCorners'
-import { ArrowUp, ChevronRight, CircleAlert, Check, FilePen, FileText, History, Image as ImageIcon, Info, ListOrdered, Paperclip, SquareTerminal, X } from './icons'
+import { ArrowUp, ChevronRight, CircleAlert, Check, FilePen, FileText, History, Image as ImageIcon, Info, ListOrdered, MessageCircleQuestion, Paperclip, SquareTerminal, X } from './icons'
 import { Button } from './Button'
 import { ButtonIcon } from './ButtonIcon'
 import { Loader } from './Loader'
@@ -62,6 +62,8 @@ export type ChatViewEntry =
       diff?: ChatDiffData
       /** What a command changed on disk (a script, a `sed -i`): drawn under its line. */
       diffs?: ChatDiffData[]
+      /** An answered AskUserQuestion: drawn as Claude's bubble, each question over its answer. */
+      answers?: { question: string; header?: string; answer: string }[]
     }
 
 export interface ChatViewLabels {
@@ -252,7 +254,7 @@ const CHANGE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit', 'Bas
 type ChatToolEntry = Extract<ChatViewEntry, { kind: 'tool' }>
 
 /** A tool call drawn as a card of its own (a diff), which no filter or group swallows. */
-const hasCard = (entry: ChatToolEntry) => Boolean(entry.diff || entry.diffs?.length)
+const hasCard = (entry: ChatToolEntry) => Boolean(entry.diff || entry.diffs?.length || entry.answers?.length)
 
 type ShapedEntry = ChatViewEntry | { kind: 'group'; id: string; tools: ChatToolEntry[] } | { kind: 'files'; id: string; tools: ChatToolEntry[] }
 
@@ -1264,6 +1266,7 @@ const TurnBlock = memo(function TurnBlock({
     entry.kind === 'notice' ? null :
     entry.kind === 'group' ? <ToolGroup key={entry.id} tools={entry.tools} label={toolGroupLabel} />
     : entry.kind === 'files' ? <FilesGroup key={entry.id} tools={entry.tools} label={filesGroupLabel}>{entry.tools.map((tool) => card(tool.diff!, tool.id))}</FilesGroup>
+    : entry.kind === 'tool' && entry.answers?.length ? <AnsweredQuestion key={entry.id} answers={entry.answers} />
     : entry.kind === 'tool' && entry.diff ? card(entry.diff, entry.id)
     : entry.kind === 'tool' && entry.diffs?.length ? (
       <CommandFilesGroup key={entry.id} entry={entry} label={filesGroupLabel}>{entry.diffs.map((diff) => card(diff, diff.path))}</CommandFilesGroup>
@@ -1416,6 +1419,27 @@ const REPLY_BUBBLE = 'min-w-0 rounded-[22px] bg-ink/[0.07] px-5 py-4'
 function ReplyBubble({ children, className = '' }: { children: ReactNode; className?: string }) {
   const corners = useReplyCorners()
   return <div className={`${REPLY_BUBBLE} ${corners} ${className}`.trim()}>{children}</div>
+}
+
+/**
+ * A QUESTION CLAUDE ASKED AND THE PERSON ANSWERED, once it is behind them: one of
+ * Claude's bubbles, each question summed up on one line over the answer it got. The
+ * question in full is the line's tooltip.
+ */
+function AnsweredQuestion({ answers }: { answers: NonNullable<ChatToolEntry['answers']> }) {
+  return (
+    <ReplyBubble className="flex flex-col gap-3">
+      {answers.map((a, i) => (
+        <div key={i} className="min-w-0">
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-text-secondary" title={a.question}>
+            <MessageCircleQuestion className="h-3.5 w-3.5 flex-shrink-0 text-icon" />
+            <span className="truncate">{a.question}</span>
+          </p>
+          <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-ink">{a.answer}</p>
+        </div>
+      ))}
+    </ReplyBubble>
+  )
 }
 
 /** `avatar: false` keeps its place empty: the typing bubble under it wears the avatar. */

@@ -84,6 +84,34 @@ describe('ChatTranscript', () => {
   })
 })
 
+describe('an AskUserQuestion call', () => {
+  const ask = (questions: unknown[]) => line({ type: 'assistant', uuid: 'a', message: { content: [{ type: 'tool_use', id: 'q1', name: 'AskUserQuestion', input: { questions } }] } })
+
+  it('draws nothing while it waits, then one entry with each question and its answer', () => {
+    const t = new ChatTranscript()
+    t.push(ask([{ question: 'Which store?', header: 'Store', options: [{ label: 'Zustand' }, { label: 'Supabase' }] }]))
+    expect(t.entries).toEqual([])
+    t.push(line({ type: 'user', uuid: 'r', toolUseResult: { questions: [], answers: { 'Which store?': 'Zustand' } }, message: { content: [{ type: 'tool_result', tool_use_id: 'q1', content: 'Your questions have been answered: "Which store?"="Zustand".' }] } }))
+    expect(t.entries).toEqual([
+      { kind: 'tool', id: 'a:0', name: 'AskUserQuestion', summary: 'Which store?', status: 'done', answers: [{ question: 'Which store?', header: 'Store', answer: 'Zustand' }] },
+    ])
+  })
+
+  it('reads the answers back from the result sentence when none are recorded', () => {
+    const t = new ChatTranscript()
+    t.push(ask([{ question: 'A?' }, { question: 'B?' }]))
+    t.push(line({ type: 'user', uuid: 'r', message: { content: [{ type: 'tool_result', tool_use_id: 'q1', content: 'Your questions have been answered: "A?"="Yes", "B?"="No". You can now continue.' }] } }))
+    expect(t.entries[0]).toMatchObject({ answers: [{ question: 'A?', answer: 'Yes' }, { question: 'B?', answer: 'No' }] })
+  })
+
+  it('falls back to a tool line in error when it was refused', () => {
+    const t = new ChatTranscript()
+    t.push(ask([{ question: 'A?' }]))
+    t.push(line({ type: 'user', uuid: 'r', message: { content: [{ type: 'tool_result', tool_use_id: 'q1', content: 'The user declined', is_error: true }] } }))
+    expect(t.entries).toEqual([{ kind: 'tool', id: 'a:0', name: 'AskUserQuestion', summary: 'A?', status: 'error', output: 'The user declined' }])
+  })
+})
+
 describe('local command output', () => {
   it('becomes a notice, whether written as a user or a system line', () => {
     const t = new ChatTranscript()
