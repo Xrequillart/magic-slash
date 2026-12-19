@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.146.1] - 2026-12-19
+
+### Changed
+
+- **Desktop**: title file-changing commands as modified files and chain their diff cards under a full-width pill
+- **Desktop**: sink the chat code blocks into the bubble with a named language and a worded copy
+
 ## [0.146.0] - 2026-12-19
 
 ### Added
@@ -4920,6 +4927,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.146.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.146.1
 [0.146.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.146.0
 [0.145.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.145.2
 [0.145.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.145.1
