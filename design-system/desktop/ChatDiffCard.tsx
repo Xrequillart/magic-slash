@@ -149,6 +149,12 @@ export function ChatDiffCard({ diff, highlightLines, truncatedLabel, showAllLabe
   const folded = display === 'collapsed' && !unfolded
 
   const corners = useReplyCorners()
+  // The diff sits 6px inside the card, so a corner the run made small on the card is made
+  // smaller still on the diff, or the inner curve would bulge past the outer one.
+  const inset = [
+    corners.includes('rounded-bl-md') ? 'rounded-bl-[3px]' : '',
+    corners.includes('rounded-br-md') ? 'rounded-br-[3px]' : '',
+  ].filter(Boolean).join(' ')
   const cardRef = useRef<HTMLDivElement>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<Phase>('closed')
@@ -273,7 +279,7 @@ export function ChatDiffCard({ diff, highlightLines, truncatedLabel, showAllLabe
           </button>
         ) : header}
         {!folded && (
-          <div className={`mx-1.5 overflow-hidden rounded-2xl bg-ink/[0.06] py-2 font-mono text-[length:var(--chat-code-size,11px)] leading-[1.6] ${cut ? '' : 'mb-1.5'}`}>
+          <div className={`mx-1.5 overflow-hidden rounded-2xl ${cut ? '' : `mb-1.5 ${inset}`} bg-ink/[0.06] py-2 font-mono text-[length:var(--chat-code-size,11px)] leading-[1.6]`}>
             <DiffRows rows={full ? rows : preview} tokens={tokens} />
             {diff.truncated && !cut && <p className="px-4 py-1 text-text-secondary/60">{truncatedLabel}</p>}
           </div>

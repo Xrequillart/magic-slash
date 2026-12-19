@@ -60,6 +60,20 @@ export function ReplyRun({ children }: { children: ReactNode }) {
 }
 
 /** Out of a run: what is drawn inside a shape of it keeps its own corners. */
+/**
+ * WHAT A PILL OPENS ON: its cards hang under it, so the first has the pill above it and
+ * each takes its place in the run the way the thread's bubbles do. Whether the last has
+ * something below is the pill's own position, since what follows the pill follows them.
+ */
+export function ReplyRunUnder({ children }: { children: ReactNode }) {
+  const outer = useContext(ReplyPositionContext)
+  return (
+    <ReplyPositionContext.Provider value={{ above: true, below: Boolean(outer?.below) }}>
+      <ReplyRun>{children}</ReplyRun>
+    </ReplyPositionContext.Provider>
+  )
+}
+
 export function ReplyRunReset({ children }: { children: ReactNode }) {
   return <ReplyPositionContext.Provider value={null}>{children}</ReplyPositionContext.Provider>
 }
