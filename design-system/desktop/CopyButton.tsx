@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from './icons'
 import { ButtonIcon, type ButtonIconSize } from './ButtonIcon'
+import { Button } from './Button'
 
 /**
  * A STRING ONTO THE CLIPBOARD, and two seconds of tick to say it got there.
  *
- * Icon-only, always, for the same reason each time it appears: it sits immediately
+ * Icon-only by default, for the same reason each time it appears: it sits immediately
  * left of a worded "Open on GitHub", and a second set of words there takes its width
  * from the one element that has none to give — a ticket's title on a card, the
  * condensed title in a pinned bar, the author and path on a review comment. The
@@ -45,6 +46,13 @@ export interface CopyButtonProps {
   size?: ButtonIconSize
   /** Margins and placement. Not the ground, the height or the radius. */
   className?: string
+  /**
+   * THE WORD BESIDE THE ICON, for a head that has the width to give: a code block in
+   * the chat, where nothing sits next to it and an icon alone was read as decoration.
+   * `label` and `copiedLabel` become the words; the confirmation turns green the way
+   * the icon-only one does.
+   */
+  worded?: boolean
 }
 
 export function CopyButton({
@@ -53,6 +61,7 @@ export function CopyButton({
   copiedLabel,
   size = 'md',
   className = '',
+  worded = false,
 }: CopyButtonProps) {
   const [copied, setCopied] = useState(false)
 
@@ -64,6 +73,31 @@ export function CopyButton({
     if (timer.current) clearTimeout(timer.current)
   }, [])
 
+  const copy = () => {
+    // Confirmed only once the write has RESOLVED: the swap to `Check` asserts the
+    // value is on the clipboard, and a refused write must not claim it. A failure
+    // leaves the button offering the copy, which is the truth.
+    navigator.clipboard.writeText(value).then(() => {
+      setCopied(true)
+      // Restarted, not stacked: a second press inside the window would let the
+      // first timer clear the confirmation early.
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = setTimeout(() => setCopied(false), COPIED_MS)
+    }, () => {})
+  }
+
+  if (worded) {
+    return copied ? (
+      <Button tone="tint" color="rgb(var(--c-green))" icon={Check} size={size === 'xs' ? 'xs' : 'sm'} className={className} onClick={copy}>
+        {copiedLabel}
+      </Button>
+    ) : (
+      <Button tone="ghost" icon={Copy} size={size === 'xs' ? 'xs' : 'sm'} className={className} onClick={copy}>
+        {label}
+      </Button>
+    )
+  }
+
   return (
     <ButtonIcon
       icon={copied ? Check : Copy}
@@ -74,18 +108,7 @@ export function CopyButton({
       title={copied ? copiedLabel : label}
       size={size}
       className={className}
-      onClick={() => {
-        // Confirmed only once the write has RESOLVED: the swap to `Check` asserts the
-        // value is on the clipboard, and a refused write must not claim it. A failure
-        // leaves the button offering the copy, which is the truth.
-        navigator.clipboard.writeText(value).then(() => {
-          setCopied(true)
-          // Restarted, not stacked: a second press inside the window would let the
-          // first timer clear the confirmation early.
-          if (timer.current) clearTimeout(timer.current)
-          timer.current = setTimeout(() => setCopied(false), COPIED_MS)
-        }, () => {})
-      }}
+      onClick={copy}
     />
   )
 }

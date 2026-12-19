@@ -100,22 +100,43 @@ function CodeBlock({ code, lang, highlight }: { code: string; lang?: string; hig
   }, [code, lang, highlight])
 
   return (
-    <div className="my-3 overflow-hidden rounded-lg border border-line-subtle bg-surface">
+    // Sunk into the bubble rather than laid on it: no border, the sunken ground, the
+    // corners of the cards around it. The head names the language in words and offers a
+    // worded copy, so neither reads as decoration.
+    <div className="my-3 overflow-hidden rounded-[14px] bg-surface-sunken">
       {(lang || copy) && (
         // The copy sits in the block's head, beside the language, so it never lies over
         // the code it copies: a block without a language still gets the head, empty on
         // the left.
-        <div className="flex items-center justify-between gap-2 border-b border-line-subtle py-0.5 pl-3 pr-1">
-          <span className="font-mono text-[10px] uppercase tracking-wide text-text-secondary/70">{lang}</span>
-          {copy && <CopyButton value={code} label={copy.copy} copiedLabel={copy.copied} size="xs" />}
+        <div className="flex items-center justify-between gap-2 pl-4 pr-1.5 pt-1.5">
+          <span className="text-xs font-medium text-text-secondary">{lang ? languageName(lang) : ''}</span>
+          {copy && <CopyButton value={code} label={copy.copy} copiedLabel={copy.copied} size="xs" worded />}
         </div>
       )}
       {html ? (
         // Shiki's output: the code escaped, wrapped in coloured spans.
-        <div className={`overflow-x-auto px-3 py-2.5 text-[length:var(--chat-code-size,12px)] leading-relaxed ${SHIKI_RESET}`} dangerouslySetInnerHTML={{ __html: html }} />
+        <div className={`overflow-x-auto px-4 pb-3.5 ${lang || copy ? 'pt-1.5' : 'pt-3.5'} text-[length:var(--chat-code-size,13px)] leading-relaxed ${SHIKI_RESET}`} dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
-        <pre className="m-0 overflow-x-auto px-3 py-2.5 font-mono text-[length:var(--chat-code-size,12px)] leading-relaxed text-ink">{code}</pre>
+        <pre className={`m-0 overflow-x-auto px-4 pb-3.5 ${lang || copy ? 'pt-1.5' : 'pt-3.5'} font-mono text-[length:var(--chat-code-size,13px)] leading-relaxed text-ink`}>{code}</pre>
       )}
     </div>
   )
+}
+
+/**
+ * The fence's tag as a person would say it: `tsx` is TypeScript, `sh` and `zsh` are the
+ * terminal. A tag this does not know is shown as written.
+ */
+const LANGUAGE_NAMES: Record<string, string> = {
+  ts: 'TypeScript', tsx: 'TypeScript', typescript: 'TypeScript',
+  js: 'JavaScript', jsx: 'JavaScript', mjs: 'JavaScript', cjs: 'JavaScript', javascript: 'JavaScript',
+  sh: 'Terminal', bash: 'Terminal', zsh: 'Terminal', shell: 'Terminal', console: 'Terminal', shellscript: 'Terminal',
+  json: 'JSON', jsonc: 'JSON', yaml: 'YAML', yml: 'YAML', toml: 'TOML',
+  html: 'HTML', css: 'CSS', scss: 'SCSS', md: 'Markdown', markdown: 'Markdown',
+  py: 'Python', python: 'Python', swift: 'Swift', sql: 'SQL', go: 'Go', rs: 'Rust', rust: 'Rust',
+  rb: 'Ruby', ruby: 'Ruby', java: 'Java', kt: 'Kotlin', kotlin: 'Kotlin', diff: 'Diff', dockerfile: 'Dockerfile',
+}
+
+export function languageName(lang: string): string {
+  return LANGUAGE_NAMES[lang.toLowerCase()] ?? lang
 }
