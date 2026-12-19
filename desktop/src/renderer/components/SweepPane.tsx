@@ -152,7 +152,9 @@ export function SweepPane({ pageKey, order, horizontal, scrollRef, className = '
   layers.push(
     <div
       key={pageKey}
-      className={`${className} ${sweep.in}`}
+      // NO SWEEP ON THE FIRST PAGE: opening Plans, Tasks or the repositories shows the page
+      // where it stands. Only a switch, which has a page it comes from, travels.
+      className={`${className} ${delayedRef.current ? sweep.in : ''}`}
       style={{ animationDelay: delayedRef.current ? `${SWEEP_IN_DELAY_MS}ms` : undefined }}
     >
       {children}
