@@ -85,10 +85,10 @@ const PROPS: PropRow[] = [
   },
   {
     name: 'layout',
-    type: "'row' | 'stacked' | 'band' | 'inset'",
+    type: "'row' | 'stacked' | 'band' | 'inset' | 'tile'",
     fallback: "'row'",
     description:
-      'Arrangement and type scale together, not two props. A banner stacks exactly when its column is too narrow for a sentence beside a button, and at that width it wants the smaller size anyway. band is the pinned drawing: opaque, square-cornered, full-bleed, a hairline underneath and a fixed 53px — BANNER_BAND_HEIGHT, which the bars pinning below it offset themselves by. inset is that shape at a card’s scale rather than a window’s: square and full-bleed too, but tinted like every other layout, since nothing scrolls under a band that is part of a card’s flow.',
+      'Arrangement and type scale together, not two props. A banner stacks exactly when its column is too narrow for a sentence beside a button, and at that width it wants the smaller size anyway. band is the pinned drawing: opaque, square-cornered, full-bleed, a hairline underneath and a fixed 53px — BANNER_BAND_HEIGHT, which the bars pinning below it offset themselves by. inset is that shape at a card’s scale rather than a window’s: square and full-bleed too, but tinted like every other layout, since nothing scrolls under a band that is part of a card’s flow. tile is a panel of a raised card, the equal of the status rows beside it: rounded, sm text with the message in medium, an md mark.',
   },
   {
     name: 'bordered',
@@ -247,8 +247,41 @@ export function BannerEntry({
       </EntrySection>
 
       <EntrySection
+        title="The tile"
+        note="A panel of a RAISED card, where the other panels are 12px-rounded tiles with sm text and md marks: the pull request card of the agent sidebar, with the status rows under it. The inset strip read as small print beside them; the tile is their equal. It wraps like the inset, and sets the message in medium over its fix."
+      >
+        <Stage theme={theme} className="flex flex-col gap-3">
+          <Specimen label="danger: the fact, and the fix under it">
+            <div className="max-w-[300px] rounded-xl bg-surface py-3">
+              <Banner variant="danger" layout="tile" hint="Check your internet connection, then refresh." className="mx-3">
+                GitHub unreachable
+              </Banner>
+            </div>
+          </Specimen>
+          <Specimen label="accent with an action: a mode, and the way out of it">
+            <div className="max-w-[300px] rounded-xl bg-surface py-3">
+              <Banner
+                variant="accent"
+                layout="tile"
+                className="mx-3"
+                icon={EyeOff}
+                hint="What is below was last read an hour ago."
+                actions={[{ label: 'Turn on', onClick: () => {}, primary: true }]}
+              >
+                PR watching is off
+              </Banner>
+            </div>
+          </Specimen>
+        </Stage>
+
+        <Snippet>{`<Banner variant="danger" layout="tile" hint={error.fix} className="mx-3">
+  {error.label}
+</Banner>`}</Snippet>
+      </EntrySection>
+
+      <EntrySection
         title="The inset"
-        note="The band’s shape at a CARD’s scale rather than a window’s: square and full-bleed for the same reason, since a card’s band spans the card edge to edge. What it does not take from the band is the opacity and the plate — nothing scrolls under a strip that is part of a card’s flow, so the variant’s tint stays where it is on every other layout. The agent sidebar’s pull request card stacks these between its checklist rows."
+        note="The band’s shape at a CARD’s scale rather than a window’s: square and full-bleed for the same reason, since a card’s band spans the card edge to edge. What it does not take from the band is the opacity and the plate — nothing scrolls under a strip that is part of a card’s flow, so the variant’s tint stays where it is on every other layout. A raised card, the agent sidebar’s pull request card, takes the tile below instead."
       >
         {/* The real arrangement: `PullRequestCard` draws a hairline over every child it
             is given, so the bands and the rows below them read as one list interrupted

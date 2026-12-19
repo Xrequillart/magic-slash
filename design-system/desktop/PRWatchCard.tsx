@@ -234,7 +234,8 @@ export function PRWatchCard({
            looking". */
         <Banner
           variant="accent"
-          layout="inset"
+          layout="tile"
+          className="mx-3"
           icon={EyeOff}
           hint={watcherOff.hint}
           actions={[
@@ -255,7 +256,7 @@ export function PRWatchCard({
           {/* Above the verdict on purpose: a stale verdict is worth less than the reason
               it is stale. The fix goes in the hint, the one thing an `inset` band wraps. */}
           {error && (
-            <Banner variant="danger" layout="inset" hint={error.fix}>
+            <Banner variant="danger" layout="tile" hint={error.fix} className="mx-3">
               {error.label}
             </Banner>
           )}

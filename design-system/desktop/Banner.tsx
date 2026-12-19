@@ -166,9 +166,9 @@ const TONES: Record<BannerVariant, BannerTone> = {
  * that width the sentence wants the smaller size anyway; splitting them into
  * `layout` and `size` would spell four combinations for the two that exist.
  */
-export type BannerLayout = 'row' | 'stacked' | 'band' | 'inset'
+export type BannerLayout = 'row' | 'stacked' | 'band' | 'inset' | 'tile'
 
-export const BANNER_LAYOUTS: readonly BannerLayout[] = ['row', 'stacked', 'band', 'inset']
+export const BANNER_LAYOUTS: readonly BannerLayout[] = ['row', 'stacked', 'band', 'inset', 'tile']
 
 /**
  * The `band` layout's height, in pixels, and the reason it is a number anybody can
@@ -235,6 +235,8 @@ interface BannerShape {
    * cut off the shorter of the two, which is the wrong one to lose.
    */
   wrap?: boolean
+  /** The message in `medium` over its hint, with air between the two: a title and its fix. */
+  strong?: boolean
   /** A fixed height, for a layout whose height other things measure themselves against. */
   height?: number
 }
@@ -330,6 +332,24 @@ const LAYOUTS: Record<BannerLayout, BannerShape> = {
     button: 'sm',
     square: true,
     wrap: true,
+  },
+  /**
+   * A PANEL OF A RAISED CARD: the boards' section and the pull request card of the
+   * sidebar, whose other panels (the status rows, the checks) are 12px-rounded tiles
+   * with `sm` text and `md` marks. The `inset` band is a strip ruled between hairlines,
+   * at `xs`, and next to those tiles it read as small print. This one is their equal:
+   * the same radius, the same text rung, the same mark, and the message in `medium`
+   * over its fix, both wrapping for `inset`'s reason.
+   */
+  tile: {
+    box: 'flex items-start gap-3 px-4 py-3.5',
+    icon: 'md',
+    iconClass: 'flex-shrink-0 mt-0.5',
+    text: 'sm',
+    head: 'flex items-start gap-3 min-w-0 flex-1',
+    button: 'sm',
+    wrap: true,
+    strong: true,
   },
 }
 
@@ -510,8 +530,8 @@ export function Banner({
         // A column, and both lines do the same thing: a layout that truncated the
         // message while letting the fix under it wrap would be cutting the shorter of
         // the two off. Which thing they do is `wrap`'s.
-        <span className="flex flex-col min-w-0">
-          <Text size={shape.text} className={shape.wrap ? '' : 'truncate'}>
+        <span className={`flex flex-col min-w-0 ${shape.strong ? 'gap-0.5' : ''}`.trim()}>
+          <Text size={shape.text} weight={shape.strong ? 'medium' : undefined} className={shape.wrap ? '' : 'truncate'}>
             {children}
           </Text>
           <Text size={shape.text} tone="secondary" className={shape.wrap ? '' : 'truncate'}>
