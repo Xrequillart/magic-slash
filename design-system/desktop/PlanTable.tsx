@@ -80,7 +80,7 @@ export interface PlanTableProps {
  * Only the plan takes what is left. Every other column is a fixed fact of a bounded width:
  * a repository name, a person, two small counts, a status, a date.
  */
-const GRID = 'grid grid-cols-[minmax(0,1fr)_168px_148px_88px_128px_96px] items-center gap-4 px-4'
+const GRID = 'grid grid-cols-[minmax(0,1fr)_184px_164px_96px_148px_112px] items-center gap-4 px-4'
 
 export function PlanTable({ columns, rows, onSelect, note, className = '' }: PlanTableProps) {
   return (
@@ -90,7 +90,7 @@ export function PlanTable({ columns, rows, onSelect, note, className = '' }: Pla
           <span
             key={label}
             role="columnheader"
-            className="truncate text-[11px] font-semibold uppercase tracking-wider text-text-secondary"
+            className="truncate text-xs font-semibold uppercase tracking-wider text-text-secondary"
           >
             {label}
           </span>
@@ -123,31 +123,31 @@ function PlanTableLine({ row, onSelect }: { row: PlanTableRow; onSelect: (id: st
       onClick={() => onSelect(row.id)}
       onKeyDown={onKeyDown}
       className={
-        `${GRID} py-3 border-t border-line-subtle first:border-t-0 cursor-pointer transition-colors ` +
+        `${GRID} py-3.5 border-t border-line-subtle first:border-t-0 cursor-pointer transition-colors ` +
         'hover:bg-surface-strong focus:outline-none focus-visible:bg-surface-strong ' +
         'focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent'
       }
     >
       <span role="cell" className="flex min-w-0 items-center gap-2" title={row.idea}>
         {typeof row.number === 'number' && (
-          <Label tone="magic-slash" className="tabular-nums">{`#${row.number}`}</Label>
+          <Label tone="magic-slash" size="md" className="tabular-nums">{`#${row.number}`}</Label>
         )}
-        <span className="truncate text-sm font-medium text-ink">{row.title}</span>
+        <span className="truncate text-base font-medium text-ink">{row.title}</span>
         {row.personal && (
           <span title={row.personal} aria-label={row.personal} className="flex-shrink-0 text-icon">
-            <UserLock className="h-3.5 w-3.5" />
+            <UserLock className="h-4 w-4" />
           </span>
         )}
       </span>
 
       <span role="cell" className="flex min-w-0">
-        <Label icon={FolderGit2} color={row.repository.color} title={row.repository.label} truncate>
+        <Label icon={FolderGit2} color={row.repository.color} title={row.repository.label} size="md" truncate>
           {row.repository.label}
         </Label>
       </span>
 
       <span role="cell" className="flex min-w-0">
-        <Label avatar={{ src: row.author.avatarUrl ?? null, alt: '' }} truncate>
+        <Label avatar={{ src: row.author.avatarUrl ?? null, alt: '' }} size="md" truncate>
           {row.author.name}
         </Label>
       </span>
@@ -155,9 +155,9 @@ function PlanTableLine({ row, onSelect }: { row: PlanTableRow; onSelect: (id: st
       {/* The counts as NUMBERS beside their glyph, the worded count on hover: in a column
           the header already says what is being counted, and "7 tickets" down every line
           would repeat it. */}
-      <span role="cell" className="flex items-center gap-3 text-xs tabular-nums text-text-secondary">
+      <span role="cell" className="flex items-center gap-3 text-sm font-medium tabular-nums text-text-secondary">
         <span title={row.tickets.label} aria-label={row.tickets.label} className="flex items-center gap-1">
-          <Ticket className="h-3.5 w-3.5 text-icon" />
+          <Ticket className="h-4 w-4 text-icon" />
           {row.tickets.count > 0 ? row.tickets.count : '–'}
         </span>
         {row.comments && (
@@ -166,19 +166,19 @@ function PlanTableLine({ row, onSelect }: { row: PlanTableRow; onSelect: (id: st
             aria-label={row.comments.label}
             className="flex items-center gap-1 text-orange"
           >
-            <MessageSquare className="h-3.5 w-3.5" />
+            <MessageSquare className="h-4 w-4" />
             {row.comments.count}
           </span>
         )}
       </span>
 
       <span role="cell" className="flex min-w-0">
-        <Status label={row.status.label} tone={row.status.tone} />
+        <Status label={row.status.label} tone={row.status.tone} size="md" />
       </span>
 
       <span role="cell" className="min-w-0">
         {row.when && (
-          <Text size="xs" tone="secondary" className="block truncate opacity-60">
+          <Text size="sm" tone="secondary" className="block truncate opacity-60">
             {row.when}
           </Text>
         )}
