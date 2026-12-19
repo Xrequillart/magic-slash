@@ -1579,36 +1579,96 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
   const [open, setOpen] = useState(false)
   const running = tools.some((t) => t.status === 'running')
   const failed = tools[tools.length - 1]?.status === 'error'
+  const errors = tools.filter((t) => t.status === 'error').length
   // Alone, the call says itself: its tool, then what it ran on, instead of "1 actions".
   const single = tools.length === 1 ? tools[0] : null
   const names = single ? single.summary : [...new Set(tools.map((t) => t.name))].join(', ')
   const corners = useReplyCorners()
+  const head = (
+    <>
+      {running ? (
+        <Loader variant="spin" size="xs" tone="muted" className="flex-shrink-0" />
+      ) : failed ? (
+        <CircleAlert className="w-3.5 h-3.5 flex-shrink-0 text-red" />
+      ) : (
+        <Check className="w-3.5 h-3.5 flex-shrink-0 text-green" />
+      )}
+      <ToolMarkStack names={tools.map((t) => t.name)} />
+      <span className="flex-shrink-0 font-medium text-ink">{single ? single.name : label.replace('{count}', String(tools.length))}</span>
+      <span className="min-w-0 truncate font-mono text-text-secondary/70" title={names}>{names}</span>
+      {open && errors > 0 && (
+        <span className="ml-auto flex flex-shrink-0 items-center gap-1 text-xs text-red"><CircleAlert className="h-3 w-3" />{errors}</span>
+      )}
+      <ChevronRight className={`${open && errors > 0 ? '' : 'ml-auto'} w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
+    </>
+  )
+  if (!open) {
+    return (
+      <div className="text-[13px]">
+        {/* A PILL UNDER THE BUBBLES: the run is a footnote to what Claude says, opened on demand. */}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          // SEVERAL CALLS TAKE THE COLUMN'S WIDTH, a row like the bubbles around it; one stays a pill.
+          className={`${single ? 'inline-flex max-w-full' : 'flex w-full'} h-8 min-w-0 items-center gap-2 rounded-2xl ${corners} bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10`}
+        >
+          {head}
+        </button>
+      </div>
+    )
+  }
+  // OPENED, THE PILL BECOMES A PANEL: its own line is the head, each call a row under a
+  // hairline. One surface rather than a list hanging off the pill: the run reads as one
+  // thing, and a long one stays compact.
   return (
-    <div className="text-[13px]">
-      {/* A PILL UNDER THE BUBBLES: the run is a footnote to what Claude says, opened on demand. */}
+    <div className={`overflow-hidden rounded-2xl ${corners} bg-ink/[0.07] text-[13px]`}>
       <button
         type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        // SEVERAL CALLS TAKE THE COLUMN'S WIDTH, a row like the bubbles around it; one stays a pill.
-        className={`${single ? 'inline-flex max-w-full' : 'flex w-full'} h-8 min-w-0 items-center gap-2 rounded-2xl ${corners} bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10`}
+        onClick={() => setOpen(false)}
+        aria-expanded
+        // The closed pill's own box, to the pixel: opening moves nothing.
+        className="flex h-8 w-full min-w-0 items-center gap-2 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/5"
       >
-        {running ? (
+        {head}
+      </button>
+      {tools.map((tool) => <ToolRow key={tool.id} entry={tool} />)}
+    </div>
+  )
+}
+
+/**
+ * One call of an opened run: how it ended, the tool, the argument it ran on. A failed one
+ * says why under its line; a finished one opens on its output, sunk in the panel.
+ */
+function ToolRow({ entry }: { entry: ChatToolEntry }) {
+  const [open, setOpen] = useState(false)
+  const canOpen = Boolean(entry.output)
+  const why = entry.status === 'error' ? entry.output?.trim().split('\n')[0] : undefined
+  return (
+    <div className="border-t border-ink/[0.06]">
+      <button
+        type="button"
+        onClick={() => canOpen && setOpen(!open)}
+        aria-expanded={canOpen ? open : undefined}
+        className={`flex w-full min-w-0 items-center gap-2 py-2 pl-2.5 pr-3 text-left ${canOpen ? 'hover:bg-ink/5' : 'cursor-default'}`}
+      >
+        {entry.status === 'running' ? (
           <Loader variant="spin" size="xs" tone="muted" className="flex-shrink-0" />
-        ) : failed ? (
+        ) : entry.status === 'error' ? (
           <CircleAlert className="w-3.5 h-3.5 flex-shrink-0 text-red" />
         ) : (
           <Check className="w-3.5 h-3.5 flex-shrink-0 text-green" />
         )}
-        <ToolMarkStack names={tools.map((t) => t.name)} />
-        <span className="flex-shrink-0 font-medium text-ink">{single ? single.name : label.replace('{count}', String(tools.length))}</span>
-        <span className="min-w-0 truncate font-mono text-text-secondary/70" title={names}>{names}</span>
-        <ChevronRight className={`ml-auto w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
+        <span className="flex-shrink-0 font-medium text-ink">{entry.name}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-xs text-text-secondary" title={entry.summary}>{entry.summary}</span>
+        {canOpen ? <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} /> : <span className="w-3.5 flex-shrink-0" />}
       </button>
-      {open && (
-        <div className="ml-5 mt-0.5 flex flex-col border-l border-line-subtle pl-2">
-          {tools.map((tool) => <ToolLine key={tool.id} entry={tool} />)}
-        </div>
+      {why && !open && <p className="truncate pb-2 pl-8 pr-3 font-mono text-xs text-red" title={why}>{why}</p>}
+      {open && entry.output && (
+        <pre className="mb-2 ml-8 mr-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-surface-sunken px-3.5 py-2.5 font-mono text-xs leading-relaxed text-text-secondary">
+          {entry.output}
+        </pre>
       )}
     </div>
   )
