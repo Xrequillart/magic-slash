@@ -195,6 +195,8 @@ function buildCard(card: BoardCard, column: BoardColumnKey, input: TaskColumnsIn
       : {}),
     tags,
     notes,
+    // The epic (a GitHub issue's parent), for the table's column of its own.
+    ...(tags[0] && (tags[0].id.startsWith('epic:') || tags[0].id.startsWith('parent:')) ? { epic: tags[0] } : {}),
     // Both controls hang off a browse URL, which a Jira ticket only has once a site has been
     // resolved. A repository declaring only a project key, read with a credential whose site
     // URL is missing, has none to offer — and a dead copy button is a worse answer than no
@@ -215,6 +217,7 @@ function buildCard(card: BoardCard, column: BoardColumnKey, input: TaskColumnsIn
           action: {
             icon: Play,
             title: canStart ? t('tasks.startAgent') : t('tasks.startNoPath'),
+            label: t('tasks.start'),
             onClick: () => onStart(
               card.key,
               repos,

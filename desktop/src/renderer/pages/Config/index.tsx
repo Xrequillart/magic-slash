@@ -267,7 +267,7 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
   }
 
   return (
-    <div className="h-full animate-fade-in">
+    <div className="h-full">
       {/* THE WHOLE WINDOW, where it used to be the half beside the rail.
 
           NO PADDING ON THE PANE — it is on the SWEEP LAYERS below, which is
@@ -319,7 +319,7 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
           <SectionHeader
             icon={FolderGit2}
             title={t('settings.repos.title')}
-            count={repos.length}
+            {...(config ? { count: repos.length } : {})}
             actions={[{
               id: 'add',
               label: isAdding ? t('settings.repos.adding') : t('settings.repos.add'),
@@ -368,6 +368,9 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
             }}
             rows={visible.map(repoRow)}
             onSelect={(name) => { window.location.hash = `#/repo/${encodeURIComponent(name)}` }}
+            // The configuration not in yet: the header over lines that pulse, rather than
+            // the "add your first repository" box it would otherwise read as.
+            loading={!config}
             {...(repos.length === 0 ? {
               empty: { title: t('settings.repos.emptyTitle'), hint: t('settings.repos.emptyHint'), onAdd: handleOpenProject, busy: isAdding },
             } : {})}

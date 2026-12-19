@@ -3316,6 +3316,16 @@ export const en = {
   // Deliberately the plainest words available. These are headings on a board read at a
   // glance, not a vocabulary — every Jira site already has its own names for its
   // columns, and the ticket's own status pill is where those are shown.
+  'tasks.tab.label': 'Statuses',
+  'tasks.tab.open': 'Open',
+  'tasks.tab.blocked': 'Blocked',
+  'tasks.tab.progress': 'In progress',
+  'tasks.tab.done': 'Done',
+  'tasks.column.ticket': 'Ticket',
+  'tasks.column.title': 'Title',
+  'tasks.column.epic': 'Epic',
+  'tasks.column.priority': 'Prio.',
+  'tasks.column.status': 'Status',
   'tasks.board.blocked': 'Blocked',
   'tasks.board.backlog': 'Backlog',
   // Everything in flight, whatever a site calls it: "In Review", "QA", "Waiting for
@@ -3438,6 +3448,7 @@ export const en = {
   // folder, pre-filled with `/magic:start` and this issue's URL. The second line
   // is that sentence said plainly — the label alone says what the button IS, and
   // people hesitate over a button whose consequence they have to guess.
+  'tasks.start': 'Start',
   'tasks.startAgent': 'Start a session',
   'tasks.detachAgent': 'Detach',
   'tasks.detachAgentHint': 'Take this session off the ticket. The session keeps running.',

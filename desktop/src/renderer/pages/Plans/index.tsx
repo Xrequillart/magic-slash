@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CloudOff, NotebookPen, RotateCcw, Users } from '@ds/desktop/icons'
-import { FilterBar, Loader, SectionHeader } from '@ds/desktop'
+import { FilterBar, SectionHeader } from '@ds/desktop'
 import type { PlanOverview, PlanStatus } from '../../../types'
 import { useConfig } from '../../hooks/useConfig'
 import { useT, type MessageKey } from '../../i18n'
@@ -492,10 +492,9 @@ export function PlansPage() {
                   otherwise match and state something about the account that nothing here
                   knows. */}
               {overview === null ? (
-                <div className="py-10 flex items-center justify-center gap-2 text-sm text-text-secondary">
-                  <Loader tone="accent" />
-                  <span>{t('common.loading')}</span>
-                </div>
+                // The table's own header over lines that pulse, under the heading already
+                // drawn: the page has its shape before the read comes back.
+                <PlanList cards={[]} now={now} truncated={false} onSelect={select} loading />
               ) : overview.failed ? (
                 <ErrorState onRetry={retry} />
               ) : empty ? (

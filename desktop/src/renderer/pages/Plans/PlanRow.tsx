@@ -60,8 +60,11 @@ export function PlanList({
   now,
   truncated,
   onSelect,
+  loading = false,
 }: {
   cards: PlanCard[]
+  /** The overview is still being read: the table's header over placeholder lines. */
+  loading?: boolean
   now: number
   /** The read came back at its cap: said as the table's last line. */
   truncated: boolean
@@ -123,6 +126,7 @@ export function PlanList({
         if (card) onSelect(card)
       }}
       note={truncated ? t('plans.truncated') : undefined}
+      loading={loading}
     />
   )
 }

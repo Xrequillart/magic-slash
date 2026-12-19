@@ -26,8 +26,8 @@ import { buildAgentedIssues, normalizeTicketId, taskAgentRefs, terminalAgentSign
 import type { TaskSelection } from '../../utils/taskSelection'
 import { seedFromTarget, shouldClearSeededQuery } from '../../utils/taskSelection'
 import { readsFrom } from '../../../tracker'
-import { useT, type MessageKey } from '../../i18n'
-import { Loader, TaskBoard, type TaskBoardNotice } from '@ds/desktop'
+import { useT, type MessageKey, type Translate } from '../../i18n'
+import { TaskTable, type TaskBoardNotice, type TaskTableTab } from '@ds/desktop'
 import { SweepPane } from '../../components/SweepPane'
 import { GitHubNotConnected } from './GitHubNotConnected'
 import { TaskDetailPage } from './TaskDetailPage'
@@ -93,6 +93,27 @@ function alwaysSideways(): boolean {
  * nothing here touches the network, and neither the GitHub token nor the Atlassian
  * credential ever crosses the bridge.
  */
+/** The table's tabs: open (blocked, to do and in progress together), then each alone. */
+function TASK_TABS(t: Translate): TaskTableTab[] {
+  return [
+    { id: 'open', label: t('tasks.tab.open'), columns: ['blocked', 'backlog', 'progress'] },
+    { id: 'blocked', label: t('tasks.tab.blocked'), columns: ['blocked'] },
+    { id: 'progress', label: t('tasks.tab.progress'), columns: ['progress'] },
+    { id: 'done', label: t('tasks.tab.done'), columns: ['done'] },
+  ]
+}
+
+/** The table's header, the same words whether the tickets are in or still loading. */
+function taskHeaders(t: Translate) {
+  return {
+    ticket: t('tasks.column.ticket'),
+    title: t('tasks.column.title'),
+    epic: t('tasks.column.epic'),
+    priority: t('tasks.column.priority'),
+    status: t('tasks.column.status'),
+  }
+}
+
 export function TasksPage() {
   const { config, updateTasksRepo } = useConfig()
   // Mounting this here fires an `org:listAgents` IPC every time the modal opens.
@@ -201,6 +222,8 @@ export function TasksPage() {
    * its own instead of needing to be detected.
    */
   const [selected, setSelected] = useState<TaskSelection | null>(seed.selection)
+  // Which statuses the table lists: open (blocked, to do, in progress), or one of them.
+  const [tab, setTab] = useState('open')
 
   /**
    * The target is consumed exactly once, the way `Config` consumes `settingsInitialTab`.
@@ -626,12 +649,27 @@ export function TasksPage() {
    */
   const { startFailed, startAgent } = useTaskAgents()
 
+  // The first read: the page's heading, its tabs and the table's header over lines that
+  // pulse, in the place the loaded page will take. Nothing to filter yet, so no bar.
   if (loading && !snapshot) {
     return (
-      <div className="h-full flex flex-col">
-        <div className="flex-1 flex items-center justify-center gap-2 text-text-secondary text-sm">
-          <Loader tone="accent" />
-          <span>{t('tasks.loading')}</span>
+      <div className="h-full overflow-y-auto">
+        <div className="mx-auto w-full max-w-6xl px-6 pb-6 pt-6">
+          <TaskTable
+            heading={{
+              icon: ListTodo,
+              title: t('tasks.section'),
+              actions: [{ id: 'reload', label: t('tasks.reload'), icon: RefreshCw, busy: true, onClick: reload }],
+            }}
+            columns={[]}
+            tabs={TASK_TABS(t)}
+            tab={tab}
+            onTab={setTab}
+            tabsLabel={t('tasks.tab.label')}
+            headers={taskHeaders(t)}
+            emptyTab={t('tasks.board.empty')}
+            loading
+          />
         </div>
       </div>
     )
@@ -845,7 +883,7 @@ export function TasksPage() {
           // The TOP inset is the page's own: `SweepPane` carries the sides, and the layer
           // on its way out keeps the same one as the layer arriving.
           <div className="pt-6">
-            <TaskBoard
+            <TaskTable
               heading={{
                 icon: ListTodo,
                 title: t('tasks.section'),
@@ -901,6 +939,15 @@ export function TasksPage() {
               notices={notices}
               {...(emptyBoard ? { empty: emptyBoard } : {})}
               columns={columns}
+              tabs={TASK_TABS(t)}
+              tab={tab}
+              onTab={setTab}
+              tabsLabel={t('tasks.tab.label')}
+              headers={taskHeaders(t)}
+              emptyTab={t('tasks.board.empty')}
+              // Another repository picked and its read still out: placeholder lines under the
+              // picker that already names it.
+              loading={switching}
               // What is pinned above the whole pane. The board works the rest out: the bar
               // pins here, the column headings at this plus the bar's own height.
               top={pickAgentId ? PICK_BAR_H : 0}

@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import { Claude, Github, Jira } from './brand'
+import { SkeletonRows } from './skeletonRows'
 import { ChevronRight, Folder, FolderGit2, GitBranch } from './icons'
 
 /**
@@ -58,6 +59,8 @@ export interface RepositoryListProps {
   empty?: { title: string; hint: string; onAdd: () => void; busy?: boolean }
   /** Repositories exist, but none is left by the search and the scope: one line saying so. */
   noMatch?: string
+  /** The configuration is still loading: the header, then placeholder lines. */
+  loading?: boolean
   className?: string
 }
 
@@ -72,8 +75,8 @@ function capitalize(name: string): string {
 /** One grid for the header and every line, so the columns line up by construction. */
 const GRID = 'grid grid-cols-[minmax(0,1fr)_148px_132px_176px_88px_16px] items-center gap-4 px-4'
 
-export function RepositoryList({ columns, rows, onSelect, empty, noMatch, className = '' }: RepositoryListProps) {
-  if (empty) {
+export function RepositoryList({ columns, rows, onSelect, empty, noMatch, loading = false, className = '' }: RepositoryListProps) {
+  if (empty && !loading) {
     return (
       <button
         type="button"
@@ -103,9 +106,11 @@ export function RepositoryList({ columns, rows, onSelect, empty, noMatch, classN
         <span aria-hidden />
       </div>
 
-      {rows.map((row) => <RepositoryLine key={row.id} row={row} onSelect={onSelect} />)}
+      {loading
+        ? <SkeletonRows grid={GRID} count={4} cells={['w-48', 'w-20', 'w-16', 'w-20', 'w-8', null]} />
+        : rows.map((row) => <RepositoryLine key={row.id} row={row} onSelect={onSelect} />)}
 
-      {rows.length === 0 && noMatch && (
+      {!loading && rows.length === 0 && noMatch && (
         <p className="px-4 py-6 text-center text-sm text-text-secondary/60">{noMatch}</p>
       )}
     </div>

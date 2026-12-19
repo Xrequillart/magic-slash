@@ -44,6 +44,7 @@ import { NoticeCardEntry } from './entries/NoticeCardEntry'
 import { TicketCardEntry } from './entries/TicketCardEntry'
 import { BoardColumnEntry } from './entries/BoardColumnEntry'
 import { TaskBoardEntry } from './entries/TaskBoardEntry'
+import { TaskTableEntry } from './entries/TaskTableEntry'
 import { FilterBarEntry } from './entries/FilterBarEntry'
 import { TrackerBadgeEntry } from './entries/TrackerBadgeEntry'
 import { CopyButtonEntry } from './entries/CopyButtonEntry'
@@ -246,6 +247,7 @@ const ENTRIES: Record<
   ticketcard: TicketCardEntry,
   boardcolumn: BoardColumnEntry,
   taskboard: TaskBoardEntry,
+  tasktable: TaskTableEntry,
   filterbar: FilterBarEntry,
   trackerbadge: TrackerBadgeEntry,
   copybutton: CopyButtonEntry,

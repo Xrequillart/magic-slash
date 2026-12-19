@@ -67,6 +67,7 @@ export type EntryId =
   | 'ticketcard'
   | 'boardcolumn'
   | 'taskboard'
+  | 'tasktable'
   | 'filterbar'
   | 'trackerbadge'
   | 'copybutton'
@@ -229,6 +230,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   ticketcard: 'TicketCard',
   boardcolumn: 'BoardColumn',
   taskboard: 'TaskBoard',
+  tasktable: 'TaskTable',
   filterbar: 'FilterBar',
   trackerbadge: 'TrackerBadge',
   copybutton: 'CopyButton',
@@ -430,6 +432,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   ticketcard: ['buttonicon', 'copybutton', 'icon', 'label', 'status', 'text', 'trackerbadge'],
   boardcolumn: ['icon', 'text'],
   taskboard: ['boardcolumn', 'emptystate', 'filterbar', 'noticecard', 'sectionheader', 'ticketcard'],
+  tasktable: ['emptystate', 'filterbar', 'noticecard', 'sectionheader', 'tabstrip', 'trackerbadge', 'label', 'status'],
   filterbar: ['buttonicon', 'icon', 'input', 'label', 'loader', 'select', 'stickybar'],
   trackerbadge: ['label'],
   copybutton: ['buttonicon'],
@@ -704,6 +707,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   ticketcard: 'One ticket on a board, in three bands',
   boardcolumn: 'One column of a board, heading and all',
   taskboard: 'A board of tickets, and the page around it',
+  tasktable: 'Tickets as a table, a tab per status',
   filterbar: 'The pinned row of controls over a list',
   trackerbadge: 'Which tracker a ticket came from',
   copybutton: 'A string onto the clipboard, and the tick that says so',

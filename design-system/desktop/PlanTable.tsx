@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react'
 import { FolderGit2, MessageSquare, Ticket, UserLock } from './icons'
 import { Label } from './Label'
 import { Status, type StatusTone } from './Status'
+import { SkeletonRows } from './skeletonRows'
 import { Text } from './Text'
 
 /**
@@ -70,6 +71,8 @@ export interface PlanTableProps {
    * plans." Inside the table, because it is about these rows and not about the page.
    */
   note?: string
+  /** The read is still out: the header, then placeholder lines in place of `rows`. */
+  loading?: boolean
   className?: string
 }
 
@@ -82,7 +85,7 @@ export interface PlanTableProps {
  */
 const GRID = 'grid grid-cols-[minmax(0,1fr)_184px_164px_96px_148px_112px] items-center gap-4 px-4'
 
-export function PlanTable({ columns, rows, onSelect, note, className = '' }: PlanTableProps) {
+export function PlanTable({ columns, rows, onSelect, note, loading = false, className = '' }: PlanTableProps) {
   return (
     <div role="table" className={`flex flex-col overflow-hidden rounded-xl bg-surface-subtle ${className}`.trim()}>
       <div role="row" className={`${GRID} py-2.5 border-b border-line-subtle`}>
@@ -97,9 +100,9 @@ export function PlanTable({ columns, rows, onSelect, note, className = '' }: Pla
         ))}
       </div>
 
-      {rows.map((row) => (
-        <PlanTableLine key={row.id} row={row} onSelect={onSelect} />
-      ))}
+      {loading
+        ? <SkeletonRows grid={GRID} cells={['w-3/4', 'w-28', 'w-24', 'w-12', 'w-20', 'w-16']} />
+        : rows.map((row) => <PlanTableLine key={row.id} row={row} onSelect={onSelect} />)}
 
       {note && (
         <p className="border-t border-line-subtle px-4 py-3 text-xs text-text-secondary/60">{note}</p>

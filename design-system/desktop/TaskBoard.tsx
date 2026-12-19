@@ -4,7 +4,7 @@ import { EmptyState, type EmptyStateProps } from './EmptyState'
 import { FilterBar, FILTER_BAR_HEIGHT, type FilterBarProps } from './FilterBar'
 import { NoticeCard, type NoticeCardProps } from './NoticeCard'
 import { SectionHeader, type SectionHeaderProps } from './SectionHeader'
-import { TicketCard, type TicketCardProps } from './TicketCard'
+import { TicketCard, type TicketCardProps, type TicketCardTag } from './TicketCard'
 import type { IconComponent } from './types'
 
 /**
@@ -56,6 +56,11 @@ import type { IconComponent } from './types'
 export interface TaskBoardCard extends TicketCardProps {
   /** Stable across renders and unique across the whole board, not across its column. */
   id: string
+  /**
+   * The ticket's epic, or a GitHub issue's parent: what `TaskTable` gives a column of its
+   * own. Also among `tags`, which is where the board draws it.
+   */
+  epic?: TicketCardTag
 }
 
 export interface TaskBoardColumn {

@@ -100,6 +100,11 @@ export interface TicketCardAction {
   icon: IconComponent
   /** The tooltip and the accessible name. Already translated. */
   title: string
+  /**
+   * A short word after the icon ("Start"), where there is room for one: `TaskTable` draws
+   * it, the board's card keeps the bare icon.
+   */
+  label?: string
   onClick: () => void
   tone?: ButtonIconTone
   disabled?: boolean

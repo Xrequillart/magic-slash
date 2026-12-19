@@ -252,5 +252,7 @@ export function buildTaskFilters({
       ...(searchFailed ? { warning: t('tasks.filter.searchFailed') } : {}),
     },
     ...(bleed ? { className: bleed } : {}),
+    // The Plans and repositories bars' rung: 36px controls and `text-sm`.
+    size: 'lg',
   }
 }

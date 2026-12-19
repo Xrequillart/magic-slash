@@ -41,6 +41,8 @@ export type {
 export { BoardColumn } from './BoardColumn'
 export type { BoardColumnProps, BoardColumnTone } from './BoardColumn'
 export { TaskBoard } from './TaskBoard'
+export { TaskTable } from './TaskTable'
+export type { TaskTableProps, TaskTableTab } from './TaskTable'
 export type {
   TaskBoardCard,
   TaskBoardColumn,
