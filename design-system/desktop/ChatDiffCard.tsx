@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useReplyCorners } from './replyCorners'
 import { ButtonIcon } from './ButtonIcon'
 import { DiffStat } from './DiffStat'
 import { FileTypeIcon } from './FileTypeIcon'
@@ -147,6 +148,7 @@ export function ChatDiffCard({ diff, highlightLines, truncatedLabel, showAllLabe
   const [unfolded, setUnfolded] = useState(false)
   const folded = display === 'collapsed' && !unfolded
 
+  const corners = useReplyCorners()
   const cardRef = useRef<HTMLDivElement>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<Phase>('closed')
@@ -253,7 +255,7 @@ export function ChatDiffCard({ diff, highlightLines, truncatedLabel, showAllLabe
     <>
       <div
         ref={cardRef}
-        className="overflow-hidden rounded-[22px] bg-ink/[0.07]"
+        className={`overflow-hidden rounded-[22px] ${corners} bg-ink/[0.07]`}
         // The dialog IS the card while it is out: two of it on screen would read as a copy.
         style={phase === 'closed' ? undefined : { visibility: 'hidden' }}
       >

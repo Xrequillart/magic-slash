@@ -1,4 +1,5 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { ReplyRun, ReplyRunReset, useReplyCorners } from './replyCorners'
 import { ArrowUp, ChevronRight, CircleAlert, Check, FilePen, FileText, History, Image as ImageIcon, Info, ListOrdered, Paperclip, SquareTerminal, X } from './icons'
 import { Button } from './Button'
 import { ButtonIcon } from './ButtonIcon'
@@ -1390,8 +1391,11 @@ function PromptBubble({
   const color = useContext(PromptColorContext)
   const fill = { backgroundColor: promptFill(color), color: promptInk(color) }
   const classes = `max-w-[80%] break-words px-3.5 py-2 text-sm leading-5 ${
-    oneLine ? 'rounded-full' : 'rounded-2xl'
-  } ${clamp ? 'overflow-hidden' : 'whitespace-pre-wrap'} ${className}`.trim()
+    // 18px and not `rounded-full`: half of the line's 36px. A 9999px corner beside a small
+    // one makes the browser scale every corner of the box down, the small one to nothing.
+    // Wrapped, Claude's bubbles' own 22px: the two sides of the thread round alike.
+    oneLine ? 'rounded-[18px]' : 'rounded-[22px]'
+  } rounded-br-md ${clamp ? 'overflow-hidden' : 'whitespace-pre-wrap'} ${className}`.trim()
   const content = clamp ? <span className="line-clamp-2 whitespace-pre-wrap">{children}</span> : children
   return as === 'button' ? (
     <button type="button" ref={(el) => { ref.current = el }} className={classes} style={fill} {...rest}>{content}</button>
@@ -1407,6 +1411,12 @@ function PromptBubble({
  */
 const REPLY_BUBBLE = 'min-w-0 rounded-[22px] bg-ink/[0.07] px-5 py-4'
 
+/** A bubble of Claude's, its corners as its place in the run says (`useReplyCorners`). */
+function ReplyBubble({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const corners = useReplyCorners()
+  return <div className={`${REPLY_BUBBLE} ${corners} ${className}`.trim()}>{children}</div>
+}
+
 /** `avatar: false` keeps its place empty: the typing bubble under it wears the avatar. */
 function ReplyRow({ children, avatar = true }: { children: ReactNode; avatar?: boolean }) {
   return (
@@ -1414,7 +1424,7 @@ function ReplyRow({ children, avatar = true }: { children: ReactNode; avatar?: b
       <span aria-hidden className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${avatar ? 'bg-ink/10' : ''}`}>
         {avatar && <ClaudeCode className="h-[18px] w-[18px]" style={{ color: CLAUDE_CORAL }} />}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5"><ReplyRun>{children}</ReplyRun></div>
     </div>
   )
 }
@@ -1434,14 +1444,14 @@ function MessageLine({ entry, highlight, stamp }: { entry: Extract<ChatViewEntry
   // in `━━━` rules, are cards of their own.
   const parts = splitInsights(entry.text)
   const body = parts.length === 1 && parts[0].kind === 'text'
-    ? <div className={`${REPLY_BUBBLE} break-words`}><ChatMarkdown text={entry.text} highlight={highlight} /></div>
+    ? <ReplyBubble className="break-words"><ChatMarkdown text={entry.text} highlight={highlight} /></ReplyBubble>
     : (
       <div className="flex min-w-0 flex-col gap-1.5 break-words">
-        {parts.map((part, i) => part.kind === 'insight'
+        <ReplyRun>{parts.map((part, i) => part.kind === 'insight'
           ? <ChatInsightCard key={i} text={part.text} highlight={highlight} />
           : part.kind === 'banner'
             ? <ChatBannerCard key={i} title={part.title} text={part.text} highlight={highlight} />
-            : <div key={i} className={REPLY_BUBBLE}><ChatMarkdown text={part.text} highlight={highlight} /></div>)}
+            : <ReplyBubble key={i}><ChatMarkdown text={part.text} highlight={highlight} /></ReplyBubble>)}</ReplyRun>
       </div>
     )
   if (!stamp) return body
@@ -1466,13 +1476,14 @@ function FilesGroup({ tools, label, children }: { tools: ChatToolEntry[]; label:
   const names = paths.map((p) => p.split('/').pop()).join(', ')
   const added = tools.reduce((n, t) => n + t.diff!.added, 0)
   const removed = tools.reduce((n, t) => n + t.diff!.removed, 0)
+  const corners = useReplyCorners()
   return (
     <div className="text-[13px]">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10"
+        className={`${tools.length > 1 ? 'flex w-full' : 'inline-flex max-w-full'} h-8 min-w-0 items-center gap-2 rounded-2xl ${corners} bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10`}
       >
         {running ? (
           <Loader variant="spin" size="xs" tone="muted" className="flex-shrink-0" />
@@ -1484,9 +1495,9 @@ function FilesGroup({ tools, label, children }: { tools: ChatToolEntry[]; label:
         <span className="flex-shrink-0 font-medium text-ink">{(paths.length === 1 ? label.one : label.other).replace('{count}', String(paths.length))}</span>
         <span className="min-w-0 truncate font-mono text-text-secondary/70" title={paths.join('\n')}>{names}</span>
         <span className="flex-shrink-0 font-mono tabular-nums"><span className="text-green">+{added}</span> <span className="text-red">-{removed}</span></span>
-        <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
+        <ChevronRight className={`ml-auto w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
-      {open && <div className="mt-1.5 flex flex-col gap-1.5">{children}</div>}
+      {open && <div className="mt-1.5 flex flex-col gap-1.5"><ReplyRunReset>{children}</ReplyRunReset></div>}
     </div>
   )
 }
@@ -1501,13 +1512,14 @@ function CommandFilesGroup({ entry, children }: { entry: ChatToolEntry; children
   const diffs = entry.diffs ?? []
   const added = diffs.reduce((n, d) => n + d.added, 0)
   const removed = diffs.reduce((n, d) => n + d.removed, 0)
+  const corners = useReplyCorners()
   return (
     <div className="text-[13px]">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10"
+        className={`inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-2xl ${corners} bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10`}
       >
         {entry.status === 'running' ? (
           <Loader variant="spin" size="xs" tone="muted" className="flex-shrink-0" />
@@ -1521,7 +1533,7 @@ function CommandFilesGroup({ entry, children }: { entry: ChatToolEntry; children
         <span className="flex-shrink-0 font-mono tabular-nums"><span className="text-green">+{added}</span> <span className="text-red">-{removed}</span></span>
         <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
-      {open && <div className="mt-1.5 flex flex-col gap-1.5">{children}</div>}
+      {open && <div className="mt-1.5 flex flex-col gap-1.5"><ReplyRunReset>{children}</ReplyRunReset></div>}
     </div>
   )
 }
@@ -1540,6 +1552,7 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
   // Alone, the call says itself: its tool, then what it ran on, instead of "1 actions".
   const single = tools.length === 1 ? tools[0] : null
   const names = single ? single.summary : [...new Set(tools.map((t) => t.name))].join(', ')
+  const corners = useReplyCorners()
   return (
     <div className="text-[13px]">
       {/* A PILL UNDER THE BUBBLES: the run is a footnote to what Claude says, opened on demand. */}
@@ -1547,7 +1560,8 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10"
+        // SEVERAL CALLS TAKE THE COLUMN'S WIDTH, a row like the bubbles around it; one stays a pill.
+        className={`${single ? 'inline-flex max-w-full' : 'flex w-full'} h-8 min-w-0 items-center gap-2 rounded-2xl ${corners} bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10`}
       >
         {running ? (
           <Loader variant="spin" size="xs" tone="muted" className="flex-shrink-0" />
@@ -1559,7 +1573,7 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
         <ToolMarkStack names={tools.map((t) => t.name)} />
         <span className="flex-shrink-0 font-medium text-ink">{single ? single.name : label.replace('{count}', String(tools.length))}</span>
         <span className="min-w-0 truncate font-mono text-text-secondary/70" title={names}>{names}</span>
-        <ChevronRight className={`w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
+        <ChevronRight className={`ml-auto w-3.5 h-3.5 flex-shrink-0 text-icon transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
       {open && (
         <div className="ml-5 mt-0.5 flex flex-col border-l border-line-subtle pl-2">
@@ -1636,7 +1650,7 @@ export function ChatSample({ promptColor, prompt, tools, toolsLabel, reply, clas
         </div>
         <ReplyRow>
           <ToolGroup tools={entries} label={toolsLabel} />
-          <div className={`${REPLY_BUBBLE} break-words`}><ChatMarkdown text={reply} /></div>
+          <ReplyBubble className="break-words"><ChatMarkdown text={reply} /></ReplyBubble>
         </ReplyRow>
       </div>
     </PromptColorContext.Provider>

@@ -1,4 +1,5 @@
 import { useInsertionEffect } from 'react'
+import { useReplyCorners } from './replyCorners'
 
 /**
  * SOMEBODY IS TYPING: three dots hopping in turn inside a bubble, as a messenger draws the
@@ -46,10 +47,11 @@ function useTypingStyles() {
 
 export function TypingBubble({ label, className = '' }: TypingBubbleProps) {
   useTypingStyles()
+  const corners = useReplyCorners()
   return (
     <div
       role="status"
-      className={`inline-flex h-9 items-center gap-1 rounded-full bg-ink/10 px-4 text-ink ${className}`.trim()}
+      className={`inline-flex h-9 items-center gap-1 rounded-[18px] ${corners} bg-ink/10 px-4 text-ink ${className}`.trim()}
     >
       {[0, 1, 2].map((dot) => (
         <span key={dot} aria-hidden="true" className="ds-typing-dot h-1.5 w-1.5 rounded-full bg-current" />

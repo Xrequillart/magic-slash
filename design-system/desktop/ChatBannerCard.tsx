@@ -1,4 +1,5 @@
 import { TriangleAlert } from './icons'
+import { useReplyCorners } from './replyCorners'
 import { ChatMarkdown, type ChatHighlighter } from './ChatMarkdown'
 import { splitRisks } from './chatInsights'
 
@@ -49,8 +50,9 @@ export function bannerTitle(raw: string): { mark?: string; name: string; subject
 
 export function ChatBannerCard({ title, text, highlight }: ChatBannerCardProps) {
   const { mark, name, subject } = bannerTitle(title)
+  const corners = useReplyCorners()
   return (
-    <div className="overflow-hidden rounded-[22px] border border-line bg-surface">
+    <div className={`overflow-hidden rounded-[22px] ${corners} border border-line bg-surface`}>
       <div className="flex items-center gap-2.5 border-b border-line-subtle bg-ink/[0.03] px-5 py-3">
         {mark && (
           <span aria-hidden className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-accent/10 text-sm leading-none">
