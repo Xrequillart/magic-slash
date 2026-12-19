@@ -142,6 +142,13 @@ Store the result as `$ATLASSIAN_ENABLED` — the same value, read the same way, 
 
 ## Step 1: Capture the idea
 
+**Announce the session first**, before anything else, so the desktop shows a planner from the first
+second (step 1 of 7, *Idea*). See `references/metadata-contract.md` §0:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&type=planner&status=planning&phase=idea" > /dev/null 2>&1 || true
+```
+
 If `$ARGUMENTS` is provided, that is the idea. Take it as stated.
 
 If the skill was invoked bare, use `AskUserQuestion` with `MSG_DESCRIBE_IDEA` and let the user
@@ -288,6 +295,12 @@ When `plan.duplicateCheck` is `false`, skip the search entirely and write `Not c
 
 ## Step 4: Framing dialogue
 
+Announce the step (3 of 7, *Framing*) before the first question:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=frame" > /dev/null 2>&1 || true
+```
+
 Use `AskUserQuestion` on the points that are **genuinely ambiguous** — and only those:
 
 - **Scope** — where the line is drawn, when the idea admits an obvious bigger and smaller version
@@ -315,6 +328,12 @@ required-field answer is recorded with its own reason, per `references/framing-j
 
 ## Step 5: Sizing
 
+Announce the step (4 of 7, *Breakdown*):
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=split" > /dev/null 2>&1 || true
+```
+
 Read `references/sizing.md` and apply it. That file owns the whole heuristic — the deliverable
 count, the reviewable-PR ceiling, how `plan.splitting` moves the threshold, the breakdown rules and
 the acceptance-criteria formats. Do not restate its rules here.
@@ -336,8 +355,24 @@ story in the `plan.acceptanceCriteria` format. Then display `MSG_SIZING_VERDICT`
 
 ## Step 6: Review, then approve
 
+Announce the step (5 of 7, *Review*) before showing the spec. The desktop's column then offers two
+buttons that answer `MSG_APPROVAL` for the user:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=approve" > /dev/null 2>&1 || true
+```
+
 The spec is complete. Display `MSG_SPEC_REVIEW` with its path so the user can open and read it, then
 ask with `MSG_APPROVAL`:
+
+Then hand the desktop the tickets the breakdown proposes, so its column lists them under the
+step: write them to `.magic/.mp-proposed.json` with the `Write` tool and run the block of
+`references/metadata-contract.md` §0.1. Run it again after every adjustment of the breakdown.
+
+**Keep the options in this order, and in a single `AskUserQuestion` with one question.** The
+column's two buttons answer by position: *Approve and file the tickets* picks the first option,
+*Ask for a change* the second. Any other shape (several questions, multi-select, the order
+swapped) leaves the buttons off and the user answers in the pane, which is safe but loses them.
 
 1. **Create them** → Step 7.
 2. **Adjust the breakdown** → merge, split, reorder or reword. Every edit goes back into the spec,
@@ -363,6 +398,20 @@ Write `{AGREED_TITLE}` to `.magic/.mp-title` with the `Write` tool, then run the
 `references/metadata-contract.md` §2.
 
 ## Step 7: Ticket creation
+
+Announce the step (6 of 7, *Creation*) before the first creation call. `status=planned` at 7.1 ends
+it: the server clears the phase, and the column shows the tickets and the way to close the session.
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=create" > /dev/null 2>&1 || true
+```
+
+After **each** ticket is created, say how many exist so far, the epic included: the column lights
+them up one by one (`references/metadata-contract.md` §0.2). `{N}` is a plain integer.
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/plan/progress?id=$MAGIC_SLASH_TERMINAL_ID&created={N}" > /dev/null 2>&1 || true
+```
 
 Read `references/trackers.md` and follow the branch of the tracker carried from Step 2.3. That file
 owns the creation calls (`mcp__github__issue_write`, `mcp__atlassian__createJiraIssue`), the real
@@ -499,7 +548,7 @@ printf '{"type":"end","skill":"magic-plan","agentId":"%s","outcome":"success","o
 
 ## Metadata contract
 
-The full contract (the three writes and two pings, when each one is sent, and the reasons behind
+The full contract (the three writes, the step announcements and the two pings, when each one is sent, and the reasons behind
 them) lives in `references/metadata-contract.md` §6. Read it before changing any call in Steps 2.5,
 6.1, 7.1 or 7.2. The rules every call obeys hold on every run, so they stay here:
 

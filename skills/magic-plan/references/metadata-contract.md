@@ -1,12 +1,61 @@
 # Metadata contract
 
 The calls this skill sends to Magic Slash Desktop, when, and why each one has the shape it has.
-Read §1 in Step 2.5, §2 in Step 6.1, §3 in Step 7.1 and §4 in Step 7.2, and run the block each one
+Read §0 in Step 1 (it lists every `phase` call), §1 in Step 2.5, §2 in Step 6.1, §3 in Step 7.1 and §4 in Step 7.2, and run the block each one
 holds. §5 (the Step 8 close line) and §6 (the full contract) are reasoning: read them when a call's
 shape is in doubt, or before changing any call.
 
 Every block runs from `{REPO_PATH}`, where `.magic/` lives, and every free-form value it reads
 was put on disk with the `Write` tool first (§6).
+
+## 0. The steps: `phase`
+
+The desktop's column follows the plan through seven steps. The skill announces six of them with a
+`phase` value, the seventh is `status=planned` (Step 7.1):
+
+| Step of this skill | `phase` | Column step |
+| --- | --- | --- |
+| Step 1, first thing: with `type=planner&status=planning` | `idea` | 1 · Idea |
+| Step 2.5, in the first write's `/metadata` call | `explore` | 2 · Exploration |
+| Step 4, before the first question | `frame` | 3 · Framing |
+| Step 5 | `split` | 4 · Breakdown |
+| Step 6, before the spec is shown | `approve` | 5 · Review |
+| Step 7, before the first creation call | `create` | 6 · Creation |
+| Step 7.1, `status=planned` | (cleared) | 7 · Planned |
+
+A phase is a refinement of `planning`, never a status: a call that writes `phase` alone leaves the
+status as it is, and any later status written without a phase clears it, which is how `planned`
+ends the last one. The values are a whitelist on the server (`PLANNER_PHASES`): anything else is
+dropped. A desktop from before the phases ignores them and guesses the step from `specPath`.
+
+The Step 1 call names the type on purpose: until it lands, an agent started from a coder session
+still has the coder's column, and the reader would see a ticket's steps while the plan starts.
+
+At Step 6 the column draws two buttons that answer `MSG_APPROVAL` by position: the first option
+approves, the second asks for a change. That is why the approval stays one question, one choice,
+create first and adjust second.
+
+### 0.1 Step 6: the proposed tickets
+
+Write the breakdown to `.magic/.mp-proposed.json` with the `Write` tool, as a JSON array in the
+order the tickets will be created, the epic first: `[{"title": "…", "kind": "epic"}, {"title":
+"…", "kind": "story"}]`. Only those two fields, and `kind` is `epic` or `story`. Then:
+
+```bash
+jq -c '[.[] | {title, kind}]' < .magic/.mp-proposed.json > .magic/.mp-proposed-min.json
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/plan/proposed?id=$MAGIC_SLASH_TERMINAL_ID&tickets=$(jq -Rsr 'sub("\n$";"") | @uri' < .magic/.mp-proposed-min.json)" > /dev/null 2>&1 || true
+rm -f .magic/.mp-proposed.json .magic/.mp-proposed-min.json
+```
+
+The titles are free text, so they go on disk and never through the command line, like every
+other value here. The list is local to the desktop: the column shows it faded under the review,
+and nothing reaches the cloud before the real tickets of §4.
+
+### 0.2 Step 7: the count
+
+After each ticket is created, `/plan/progress?id=…&created={N}` with the number created so far,
+the epic included. The column lights the proposed rows up in order, and its bar advances. A
+failed creation is not counted: the count stays where the last success left it.
 
 ## 1. Step 2.5: the first write
 
@@ -23,7 +72,7 @@ Then run the calls. The only thing the command line ever contains is a fixed lit
 
 ```bash
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/repositories?id=$MAGIC_SLASH_TERMINAL_ID&repos=$(jq -Rs -c '[sub("\n$";"")]' < .magic/.mp-repo-path | jq -sRr 'sub("\n$";"") | @uri')" > /dev/null 2>&1 || true
-[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(jq -Rsr 'sub("\n$";"") | @uri' < .magic/.mp-title)&status=planning&type=planner&specPath=$(jq -Rsr 'sub("\n$";"") | @uri' < .magic/.mp-spec-path)" > /dev/null 2>&1 || true
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&title=$(jq -Rsr 'sub("\n$";"") | @uri' < .magic/.mp-title)&status=planning&type=planner&phase=explore&specPath=$(jq -Rsr 'sub("\n$";"") | @uri' < .magic/.mp-spec-path)" > /dev/null 2>&1 || true
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/plan/spec?id=$MAGIC_SLASH_TERMINAL_ID" > /dev/null 2>&1 || true
 rm -f .magic/.mp-title .magic/.mp-spec-path .magic/.mp-repo-path
 ```
@@ -144,20 +193,24 @@ and click.
 
 ## 6. The contract
 
-Three writes, and nothing between them:
+Three writes, plus the step announcements of §0:
 
 | When | Fields |
 | --- | --- |
-| Step 2.5 — repository chosen | `/repositories` with the repository path; then `title` (short idea), `status=planning`, `specPath` (absolute) |
+| Step 1, first thing | `type=planner`, `status=planning`, `phase=idea` |
+| Step 2.5 — repository chosen | `/repositories` with the repository path; then `title` (short idea), `status=planning`, `phase=explore`, `specPath` (absolute) |
+| Steps 4, 5, 6, 7, as each begins | `phase` alone: `frame`, `split`, `approve`, `create` (§0) |
 | Step 6.1 — structure approved | `title`, refined to the agreed epic/story wording |
 | Step 7.1 — tickets created | `title` = `TICKET-ID: Title`, `status=planned` — never `ticketId` nor `description`, see Step 7.1 |
 
-Plus two pings on `/plan/*`, which are notifications rather than metadata: they tell the desktop that
+Plus the pings on `/plan/*`, which are notifications rather than metadata: they tell the desktop that
 something it already knows where to find has changed.
 
 | When | Call |
 | --- | --- |
 | Step 2.5, **after** `/metadata` — then after every later write to the spec | `/plan/spec?id=…`, bodyless |
+| Step 6, and after each adjustment | `/plan/proposed?id=…&tickets=…`, title and kind only (§0.1) |
+| Step 7, after each ticket | `/plan/progress?id=…&created=N` (§0.2) |
 | Step 7.2 — tickets created | `/plan/tickets?id=…&tickets=…`, the five-field list |
 
 `/plan/spec` sends nothing but the terminal id, and the ordering is the whole subtlety: the desktop

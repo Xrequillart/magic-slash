@@ -83,6 +83,7 @@ Updates the agent metadata in the sidebar.
 | `prUrl` | string | No | Created PR URL |
 | `prRepo` | string | No | PR repo path |
 | `specPath` | string | No | Absolute path to the spec file written by `/magic:plan` (URL-encoded) |
+| `phase` | string | No | The planner's step: `idea`, `explore`, `frame`, `split`, `approve`, `create` (see `metadata-contract.md` §0) |
 
 **Example**:
 ```bash
@@ -173,3 +174,15 @@ curl -s "http://127.0.0.1:$MS_PORT/plan/tickets?id=$MAGIC_SLASH_TERMINAL_ID&tick
 Build the value with `jq -c` from a file and encode it **once** with `jq -Rsr @uri`. Never `@json`
 before `@uri` — that yields a JSON *string* where the server expects an array — and never put the
 list on the command line: ticket titles are free text.
+
+## Endpoints `/plan/proposed` and `/plan/progress`
+
+Local only: they write onto the agent, for its column, and reach no cloud.
+
+| Endpoint | Parameters | When |
+| --- | --- | --- |
+| `/plan/proposed` | `id`, `tickets`: a URI-encoded JSON array of `{ "title", "kind" }`, `kind` being `epic` or `story` | Step 6, and after each adjustment of the breakdown |
+| `/plan/progress` | `id`, `created`: how many tickets exist so far, an integer | Step 7, after each ticket created |
+
+An entry without a title, or with another kind, is dropped. `metadata-contract.md` §0.1 and §0.2
+hold the blocks.
