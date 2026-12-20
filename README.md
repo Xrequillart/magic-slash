@@ -69,7 +69,7 @@ to start — see [Accounts, sync and teams](#accounts-sync-and-teams).
 ### Prerequisites
 
 - [Claude Code](https://claude.ai/download)
-- Node.js 20+ (see `.nvmrc`)
+- Node.js 22+ (see `.nvmrc`)
 - Git
 - jq
 - GitHub CLI (`gh`) — optional; without it `/magic:resolve` replies without threading

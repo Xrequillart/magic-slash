@@ -43,8 +43,8 @@ magic-slash/
 
 | Component | Technologies                                                                                          |
 | --------- | ----------------------------------------------------------------------------------------------------- |
-| Root      | Node.js 20+, ESLint, commitlint, Vitest                                                               |
-| Desktop   | Electron 28, React 18, TypeScript, Tailwind CSS, Zustand, xterm.js + node-pty, Vite, electron-builder |
+| Root      | Node.js 22+, ESLint, commitlint, Vitest                                                               |
+| Desktop   | Electron 45, React 18, TypeScript, Tailwind CSS, Zustand, xterm.js + node-pty, Vite, electron-builder |
 | Skills    | Markdown (SKILL.md)                                                                                   |
 | Webapp    | Next.js (App Router), React, TypeScript, Supabase, Vercel                                             |
 | iOS       | SwiftUI, Swift 6, iOS 17+, supabase-swift, Xcode 16+                                                  |
@@ -78,7 +78,7 @@ npm run ios:relay-check  # Replay the relay crypto vectors against RelayCrypto.s
   - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `ci`, `build`, `revert`
   - Scopes: `start`, `continue`, `commit`, `pr`, `auto-review`, `review`, `resolve`, `done`, `plan`, `install`, `docs`, `deps`, `ci`, `readme`, `landing`, `slides`, `community`, `desktop`, `skills`, `ios`
   - Subject: lower-case, no trailing period, max 100 characters
-- **Node**: v20 (see `.nvmrc`)
+- **Node**: v22 (see `.nvmrc`)
 - **Formatting**: UTF-8, LF, 2-space indentation (see `.editorconfig`)
 
 ## User Configuration
