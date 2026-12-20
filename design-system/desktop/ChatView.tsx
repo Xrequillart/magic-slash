@@ -652,10 +652,12 @@ export function ChatView({
     anchorRef.current = null
   }, [pages])
 
+  // `typing`, not only `working`: the bubble now shows a beat after the prompt lands
+  // (echoFrom), and a bubble grown with nothing following it stayed under the composer.
   useLayoutEffect(() => {
     const el = scrollRef.current
     if (el && stickRef.current) el.scrollTop = el.scrollHeight
-  }, [entries, working, waiting, question, dockHeight])
+  }, [entries, working, typing, waiting, question, dockHeight])
 
   // The caret goes after a draft brought back, to carry on typing it, not before it.
   useLayoutEffect(() => {
