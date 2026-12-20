@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.149.2] - 2026-12-20
+
+### Added
+
+- **Desktop**: trim the global session's repository card to its standing and draw its last commit as the timeline's row
+
+### Fixed
+
+- **Desktop**: show only the to-do tickets under the tasks' open tab
+
 ## [0.149.1] - 2026-12-19
 
 ### Changed
@@ -4971,6 +4981,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.149.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.149.2
 [0.149.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.149.1
 [0.149.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.149.0
 [0.148.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.148.0
