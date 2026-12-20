@@ -75,7 +75,7 @@ export function announcedAgentType(current: string | undefined, announced: Agent
   return announced
 }
 
-/** What the settings may store as the default: every type but `reviewer` (see DEFAULT_AGENT_TYPES). */
+/** What the settings may store as the default (see DEFAULT_AGENT_TYPES). */
 export function isValidDefaultAgentType(value: unknown): value is DefaultAgentType {
   return typeof value === 'string' && (DEFAULT_AGENT_TYPES as readonly string[]).includes(value)
 }

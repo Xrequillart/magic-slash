@@ -3,7 +3,7 @@
 -- the default a user may choose, which stays narrower on purpose.
 
 begin;
-select plan(9);
+select plan(10);
 
 insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
 values
@@ -37,12 +37,15 @@ insert into public.user_settings (user_id) values ('11111111-1111-1111-1111-1111
 select lives_ok(
   $$update public.user_settings set default_agent_type = 'planner' where user_id = '11111111-1111-1111-1111-111111111111'$$,
   'planner may be the default');
-select throws_ok(
+select lives_ok(
   $$update public.user_settings set default_agent_type = 'reviewer' where user_id = '11111111-1111-1111-1111-111111111111'$$,
-  '23514', null, 'reviewer may not be the default');
-select throws_ok(
+  'reviewer may be the default');
+select lives_ok(
   $$update public.user_settings set default_agent_type = 'global' where user_id = '11111111-1111-1111-1111-111111111111'$$,
-  '23514', null, 'global may not be the default');
+  'global may be the default');
+select throws_ok(
+  $$update public.user_settings set default_agent_type = 'reviewr' where user_id = '11111111-1111-1111-1111-111111111111'$$,
+  '23514', null, 'a default nobody knows is refused');
 
 select * from finish();
 rollback;

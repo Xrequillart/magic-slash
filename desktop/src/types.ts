@@ -2126,12 +2126,8 @@ export type InitialPromptMode = 'run' | 'draft'
 export const AGENT_TYPES = ['coder', 'planner', 'reviewer', 'global'] as const
 export type AgentType = (typeof AGENT_TYPES)[number]
 
-/**
- * The types a NEW session may open as, from the settings. `reviewer` is left out: a session
- * only becomes one when /magic:review finds the PR, and `user_settings.default_agent_type`
- * refuses anything else at the database too.
- */
-export const DEFAULT_AGENT_TYPES = ['coder', 'planner'] as const satisfies readonly AgentType[]
+/** The types a NEW session may open as, from the settings: every one of them. */
+export const DEFAULT_AGENT_TYPES = AGENT_TYPES
 export type DefaultAgentType = (typeof DEFAULT_AGENT_TYPES)[number]
 
 /**

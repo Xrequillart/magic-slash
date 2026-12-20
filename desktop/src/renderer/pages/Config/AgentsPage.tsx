@@ -35,8 +35,10 @@ import {
 // Message keys rather than labels: module scope is evaluated once at import, so a
 // literal here would pin the select to the boot language.
 export const AGENT_TYPE_OPTIONS: { value: AgentType; labelKey: MessageKey; descriptionKey: MessageKey }[] = [
-  { value: 'coder', labelKey: 'agentType.coder', descriptionKey: 'agentType.coderHint' },
-  { value: 'planner', labelKey: 'agentType.planner', descriptionKey: 'agentType.plannerHint' },
+  { value: 'global', labelKey: 'settings.defaultAgentType.global', descriptionKey: 'agentType.globalHint' },
+  { value: 'coder', labelKey: 'settings.defaultAgentType.coder', descriptionKey: 'agentType.coderHint' },
+  { value: 'reviewer', labelKey: 'settings.defaultAgentType.reviewer', descriptionKey: 'agentType.reviewerHint' },
+  { value: 'planner', labelKey: 'settings.defaultAgentType.planner', descriptionKey: 'agentType.plannerHint' },
 ]
 
 export const LAUNCH_MODE_OPTIONS: { value: LaunchMode; labelKey: MessageKey; descriptionKey: MessageKey }[] = [
