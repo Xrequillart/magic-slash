@@ -52,7 +52,7 @@ const PROPS: PropRow[] = [
   {
     name: 'step',
     type: '{ mark, tone, label, count? }',
-    description: 'Where its work stands: comments to address with their count, a red CI, a merged pull request. Drawn when the agent is at rest, since the row only ever has one glyph.',
+    description: 'Where its work stands: a pull request’s every step (CI at work, in review, a red CI, comments with their count, conflicts, approved, merged). `tone` is a stage tone or `muted`, for a step that only informs. Drawn when the agent is at rest, since the row only ever has one glyph.',
   },
   { name: 'title', type: 'string', description: 'The tooltip. Defaults to the name and the step.' },
   { name: 'onClick', type: '(event) => void', description: 'Selecting the agent.' },
@@ -142,6 +142,21 @@ export function AgentEntry({
           <Agent name="comments to address" state="completed" step={{ mark: 'comments', tone: 'review', label: '7 review comments to address', count: 7 }} />
           <Agent name="red CI" state="completed" step={{ mark: 'alert', tone: 'danger', label: 'CI failing' }} />
           <Agent name="done" state="completed" />
+        </Stage>
+      </EntrySection>
+
+      <EntrySection
+        title="A pull request’s life"
+        note="Four colours, one glyph per step. Grey while it waits on somebody else, orange when it waits on you, green approved, purple merged. The label stays in the tooltip."
+      >
+        <Stage theme={theme} className="flex w-full max-w-xs flex-col gap-0.5">
+          <Agent kind="code" name="CI at work" state="idle" step={{ mark: 'running', tone: 'muted', label: 'CI running, 3/7' }} />
+          <Agent kind="code" name="waiting on a review" state="idle" step={{ mark: 'review', tone: 'muted', label: 'In review' }} />
+          <Agent kind="code" name="red CI" state="idle" step={{ mark: 'alert', tone: 'review', label: 'CI failing: lint' }} />
+          <Agent kind="code" name="comments to address" state="idle" step={{ mark: 'comments', tone: 'review', label: '2 comments to address', count: 2 }} />
+          <Agent kind="code" name="conflicts" state="idle" step={{ mark: 'conflicts', tone: 'review', label: 'Conflicts to resolve' }} />
+          <Agent kind="code" name="approved" state="idle" step={{ mark: 'success', tone: 'success', label: 'PR approved' }} />
+          <Agent kind="code" name="merged" state="idle" step={{ mark: 'merged', tone: 'merged', label: 'PR merged' }} />
         </Stage>
       </EntrySection>
 

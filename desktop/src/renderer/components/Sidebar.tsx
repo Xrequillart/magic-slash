@@ -11,7 +11,7 @@ import { LoginScreen } from './LoginScreen'
 import { useRepositoriesMenuEntry } from './SidebarAccount'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
 import { useStatusControl } from './statusPanel/useStatusControl'
-import { needsTheUser, sessionStatus } from './sessionStatus'
+import { marksTheRow, sessionStatus } from './sessionStatus'
 import { reviewerSessionTitle } from './agent-info-sidebar/reviewerModel'
 import type { AgentKind } from '@ds/desktop'
 import type { AgentType } from '../../types'
@@ -244,12 +244,12 @@ export function Sidebar() {
     const name = terminal.metadata?.title || reviewerSessionTitle(terminal.metadata) || terminal.name
     const status = sessionStatus(terminal.metadata, terminal.state)
     const label = status && t(status.key, status.params)
-    // ONLY WHAT WAITS ON THE PERSON IS MARKED: the loader of an agent at work, the bubble of
-    // one asking something, the green tick of a prompt it has finished (the turn is theirs
-    // again), and a status that needs them (`needsTheUser`), which outranks the tick. A
-    // sleeping agent's zZ and a status that needs nobody draw nothing: they stay in the
-    // tooltip, so the column lights up only where there is something to do.
-    const marked = needsTheUser(status)
+    // WHAT IS MARKED: the loader of an agent at work, the bubble of one asking something, the
+    // green tick of a prompt it has finished (the turn is theirs again), and a status
+    // `marksTheRow` keeps (what waits on the person, and a pull request's every step, grey
+    // while it waits on somebody else), which outranks the tick. A sleeping agent's zZ and
+    // any other status draw nothing: they stay in the tooltip.
+    const marked = marksTheRow(status)
     return {
       id: terminal.id,
       name,

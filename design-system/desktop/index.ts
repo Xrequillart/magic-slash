@@ -23,7 +23,7 @@ export type {
   TitleBarTitle,
   TitleBarToggle,
 } from './AppTitleBar'
-export type { AgentKind, AgentProps, AgentState, AgentStep, AgentStepMark } from './Agent'
+export type { AgentKind, AgentProps, AgentState, AgentStep, AgentStepMark, AgentStepTone } from './Agent'
 export { Avatar } from './Avatar'
 export { AvatarPicker } from './AvatarPicker'
 export { AvatarStack } from './AvatarStack'

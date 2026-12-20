@@ -1,5 +1,4 @@
-import type { AgentStepMark } from '@ds/desktop'
-import type { StageTone } from '@ds/desktop/stage'
+import type { AgentStepMark, AgentStepTone } from '@ds/desktop'
 import type { MessageKey } from '../i18n'
 import type { RepositoryMetadata, TerminalMetadata, TerminalState } from '../../types'
 import { checkListOf, ciFailure, resolveStage, type StageModel } from './agent-info-sidebar/stageModel'
@@ -43,7 +42,7 @@ export const SHORT_TITLES: Partial<Record<MessageKey, MessageKey>> = {
 export interface SessionStatus {
   key: MessageKey
   params?: Record<string, string | number>
-  tone: StageTone
+  tone: AgentStepTone
   mark: AgentStepMark
   /** The comments left to address, on the `comments` mark only. */
   count?: number
@@ -127,36 +126,65 @@ export function sessionStatus(metadata: TerminalMetadata | undefined, state: Ter
   if (model.titleKey === 'agentInfo.stage.pr.createdTitle') {
     const checks = checksProgress(pr?.prChecks, checkListOf(pr))
     if (checks.running > 0) {
-      return { key: 'sidebar.status.ciRunning', params: { done: checks.done, total: checks.total }, tone: model.tone, mark: 'pr' }
+      return { key: 'sidebar.status.ciRunning', params: { done: checks.done, total: checks.total }, tone: 'muted', mark: 'running' }
     }
   }
 
+  const openPr = pr !== undefined && !pr.prMerged && !pr.prClosed && pr.prState !== 'merged' && pr.prState !== 'closed'
+  const calm = (model.stage === 'pr' || model.stage === 'review') && model.tone !== 'danger' && model.tone !== 'review'
+
+  // Conflicts block the merge, approved or not: they come before the approval. A red CI and
+  // comments to address come before them, since fixing those usually moves the branch anyway.
+  // `prMergeable` is absent while GitHub has not computed it: only `false` means conflicts.
+  if (calm && openPr && pr.prMergeable === false) {
+    return { key: 'sidebar.status.conflicts', tone: 'review', mark: 'conflicts' }
+  }
+
   // An open PR GitHub holds approved, with nothing red or left to address: ready to merge.
-  if ((model.stage === 'pr' || model.stage === 'review') && model.tone !== 'danger' && model.tone !== 'review'
-    && pr?.prReviewStatus === 'approved' && !pr.prMerged && !pr.prClosed && pr.prState !== 'merged' && pr.prState !== 'closed') {
+  if (calm && openPr && pr.prReviewStatus === 'approved') {
     return { key: 'sidebar.status.approved', tone: 'success', mark: 'success' }
   }
 
+  const key = SHORT_TITLES[model.titleKey] ?? model.titleKey
   const mark = markOf(model)
   return {
-    key: SHORT_TITLES[model.titleKey] ?? model.titleKey,
+    key,
     params: { count: unresolved ?? 0, check: ci.check ?? '' },
-    tone: model.tone,
-    mark,
+    ...pullRequestLook(key, model.tone, mark),
     count: mark === 'comments' ? unresolved : undefined,
   }
 }
 
 /**
- * The statuses that wait on the person, the only ones the left column marks on a session at
- * rest: a plan to approve, a pause mid-code waiting for an answer, code done to test and
- * commit, a red CI, review comments to address, new commits to review again, an agent
- * stopped on an error. The rest (preparing, coding, committed, in review, merged, done…)
- * asks nothing of anyone and stays in the tooltip only. An agent at work keeps its loader, one
+ * A PULL REQUEST'S LOOK on the row: four colours and one glyph per status. Grey while it
+ * waits on somebody else (a review, a re-review), orange when it waits on you (a red CI, like
+ * comments and conflicts), green approved, purple merged. The right column keeps its own
+ * colours: there a red CI stays red.
+ */
+const WAITING_ON_REVIEW: ReadonlySet<MessageKey> = new Set<MessageKey>([
+  'sidebar.status.prCreated',
+  'sidebar.status.ciGreen',
+  'sidebar.status.inReview',
+  'sidebar.status.addressed',
+])
+
+function pullRequestLook(key: MessageKey, tone: StageModel['tone'], mark: AgentStepMark): { tone: AgentStepTone; mark: AgentStepMark } {
+  if (WAITING_ON_REVIEW.has(key)) return { tone: 'muted', mark: 'review' }
+  if (key === 'sidebar.status.ciFailed' || key === 'sidebar.status.ciFailedOn') return { tone: 'review', mark: 'alert' }
+  return { tone, mark }
+}
+
+/**
+ * The statuses the left column marks on a session at rest. Those that wait on the person: a
+ * plan to approve, a pause mid-code waiting for an answer, code done to test and commit, a red
+ * CI, review comments to address, conflicts, new commits to review again, an agent stopped on
+ * an error. And every step of an open pull request, in grey while it waits on somebody else,
+ * so its whole life reads on the row. The rest (preparing, coding, committed, done…) asks
+ * nothing of anyone and stays in the tooltip only. An agent at work keeps its loader, one
  * asking a question its bubble, and one done with a prompt its green tick: those are its state,
  * not its status.
  */
-const NEEDS_THE_USER: ReadonlySet<MessageKey> = new Set<MessageKey>([
+const MARKED_ON_THE_ROW: ReadonlySet<MessageKey> = new Set<MessageKey>([
   'sidebar.status.planned',
   'sidebar.status.waiting',
   'sidebar.status.codeDone',
@@ -170,9 +198,16 @@ const NEEDS_THE_USER: ReadonlySet<MessageKey> = new Set<MessageKey>([
   // The PR's outcome: approved, it waits for a merge; merged, for /magic:done or a close.
   'sidebar.status.approved',
   'sidebar.status.merged',
+  'sidebar.status.conflicts',
+  // A pull request waiting on somebody else: grey, see `pullRequestLook`.
+  'sidebar.status.ciRunning',
+  'sidebar.status.prCreated',
+  'sidebar.status.ciGreen',
+  'sidebar.status.inReview',
+  'sidebar.status.addressed',
 ])
 
-/** Whether the status waits on the person, and so is marked on the row. */
-export function needsTheUser(status: SessionStatus | undefined): boolean {
-  return status !== undefined && NEEDS_THE_USER.has(status.key)
+/** Whether the status is marked on the row. */
+export function marksTheRow(status: SessionStatus | undefined): boolean {
+  return status !== undefined && MARKED_ON_THE_ROW.has(status.key)
 }

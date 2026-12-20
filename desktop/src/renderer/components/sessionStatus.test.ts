@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { RepositoryMetadata, TerminalMetadata } from '../../types'
-import { needsTheUser, sessionStatus, SHORT_TITLES } from './sessionStatus'
+import { marksTheRow, sessionStatus, SHORT_TITLES } from './sessionStatus'
 
 const PR = 'https://github.com/acme/shop/pull/7'
 const meta = (status: TerminalMetadata['status'], ...repos: RepositoryMetadata[]): TerminalMetadata => ({
@@ -17,9 +17,9 @@ describe('sessionStatus', () => {
     expect(sessionStatus({ status: '' }, 'error')).toMatchObject({ key: 'sidebar.status.error', tone: 'danger' })
   })
 
-  it('reads the workflow, with the right column’s colour', () => {
+  it('reads the workflow, with the right column’s colour outside a pull request', () => {
     expect(sessionStatus(meta('committed'), 'idle')).toMatchObject({ key: 'sidebar.status.committed', tone: 'accent', mark: 'commit' })
-    expect(sessionStatus(meta('CI green', {}), 'idle')).toMatchObject({ key: 'sidebar.status.ciGreen', tone: 'success', mark: 'success' })
+    expect(sessionStatus(meta('CI green', {}), 'idle')).toMatchObject({ key: 'sidebar.status.ciGreen', tone: 'muted', mark: 'review' })
     expect(sessionStatus(meta('PR merged', { prMerged: true }), 'idle')).toMatchObject({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })
     expect(sessionStatus({ status: 'in progress', phase: 'code-done' }, 'idle')).toMatchObject({ key: 'sidebar.status.codeDone', mark: 'commit' })
   })
@@ -36,8 +36,21 @@ describe('sessionStatus', () => {
     expect(sessionStatus(meta('PR created', { prChecks: checks }), 'idle')).toMatchObject({
       key: 'sidebar.status.ciRunning',
       params: { done: 3, total: 5 },
+      tone: 'muted',
+      mark: 'running',
     })
-    expect(sessionStatus(meta('PR created', {}), 'idle')?.key).toBe('sidebar.status.prCreated')
+    expect(sessionStatus(meta('PR created', {}), 'idle')).toMatchObject({ key: 'sidebar.status.prCreated', tone: 'muted', mark: 'review' })
+    expect(sessionStatus(meta('in review', {}), 'idle')).toMatchObject({ key: 'sidebar.status.inReview', tone: 'muted', mark: 'review' })
+  })
+
+  it('puts conflicts before the approval, and after a red CI', () => {
+    expect(sessionStatus(meta('in review', { prMergeable: false, prReviewStatus: 'approved' }), 'idle'))
+      .toEqual({ key: 'sidebar.status.conflicts', tone: 'review', mark: 'conflicts' })
+    expect(sessionStatus(meta('in review', { prMergeable: true, prReviewStatus: 'approved' }), 'idle')?.key).toBe('sidebar.status.approved')
+    // Unknown while GitHub computes it: no conflicts yet.
+    expect(sessionStatus(meta('in review', {}), 'idle')?.key).toBe('sidebar.status.inReview')
+    const red: RepositoryMetadata = { prCheckList: [{ name: 'Lint', state: 'failed' }], prMergeable: false }
+    expect(sessionStatus(meta('PR created', red), 'idle')?.key).toBe('sidebar.status.ciFailedOn')
   })
 
   it('lets the pull request that needs somebody speak, never a merged one', () => {
@@ -45,7 +58,7 @@ describe('sessionStatus', () => {
     expect(sessionStatus(meta('PR created', {}, failed), 'idle')).toMatchObject({
       key: 'sidebar.status.ciFailedOn',
       params: { check: 'Lint' },
-      tone: 'danger',
+      tone: 'review',
       mark: 'alert',
     })
     expect(sessionStatus(meta('PR created', { ...failed, prMerged: true }, {}), 'idle')?.key).toBe('sidebar.status.prCreated')
@@ -71,8 +84,8 @@ describe('sessionStatus', () => {
     const me = { login: 'me', isViewer: true, verdict: 'approved' as const }
     expect(sessionStatus(reviewer({ prReviewerList: [me] } as RepositoryMetadata), 'idle')?.key).toBe('sidebar.status.approved')
     expect(sessionStatus(reviewer({ prReviewerList: [me], prMerged: true } as RepositoryMetadata), 'idle')).toEqual({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })
-    expect(needsTheUser({ key: 'sidebar.status.approved', tone: 'success', mark: 'success' })).toBe(true)
-    expect(needsTheUser({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.approved', tone: 'success', mark: 'success' })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })).toBe(true)
   })
 
   it('draws the commit mark, blue, once the author pushed to a PR the reviewer reviewed (#406)', () => {
@@ -108,16 +121,18 @@ describe('sessionStatus, global session', () => {
   })
 })
 
-describe('needsTheUser', () => {
-  it('marks what waits on the person, and nothing that waits on nobody', () => {
-    expect(needsTheUser({ key: 'sidebar.status.planned', tone: 'accent', mark: 'plan' })).toBe(true)
-    expect(needsTheUser({ key: 'sidebar.status.changesCount.other', tone: 'review', mark: 'comments', count: 3 })).toBe(true)
-    expect(needsTheUser({ key: 'sidebar.status.ciFailed', tone: 'danger', mark: 'alert' })).toBe(true)
-    expect(needsTheUser({ key: 'sidebar.status.codeDone', tone: 'accent', mark: 'commit' })).toBe(true)
-    expect(needsTheUser({ key: 'sidebar.status.coding', tone: 'accent', mark: 'code' })).toBe(false)
-    expect(needsTheUser({ key: 'sidebar.status.inReview', tone: 'accent', mark: 'pr' })).toBe(false)
-    expect(needsTheUser({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })).toBe(true)
-    expect(needsTheUser({ key: 'sidebar.status.done', tone: 'success', mark: 'success' })).toBe(false)
-    expect(needsTheUser(undefined)).toBe(false)
+describe('marksTheRow', () => {
+  it('marks what waits on the person and a pull request’s every step, nothing else', () => {
+    expect(marksTheRow({ key: 'sidebar.status.planned', tone: 'accent', mark: 'plan' })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.changesCount.other', tone: 'review', mark: 'comments', count: 3 })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.ciFailed', tone: 'danger', mark: 'alert' })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.codeDone', tone: 'accent', mark: 'commit' })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.coding', tone: 'accent', mark: 'code' })).toBe(false)
+    expect(marksTheRow({ key: 'sidebar.status.inReview', tone: 'muted', mark: 'review' })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.conflicts', tone: 'review', mark: 'conflicts' })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.committed', tone: 'accent', mark: 'commit' })).toBe(false)
+    expect(marksTheRow({ key: 'sidebar.status.merged', tone: 'merged', mark: 'merged' })).toBe(true)
+    expect(marksTheRow({ key: 'sidebar.status.done', tone: 'success', mark: 'success' })).toBe(false)
+    expect(marksTheRow(undefined)).toBe(false)
   })
 })

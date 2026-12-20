@@ -2,8 +2,8 @@ import { useInsertionEffect } from 'react'
 import type { DragEvent, MouseEvent } from 'react'
 import { Icon } from './Icon'
 import {
-  Bot, Check, CheckCircle2, ClipboardCheck, Code, GitCommitHorizontal, GitMerge, GitPullRequest, Globe, Lightbulb,
-  MessageCircle, MessageCircleQuestionMark, ScanEye, SquareTerminal, TriangleAlert, XCircle,
+  Bot, Check, CheckCircle2, ClipboardCheck, Code, Eye, GitCommitHorizontal, GitCompareArrows, GitMerge, GitPullRequest,
+  Globe, Lightbulb, LoaderCircle, MessageCircle, MessageCircleQuestionMark, ScanEye, SquareTerminal, TriangleAlert, XCircle,
 } from './icons'
 import { Loader } from './Loader'
 import type { StageTone } from './stage'
@@ -61,8 +61,14 @@ const STATES: Record<AgentState, string> = {
   error: 'text-red',
 }
 
-/** What the agent's work is on, as one glyph. */
-export type AgentStepMark = 'plan' | 'code' | 'commit' | 'pr' | 'alert' | 'comments' | 'success' | 'merged'
+/**
+ * What the agent's work is on, as one glyph. A pull request's life has one each: `running`
+ * (its CI at work), `review` (waiting on a reviewer), `alert` (a red CI), `comments`,
+ * `conflicts`, `success` (approved) and `merged`.
+ */
+export type AgentStepMark =
+  | 'plan' | 'code' | 'commit' | 'pr' | 'alert' | 'comments' | 'success' | 'merged'
+  | 'running' | 'review' | 'conflicts'
 
 /** `comments` is the `waiting` bubble without its question mark: somebody spoke, not the agent. */
 const STEP_MARKS: Record<AgentStepMark, IconComponent> = {
@@ -74,10 +80,19 @@ const STEP_MARKS: Record<AgentStepMark, IconComponent> = {
   comments: MessageCircle,
   success: CheckCircle2,
   merged: GitMerge,
+  running: LoaderCircle,
+  review: Eye,
+  conflicts: GitCompareArrows,
 }
 
-/** The step's ink, the step card's own colours. */
-const STEP_INK: Record<StageTone, string> = {
+/**
+ * The step's colour: the step card's own, plus `muted` for a step that only informs (a CI at
+ * work, a review awaited), grey so that colour on the right edge always means something to do.
+ */
+export type AgentStepTone = StageTone | 'muted'
+
+const STEP_INK: Record<AgentStepTone, string> = {
+  muted: 'text-icon',
   accent: 'text-accent',
   success: 'text-green',
   danger: 'text-red',
@@ -88,7 +103,7 @@ const STEP_INK: Record<StageTone, string> = {
 
 export interface AgentStep {
   mark: AgentStepMark
-  tone: StageTone
+  tone: AgentStepTone
   /** The step in words, for the tooltip. Translated. */
   label: string
   /** A figure beside the mark: the comments left to address. */
