@@ -93,10 +93,12 @@ function alwaysSideways(): boolean {
  * nothing here touches the network, and neither the GitHub token nor the Atlassian
  * credential ever crosses the bridge.
  */
-/** The table's tabs: open (blocked, to do and in progress together), then each alone. */
+/** The table's tabs, one per status. */
 function TASK_TABS(t: Translate): TaskTableTab[] {
   return [
-    { id: 'open', label: t('tasks.tab.open'), columns: ['blocked', 'backlog', 'progress'] },
+    // Open is what nobody has picked up yet: the to-do column alone. Blocked and in
+    // progress each have their own tab, so they are not counted twice.
+    { id: 'open', label: t('tasks.tab.open'), columns: ['backlog'] },
     { id: 'blocked', label: t('tasks.tab.blocked'), columns: ['blocked'] },
     { id: 'progress', label: t('tasks.tab.progress'), columns: ['progress'] },
     { id: 'done', label: t('tasks.tab.done'), columns: ['done'] },
