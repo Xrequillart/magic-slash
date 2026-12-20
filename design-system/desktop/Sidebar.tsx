@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties, DragEvent, MouseEvent, ReactNode, Ref } from 'react'
 import { Agent, type AgentProps } from './Agent'
 import { TITLE_BAR_HEIGHT, type TitleBarBadge, type TitleBarToggle } from './AppTitleBar'
@@ -469,10 +469,17 @@ function Attention({ attention, compact }: { attention?: SidebarList['attention'
  * design never asked for.
  */
 function AgentRows({ list, compact }: { list: SidebarList; compact: boolean }) {
+  const activeId = list.agents.find((agent) => agent.active)?.id
+  const { rowsRef, plateRef } = useSlidingPlate(activeId)
   if (list.agents.length === 0) return null
 
   return (
-    <div className="flex flex-col gap-1">
+    <div ref={rowsRef} className="relative isolate flex flex-col gap-1">
+      <div
+        ref={plateRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 -z-10 rounded-xl bg-ink/10 opacity-0 motion-reduce:!transition-none"
+      />
       {list.agents.map((agent) => (
         <Fragment key={agent.id}>
           {agent.heading && <GroupHeading heading={agent.heading} compact={compact} />}
@@ -483,6 +490,8 @@ function AgentRows({ list, compact }: { list: SidebarList; compact: boolean }) {
             step={agent.step}
             ticketId={agent.ticketId}
             active={agent.active}
+            sharedPlate
+            agentId={agent.id}
             title={agent.title}
             asleep={agent.asleep}
             kind={agent.kind}
@@ -494,6 +503,71 @@ function AgentRows({ list, compact }: { list: SidebarList; compact: boolean }) {
       ))}
     </div>
   )
+}
+
+/**
+ * ONE PLATE FOR THE LIST, sliding to the row that becomes active, so the eye follows the
+ * selection from one session to the next instead of seeing one plate vanish and another
+ * appear.
+ *
+ * ONLY A CHANGE OF SELECTION SLIDES. A list that reorders, grows a row or is resized moves
+ * the plate under the same row without a glide, and a plate that appears (the first
+ * selection, or one coming from the other pane's list) appears in place: a glide from
+ * nowhere would draw a path the selection never took.
+ *
+ * `transform` only, which the compositor animates on its own: no React render during the
+ * glide, and the window is at rest once it lands. Under reduced motion it jumps.
+ */
+const PLATE_GLIDE = 'transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1)'
+
+function useSlidingPlate(activeId: string | undefined) {
+  const rowsRef = useRef<HTMLDivElement>(null)
+  const plateRef = useRef<HTMLDivElement>(null)
+  const shownId = useRef<string | undefined>(undefined)
+  const activeRef = useRef(activeId)
+  activeRef.current = activeId
+
+  /** Puts the plate under the active row, or hides it; `glide` animates the move. */
+  const place = (glide: boolean) => {
+    const rows = rowsRef.current
+    const plate = plateRef.current
+    if (!rows || !plate) return
+    const id = activeRef.current
+    const row = id ? rows.querySelector<HTMLElement>(`[data-agent-id="${CSS.escape(id)}"]`) : null
+    if (!row) {
+      plate.style.transition = 'none'
+      plate.style.opacity = '0'
+      shownId.current = undefined
+      return
+    }
+    const transform = `translate(${row.offsetLeft}px, ${row.offsetTop}px)`
+    // Nothing moved: leave a glide in flight alone rather than cut it short.
+    if (!glide && shownId.current === id && plate.style.transform === transform
+      && plate.style.width === `${row.offsetWidth}px`) return
+    plate.style.transition = glide ? PLATE_GLIDE : 'none'
+    plate.style.width = `${row.offsetWidth}px`
+    plate.style.height = `${row.offsetHeight}px`
+    plate.style.transform = transform
+    plate.style.opacity = '1'
+    shownId.current = id
+  }
+
+  // Every render: the selection may have changed, or the rows moved under it. A glide
+  // needs a plate already showing, under another row.
+  useLayoutEffect(() => {
+    place(shownId.current !== undefined && shownId.current !== activeId)
+  })
+
+  // A resize (the column dragged wider, compact mode) re-places it without a glide.
+  useLayoutEffect(() => {
+    const rows = rowsRef.current
+    if (!rows) return
+    const observer = new ResizeObserver(() => place(false))
+    observer.observe(rows)
+    return () => observer.disconnect()
+  }, [])
+
+  return { rowsRef, plateRef }
 }
 
 /**

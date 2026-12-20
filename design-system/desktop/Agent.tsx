@@ -199,6 +199,14 @@ export interface AgentProps {
    * This is the row being looked at: a neutral plate under it, and its name in full ink.
    */
   active?: boolean
+  /**
+   * THE LIST DRAWS THE PLATE: the active row keeps its full ink but no ground of its own,
+   * because one plate under the whole list slides from row to row (`Sidebar`). Off, the row
+   * wears its own plate, for a row standing alone.
+   */
+  sharedPlate?: boolean
+  /** Its id, as `data-agent-id`, for the list that has to find the active row to slide under it. */
+  agentId?: string
   /** Where its work stands, drawn when the agent itself has nothing more pressing to say. */
   step?: AgentStep
   /** The tooltip, translated. Defaults to the name and the step. */
@@ -236,6 +244,8 @@ export function Agent({
   ticketId,
   step,
   active = false,
+  sharedPlate = false,
+  agentId,
   title,
   onClick,
   draggable,
@@ -271,6 +281,7 @@ export function Agent({
   return (
     <button
       type="button"
+      data-agent-id={agentId}
       onClick={onClick}
       draggable={draggable}
       onDragStart={onDragStart}
@@ -280,7 +291,7 @@ export function Agent({
       className={`flex h-10 flex-shrink-0 items-center rounded-xl border-none text-left transition-colors
         ${compact ? 'mx-auto w-10 justify-center' : 'w-full gap-3 px-2'}
         ${draggable ? 'cursor-pointer active:cursor-grab' : 'cursor-pointer'}
-        ${active ? 'bg-ink/10 text-ink' : 'text-text-secondary hover:bg-ink/5 hover:text-ink'}
+        ${active ? `${sharedPlate ? '' : 'bg-ink/10 '}text-ink` : 'text-text-secondary hover:bg-ink/5 hover:text-ink'}
         ${className}`}
     >
       {/* `min-w-0` on the growing child, or a flex item refuses to shrink below its
