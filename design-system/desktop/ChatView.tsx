@@ -15,7 +15,7 @@ import { ChatDiffCard, type ChatDiffData, type ChatDiffDisplay, type ChatLineHig
 import { ChatInsightCard } from './ChatInsightCard'
 import { ChatBannerCard } from './ChatBannerCard'
 import { splitInsights } from './chatInsights'
-import { ChatQuestion, type ChatQuestionData, type ChatQuestionLabels } from './ChatQuestion'
+import { ChatQuestion, type ChatQuestionData, type ChatQuestionLabels, type ChatQuestionTint } from './ChatQuestion'
 import { ChatCommandMenu } from './ChatCommandMenu'
 import { ChatEmojiMenu } from './ChatEmojiMenu'
 import { commandSpans, matchCommands, slashTokenAt, type ChatCommand } from './chatCommandMatch'
@@ -341,6 +341,12 @@ function hasFiles(e: DragEvent): boolean {
 
 /** Within this many pixels of the bottom, new entries keep the view pinned there. */
 const STICK_PX = 48
+
+/**
+ * A QUESTION IS ORANGE, the colour the sidebar marks a session waiting on its person with:
+ * the bubble washed with it, every answer ringed in it, the one chosen filled with it.
+ */
+const QUESTION_TINT: ChatQuestionTint = { fill: 'rgb(var(--c-orange))', ink: 'rgb(255 255 255)', hue: 'rgb(var(--c-orange))' }
 
 /** The longest the typing bubble waits for a sent prompt to reach the thread. */
 const ECHO_WAIT_MS = 3000
@@ -880,7 +886,7 @@ export function ChatView({
               onAnswer={onAnswer}
               onShowTerminal={onShowTerminal}
               busy={answering}
-              tint={{ fill: promptFill(promptColor), ink: promptInk(promptColor), hue: promptHue(promptColor) }}
+              tint={QUESTION_TINT}
             />
           )}
           {typing && (
@@ -1441,16 +1447,16 @@ function ReplyBubble({ children, className = '' }: { children: ReactNode; classN
 
 /**
  * A QUESTION CLAUDE ASKED AND THE PERSON ANSWERED, once it is behind them: one of
- * Claude's bubbles, each question summed up on one line over the answer it got. The
+ * Claude's bubbles, washed orange like the question it was (QUESTION_TINT), each question summed up on one line over the answer it got. The
  * question in full is the line's tooltip.
  */
 function AnsweredQuestion({ answers }: { answers: NonNullable<ChatToolEntry['answers']> }) {
   return (
-    <ReplyBubble className="flex flex-col gap-3">
+    <ReplyBubble className="flex flex-col gap-3 !bg-orange/10">
       {answers.map((a, i) => (
         <div key={i} className="min-w-0">
-          <p className="flex min-w-0 items-center gap-1.5 text-xs text-text-secondary" title={a.question}>
-            <MessageCircleQuestion className="h-3.5 w-3.5 flex-shrink-0 text-icon" />
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-orange" title={a.question}>
+            <MessageCircleQuestion className="h-3.5 w-3.5 flex-shrink-0 text-orange" />
             <span className="truncate">{a.question}</span>
           </p>
           <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-ink">{a.answer}</p>

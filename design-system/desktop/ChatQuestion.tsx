@@ -197,8 +197,8 @@ function QuestionRow({ children, avatar = true }: { children: ReactNode; avatar?
 
 function QuestionBubble({ header, prompt, children }: { header?: string; prompt: string; children?: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-[22px] rounded-bl-md bg-ink/[0.07] px-5 py-4">
-      {header && <p className="mb-1 text-xs font-medium text-text-secondary">{header}</p>}
+    <div className="min-w-0 rounded-[22px] rounded-bl-md bg-orange/10 px-5 py-4">
+      {header && <p className="mb-1 text-xs font-medium text-orange">{header}</p>}
       <p className="whitespace-pre-wrap text-[15px] font-medium leading-snug text-ink">{prompt}</p>
       {children}
     </div>
