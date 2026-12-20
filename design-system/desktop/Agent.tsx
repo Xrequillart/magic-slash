@@ -291,7 +291,7 @@ export function Agent({
       className={`flex h-10 flex-shrink-0 items-center rounded-xl border-none text-left transition-colors
         ${compact ? 'mx-auto w-10 justify-center' : 'w-full gap-3 px-2'}
         ${draggable ? 'cursor-pointer active:cursor-grab' : 'cursor-pointer'}
-        ${active ? `${sharedPlate ? '' : 'bg-ink/10 '}text-ink` : 'text-text-secondary hover:bg-ink/5 hover:text-ink'}
+        ${active ? `${sharedPlate ? '' : 'bg-ink/10 '}text-ink` : 'text-text-secondary hover:text-ink'}
         ${className}`}
     >
       {/* `min-w-0` on the growing child, or a flex item refuses to shrink below its
