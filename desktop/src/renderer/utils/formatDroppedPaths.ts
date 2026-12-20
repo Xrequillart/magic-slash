@@ -1,8 +1,8 @@
 export function formatDroppedPaths(files: FileList): string {
   const paths: string[] = []
   for (let i = 0; i < files.length; i++) {
-    const file = files[i] as File & { path: string }
-    if (file.path) paths.push(file.path)
+    const path = window.electronAPI.terminal.pathForFile(files[i])
+    if (path) paths.push(path)
   }
   return formatPaths(paths)
 }

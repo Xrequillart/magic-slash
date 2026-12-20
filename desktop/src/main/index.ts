@@ -487,10 +487,8 @@ function setupHandlers() {
 
   // Auto-start IPC handler
   ipcMain.handle('config:setAutoStart', async (_event, { enabled }: { enabled: boolean }) => {
-    app.setLoginItemSettings({
-      openAtLogin: enabled,
-      openAsHidden: true,
-    })
+    // `openAsHidden` is gone since Electron 31: macOS 13 had stopped honouring it anyway.
+    app.setLoginItemSettings({ openAtLogin: enabled })
     const config = readConfig()
     config.autoStartAtLogin = enabled
     writeConfig(config)
@@ -795,10 +793,7 @@ app.whenReady().then(async () => {
   if (config.autoStartAtLogin !== undefined) {
     const current = app.getLoginItemSettings()
     if (current.openAtLogin !== config.autoStartAtLogin) {
-      app.setLoginItemSettings({
-        openAtLogin: config.autoStartAtLogin,
-        openAsHidden: true,
-      })
+      app.setLoginItemSettings({ openAtLogin: config.autoStartAtLogin })
     }
   }
 

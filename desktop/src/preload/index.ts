@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { AvatarSourceResult, AvatarWriteResult } from '../avatar'
 import type { UsernameCheckResult, UsernameSaveResult } from '../username'
 import type { ResolvedWorkflow } from '../workflow/model'
@@ -405,6 +405,11 @@ const terminalApi = {
 
   // Attachments for a chat message, as paths (see main/chat/attachments.ts).
   pickChatFiles: (): Promise<string[]> => ipcRenderer.invoke('chat:pickFiles'),
+  /**
+   * A dropped or pasted file's path on disk, '' for one that has none (an image from the
+   * clipboard). Electron 32 took `File.path` away: only the preload can still read it.
+   */
+  pathForFile: (file: File): string => webUtils.getPathForFile(file),
   savePastedImage: (bytes: Uint8Array, mime: string): Promise<string | null> =>
     ipcRenderer.invoke('chat:savePastedImage', { bytes, mime }),
 

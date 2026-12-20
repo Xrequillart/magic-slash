@@ -641,7 +641,7 @@ const pickFiles = () => window.electronAPI.terminal.pickChatFiles()
  * Finder), a saved copy for an image pasted from the clipboard, which has none.
  */
 async function resolveFile(file: File): Promise<string | null> {
-  const own = (file as File & { path?: string }).path
+  const own = window.electronAPI.terminal.pathForFile(file)
   if (own) return own
   if (!file.type.startsWith('image/')) return null
   return window.electronAPI.terminal.savePastedImage(new Uint8Array(await file.arrayBuffer()), file.type)
