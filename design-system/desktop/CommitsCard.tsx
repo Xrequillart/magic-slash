@@ -151,7 +151,12 @@ function Rail({ thread, dot }: { thread?: string; dot: StepStatus }) {
   )
 }
 
-function CommitRow({
+/**
+ * One commit of the timeline: its green dot, its message with its age under it, and the hash
+ * pill that copies it. Exported for the repository card of a global session, which shows its
+ * last commit in the same words. An `<li>`: put it in a list.
+ */
+export function CommitRow({
   commit,
   thread,
   copied,
@@ -159,6 +164,7 @@ function CommitRow({
   open,
 }: {
   commit: CommitCardCommit
+  /** The line down to the next dot. Absent on the last row, or a commit on its own. */
   thread?: string
   copied: boolean
   onCopy: () => void

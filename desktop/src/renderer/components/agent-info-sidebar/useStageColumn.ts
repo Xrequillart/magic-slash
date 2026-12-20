@@ -267,12 +267,9 @@ export function useStageColumn({
 
   // A global session's repository card. Run for every agent (React's rule), drawn only there.
   const standing = useRepoStanding({
-    agentId,
     path: primaryPath,
-    repoName: primary?.header.name ?? '',
     git: primaryGit,
     repoMetadata: primaryPath ? metadata?.repositoryMetadata?.[primaryPath] : undefined,
-    state,
     t,
   })
 

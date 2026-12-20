@@ -1,7 +1,7 @@
 'use client'
 
 import { RepositoryStatusCard, type RepositoryStanding } from '@ds/desktop'
-import { Download, GitBranchPlus, GitPullRequest, Github, Upload, VSCode } from '@ds/desktop/icons'
+import { GitPullRequest, Github, VSCode } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -14,28 +14,22 @@ const repo = {
   editor: { icon: VSCode, title: 'Open in VS Code', onClick: noop },
   remote: { icon: Github, title: 'Open on GitHub', onClick: noop },
 }
-const actions = (busy?: string): RepositoryStanding['actions'] => [
-  { id: 'pull', label: 'Pull', icon: Download, onClick: noop, busy: busy === 'pull' },
-  { id: 'push', label: 'Push', icon: Upload, onClick: noop, busy: busy === 'push' },
-  { id: 'branch', label: 'New branch', icon: GitBranchPlus, onClick: noop },
-]
+const commit = (hash: string, subject: string, when: string): RepositoryStanding['lastCommit'] => ({
+  commit: { hash, shortHash: hash, subject, relativeDate: when, copyLabel: `Copy ${hash}` },
+  copied: false,
+  onCopy: noop,
+})
 const WORKING: RepositoryStanding = {
-  sync: { upstream: true, ahead: { count: 2, label: '2 to push' }, behind: { count: 1, title: '1 to pull from origin/develop' } },
   tiles: [
     { id: 'c', value: '3 files', caption: '+61 −33 uncommitted', tone: 'orange' },
     { id: 'a', value: '2 commits', caption: 'not on origin yet', tone: 'accent' },
     { id: 'p', value: 'PR #418', caption: 'open', tone: 'green', icon: GitPullRequest, onClick: noop },
   ],
-  lastCommit: { shortHash: 'a3f91c2', subject: 'chore(ci): cache the node modules', when: '12 min ago' },
-  actions: actions('push'),
-  refresh: { title: 'Re-read origin (git fetch)', onClick: noop },
+  lastCommit: commit('a3f91c2', 'chore(ci): cache the node modules', '12 min ago'),
 }
-const UNPUBLISHED: RepositoryStanding = {
-  sync: { upstream: false, label: 'Not on origin' },
+const CLEAN: RepositoryStanding = {
   tiles: [{ id: 'c', value: 'Clean', caption: 'no change', tone: 'green' }],
-  lastCommit: { shortHash: '19c5e08', subject: 'feat: draft the export', when: '2 h ago' },
-  actions: actions(),
-  notice: { text: 'Pull refused: fatal: Not possible to fast-forward, aborting.', tone: 'red' },
+  lastCommit: commit('19c5e08', 'feat: draft the export', '2 h ago'),
 }
 
 const PROPS: PropRow[] = [
@@ -45,7 +39,7 @@ const PROPS: PropRow[] = [
     type: 'RepositoryStanding',
     required: true,
     description:
-      'Where it stands: the sync against the upstream (or the word for a branch never pushed), two or three tiles, the last commit, the actions with their own busy state, a refresh (a fetch), and the notice under the buttons, git’s own reason on a refusal. Every string arrives worded.',
+      'Where it stands: two or three tiles, and the last commit as one line of the `CommitsCard` timeline, its hash pill copying it. Every string arrives worded.',
   },
   { name: 'className', type: 'string', fallback: "''", description: 'Placement.' },
 ]
@@ -55,13 +49,13 @@ export function RepositoryStatusCardEntry({ theme, onOpen }: { theme: DesktopThe
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="RepositoryStatusCard" uses={usesOf('repositorystatuscard')} onOpen={onOpen}>
         The repository as a card, for a session about no ticket. With no step to follow, the
-        repository is the subject of the work: what changed, what waits to be pushed, whether origin
-        moved, the last commit, and Pull, Push and New branch.
+        repository is the subject of the work: what changed, what waits to be pushed, and the last
+        commit, drawn as the commits card draws it.
       </EntryHeader>
 
       <EntrySection
         title="Mid-work"
-        note="Two commits ahead of origin, one behind as of the last fetch, three files uncommitted and a PR open. Push is running: its mark is the spinner, and the button takes no second press."
+        note="Two commits ahead of origin, three files uncommitted and a PR open."
       >
         <Stage theme={theme}>
           <div className="w-[560px]">
@@ -71,12 +65,12 @@ export function RepositoryStatusCardEntry({ theme, onOpen }: { theme: DesktopThe
       </EntrySection>
 
       <EntrySection
-        title="A branch never pushed, and a refused pull"
-        note="No upstream: no counts, the word instead, and no tile for commits to push. The notice says what git said."
+        title="Clean"
+        note="Nothing in flight: one tile, and the last commit."
       >
         <Stage theme={theme}>
           <div className="w-[560px]">
-            <RepositoryStatusCard repo={{ ...repo, branch: { branch: 'feature/export', copy: { label: 'Copy', onCopy: noop } } }} standing={UNPUBLISHED} />
+            <RepositoryStatusCard repo={{ ...repo, branch: { branch: 'feature/export', copy: { label: 'Copy', onCopy: noop } } }} standing={CLEAN} />
           </div>
         </Stage>
       </EntrySection>

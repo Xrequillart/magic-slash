@@ -462,7 +462,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   repopageheader: ['buttonicon', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
   plantable: ['label', 'status', 'text'],
-  repositorystatuscard: ['branchcard', 'button', 'buttonicon', 'text'],
+  repositorystatuscard: ['branchcard', 'buttonicon', 'commitscard', 'text'],
   pageoutline: ['icon', 'text'],
   sidebaragentcoderinfo: [
     'contextagentcard',
