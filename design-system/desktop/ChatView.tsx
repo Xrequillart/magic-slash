@@ -342,6 +342,9 @@ function hasFiles(e: DragEvent): boolean {
 /** Within this many pixels of the bottom, new entries keep the view pinned there. */
 const STICK_PX = 48
 
+/** The longest the typing bubble waits for a sent prompt to reach the thread. */
+const ECHO_WAIT_MS = 3000
+
 /** How many entries one page of the thread's window holds. */
 const WINDOW_ENTRIES = 120
 /** Within this many pixels of the top, the next page of earlier turns is mounted. */
@@ -615,8 +618,20 @@ export function ChatView({
   const firstShown = Math.min(windowRef.current.start, turns.length)
   const hiddenTurns = firstShown
   const shownTurns = useMemo(() => turns.slice(firstShown), [turns, firstShown])
+  // THE PROMPT BEFORE THE LOADER: the hook says Claude works a moment before the prompt
+  // reaches the transcript, and the bubble drew above a thread still missing it. A prompt
+  // sent from an idle thread holds the bubble back until it is in, or for ECHO_WAIT_MS at
+  // most, for a prompt the transcript never shows (a slash command).
+  const userCount = useMemo(() => entries.reduce((n, e) => n + (e.kind === 'user' ? 1 : 0), 0), [entries])
+  const [echoFrom, setEchoFrom] = useState<number | null>(null)
+  useEffect(() => {
+    if (echoFrom === null) return
+    if (userCount > echoFrom) { setEchoFrom(null); return }
+    const timer = setTimeout(() => setEchoFrom(null), ECHO_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [echoFrom, userCount])
   // The typing bubble, under the thread while Claude works and nothing waits on the reader.
-  const typing = waking || (working && !waiting && !question)
+  const typing = waking || (working && !waiting && !question && echoFrom === null)
   // What grows above the reader is paid back in scroll, so the line they were on stays put.
   const anchorRef = useRef<number | null>(null)
   const showEarlier = useCallback(() => {
@@ -687,6 +702,7 @@ export function ChatView({
       })
       return
     }
+    if (!working) setEchoFrom(userCount)
     onSend(expandPastes(text, pastes).trim(), attachments.map((a) => a.path))
     setDraft('')
     setPastes([])
