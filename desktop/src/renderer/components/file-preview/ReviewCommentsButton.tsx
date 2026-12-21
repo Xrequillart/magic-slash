@@ -44,7 +44,7 @@ const SEND_FAILED_MS = 6000
  * The trigger in a card HEADER, at the scale the row it joins is set to.
  *
  * Not `BUTTON_COMMENTS` from next door and not a token from `theme/controls`: it stands beside
- * `StatusPill` and the expand control in the spec card's header, and those are `p-1.5` icon
+ * `Status` and the expand control in the spec card's header, and those are `p-1.5` icon
  * buttons with a `w-3.5` glyph. The bar's pill is a footer control twice this size and would
  * read as a form button dropped into a title row.
  *
@@ -96,7 +96,7 @@ const PANEL_SEND =
  * door (`BUTTON_COMMENTS`, `BUTTON_ACTION`) so they read as siblings of the two arrows rather
  * than as form buttons that wandered in. Otherwise it is a card HEADER — the agent sidebar's
  * spec card, and the preview drawer's title bar showing that same spec expanded — where
- * `StatusPill` and the expand control set the scale: there is room for one small control, so
+ * `Status` and the expand control set the scale: there is room for one small control, so
  * Send goes back into the popover's footer beside Copy. `variant` is that choice, and it is
  * the only thing it decides; the two header call sites read the same document under the same
  * key, so they are one placement mounted twice rather than two.

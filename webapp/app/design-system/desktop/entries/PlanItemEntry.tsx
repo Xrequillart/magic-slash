@@ -1,6 +1,6 @@
 'use client'
 
-import { ItemGroup, ItemNote, PlanItem } from '@ds/desktop'
+import { ItemGroup, PlanItem } from '@ds/desktop'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -134,7 +134,6 @@ export function PlanItemEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?:
               personal="Personal"
               onSelect={noop}
             />
-            <ItemNote>Showing the 50 most recent plans.</ItemNote>
           </ItemGroup>
         </Stage>
       </EntrySection>

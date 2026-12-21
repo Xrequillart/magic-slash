@@ -198,7 +198,7 @@ export function LabelEntry({
 
       <EntrySection
         title="On frost"
-        note="raised swaps the tinted plate for the opaque one — the same RAISED_PLATE the tiles, the stepper and a raised card stand on. It is for ToggleButton’s tooltip, the one label that hangs over ControlCenter’s sheet: there the whole window behind it is blurred, and a plate of 5% ink is a plate at whatever the blur happens to be. No backdrop-filter can rescue it — measured, this window renders one so slight that text stays legible under it at any radius, which is why the sheet’s blur is a plain filter on the app’s body."
+        note="raised swaps the tinted plate for the opaque one — the same RAISED_PLATE the stepper and a raised card stand on. It is for a label hung as a tooltip, above all over ControlCenter’s sheet: there the whole window behind it is blurred, and a plate of 5% ink is a plate at whatever the blur happens to be. No backdrop-filter can rescue it — measured, this window renders one so slight that text stays legible under it at any radius, which is why the sheet’s blur is a plain filter on the app’s body."
       >
         <div className="grid gap-4 md:grid-cols-2">
           <Specimen label="neutral — on the app’s own ground">

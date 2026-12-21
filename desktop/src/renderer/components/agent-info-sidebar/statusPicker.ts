@@ -1,4 +1,7 @@
-import type { StatusOption, StatusPillProps, StatusStrength, StatusTone } from '@ds/desktop'
+import type { StatusOption, StatusProps, StatusStrength, StatusTone } from '@ds/desktop'
+
+/** What the picker hands `Status`: the state, the states it may move to, and the move. */
+export type StatusPickerProps = Pick<StatusProps, 'label' | 'tone' | 'strength' | 'value' | 'options' | 'onSelect'>
 import { STATUSES_BY_TYPE, resolveAgentType } from './utils'
 import { useT, type MessageKey } from '../../i18n'
 
@@ -7,7 +10,7 @@ import { useT, type MessageKey } from '../../i18n'
  *
  * WHAT IS LEFT IN THIS FILE is the catalogue — which states exist, what they are
  * called, and which hue each takes. The plate, the chevron, the picker and the
- * dismissing all moved to `Status` (and `StatusPill` over it) in the design system, which owns how a state
+ * dismissing all moved to `Status` in the design system, which owns how a state
  * LOOKS and knows nothing about what these ones mean. The split is `ProgressBar`'s:
  * the shape is shared, the vocabulary is the app's.
  *
@@ -66,9 +69,9 @@ export interface StatusPickerInput {
 }
 
 /**
- * The status, as the design system's `StatusPill` props (a subset of `Status`'s).
+ * The status, as a subset of the design system's `Status` props.
  *
- * THE VIEW MOVED to `@ds/desktop` (`StatusPill`); the catalogue and the translation stay
+ * THE VIEW MOVED to `@ds/desktop` (`Status`); the catalogue and the translation stay
  * here, because they are the app's vocabulary. `TitleAgentCard` takes the picker as data
  * and the spec panel renders it itself: resolving the catalogue once is what keeps the
  * two from disagreeing about a colour.
@@ -77,7 +80,7 @@ export function useStatusPicker({
   status,
   agentType,
   onStatusChange,
-}: StatusPickerInput): StatusPillProps {
+}: StatusPickerInput): StatusPickerProps {
   const t = useT()
 
   const current = STATUS_CATALOGUE.find(s => s.value === status)

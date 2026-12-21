@@ -110,8 +110,8 @@ const TONES: Record<SelectIconTone, { rest: string; open: string }> = {
    * THE THIRD MENU, and the one the note above was waiting for: the pickers on
    * `ControlCenter`'s sheet. Its ground is a thin frost over the blurred app, and a
    * `bg-ink/5` trigger there is a trigger at 5% of whatever is behind — invisible on a
-   * dark terminal, a smudge on a light one. `RAISED_PLATE` is `ToggleButton`'s and
-   * `Stepper`'s plate, opaque, so the three stand on the sheet as one family; the
+   * dark terminal, a smudge on a light one. `RAISED_PLATE` is `Stepper`'s plate
+   * too, opaque, so the two stand on the sheet as one family; the
    * hover and the open state are brightness steps because a second translucent colour
    * would be a second hole.
    */
@@ -273,7 +273,7 @@ export interface SelectIconProps {
   portalTo?: HTMLElement | null
   /**
    * A PILL WITH SEMICIRCULAR ENDS rather than the rung's rounded corners — `ButtonIcon`'s
-   * `round`, for the same row: a picker beside `ToggleButton` tiles that are circles.
+   * `round`, for a row of round controls.
    */
   round?: boolean
   /** Margins and placement. Not the height, the ground or the radius. */

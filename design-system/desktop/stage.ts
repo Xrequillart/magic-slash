@@ -4,7 +4,7 @@
  *
  * A MODULE THAT IMPORTS NOTHING, for `checkDuration.ts`'s reason: the root Vitest suite runs
  * on the root `node_modules`, where React does not exist, so the part worth asserting lives
- * where a test can reach it. `StageStepper` and `CurrentStepCard` draw what this computes.
+ * where a test can reach it. `CurrentStepCard` draws what this computes.
  *
  * THE STEPS ARE A DESIGN FACT, NOT A WORKFLOW ONE. The app's twelve statuses map onto them
  * (that mapping is the renderer's, `stageModel.ts`), but the column only ever shows these

@@ -90,7 +90,6 @@ export type EntryId =
   | 'scriptcard'
   | 'repositorycard'
   | 'item'
-  | 'repositoryitem'
   | 'repositorylist'
   | 'repopageheader'
   | 'planitem'
@@ -119,10 +118,8 @@ export type EntryId =
   | 'updatesplash'
   | 'confirmdialog'
   | 'whatsnewdialog'
-  | 'togglebutton'
   | 'stepper'
   | 'controlcenter'
-  | 'setupstatuscard'
   | 'statuspanel'
   | 'statuspanelrow'
   | 'themegrid'
@@ -133,20 +130,16 @@ export type EntryId =
   | 'canvasminimap'
   | 'workflowinspector'
   | 'workflowskillpicker'
-  | 'workflowproblems'
   | 'workfloweditor'
   | 'marktile'
   | 'toolmark'
   | 'toolmarkstack'
-  | 'stagestepper'
   | 'currentstepcard'
   | 'stepstatuslist'
   | 'setupchecklistcard'
   | 'plancard'
-  | 'foldedfooter'
   | 'ticketsummarycard'
   | 'prwatchcard'
-  | 'statuspill'
   | 'runningscripts'
   | 'runningscriptscard'
 
@@ -178,10 +171,8 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   updatesplash: 'UpdateSplash',
   confirmdialog: 'ConfirmDialog',
   whatsnewdialog: 'WhatsNewDialog',
-  togglebutton: 'ToggleButton',
   stepper: 'Stepper',
   controlcenter: 'ControlCenter',
-  setupstatuscard: 'SetupStatusCard',
   statuspanel: 'StatusPanel',
   statuspanelrow: 'StatusPanelRow',
   themegrid: 'ThemeGrid',
@@ -253,7 +244,6 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   scriptcard: 'ScriptCard',
   repositorycard: 'RepositoryCard',
   item: 'Item',
-  repositoryitem: 'RepositoryItem',
   repositorylist: 'RepositoryList',
   repopageheader: 'RepoPageHeader',
   planitem: 'PlanItem',
@@ -277,20 +267,16 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   canvasminimap: 'CanvasMinimap',
   workflowinspector: 'WorkflowInspector',
   workflowskillpicker: 'WorkflowSkillPicker',
-  workflowproblems: 'WorkflowProblems',
   workfloweditor: 'WorkflowEditor',
   marktile: 'MarkTile',
   toolmark: 'ToolMark',
   toolmarkstack: 'ToolMarkStack',
-  stagestepper: 'StageStepper',
   currentstepcard: 'CurrentStepCard',
   stepstatuslist: 'StepStatusList',
   setupchecklistcard: 'SetupChecklistCard',
   plancard: 'PlanCard',
-  foldedfooter: 'FoldedFooter',
   ticketsummarycard: 'TicketSummaryCard',
   prwatchcard: 'PRWatchCard',
-  statuspill: 'StatusPill',
   runningscripts: 'RunningScripts',
   runningscriptscard: 'RunningScriptsCard',
 }
@@ -376,13 +362,11 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   menusidebaritem: ['avatar', 'icon', 'text'],
   sidebar: ['menusidebar', 'agent', 'buttonicon', 'selecticon', 'usageclaudecodecard'],
   apptitlebar: ['buttonicon', 'label'],
-  togglebutton: ['icon', 'text', 'label'],
   stepper: ['buttonicon', 'text'],
   tabstrip: ['avatar', 'icon', 'text'],
   // The tiles, the stepper and the pickers on the sheet are the CALLER's — slots, not
   // drawings — so only the group heading counts.
   controlcenter: ['text'],
-  setupstatuscard: ['card', 'buttonicon', 'icon', 'loader', 'text'],
   statuspanel: ['button', 'controlcenter', 'healthcard', 'statuspanelrow'],
   statuspanelrow: ['card', 'repairlist', 'status', 'text'],
   themegrid: ['card'],
@@ -457,7 +441,6 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   // `Item` holds a ground and a shape and draws nothing: the rows inside it are the
   // caller's, the same way `Card`'s children are.
   item: [],
-  repositoryitem: ['item', 'icon', 'label', 'text'],
   repositorylist: ['icon'],
   repopageheader: ['buttonicon', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
@@ -479,7 +462,6 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
     'commitscard',
     'runningscriptscard',
     'ticketsummarycard',
-    'foldedfooter',
     'card',
     'icon',
     'text',
@@ -507,22 +489,18 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   // them side by side, and each is its own region of it.
   workflowinspector: ['banner', 'button', 'buttonicon', 'card', 'icon', 'select', 'settingscard', 'text'],
   workflowskillpicker: ['menu'],
-  workflowproblems: ['icon', 'text'],
   marktile: ['icon'],
   toolmark: ['marktile'],
   toolmarkstack: ['toolmark'],
   workfloweditor: ['apptitlebar', 'workflowcanvas', 'workflowinspector', 'workflowskillpicker', 'banner', 'timelineline', 'emptystate'],
   // The stage-driven right column (#394). The stepper draws its badge and bar itself.
-  stagestepper: [],
-  currentstepcard: ['card', 'stagestepper', 'button', 'icon', 'progress'],
+  currentstepcard: ['card', 'button', 'icon', 'progress'],
   // The step cards of Prep, Plan and Code (#395), on the rows they share.
   stepstatuslist: ['icon', 'text'],
   setupchecklistcard: ['card', 'stepstatuslist', 'icon', 'text'],
   plancard: ['card', 'stepstatuslist', 'icon', 'text'],
-  foldedfooter: ['card', 'button', 'icon', 'text', 'toverifycard', 'runningscripts', 'commitcard', 'contextagentcard'],
   ticketsummarycard: ['card', 'icon', 'text'],
   prwatchcard: ['pullrequestcard', 'banner', 'collapsibleline', 'prstatusrows', 'reviewthreadline', 'tally', 'icon'],
-  statuspill: ['status'],
   runningscripts: ['scriptcard'],
   runningscriptscard: ['card', 'buttonicon', 'loader', 'icon', 'text'],
 }
@@ -642,7 +620,6 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   modal: 'The ground a dialog floats on',
   repositoryselector: 'Which repositories an agent works in',
   item: 'One row of a list, and the stack it belongs to',
-  repositoryitem: 'A repository, as a list scans it',
   repositorylist: 'Every repository, one column per fact',
   repopageheader: 'The top of one repository’s settings',
   planitem: 'One plan, as one dense line',
@@ -652,10 +629,8 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   sidebaragentplannerinfo: 'The right column of a planner',
   sidebaragentreviewerinfo: 'The right column of a reviewer, in three steps',
   apptitlebar: 'The bar across the top, and it knows nothing either',
-  togglebutton: 'A feature, on or off, in one circle',
   stepper: 'A value walked up and down',
   controlcenter: 'A sheet, sliding down from under the bar',
-  setupstatuscard: 'The machine’s verdict in one row',
   statuspanel: 'Is this machine ready, and how to make it so',
   statuspanelrow: 'One thing checked, its state, and its repair',
   themegrid: 'Eight themes to look at, four to a line',
@@ -740,17 +715,13 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   canvasminimap: 'Where the view is, on a canvas bigger than it',
   workflowinspector: 'What is selected on the canvas, and what it can become',
   workflowskillpicker: 'Which skill a new step runs',
-  workflowproblems: 'Why the workflow cannot be saved yet',
   workfloweditor: 'A repository’s workflow, edited full screen',
-  stagestepper: 'Step N of 8, the next one named, the rest counted',
   currentstepcard: 'The step a session is on, fused with what to do next',
   stepstatuslist: 'Steps done, under way and ahead, one mark each',
   setupchecklistcard: 'What the agent has set up before it plans',
   plancard: 'The agent’s plan, proposed, then ticked off as it codes',
-  foldedfooter: 'What matters less right now, folded at the bottom',
   ticketsummarycard: 'A finished ticket, in a few figures and a few lines',
   prwatchcard: 'The pull request an agent works on, watched',
-  statuspill: 'An agent’s workflow status, and its picker',
   runningscripts: 'The scripts one agent runs on one repository',
   runningscriptscard: 'The commands still running, as a card of the column',
 }

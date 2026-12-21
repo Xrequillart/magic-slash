@@ -234,7 +234,7 @@ export function AccountCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOpe
 
       <EntrySection
         title="No border"
-        note="It was bg-surface border border-line-strong rounded-xl, and a hairline around a plate that is already a different colour from the ground is the same thing said twice — Button’s header states the rule and RepositoryItem learned it the same way. The surface is what separates the card from the page behind it."
+        note="It was bg-surface border border-line-strong rounded-xl, and a hairline around a plate that is already a different colour from the ground is the same thing said twice — Button’s header states the rule. The surface is what separates the card from the page behind it."
       >
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
           The rules that stayed are the ones <em>inside</em>, and the first of them is the

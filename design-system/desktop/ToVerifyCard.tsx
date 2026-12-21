@@ -62,11 +62,6 @@ export interface ToVerifyCardProps {
   /** The copy button's tooltip, at rest and for the two seconds after. Already translated. */
   copyLabels?: { copy: string; copied: string }
   /**
-   * The list without its card: no plate, no heading. For `FoldedFooter`'s row, which is
-   * already the plate and already says the title and the count.
-   */
-  folded?: boolean
-  /**
    * Folds the list under the heading, which keeps the title and the count. Controlled: the
    * caller remembers it, per agent. Absent, no chevron and the list is always out.
    */
@@ -81,7 +76,6 @@ export function ToVerifyCard({
   items,
   onToggle,
   copyLabels = { copy: 'Copy', copied: 'Copied' },
-  folded = false,
   collapse,
   className = '',
 }: ToVerifyCardProps) {
@@ -130,11 +124,9 @@ export function ToVerifyCard({
           </li>
         ))}
       </ul>
-      <p className={`m-0 text-[13px] leading-relaxed text-text-secondary ${folded ? '' : 'pl-9'}`.trim()}>{helper}</p>
+      <p className="m-0 text-[13px] leading-relaxed text-text-secondary pl-9">{helper}</p>
     </>
   )
-
-  if (folded) return <div className={`flex flex-col gap-3 ${className}`.trim()}>{list}</div>
 
   return (
     <Card ground="raised" padding="none" className={`px-4 py-5 ${className}`.trim()}>

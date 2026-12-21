@@ -141,7 +141,6 @@ const step = (index: 1 | 2 | 3): Pick<CurrentStepCardProps, 'label' | 'stepper' 
     subline: `Step ${index} of 3`,
     nextLabel: 'Next',
     nextName: NAMES[index],
-    label: `Step ${index} of 3`,
   },
   doneSteps: index > 1 ? NAMES.slice(0, index - 1).join(', ') : undefined,
   moreLabel: index === 1 ? 'then 1 more' : undefined,

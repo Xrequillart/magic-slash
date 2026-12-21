@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
 import { Clock, Cpu, DollarSign, Gauge, Minus, Plus, RotateCcw } from './icons'
@@ -100,13 +99,6 @@ export interface ContextAgentCardProps {
    * row it sits in is the fold — absent, there is no minimize button.
    */
   onMinimizedChange?: (minimized: boolean) => void
-  /**
-   * THE CARD WITHOUT ITS CARD: no plate, no padding, no fold button — the model row, the
-   * gauge and the cost, for `FoldedFooter`'s "Context usage" row, which is already a plate
-   * and already the thing that opens and closes. `minimized` is ignored here: a row that
-   * folds holding a card that folds would be two doors to one room.
-   */
-  folded?: boolean
   /** The three translated strings the card cannot build for itself. */
   labels: {
     /** The gauge's name — "Context". */
@@ -138,7 +130,6 @@ export function ContextAgentCard({
   transition = true,
   minimized = false,
   onMinimizedChange,
-  folded = false,
   labels,
   className = '',
 }: ContextAgentCardProps) {
@@ -164,7 +155,7 @@ export function ContextAgentCard({
     />
   )
 
-  if (minimized && !folded) {
+  if (minimized) {
     // One line: the brand chip, a short bar, the percent, and the way back out. The
     // vertical padding stays small — matching the full card's would undo the point of
     // folding it.
@@ -187,7 +178,7 @@ export function ContextAgentCard({
   return (
     // `gap-2`, the sidebar column's own spacing: a gap sits between children only, so
     // it also skips the blocks that render nothing.
-    <Shell folded={folded} className={`flex flex-col gap-2 ${className}`.trim()}>
+    <Card ground="raised" className={`flex flex-col gap-2 ${className}`.trim()}>
       {/* WHAT IS RUNNING, in one phrase: Claude Code, on this model. The model was
           pinned to the far right once — a pill at the other end of the row from the
           thing it qualifies, with the fold button as its only neighbour, which made it
@@ -222,7 +213,7 @@ export function ContextAgentCard({
         {restart && (
           <ButtonIcon icon={RotateCcw} title={restart.label} onClick={restart.onRestart} className="ml-auto" />
         )}
-        {onMinimizedChange && !folded && (
+        {onMinimizedChange && (
           <ButtonIcon
             icon={Minus}
             title={labels.minimize}
@@ -236,7 +227,7 @@ export function ContextAgentCard({
           holds the card's only MEASUREMENT, and a grey box around it made the gauge
           read as one more framed field rather than as the headline. The coloured bar is
           the only thing here with a ground, which is the point of it. */}
-      <div className={`${folded ? 'py-1' : 'p-2'} space-y-1.5`}>
+      <div className="p-2 space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <Gauge className="w-3.5 h-3.5 text-icon" />
@@ -275,20 +266,7 @@ export function ContextAgentCard({
           )}
         </div>
       )}
-    </Shell>
-  )
-}
-
-/**
- * The full card's ground: a raised `Card`, or nothing at all when it is drawn folded into a
- * row that already has one.
- */
-function Shell({ folded, className, children }: { folded: boolean; className: string; children: ReactNode }) {
-  return folded ? (
-    <div className={className}>{children}</div>
-  ) : (
-    <Card ground="raised" className={className}>
-      {children}
     </Card>
   )
 }
+

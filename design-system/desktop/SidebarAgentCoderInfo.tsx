@@ -1,11 +1,11 @@
 import type { ComponentProps } from 'react'
 import type { CardCollapse } from './CardHeading'
 import { ChangesCard, type ChangesCardProps } from './ChangesCard'
+import type { CommitCardProps } from './CommitCard'
 import { BAND, ColumnBands, ColumnFrame } from './columnFrame'
 import { CommitsCard, type CommitsCardProps } from './CommitsCard'
 import { ContextAgentCard, type ContextAgentCardProps } from './ContextAgentCard'
 import { CurrentStepCard, type CurrentStepCardProps } from './CurrentStepCard'
-import type { FoldedFooterProps } from './FoldedFooter'
 import { PlanCard, type PlanCardProps } from './PlanCard'
 import { PRWatchCard, type PRWatchCardProps } from './PRWatchCard'
 import { RepositoryCard, type RepositoryCardProps } from './RepositoryCard'
@@ -277,11 +277,8 @@ export interface SidebarAgentCoderInfoProps {
   contentOverride?: readonly CoderStageContent[]
   /** "Ticket at a glance" (Merged) or "What was done" (Done). */
   summary?: TicketSummaryCardProps
-  /**
-   * The commits, read for the commits card. NOTHING ELSE IS DRAWN FROM IT: the column has no folded footer any more (usage
-   * and the ticket were rows nobody opened), and the type is kept for that one field.
-   */
-  footer?: FoldedFooterProps
+  /** The branch's commits, for the commits card. */
+  commits?: CommitCardProps
   /** Margins. Not the width, the ground, or the order of the regions. */
   className?: string
 }
@@ -322,7 +319,7 @@ function StageColumn({
   commitsCollapse,
   commitsEmpty,
   contentOverride,
-  footer,
+  commits,
   scripts,
   addRepository,
 }: Pick<
@@ -340,7 +337,7 @@ function StageColumn({
   | 'commitsCollapse'
   | 'commitsEmpty'
   | 'contentOverride'
-  | 'footer'
+  | 'commits'
   | 'scripts'
   | 'addRepository'
 > & { identity: TitleAgentCardProps }) {
@@ -353,9 +350,9 @@ function StageColumn({
   const content = CONTENT_ORDER.filter((kind) => picked.includes(kind))
   // As soon as the branch's commits are read, none or many: at zero it says so, and a push
   // still to come waits for the first commit (`CommitsCard`).
-  const commitsAsCard = content.includes('commits') && Boolean(footer?.commits)
+  const commitsAsCard = content.includes('commits') && Boolean(commits)
   // The panel's own fold, when its three words are there.
-  const more = footer?.commits?.content.more
+  const more = commits?.more
   const commitsFold = more?.lessLabel ? { shown: more.shown, label: more.label, lessLabel: more.lessLabel } : undefined
   const card = (kind: CoderStageContent) => {
     switch (kind) {
@@ -372,17 +369,17 @@ function StageColumn({
       case 'reviewComments':
         return reviewComments && <ReviewCommentsSection key={kind} {...reviewComments} className={BAND} />
       case 'commits':
-        return commitsAsCard && footer?.commits && (
+        return commitsAsCard && commits && (
           <CommitsCard
             key={kind}
-            title={footer.commits.content.label}
-            note={footer.commits.content.summary}
-            commits={footer.commits.content.commits}
+            title={commits.label}
+            note={commits.summary}
+            commits={commits.commits}
             fold={commitsFold}
             pending={commitsPending}
-            copiedHash={footer.commits.content.copiedHash}
-            onCopyHash={footer.commits.content.onCopyHash}
-            open={footer.commits.content.open}
+            copiedHash={commits.copiedHash}
+            onCopyHash={commits.onCopyHash}
+            open={commits.open}
             collapse={commitsCollapse}
             empty={commitsEmpty}
             className={BAND}
@@ -446,7 +443,7 @@ export function SidebarAgentCoderInfo({
   commitsCollapse,
   commitsEmpty,
   contentOverride,
-  footer,
+  commits,
   scripts,
   className = '',
 }: SidebarAgentCoderInfoProps) {
@@ -472,7 +469,7 @@ export function SidebarAgentCoderInfo({
           commitsCollapse={commitsCollapse}
           commitsEmpty={commitsEmpty}
           contentOverride={contentOverride}
-          footer={footer}
+          commits={commits}
           scripts={scripts}
           addRepository={addRepository}
         />

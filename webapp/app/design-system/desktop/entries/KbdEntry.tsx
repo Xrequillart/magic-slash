@@ -101,7 +101,7 @@ export function KbdEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id:
 
       <EntrySection
         title="No outline"
-        note="The cap is surface-strong, a step up from the surface every card that holds one is drawn on, and it wears no hairline — Button’s rule, and the one AccountCard and RepositoryItem learned the same way. The version with the border was drawn in bg-surface on a bg-surface card, which is why it needed one: it was invisible otherwise."
+        note="The cap is surface-strong, a step up from the surface every card that holds one is drawn on, and it wears no hairline — Button’s rule, and the one AccountCard learned the same way. The version with the border was drawn in bg-surface on a bg-surface card, which is why it needed one: it was invisible otherwise."
       >
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
           It is a <code>{'<kbd>'}</code> and not a styled span, which costs nothing and is

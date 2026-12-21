@@ -93,7 +93,7 @@ const PROPS: PropRow[] = [
   { name: 'changes', type: 'ChangesCardProps', description: 'The uncommitted files, as a card: the count and the total, then one line per file.' },
   { name: 'scripts', type: 'RunningScriptsCardProps', description: 'The commands running on the attached repositories, one card under the repository’s row, at every step.' },
   { name: 'summary', type: 'TicketSummaryCardProps', description: '“Ticket at a glance” on Merged, “What was done” on Done.' },
-  { name: 'footer', type: 'FoldedFooterProps', description: 'The commits, read only for the commits card. Nothing is folded at the bottom of the column.' },
+  { name: 'commits', type: 'CommitCardProps', description: 'The branch’s commits, for the commits card.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the width, the ground, or the order of the regions.' },
 ]
 
@@ -248,7 +248,7 @@ export function SidebarAgentCoderInfoEntry({
 
       <EntrySection
         title="Driven by the step: the ten boards"
-        note="One coder session on #412, from Prep to Done. The header never moves; the current step and its next action sit under it; the step’s own cards follow, chosen by the column from the stage; everything else is folded at the bottom. The caller hands every piece of data it has, the stage picks."
+        note="One coder session on #412, from Prep to Done. The header never moves; the current step and its next action sit under it; the step’s own cards follow, chosen by the column from the stage. The caller hands every piece of data it has, the stage picks."
       >
         <Stage theme={theme} className="flex gap-6 overflow-x-auto">
           {BOARDS.map((board) => (
@@ -270,7 +270,7 @@ export function SidebarAgentCoderInfoEntry({
                   commitsPending={board.commitsPending}
                   commitsCollapse={board.commitsCollapse}
                   contentOverride={board.contentOverride}
-                  footer={board.footer}
+                  commits={board.commits}
                 />
               </div>
             </Specimen>
@@ -292,7 +292,7 @@ export function SidebarAgentCoderInfoEntry({
                 currentStep={CODE_BOARD.currentStep}
                 toVerify={CODE_BOARD.toVerify}
                 changes={CODE_BOARD.changes}
-                footer={CODE_BOARD.footer}
+                commits={CODE_BOARD.commits}
                 addRepository={{ label: 'Add a repository', onClick: noop }}
               />
             </div>

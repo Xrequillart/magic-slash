@@ -18,7 +18,7 @@ const PROPS: PropRow[] = [
   { name: 'resetTitle', type: 'string', description: 'The readout’s tooltip and accessible name while it is a button.' },
   { name: 'canReset', type: 'boolean', fallback: 'true', description: 'False when the value is already the default: the readout dims and stops.' },
   { name: 'label', type: 'string', required: true, description: 'Names the whole control for a screen reader — “Interface scale”.' },
-  { name: 'size', type: "'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'", fallback: "'2xl'", description: 'ButtonIcon’s ladder. The pill is the rung’s height and the arrows are that rung’s ghost buttons drawn round, so a stepper beside a ToggleButton is one row of 40px controls.' },
+  { name: 'size', type: "'2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'", fallback: "'2xl'", description: 'ButtonIcon’s ladder. The pill is the rung’s height and the arrows are that rung’s ghost buttons drawn round, so a stepper beside a ButtonIcon of the same rung is one row of controls of one height.' },
   { name: 'disabled', type: 'boolean', fallback: 'false', description: 'Both arrows and the readout stop.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins and placement. Not the height, the ground or the radius.' },
 ]

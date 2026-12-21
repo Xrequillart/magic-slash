@@ -62,7 +62,7 @@ const REVIEW: SidebarAgentPlannerInfoProps = {
   subject: SUBJECT,
   currentStep: {
     label: 'Current step',
-    stepper: { index: 5, total: 7, name: 'Review', subline: 'Step 5 of 7', nextLabel: 'Next', nextName: 'Creation', label: 'Step 5 of 7' },
+    stepper: { index: 5, total: 7, name: 'Review', subline: 'Step 5 of 7', nextLabel: 'Next', nextName: 'Creation' },
     tone: 'warning',
     icon: FileCheck,
     eyebrow: 'Your turn',
@@ -80,7 +80,7 @@ const PLANNED: SidebarAgentPlannerInfoProps = {
   subject: SUBJECT,
   currentStep: {
     label: 'Current step',
-    stepper: { total: 7, doneTitle: 'Plan complete', label: 'Plan complete' },
+    stepper: { total: 7, doneTitle: 'Plan complete' },
     tone: 'success',
     icon: CheckCheck,
     eyebrow: 'Done',

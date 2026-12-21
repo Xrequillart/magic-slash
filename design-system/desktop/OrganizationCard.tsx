@@ -203,7 +203,7 @@ export function OrganizationCard({
   return (
     /* NO BORDER, where this had `border border-line-strong`: a hairline around a plate
        that is already a different colour from the page is the same thing said twice —
-       `Button` states the rule, `AccountCard` and `RepositoryItem` learned it the same
+       `Button` states the rule, `AccountCard` learned it the same
        way. The rules INSIDE stay, because separating two bands that are both here is a
        different job from drawing a line around the whole.
 

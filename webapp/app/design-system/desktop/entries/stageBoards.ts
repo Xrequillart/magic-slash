@@ -2,7 +2,7 @@
  * The ten boards of the stage-driven right column (#394), as data — one coder session on
  * ticket #412, walked from Prep to Done. The mockups' French copy, in English.
  *
- * Shared by the entries that draw a piece of the column (`CurrentStepCard`, `FoldedFooter`,
+ * Shared by the entries that draw a piece of the column (`CurrentStepCard`,
  * `TicketSummaryCard`) and by `SidebarAgentCoderInfo`, which draws all of it: one session,
  * so every page shows the same figures.
  */
@@ -13,7 +13,6 @@ import type {
   CommitCardProps,
   ContextAgentCardProps,
   CurrentStepCardProps,
-  FoldedFooterProps,
   PlanCardProps,
   PRWatchCardProps,
   ReviewCommentCardProps,
@@ -92,20 +91,6 @@ const step = (index: number, name: string, since: string, nextName?: string) => 
   subline: `Step ${index} of 8 · ${since}`,
   nextLabel: 'Next',
   nextName,
-  label: `Step ${index} of 8`,
-})
-
-const usage = (percent: number): FoldedFooterProps['usage'] => ({
-  label: 'Context usage',
-  value: `${percent}% · Opus`,
-  content: {
-    contextPercent: percent,
-    contextDetail: `${percent * 2}k of 200k tokens`,
-    model: 'claude-opus-5',
-    cost: '$2.10',
-    duration: '42 min',
-    labels: { context: 'Context', minimize: 'Fold', expand: 'Unfold' },
-  } satisfies ContextAgentCardProps,
 })
 
 export const SCRIPTS: RunningScriptsCardProps = {
@@ -127,18 +112,6 @@ const COMMITS: CommitCardProps = {
 
 /** The fold once the pull request is open. */
 const FOLDED: CardCollapse = { open: false, label: 'Unfold', onToggle: noop }
-
-const commits = (value: string): FoldedFooterProps['commits'] => ({ label: 'Commits', value, content: COMMITS })
-
-/** The footer's ticket row: "Ticket #412", the tracker's reading, the title once open. */
-const ticket = (value: string): FoldedFooterProps['ticket'] => ({
-  label: 'Ticket #412',
-  value,
-  content: {
-    title: '“To test by you” checklist at the end of /magic:start',
-    open: { label: 'Open the ticket', onClick: noop },
-  },
-})
 
 const ITEMS = [
   { text: 'The checklist shows in the column at the end of a /magic:start', kind: 'Visual rendering' },
@@ -360,7 +333,7 @@ export interface StageBoard {
   commitsCollapse?: CardCollapse
   contentOverride?: readonly CoderStageContent[]
   scripts?: RunningScriptsCardProps
-  footer: FoldedFooterProps
+  commits?: CommitCardProps
 }
 
 const IN_PROGRESS = { label: 'In Progress' }
@@ -415,7 +388,6 @@ export const BOARDS: StageBoard[] = [
       body: 'It reads the ticket and sets up the worktree. The plan comes right after.',
     },
     setup: SETUP,
-    footer: { usage: usage(9) },
   },
   {
     id: 'plan',
@@ -436,7 +408,6 @@ export const BOARDS: StageBoard[] = [
       secondary: [{ label: 'Edit', onClick: noop }],
     },
     plan: PLAN_PROPOSAL,
-    footer: { usage: usage(21) },
   },
   {
     id: 'code',
@@ -458,7 +429,7 @@ export const BOARDS: StageBoard[] = [
     plan: PLAN_TODO,
     changes: CHANGES,
     scripts: SCRIPTS,
-    footer: { usage: usage(38), commits: { label: 'Commits', value: 'none', content: { ...COMMITS, commits: [] } } },
+    commits: { ...COMMITS, commits: [] },
   },
   {
     id: 'implemented',
@@ -478,7 +449,6 @@ export const BOARDS: StageBoard[] = [
     },
     toVerify: toVerify(0),
     changes: { ...CHANGES, title: '3 files changed' },
-    footer: { usage: usage(58) },
   },
   {
     id: 'committing',
@@ -499,11 +469,7 @@ export const BOARDS: StageBoard[] = [
     toVerify: toVerify(1),
     // The commits being written, under the test list. The push still to come closes them.
     commitsPending: PUSH_PENDING,
-    footer: {
-      ticket: ticket('In Progress'),
-      commits: { label: 'Commits', value: '2', content: { ...COMMITS, label: '2 commits', summary: undefined, commits: COMMITS.commits.slice(1) } },
-      usage: usage(60),
-    },
+    commits: { ...COMMITS, label: '2 commits', summary: undefined, commits: COMMITS.commits.slice(1) },
   },
   {
     id: 'committed',
@@ -523,7 +489,7 @@ export const BOARDS: StageBoard[] = [
     },
     toVerify: toVerify(1),
     // Committed with no PR yet: the commits come up as a step card, under the test list.
-    footer: { ticket: ticket('In Progress'), commits: commits('3'), usage: usage(61) },
+    commits: COMMITS,
   },
   {
     id: 'pr',
@@ -545,7 +511,7 @@ export const BOARDS: StageBoard[] = [
     pullRequest: PR_CI_RED,
     commitsCollapse: FOLDED,
     toVerify: toVerify(2),
-    footer: { ticket: ticket('In Progress'), commits: commits('3'), usage: usage(64) },
+    commits: COMMITS,
   },
   {
     id: 'review',
@@ -568,7 +534,7 @@ export const BOARDS: StageBoard[] = [
     commitsCollapse: FOLDED,
     reviewComments: REVIEW_COMMENTS,
     toVerify: toVerify(4),
-    footer: { toVerifyValue: '4 of 4', commits: commits('3'), usage: usage(64) },
+    commits: COMMITS,
   },
   {
     id: 'merged',
@@ -587,7 +553,7 @@ export const BOARDS: StageBoard[] = [
       primary: { label: 'Close out', skill: '/magic:done', icon: Archive, onClick: noop },
     },
     summary: BRIEF,
-    footer: { ticket: ticket('In Review'), commits: commits('5'), usage: usage(71) },
+    commits: COMMITS,
   },
   {
     id: 'done',
@@ -596,7 +562,7 @@ export const BOARDS: StageBoard[] = [
     identity: identity({ label: 'Done', tone: 'green' }),
     currentStep: {
       label: 'Current step',
-      stepper: { total: 8, doneTitle: 'All steps are done', label: 'All steps are done' },
+      stepper: { total: 8, doneTitle: 'All steps are done' },
       tone: 'success',
       icon: PartyPopper,
       eyebrow: 'Done',
@@ -606,6 +572,5 @@ export const BOARDS: StageBoard[] = [
       secondary: [{ label: 'Start #413, next in the epic', onClick: noop }],
     },
     summary: RECAP,
-    footer: { ticket: ticket('Done'), usage: usage(72) },
   },
 ]

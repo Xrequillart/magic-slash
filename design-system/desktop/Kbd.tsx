@@ -31,8 +31,8 @@ import { Text, type TextSize } from './Text'
  * ── NO OUTLINE ────────────────────────────────────────────────────────────────────
  *
  * The cap is `surface-strong`, a step up from the `surface` every card that holds one is
- * drawn on, and it wears no hairline — `Button`'s rule, and the one `AccountCard` and
- * `RepositoryItem` learned the same way. The version with the border was drawn in
+ * drawn on, and it wears no hairline — `Button`'s rule, and the one `AccountCard`
+ * learned the same way. The version with the border was drawn in
  * `bg-surface` on a `bg-surface` card, which is why it needed one: it was invisible
  * otherwise.
  */

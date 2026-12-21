@@ -91,7 +91,7 @@ export function usePlannerColumn({
   const subline = t('agentInfo.stage.subline', { n: index, total: PLANNER_TOTAL })
   const allDone = t('agentInfo.planner.allDone')
   const stepper: CurrentStepCardProps['stepper'] = stage.done
-    ? { total: PLANNER_TOTAL, doneTitle: allDone, label: allDone }
+    ? { total: PLANNER_TOTAL, doneTitle: allDone }
     : {
         index,
         total: PLANNER_TOTAL,
@@ -99,7 +99,6 @@ export function usePlannerColumn({
         subline,
         nextLabel: t('agentInfo.stage.next'),
         nextName: nextStep ? t(stepName(nextStep)) : undefined,
-        label: subline,
       }
   const count = tickets.length
   const band = plannerTickets({

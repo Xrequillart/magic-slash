@@ -23,8 +23,7 @@ import type { IconComponent } from './types'
  *
  * NO BORDER, ANYWHERE, AND IT IS A DECISION RATHER THAN AN OMISSION. Four of the seven
  * constants carried one, and a bordered control is a hairline drawn around a plate that
- * is already a different colour from the ground — the same thing said twice, the way the
- * repository row's border said it (`RepositoryItem`). What separates this from what is
+ * is already a different colour from the ground — the same thing said twice. What separates this from what is
  * behind it is its GROUND, and every tone below has one or deliberately has none.
  *
  * THE SEVEN RUNGS ARE THE SHARED VOCABULARY AND NOT THE SHARED PIXELS — 20/24/28/32/36/
@@ -298,7 +297,7 @@ const SIZES: Record<
  * under the cursor would be inviting a press it will refuse, and one that squashed has
  * just told the reader it worked.
  *
- * THE FOCUS RING is `ToggleButton`'s, spelled the same way, and `focus-visible` rather
+ * THE FOCUS RING is `focus-visible` rather
  * than `focus` so it answers the keyboard and stays out of the way of the mouse. Its
  * WIDTH is here because every tone rings the same; its COLOUR and its offset are in
  * `RING` and in the tone table, because one ground needs a different answer.

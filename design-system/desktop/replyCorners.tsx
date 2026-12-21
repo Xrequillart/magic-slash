@@ -74,10 +74,6 @@ export function ReplyRunUnder({ children }: { children: ReactNode }) {
   )
 }
 
-export function ReplyRunReset({ children }: { children: ReactNode }) {
-  return <ReplyPositionContext.Provider value={null}>{children}</ReplyPositionContext.Provider>
-}
-
 function flatten(children: ReactNode): ReactNode[] {
   const out: ReactNode[] = []
   Children.forEach(children, (child) => {

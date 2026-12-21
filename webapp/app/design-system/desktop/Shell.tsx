@@ -33,7 +33,6 @@ import { WorkflowEdgeEntry } from './entries/WorkflowEdgeEntry'
 import { WorkflowNodeEntry } from './entries/WorkflowNodeEntry'
 import { WorkflowInspectorEntry } from './entries/WorkflowInspectorEntry'
 import { WorkflowSkillPickerEntry } from './entries/WorkflowSkillPickerEntry'
-import { WorkflowProblemsEntry } from './entries/WorkflowProblemsEntry'
 import { WorkflowEditorEntry } from './entries/WorkflowEditorEntry'
 import { MenuBarPanelEntry } from './entries/MenuBarPanelEntry'
 import { SettingsCardEntry } from './entries/SettingsCardEntry'
@@ -91,7 +90,6 @@ import { PlanItemEntry } from './entries/PlanItemEntry'
 import { PlanTableEntry } from './entries/PlanTableEntry'
 import { RepositoryStatusCardEntry } from './entries/RepositoryStatusCardEntry'
 import { PageOutlineEntry } from './entries/PageOutlineEntry'
-import { RepositoryItemEntry } from './entries/RepositoryItemEntry'
 import { RepositoryListEntry } from './entries/RepositoryListEntry'
 import { RepoPageHeaderEntry } from './entries/RepoPageHeaderEntry'
 import { ScriptCardEntry } from './entries/ScriptCardEntry'
@@ -124,10 +122,8 @@ import { SidebarEntry } from './entries/SidebarEntry'
 import { ConfirmDialogEntry } from './entries/ConfirmDialogEntry'
 import { UpdateSplashEntry } from './entries/UpdateSplashEntry'
 import { WhatsNewDialogEntry } from './entries/WhatsNewDialogEntry'
-import { ToggleButtonEntry } from './entries/ToggleButtonEntry'
 import { StepperEntry } from './entries/StepperEntry'
 import { ControlCenterEntry } from './entries/ControlCenterEntry'
-import { SetupStatusCardEntry } from './entries/SetupStatusCardEntry'
 import { StatusPanelEntry } from './entries/StatusPanelEntry'
 import { StatusPanelRowEntry } from './entries/StatusPanelRowEntry'
 import { ThemeGridEntry } from './entries/ThemeGridEntry'
@@ -137,15 +133,12 @@ import { SwitchEntry } from './entries/SwitchEntry'
 import { TextEntry } from './entries/TextEntry'
 import { TitleAgentCardEntry } from './entries/TitleAgentCardEntry'
 import { UsageClaudeCodeCardEntry } from './entries/UsageClaudeCodeCardEntry'
-import { StageStepperEntry } from './entries/StageStepperEntry'
 import { CurrentStepCardEntry } from './entries/CurrentStepCardEntry'
 import { StepStatusListEntry } from './entries/StepStatusListEntry'
 import { SetupChecklistCardEntry } from './entries/SetupChecklistCardEntry'
 import { PlanCardEntry } from './entries/PlanCardEntry'
-import { FoldedFooterEntry } from './entries/FoldedFooterEntry'
 import { TicketSummaryCardEntry } from './entries/TicketSummaryCardEntry'
 import { PRWatchCardEntry } from './entries/PRWatchCardEntry'
-import { StatusPillEntry } from './entries/StatusPillEntry'
 import { RunningScriptsEntry } from './entries/RunningScriptsEntry'
 import { RunningScriptsCardEntry } from './entries/RunningScriptsCardEntry'
 import { ENTRY_LABELS, ENTRY_NOTES, FAMILIES, FOUNDATION_PAGES, usedByOf, type EntryId } from './entries/ids'
@@ -213,11 +206,9 @@ const ENTRIES: Record<
   updatesplash: UpdateSplashEntry,
   confirmdialog: ConfirmDialogEntry,
   whatsnewdialog: WhatsNewDialogEntry,
-  togglebutton: ToggleButtonEntry,
   stepper: StepperEntry,
   tabstrip: TabStripEntry,
   controlcenter: ControlCenterEntry,
-  setupstatuscard: SetupStatusCardEntry,
   statuspanel: StatusPanelEntry,
   statuspanelrow: StatusPanelRowEntry,
   themegrid: ThemeGridEntry,
@@ -293,7 +284,6 @@ const ENTRIES: Record<
   profilecard: ProfileCardEntry,
   repositorycard: RepositoryCardEntry,
   item: ItemEntry,
-  repositoryitem: RepositoryItemEntry,
   repositorylist: RepositoryListEntry,
   repopageheader: RepoPageHeaderEntry,
   planitem: PlanItemEntry,
@@ -316,17 +306,13 @@ const ENTRIES: Record<
   canvasminimap: CanvasMinimapEntry,
   workflowinspector: WorkflowInspectorEntry,
   workflowskillpicker: WorkflowSkillPickerEntry,
-  workflowproblems: WorkflowProblemsEntry,
   workfloweditor: WorkflowEditorEntry,
-  stagestepper: StageStepperEntry,
   currentstepcard: CurrentStepCardEntry,
   stepstatuslist: StepStatusListEntry,
   setupchecklistcard: SetupChecklistCardEntry,
   plancard: PlanCardEntry,
-  foldedfooter: FoldedFooterEntry,
   ticketsummarycard: TicketSummaryCardEntry,
   prwatchcard: PRWatchCardEntry,
-  statuspill: StatusPillEntry,
   runningscripts: RunningScriptsEntry,
   runningscriptscard: RunningScriptsCardEntry,
 }

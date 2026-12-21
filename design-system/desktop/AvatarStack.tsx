@@ -95,10 +95,9 @@ export function AvatarStack({ people, max = 4, size = 'md', label, className = '
 }
 
 /**
- * WHOSE FACE, the moment the pointer is on it: `ToggleButton`'s tooltip, to the class — a
- * `raised` `Label` under the mark, faded in on hover. The native `title` it replaces came
- * up a second late and in the platform's dress, where the quick settings' tiles already
- * answer at once in the app's own. Hover only, for that tooltip's reason (a pill left up
+ * WHOSE FACE, the moment the pointer is on it: a `raised` `Label` under the mark, faded
+ * in on hover. The native `title` it replaces came up a second late and in the
+ * platform's dress. Hover only, for that tooltip's reason (a pill left up
  * by the focus after the pointer has gone), out of the pointer's way, above the faces it
  * overlaps, and `aria-hidden` because the face's `alt` already says the name.
  */

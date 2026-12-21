@@ -3,7 +3,6 @@ import { Button } from './Button'
 import { Icon } from './Icon'
 import { Check, MessageCircleQuestionMark } from './icons'
 import { ProgressBar, type ProgressTone } from './ProgressBar'
-import type { StageStepperProps } from './StageStepper'
 import { STAGE_TOTAL, type StageTone } from './stage'
 import type { IconComponent } from './types'
 
@@ -31,6 +30,24 @@ import type { IconComponent } from './types'
  */
 
 /** One button of the panel. */
+/** Where the step stands in the bar: its number, its name, the next one, or Done. */
+export interface CurrentStepStepper {
+  /** The current step, 1-based. Absent (or with `doneTitle`) the card draws its Done form. */
+  index?: number
+  /** How many steps the bar has. Eight, in this app. */
+  total?: number
+  /** The current step's name: "Code", "Review". Unused in the Done form. */
+  name?: string
+  /** The line under the name: "Step 3 of 8 · for 42 min". */
+  subline?: string
+  /** The word before the next step's chip: "Next". */
+  nextLabel?: string
+  /** The NEXT step's name. */
+  nextName?: string
+  /** The Done form's one line: "All steps are done". */
+  doneTitle?: string
+}
+
 export interface StageAction {
   label: string
   /** The skill it runs, printed in mono after the label: `/magic:pr`. */
@@ -52,7 +69,7 @@ export interface CurrentStepCardProps {
   /** The section's accessible name: "Current step". */
   label: string
   /** The top half. Its `tone` is set from this card's own, so the two cannot disagree. */
-  stepper: Omit<StageStepperProps, 'tone'>
+  stepper: CurrentStepStepper
   /** The step's colour: the badge, the current segment and the whole panel. */
   tone: StageTone
   /** Kept for callers; the rail draws no tile. */

@@ -1,6 +1,6 @@
 'use client'
 
-import { Item, ItemGroup, ItemNote } from '@ds/desktop'
+import { Item, ItemGroup } from '@ds/desktop'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -89,23 +89,6 @@ export function ItemEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id
       </EntrySection>
 
       <EntrySection
-        title="A sentence about the list is a row of it"
-        note="ItemNote, and not a <p> the caller writes. :first-child and :last-child count elements, not Items — so a bare paragraph at the end takes the group’s bottom radius while wearing no ground, and leaves the last real row square. It is inert: no hover, no pointer, nothing in the tab order, because it is not a row you can open."
-      >
-        <Stage theme={theme}>
-          <ItemGroup>
-            <Item onClick={() => undefined}>
-              <span className="flex-1 text-sm text-ink">#12 · Split view, Stage Manager</span>
-            </Item>
-            <Item onClick={() => undefined}>
-              <span className="flex-1 text-sm text-ink">#11 · Repository colours</span>
-            </Item>
-            <ItemNote>Showing the 50 most recent plans.</ItemNote>
-          </ItemGroup>
-        </Stage>
-      </EntrySection>
-
-      <EntrySection
         title="Two lines, and the right edge moves"
         note="align=&quot;start&quot; is what a three-line row needs: the status and the date at the right edge belong beside the title, not beside the middle of the stack under it. It is the one geometry decision this component takes from its caller, because it is the only one the caller’s own content settles."
       >
@@ -137,7 +120,7 @@ export function ItemEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id
 
       <EntrySection title="Props">
         <PropsTable rows={PROPS} />
-        <Snippet>{`import { Item, ItemGroup, ItemNote } from '@ds/desktop'
+        <Snippet>{`import { Item, ItemGroup } from '@ds/desktop'
 
 <ItemGroup>
   {rows.map((row) => (
@@ -145,13 +128,10 @@ export function ItemEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id
       …
     </Item>
   ))}
-  {truncated && <ItemNote>{t('plans.truncated')}</ItemNote>}
 </ItemGroup>`}</Snippet>
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
-          <code>RepositoryItem</code> and <code>PlanItem</code> both stand on this and share
-          nothing else. A plan row and a repository row are the same object with different
-          contents, and that was not true before: one was a flush list on a framed ground, the
-          other a stack of separate plates.
+          <code>PlanItem</code> stands on this: the row owns the ground, the hover, the rules
+          and the radius, and nothing about what is in it.
         </p>
       </EntrySection>
     </article>

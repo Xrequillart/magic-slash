@@ -231,7 +231,6 @@ export function useReviewerColumn({
       subline,
       nextLabel: t('agentInfo.stage.next'),
       nextName: next ? t(REVIEWER_STEP_NAMES[next - 1]) : undefined,
-      label: subline,
     },
     tone: stage.tone,
     eyebrow: t(stage.eyebrowKey),

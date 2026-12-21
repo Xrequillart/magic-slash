@@ -16,8 +16,8 @@
  * HOW FAR it is lifted is the theme's (`--c-plate-lift`, 9% in most): midnight's blue
  * ground took half that, or the sidebar cards stood out of a much darker sidebar.
  *
- * SPELLED AS ONE ARBITRARY CLASS and shared by name, because four components draw it —
- * `ToggleButton`'s off state, `Stepper`'s pill, `SelectIcon`'s `solid` tone and `Card`'s
+ * SPELLED AS ONE ARBITRARY CLASS and shared by name, because several components draw it —
+ * `Stepper`'s pill, `SelectIcon`'s `solid` tone, `Label`'s `raised` plate and `Card`'s
  * `raised` ground — and "the same colour" is a promise only one spelling can keep. The
  * `color:` hint is what tells Tailwind this is a colour and not an image; the underscores
  * are its spelling of spaces. `theme()` is NOT used inside it, deliberately: Tailwind's

@@ -27,8 +27,7 @@ import { Text, type TextSize } from './Text'
  *
  * THE LADDER IS `ButtonIcon`'s. The pill is the rung's height, the two arrows are that
  * rung's `ghost` buttons drawn round, and the readout takes the rung's type — so a
- * stepper beside a `ToggleButton` at `2xl` is one row of 40px controls, not a 40px
- * circle beside a 28px bar.
+ * stepper beside a `ButtonIcon` of the same rung is one row of controls of one height.
  */
 
 export type StepperSize = ComponentSize
@@ -73,7 +72,7 @@ export interface StepperProps {
   canReset?: boolean
   /** Names the whole control for a screen reader — "Interface scale". Translated. */
   label: string
-  /** Which rung. `2xl`, to stand beside a `ToggleButton` at rest. */
+  /** Which rung of `ButtonIcon`'s ladder. */
   size?: StepperSize
   disabled?: boolean
   /** Margins, placement and a fixed width — `w-44` beside two `SelectIcon`s given the same. Not the height, the ground or the radius. */
@@ -105,9 +104,8 @@ export function Stepper({
     <div
       role="group"
       aria-label={label}
-      // The plate is `ToggleButton`'s OFF ground — `RAISED_PLATE`, opaque, for the
-      // reason that file gives: on the frosted sheet a translucent plate is a hole — so
-      // a stepper in a row of tiles reads as the same family at rest. The two arrows are
+      // The plate is `RAISED_PLATE`, opaque, for the reason `plate.ts` gives: on the
+      // frosted sheet a translucent plate is a hole. The two arrows are
       // `ghost`, the tone for a button inside something that already has a plate.
       // `justify-between` costs nothing at the control's natural width and is what lets a
       // caller FIX the width — `className="w-44"` — with the arrows staying at the ends

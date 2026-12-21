@@ -39,7 +39,7 @@ import { Text } from './Text'
  *
  * NO BORDER. It had `border border-line-strong`, and a hairline around a plate that is
  * already a different colour from the page is the same thing said twice — `Button`
- * states the rule, `AccountCard` and `RepositoryItem` learned it the same way. The
+ * states the rule, `AccountCard` learned it the same way. The
  * hairlines INSIDE stay: separating two things that are both here is a different job
  * from drawing a line around the whole.
  *

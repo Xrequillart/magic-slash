@@ -5,7 +5,6 @@ import type {
   CoderStageContent,
   CommitCardProps,
   CurrentStepCardProps,
-  FoldedFooterProps,
   RunningScriptsCardProps,
   PRWatchCardProps,
   ReviewCommentsSectionProps,
@@ -70,7 +69,7 @@ import type { TaskSelection } from '../../utils/taskSelection'
 
 /**
  * THE DATA OF THE STAGE-DRIVEN COLUMN (#394), for a coder agent: the identity header, the
- * current step and its next action, the step's own cards and the folded footer — all as
+ * current step and its next action, the step's own cards and the commits — all as
  * `SidebarAgentCoderInfo`'s props. WHICH cards a step shows, their order and their look are
  * the design system's; this only answers what each one says.
  *
@@ -148,7 +147,7 @@ export interface StageColumnProps {
   commitsCollapse: CardCollapse
   /** The commits card before the first commit. */
   commitsEmpty: { label: string; hint?: string }
-  footer: FoldedFooterProps
+  commits?: CommitCardProps
   scripts: RunningScriptsCardProps
 }
 
@@ -373,7 +372,7 @@ export function useStageColumn({
         : t('agentInfo.stage.subline', { n: index, total: STAGE_TOTAL })
   const stepper: CurrentStepCardProps['stepper'] =
     index === undefined
-      ? { total: STAGE_TOTAL, doneTitle: allDone, label: allDone }
+      ? { total: STAGE_TOTAL, doneTitle: allDone }
       : {
           index,
           total: STAGE_TOTAL,
@@ -381,7 +380,6 @@ export function useStageColumn({
           subline,
           nextLabel: t('agentInfo.stage.next'),
           nextName: nextStage ? t(NAME_KEYS[nextStage]) : undefined,
-          label: subline,
         }
 
   const action = model.action
@@ -568,7 +566,7 @@ export function useStageColumn({
     t,
   })
 
-  // ── The footer ────────────────────────────────────────────────────────────────────
+  // ── The commits card ──────────────────────────────────────────────────────────────
   const commitsCard: CommitCardProps | undefined =
     (primary.commits && {
       ...primary.commits,
@@ -578,41 +576,6 @@ export function useStageColumn({
     (primaryGit?.commits
       ? { label: t('agentInfo.commits'), commits: [], onCopyHash: () => undefined }
       : undefined)
-  const ticketOpen = ticketCard.ticket?.onClick
-  const footer: FoldedFooterProps = {
-    toVerifyValue: toVerify && toVerify.items.length > 0
-      ? t('agentInfo.stage.footer.tally', {
-          checked: toVerify.items.filter((item) => item.checked).length,
-          total: toVerify.items.length,
-        })
-      : undefined,
-    // The ticket, read by its tracker: "Ticket #412 · In Progress". Opens onto its title and
-    // the same Tasks view the header's ticket chip opens.
-    ticket: ticketLabel
-      ? {
-          label: t('agentInfo.stage.footer.ticket', { ticket: ticketLabel }),
-          value: trackerStatus?.label,
-          content: {
-            title: ticketCard.title.value || undefined,
-            open: ticketOpen ? { label: t('agentInfo.stage.footer.openTicket'), onClick: ticketOpen } : undefined,
-          },
-        }
-      : undefined,
-    commits: commitsCard
-      ? {
-          label: t('agentInfo.stage.footer.commits'),
-          value: branchCommits > 0 ? String(branchCommits) : t('agentInfo.stage.footer.none'),
-          content: commitsCard,
-        }
-      : undefined,
-    usage: usage
-      ? {
-          label: t('agentInfo.stage.footer.usage'),
-          value: usageValue(usage, t),
-          content: usage,
-        }
-      : undefined,
-  }
 
   // ── The cards of Prep, Plan and Code (#395) ────────────────────────────────────────
   const setup = model.stage === 'prep' && phase === 'prep'
@@ -653,7 +616,7 @@ export function useStageColumn({
       commitsPending,
       commitsCollapse,
       commitsEmpty: { label: t('agentInfo.stage.commits.empty'), hint: t('agentInfo.stage.commits.emptyHint') },
-      footer,
+      commits: commitsCard,
       scripts,
     }
   }
@@ -671,7 +634,7 @@ export function useStageColumn({
     commitsPending,
     commitsCollapse,
     commitsEmpty: { label: t('agentInfo.stage.commits.empty'), hint: t('agentInfo.stage.commits.emptyHint') },
-    footer,
+    commits: commitsCard,
     scripts,
   }
 }
@@ -747,15 +710,6 @@ function buildPlanCard(plan: AgentPlan, variant: PlanCardProps['variant'], t: Tr
       ? t(files === 1 ? 'agentInfo.stage.planCard.files.one' : 'agentInfo.stage.planCard.files.other', { count: files })
       : undefined,
   }
-}
-
-/** "38 % · Opus", or the percentage alone before the model is known. */
-function usageValue(usage: ContextAgentCardProps, t: Translate): string | undefined {
-  const percent = Math.round(usage.contextPercent)
-  if (!Number.isFinite(percent)) return undefined
-  return usage.model
-    ? t('agentInfo.stage.footer.usageValue', { percent, model: usage.model })
-    : t('agentInfo.stage.footer.usagePercent', { percent })
 }
 
 interface SummaryInput {

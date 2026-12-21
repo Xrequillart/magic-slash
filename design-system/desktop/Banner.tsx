@@ -15,7 +15,7 @@ import type { IconComponent } from './types'
  *
  * WHAT IT IS NOT: `Toast` is the transient one, raised over the app and gone on a
  * timer; this is part of the page and stays as long as the fact does. A badge or
- * a `StatusPill` labels a thing; a banner addresses the reader.
+ * a `Status` labels a thing; a banner addresses the reader.
  *
  * Colour is the variant's whole job. Every tone names a role that the desktop's
  * theme registry paints, so a banner is legible on all eight themes without a

@@ -1,9 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { ControlCenter, ControlCenterGroup, SetupStatusCard, Stepper, ThemeGrid, ToggleButton } from '@ds/desktop'
+import { ControlCenter, ControlCenterGroup, Stepper, ThemeGrid } from '@ds/desktop'
 import { DESKTOP_THEMES, DESKTOP_THEME_IDS } from '@/lib/desktopTheme'
-import { Bell, BellOff, Columns, Search } from '@ds/desktop/icons'
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
@@ -38,12 +37,8 @@ const THEMES = DESKTOP_THEME_IDS.map((id) => {
 export function ControlCenterEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?: (id: string) => void }) {
   const [open, setOpen] = useState(false)
   const [portal, setPortal] = useState<HTMLDivElement | null>(null)
-  const [split, setSplit] = useState(true)
-  const [quick, setQuick] = useState(false)
-  const [bell, setBell] = useState(true)
   const [zoom, setZoom] = useState(100)
   const [themeId, setThemeId] = useState<string>(DESKTOP_THEME_IDS[0])
-  const [lang, setLang] = useState('en')
 
   return (
     <article className="flex flex-col divide-y divide-hairline">
@@ -55,7 +50,7 @@ export function ControlCenterEntry({ theme, onOpen }: { theme: DesktopTheme; onO
 
       <EntrySection
         title="A curtain, not a window"
-        note="Open it. The sheet slides down from the top of THIS page — it is a fixed layer, and the stage below is only where its theme comes from — and leaves the same way, faster. Escape or a click off the controls closes it. What is on it is a sample of what a sheet can hold: the setup verdict, the theme grid, the stepper, tiles and flags, each on the shared raised plate."
+        note="Open it. The sheet slides down from the top of THIS page — it is a fixed layer, and the stage below is only where its theme comes from — and leaves the same way, faster. Escape or a click off the controls closes it. What is on it is a sample of what a sheet can hold: the theme grid and the stepper, on the shared raised plate."
       >
         <Stage theme={theme}>
           <div ref={setPortal} />
@@ -67,9 +62,6 @@ export function ControlCenterEntry({ theme, onOpen }: { theme: DesktopTheme; onO
             Pull the sheet down
           </button>
           <ControlCenter open={open} onClose={() => setOpen(false)} label="Controls" portalTo={portal}>
-            <ControlCenterGroup label="Machine setup">
-              <SetupStatusCard state="ready" label="Machine ready" openTitle="Open the machine setup" onOpen={() => undefined} refreshTitle="Check again" onRefresh={() => undefined} />
-            </ControlCenterGroup>
             <ControlCenterGroup label="Appearance">
               <ThemeGrid themes={THEMES} value={themeId} onSelect={setThemeId} />
               <Stepper
@@ -86,15 +78,6 @@ export function ControlCenterEntry({ theme, onOpen }: { theme: DesktopTheme; onO
                 canReset={zoom !== 100}
                 resetTitle="Reset to 100%"
               />
-              <ToggleButton icon={Columns} checked={split} onChange={setSplit} caption={false} label="Split view" />
-            </ControlCenterGroup>
-            <ControlCenterGroup label="Features">
-              <ToggleButton icon={Search} checked={quick} onChange={setQuick} caption={false} label="Quick Launch" />
-              <ToggleButton icon={Bell} offIcon={BellOff} offTone="danger" checked={bell} onChange={setBell} caption={false} label="Notifications" />
-            </ControlCenterGroup>
-            <ControlCenterGroup label="Language">
-              <ToggleButton flag="en" checked={lang === 'en'} onChange={() => setLang('en')} caption={false} label="English" />
-              <ToggleButton flag="fr" checked={lang === 'fr'} onChange={() => setLang('fr')} caption={false} label="Français" />
             </ControlCenterGroup>
           </ControlCenter>
         </Stage>
@@ -106,7 +89,7 @@ export function ControlCenterEntry({ theme, onOpen }: { theme: DesktopTheme; onO
 
 <ControlCenter open={open} onClose={close} top={TITLE_BAR_HEIGHT} label={title}>
   <ControlCenterGroup label={groupLabel}>
-    <ToggleButton … />
+    <Stepper … />
   </ControlCenterGroup>
 </ControlCenter>`}</Snippet>
       </EntrySection>

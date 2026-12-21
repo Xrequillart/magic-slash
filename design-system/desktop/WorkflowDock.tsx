@@ -6,7 +6,16 @@ import { ButtonIcon } from './ButtonIcon'
 import { Menu } from './Menu'
 import { Icon } from './Icon'
 import { CircleAlert, LocateFixed, Plus, Redo2, Save, Shapes, SquareDashed, StickyNote, Undo2, X, ZoomIn, ZoomOut } from './icons'
-import type { WorkflowProblemItem } from './WorkflowProblems'
+
+
+/** One reason the workflow cannot be saved yet. */
+export interface WorkflowProblemItem {
+  /** Stable across renders: the row's key. */
+  id: string
+  message: string
+  /** The step it belongs to, if any. The row is then a button that focuses it. */
+  nodeId?: string
+}
 
 /**
  * THE EDITOR'S DOCK: a floating bar at the bottom centre of the canvas, holding what

@@ -8,7 +8,7 @@ import { BOARDS } from './stageBoards'
 
 const PROPS: PropRow[] = [
   { name: 'label', type: 'string', required: true, description: 'The section’s accessible name: “Current step”.' },
-  { name: 'stepper', type: 'StageStepperProps', required: true, description: 'The top half. Its tone is the card’s own, so the two cannot disagree.' },
+  { name: 'stepper', type: 'CurrentStepStepper', required: true, description: 'The top half. Its tone is the card’s own, so the two cannot disagree.' },
   { name: 'tone', type: 'StageTone', required: true, description: 'The badge, the current segment and the whole panel.' },
   { name: 'icon', type: 'IconComponent', description: 'The mark in the panel’s tile.' },
   { name: 'eyebrow', type: 'string', required: true, description: 'The small uppercase line: “Right now”, “Next action”, “Done”.' },
@@ -24,7 +24,7 @@ export function CurrentStepCardEntry({ theme, onOpen }: { theme: DesktopTheme; o
   return (
     <article className="flex flex-col divide-y divide-hairline">
       <EntryHeader title="CurrentStepCard" uses={usesOf('currentstepcard')} onOpen={onOpen}>
-        The step a session is on, fused with what to do about it: the <code>StageStepper</code> on
+        The step a session is on, fused with what to do about it: where it stands in the steps on
         top, and under it a panel tinted in the step’s tone that says what is happening or what
         to do next. Its primary button runs a skill right in the agent and says which one.
       </EntryHeader>

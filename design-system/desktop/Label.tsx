@@ -17,7 +17,7 @@ import type { IconComponent } from './types'
  * every one of them respelling it — along with its own idea of which mark colour
  * went with which ground.
  *
- * WHAT IT IS NOT: a `Banner` addresses the reader, a `StatusPill` reports a state
+ * WHAT IT IS NOT: a `Banner` addresses the reader, a `Status` reports a state
  * that changes on its own. A label NAMES a thing — a ticket, a repository, a
  * product — and the thing does not change while you look at it.
  *
@@ -182,10 +182,10 @@ export interface LabelProps {
   size?: LabelSize
   /**
    * THE OPAQUE PLATE instead of the tone's own — `RAISED_PLATE`, `Card`'s `raised`
-   * ground and the one every tile on the quick-settings sheet stands on.
+   * ground.
    *
-   * For the one place a label is drawn over FROST: `ToggleButton`'s tooltip, which hangs
-   * under a tile on `ControlCenter`'s sheet where the whole window behind it is blurred.
+   * For a label drawn as a tooltip over whatever is behind it (`AvatarStack`'s), and
+   * above all over FROST, where the whole window behind it is blurred.
    * `neutral`'s `bg-ink/5` there is a plate at whatever the blur happens to be — the
    * product owner's word for it was "full transparent, barely visible" — and no
    * `backdrop-filter` can rescue it: measured, this window renders one so slight the

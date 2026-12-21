@@ -529,7 +529,7 @@ export function AgentInfoSidebar() {
 
   /**
    * THE STAGE-DRIVEN COLUMN (#394), for a coder agent with a repository: the identity
-   * header, the current step and its next action, the step's cards and the folded footer.
+   * header, the current step and its next action, the step's cards and the commits.
    * Rebuilt on every render from the store's metadata — the status changed by hand in the
    * header's select moves the step in the next render. `undefined` for anything else: a coder
    * with no repository gets `startColumn`, a planner without a spec the older column below.

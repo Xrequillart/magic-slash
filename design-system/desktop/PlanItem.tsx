@@ -87,8 +87,7 @@ export interface PlanItemProps {
   author: { name: string; avatarUrl?: string | null }
   /**
    * How many tickets it produced, ALREADY COUNTED AND ALREADY WORDED — "7 tickets", not
-   * `7`, and "no ticket" rather than a hidden chip. `RepositoryItem` takes its agent
-   * count the same way and for the same reason: the plural rule is the app's.
+   * `7`, and "no ticket" rather than a hidden chip. The plural rule is the app's.
    */
   tickets: string
   /**

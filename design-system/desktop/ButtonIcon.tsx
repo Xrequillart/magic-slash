@@ -263,8 +263,8 @@ export interface ButtonIconProps {
   /**
    * A CIRCLE rather than the rung's rounded square.
    *
-   * For a control standing among round things — the arrows of a `Stepper`, a picker
-   * in a row of `ToggleButton` tiles — where a square corner would be the one square
+   * For a control standing among round things — the arrows of a `Stepper`, a round
+   * picker beside it — where a square corner would be the one square
    * corner in the row. The ladder is untouched: only the radius changes, and it is
    * swapped rather than added so there is never a second radius class for Tailwind's
    * emit order to arbitrate.

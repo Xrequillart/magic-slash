@@ -20,7 +20,7 @@ import type { IconComponent } from './types'
  *
  * NO BORDER. It was `bg-surface border border-line-strong rounded-xl`, and a hairline
  * around a plate that is already a different colour from the ground is the same thing
- * said twice — `Button`'s header states the rule and `RepositoryItem` learned it the
+ * said twice — `Button`'s header states the rule and `ChecklistCard` learned it the
  * same way. The surface is what separates the card from the page behind it.
  *
  * ── THE SETTINGS ARE A TABLE ──────────────────────────────────────────────────────

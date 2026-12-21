@@ -13,7 +13,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
  * WHAT IT OWNS is exactly the chrome that has to be identical for that to hold: the
  * ground, the hover, the rule between rows, the radius at the two ends, the focus ring
  * and the padding. What it does NOT own is a single fact about what is in the row —
- * `PlanItem` and `RepositoryItem` both stand on this and share nothing else.
+ * `PlanItem` stands on this.
  *
  * THE RADIUS IS ON THE ROW AND NOT ON THE GROUP, which is worth stating because the
  * obvious spelling is the other one: `rounded-xl overflow-hidden` on the container clips
@@ -24,8 +24,8 @@ import type { KeyboardEvent, ReactNode } from 'react'
  * last:rounded-b-xl` puts the shape on the rows, and then nothing has to be clipped.
  *
  * A CONSEQUENCE WORTH KNOWING: `:first-child` and `:last-child` count ELEMENTS, not
- * `Item`s. Anything else rendered inside the group takes one of the two ends — which is
- * why `ItemNote` exists rather than a caller reaching for a `<p>`.
+ * `Item`s. Anything else rendered inside the group takes one of the two ends: put only
+ * rows in it.
  */
 
 /** The ground, the rule and the two radii. One string, because one of them drifting is the bug. */
@@ -143,22 +143,4 @@ export function Item({ children, align = 'center', href, onClick, className = ''
  */
 export function ItemGroup({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`flex flex-col ${className}`.trim()}>{children}</div>
-}
-
-/**
- * A SENTENCE ABOUT THE LIST, as its own last row.
- *
- * The Plans list needs one — a read that came back at its cap says so — and the note has
- * to be INSIDE the group: the sentence is about this list, and a line floating under the
- * stack would read as being about the page. Being inside means it takes the group's last
- * end, which is the whole reason it cannot be a bare `<p>` the caller writes: a `<p>`
- * there is the `:last-child`, so it would take the bottom radius while wearing no ground
- * and leave the last real row square.
- *
- * INERT — no hover, no pointer, nothing in the tab order. It is not a row you can open.
- */
-export function ItemNote({ children, className = '' }: { children: string; className?: string }) {
-  return (
-    <p className={`${ROW} text-xs text-text-secondary/60 ${className}`.trim()}>{children}</p>
-  )
 }

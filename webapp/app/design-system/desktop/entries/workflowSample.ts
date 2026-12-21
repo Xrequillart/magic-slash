@@ -1,6 +1,6 @@
 import type {
   WorkflowCanvasLabels, WorkflowCanvasLink, WorkflowCanvasNode, WorkflowDockLabels, WorkflowInspectorLabels, WorkflowProblemItem,
-  WorkflowProblemsLabels, WorkflowSkillOption, WorkflowSkillPickerLabels,
+  WorkflowSkillOption, WorkflowSkillPickerLabels,
 } from '@ds/desktop'
 
 /**
@@ -199,7 +199,3 @@ export const SAMPLE_PROBLEMS: WorkflowProblemItem[] = [
   { id: 'auto-into-start', message: START_PROBLEM, nodeId: 'plan' },
 ]
 
-export const PROBLEMS_LABELS: WorkflowProblemsLabels = {
-  title: '1 problem to fix before saving',
-  show: 'Show on the canvas',
-}

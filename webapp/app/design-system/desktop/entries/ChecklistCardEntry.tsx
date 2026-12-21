@@ -168,7 +168,7 @@ export function ChecklistCardEntry({ theme, onOpen }: { theme: DesktopTheme; onO
 
       <EntrySection
         title="No border"
-        note="It had border border-line-strong, and a hairline around a plate that is already a different colour from the page is the same thing said twice — Button states the rule, AccountCard and RepositoryItem learned it the same way. The hairlines inside stay: separating two things that are both here is a different job from drawing a line around the whole."
+        note="It had border border-line-strong, and a hairline around a plate that is already a different colour from the page is the same thing said twice — Button states the rule, AccountCard learned it the same way. The hairlines inside stay: separating two things that are both here is a different job from drawing a line around the whole."
       >
         <p className="max-w-2xl text-xs leading-relaxed text-muted">
           <code>overflow-hidden</code> comes with that, so the first and last rows are

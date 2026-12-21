@@ -30,13 +30,6 @@ const PROPS: PropRow[] = [
   },
   { name: 'collapse', type: '{ open, label, onToggle }', description: 'Folds the list under its heading, with a chevron at the far end. Controlled: the desktop remembers it per agent, and folds the list when its last point is ticked. Absent, no chevron.' },
   {
-    name: 'folded',
-    type: 'boolean',
-    fallback: 'false',
-    description:
-      'The list without its card: no plate, no heading, only the helper line and the rows. For FoldedFooter’s “To test” row, which is already the plate and already says the title and the count.',
-  },
-  {
     name: 'className',
     type: 'string',
     fallback: "''",
@@ -52,7 +45,7 @@ const ITEMS: ToVerifyCardItem[] = [
 ]
 
 /** A specimen that ticks for real, the way the app does: the state lives outside the card. */
-function Live({ ticked, folded = false }: { ticked: number[]; folded?: boolean }) {
+function Live({ ticked }: { ticked: number[] }) {
   const [open, setOpen] = useState(ticked.length < ITEMS.length)
   const [items, setItems] = useState(() => ITEMS.map((item, index) => ({ ...item, checked: ticked.includes(index) })))
 
@@ -61,7 +54,6 @@ function Live({ ticked, folded = false }: { ticked: number[]; folded?: boolean }
       title="To test by you"
       helper="The agent could not verify these points. They will be carried into the PR for the reviewer."
       items={items}
-      folded={folded}
       collapse={{ open, label: open ? 'Fold' : 'Unfold', onToggle: () => setOpen(!open) }}
       onToggle={(index, checked) => {
         const next = items.map((item, i) => (i === index ? { ...item, checked } : item))
@@ -100,17 +92,6 @@ export function ToVerifyCardEntry({ theme, onOpen }: { theme: DesktopTheme; onOp
           <code>TitleAgentCard</code> and <code>ContextAgentCard</code> stand on, because it
           sits between them in the coder’s column. With no items there is no card at all.
         </p>
-      </EntrySection>
-
-      <EntrySection
-        title="Folded into a row"
-        note="Opened from FoldedFooter’s “To test” row, the list loses its plate and its heading: the row above is already the plate, and already says the title and the tally. The helper line and the tickable rows stay as they are."
-      >
-        <Stage theme={theme} className="flex flex-col gap-5 max-w-sm">
-          <Specimen label="folded, 1 / 4">
-            <Live ticked={[0]} folded />
-          </Specimen>
-        </Stage>
       </EntrySection>
 
       <EntrySection title="Props">

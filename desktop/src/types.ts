@@ -847,7 +847,7 @@ export interface JiraTaskIssue {
   /**
    * Label names, in Jira's own order. Empty when the ticket has none.
    *
-   * `TaskIssue.labels`' twin, and shown by the same `StatusPill` on the row, so a
+   * `TaskIssue.labels`' twin, and shown by the same `Status` on the row, so a
    * mixed page reads as one list rather than two conventions. Uncapped where the
    * GitHub query caps at 5: Jira returns the whole array in the field it was already
    * asked for, so there is no page budget to spend by keeping them all.
