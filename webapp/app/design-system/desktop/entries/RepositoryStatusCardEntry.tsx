@@ -14,8 +14,9 @@ const repo = {
   editor: { icon: VSCode, title: 'Open in VS Code', onClick: noop },
   remote: { icon: Github, title: 'Open on GitHub', onClick: noop },
 }
-const commit = (hash: string, subject: string, when: string): RepositoryStanding['lastCommit'] => ({
+const commit = (hash: string, subject: string, when: string, pushed = true): RepositoryStanding['commits'][number] => ({
   commit: { hash, shortHash: hash, subject, relativeDate: when, copyLabel: `Copy ${hash}` },
+  pushed,
   copied: false,
   onCopy: noop,
 })
@@ -25,11 +26,15 @@ const WORKING: RepositoryStanding = {
     { id: 'a', value: '2 commits', caption: 'not on origin yet', tone: 'accent' },
     { id: 'p', value: 'PR #418', caption: 'open', tone: 'green', icon: GitPullRequest, onClick: noop },
   ],
-  lastCommit: commit('a3f91c2', 'chore(ci): cache the node modules', '12 min ago'),
+  commits: [
+    commit('b71d0e4', 'fix(api): retry the payment webhook', '2 min ago', false),
+    commit('6c2a9f1', 'feat(api): add the refund endpoint', '20 min ago', false),
+    commit('a3f91c2', 'chore(ci): cache the node modules', '1 h ago'),
+  ],
 }
 const CLEAN: RepositoryStanding = {
   tiles: [{ id: 'c', value: 'Clean', caption: 'no change', tone: 'green' }],
-  lastCommit: commit('19c5e08', 'feat: draft the export', '2 h ago'),
+  commits: [commit('19c5e08', 'feat: draft the export', '2 h ago')],
 }
 
 const PROPS: PropRow[] = [
@@ -39,7 +44,7 @@ const PROPS: PropRow[] = [
     type: 'RepositoryStanding',
     required: true,
     description:
-      'Where it stands: two or three tiles, and the last commit as one line of the `CommitsCard` timeline, its hash pill copying it. Every string arrives worded.',
+      'Where it stands: two or three tiles, and the branch’s latest commits as the `CommitsCard` timeline: those not yet on origin with a hollow dot, then the last one origin has with a green dot, each hash pill copying it. Every string arrives worded.',
   },
   { name: 'className', type: 'string', fallback: "''", description: 'Placement.' },
 ]

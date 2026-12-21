@@ -162,17 +162,20 @@ export function CommitRow({
   copied,
   onCopy,
   open,
+  dot = 'done',
 }: {
   commit: CommitCardCommit
   /** The line down to the next dot. Absent on the last row, or a commit on its own. */
   thread?: string
+  /** `pending`: a hollow dot, a commit not yet on origin (the repository card's list). */
+  dot?: StepStatus
   copied: boolean
   onCopy: () => void
   open?: NonNullable<CommitCardProps['open']>
 }) {
   return (
     <li className="flex gap-3">
-      <Rail thread={thread} dot="done" />
+      <Rail thread={thread} dot={dot} />
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
         <Text size="sm" className="leading-snug break-words">{commit.subject}</Text>
         <span className="text-[13px] text-text-secondary">{commit.relativeDate}</span>

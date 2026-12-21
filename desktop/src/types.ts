@@ -3273,8 +3273,14 @@ export interface RepoSync {
   /** Commits on the upstream that HEAD does not have, as of the last fetch. */
   behind: number
   /** HEAD's commit. `at` in epoch milliseconds, 0 when git gave nothing parseable. */
-  lastCommit: { shortHash: string; subject: string; at: number } | null
+  lastCommit: RepoSyncCommit | null
+  /** The commits a push would send, newest first, at most UNPUSHED_SHOWN of them. Empty with no upstream. */
+  unpushed: RepoSyncCommit[]
+  /** The upstream's own tip: the last commit already on origin. Null with no upstream. */
+  lastPushed: RepoSyncCommit | null
 }
+
+export interface RepoSyncCommit { shortHash: string; subject: string; at: number }
 
 /** A git command the app ran for the reader (Pull, Push): its outcome, and git's reason on failure. */
 export interface RepoGitRunResult {

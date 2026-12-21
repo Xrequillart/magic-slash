@@ -3,7 +3,7 @@ import * as path from 'path'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { expandPath, getExtendedPath } from './validation'
-import type { RepoGitRunResult, RepoSync } from '../../types'
+import type { RepoGitRunResult, RepoSync, RepoSyncCommit } from '../../types'
 
 const execFileAsync = promisify(execFile)
 
@@ -45,7 +45,20 @@ async function isRepo(dir: string): Promise<boolean> {
   }
 }
 
-const NO_SYNC: RepoSync = { upstream: null, ahead: 0, behind: 0, lastCommit: null }
+const NO_SYNC: RepoSync = { upstream: null, ahead: 0, behind: 0, lastCommit: null, unpushed: [], lastPushed: null }
+
+/** How many commits not yet pushed the card lists; `ahead` still counts them all. */
+export const UNPUSHED_SHOWN = 5
+
+const COMMIT_FORMAT = '--format=%h%x1f%s%x1f%ct'
+
+/** `git log` lines in COMMIT_FORMAT, one commit each. */
+function commitsOf(out: string): RepoSyncCommit[] {
+  return out.split('\n').filter(Boolean).map((line) => {
+    const [shortHash, subject, seconds] = line.split('\x1f')
+    return { shortHash, subject: subject ?? '', at: Number(seconds) * 1000 || 0 }
+  }).filter((c) => c.shortHash)
+}
 
 export async function getRepoSync(repoPath: string, options: { fetch?: boolean } = {}): Promise<RepoSync> {
   const dir = expandPath(repoPath)
@@ -58,8 +71,7 @@ export async function getRepoSync(repoPath: string, options: { fetch?: boolean }
 
   let lastCommit: RepoSync['lastCommit'] = null
   try {
-    const [shortHash, subject, seconds] = (await git(['log', '-1', '--format=%h%x1f%s%x1f%ct'], dir)).trim().split('\x1f')
-    if (shortHash) lastCommit = { shortHash, subject: subject ?? '', at: Number(seconds) * 1000 || 0 }
+    lastCommit = commitsOf(await git(['log', '-1', COMMIT_FORMAT], dir))[0] ?? null
   } catch {
     // No commit yet on a fresh repository.
   }
@@ -72,11 +84,16 @@ export async function getRepoSync(repoPath: string, options: { fetch?: boolean }
   }
   if (!upstream) return { ...NO_SYNC, lastCommit }
 
+  // Both best effort: a card short of a list still has its counts.
+  const [unpushed, lastPushed] = await Promise.all([
+    git(['log', `-${UNPUSHED_SHOWN}`, COMMIT_FORMAT, '@{u}..HEAD'], dir).then(commitsOf).catch(() => []),
+    git(['log', '-1', COMMIT_FORMAT, '@{u}'], dir).then((out) => commitsOf(out)[0] ?? null).catch(() => null),
+  ])
   try {
     const [behind, ahead] = (await git(['rev-list', '--left-right', '--count', '@{u}...HEAD'], dir)).trim().split(/\s+/).map(Number)
-    return { upstream, ahead: ahead || 0, behind: behind || 0, lastCommit }
+    return { upstream, ahead: ahead || 0, behind: behind || 0, lastCommit, unpushed, lastPushed }
   } catch {
-    return { upstream, ahead: 0, behind: 0, lastCommit }
+    return { upstream, ahead: 0, behind: 0, lastCommit, unpushed, lastPushed }
   }
 }
 

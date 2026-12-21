@@ -51,10 +51,18 @@ export interface RepositoryStanding {
   /** Two or three figures, side by side. An empty list draws no row. */
   tiles: RepositoryStatusTile[]
   /**
-   * HEAD's commit, drawn as one line of the commits card's timeline: its dot, its message
-   * with its age under it, and the hash pill that copies it. Absent while it is not read.
+   * The branch's latest commits as the commits card's timeline, newest first: the ones not
+   * yet on origin (`pushed: false`, a hollow dot), then the last one origin has (a green
+   * dot). Each its message, its age and the hash pill that copies it. Empty while not read.
    */
-  lastCommit?: { commit: CommitCardCommit; copied: boolean; onCopy: () => void }
+  commits: RepositoryStandingCommit[]
+}
+
+export interface RepositoryStandingCommit {
+  commit: CommitCardCommit
+  pushed: boolean
+  copied: boolean
+  onCopy: () => void
 }
 
 export interface RepositoryStatusCardProps {
@@ -64,7 +72,7 @@ export interface RepositoryStatusCardProps {
 }
 
 export function RepositoryStatusCard({ repo, standing, className = '' }: RepositoryStatusCardProps) {
-  const { tiles, lastCommit } = standing
+  const { tiles, commits } = standing
   const add = repo.switcher ? undefined : repo.add
 
   return (
@@ -104,9 +112,21 @@ export function RepositoryStatusCard({ repo, standing, className = '' }: Reposit
         </div>
       )}
 
-      {lastCommit && (
-        <ol className="list-none m-0 p-0">
-          <CommitRow commit={lastCommit.commit} copied={lastCommit.copied} onCopy={lastCommit.onCopy} />
+      {commits.length > 0 && (
+        <ol className="list-none m-0 p-0 flex flex-col gap-3">
+          {commits.map((row, index) => {
+            const next = commits[index + 1]
+            return (
+              <CommitRow
+                key={row.commit.hash}
+                commit={row.commit}
+                dot={row.pushed ? 'done' : 'pending'}
+                thread={next ? (next.pushed ? 'bg-green/40' : 'bg-ink/10') : undefined}
+                copied={row.copied}
+                onCopy={row.onCopy}
+              />
+            )
+          })}
         </ol>
       )}
     </div>

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import type { RepositoryStanding, RepositoryStatusTile } from '@ds/desktop'
+import type { RepositoryStanding, RepositoryStandingCommit, RepositoryStatusTile } from '@ds/desktop'
 import { GitPullRequest } from '@ds/desktop/icons'
 import type { Translate } from '../../i18n'
-import type { RepositoryMetadata } from '../../../types'
+import type { RepositoryMetadata, RepoSyncCommit } from '../../../types'
 import type { RepoGitData } from './types'
 import { ciFailure } from './stageModel'
 import { formatTimestamp } from './utils'
 
 /**
  * What the repository card of a GLOBAL SESSION says: the branch, two or three figures and
- * the last commit, drawn as one line of the commits card's timeline. No Pull, Push or New branch: a
+ * the latest commits as the commits card's timeline: those not yet pushed, then the last
+ * one origin has (HEAD alone when the branch has no upstream). No Pull, Push or New branch: a
  * global session is not where a branch is shipped from.
  *
  * Returns undefined when the card would describe nothing: no repository, or not a git one.
@@ -80,21 +81,22 @@ export function useRepoStanding({
     })
   }
 
-  const last = sync?.lastCommit
-  return {
-    tiles,
-    lastCommit: last
-      ? {
-          commit: {
-            hash: last.shortHash,
-            shortHash: last.shortHash,
-            subject: last.subject,
-            relativeDate: last.at > 0 ? t('relative.ago', { time: formatTimestamp(last.at, undefined, t) }) : '',
-            copyLabel: t('agentInfo.copyHash', { hash: last.shortHash }),
-          },
-          copied: copied === last.shortHash,
-          onCopy: () => copy(last.shortHash),
-        }
-      : undefined,
-  }
+  const row = (c: RepoSyncCommit, pushed: boolean): RepositoryStandingCommit => ({
+    commit: {
+      hash: c.shortHash,
+      shortHash: c.shortHash,
+      subject: c.subject,
+      relativeDate: c.at > 0 ? t('relative.ago', { time: formatTimestamp(c.at, undefined, t) }) : '',
+      copyLabel: t('agentInfo.copyHash', { hash: c.shortHash }),
+    },
+    pushed,
+    copied: copied === c.shortHash,
+    onCopy: () => copy(c.shortHash),
+  })
+  // With an upstream: what a push would send, then origin's tip. Without one, HEAD alone,
+  // as before: which of its commits origin has is not known.
+  const commits = sync?.upstream
+    ? [...(sync.unpushed ?? []).map((c) => row(c, false)), ...(sync.lastPushed ? [row(sync.lastPushed, true)] : [])]
+    : sync?.lastCommit ? [row(sync.lastCommit, true)] : []
+  return { tiles, commits }
 }

@@ -36,7 +36,7 @@ afterAll(() => fs.rmSync(root, { recursive: true, force: true }))
 
 describe('repoSync', () => {
   it('reads nothing on a folder that is not a repository', async () => {
-    expect(await getRepoSync(root)).toEqual({ upstream: null, ahead: 0, behind: 0, lastCommit: null })
+    expect(await getRepoSync(root)).toEqual({ upstream: null, ahead: 0, behind: 0, lastCommit: null, unpushed: [], lastPushed: null })
   })
 
   it('counts the commits a push would send, and reads the last one', async () => {
@@ -45,6 +45,8 @@ describe('repoSync', () => {
     expect(sync).toMatchObject({ upstream: 'origin/main', ahead: 1, behind: 0 })
     expect(sync.lastCommit?.subject).toBe('second')
     expect(sync.lastCommit?.at).toBeGreaterThan(0)
+    expect(sync.unpushed.map((c) => c.subject)).toEqual(['second'])
+    expect(sync.lastPushed?.subject).toBe('first')
   })
 
   it('pushes, and the count goes back to zero', async () => {
