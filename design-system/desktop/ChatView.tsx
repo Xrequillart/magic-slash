@@ -640,6 +640,19 @@ export function ChatView({
     const timer = setTimeout(() => setEchoFrom(null), ECHO_WAIT_MS)
     return () => clearTimeout(timer)
   }, [echoFrom, userCount])
+  // THE PROMPTS ALREADY ON SCREEN, so only one that arrives afterwards rises in. Everything
+  // there when the thread opens, or while a session's history loads, counts as seen; a
+  // different session (its first entry changes) is seen afresh. A brand new session's first
+  // prompt is the one exception: its thread was open and empty when it came.
+  const seenRef = useRef<{ first: string | undefined; ids: Set<string> } | null>(null)
+  const promptIds = entries.flatMap((e) => (e.kind === 'user' ? [e.id] : []))
+  const head = entries[0]?.id
+  if (!seenRef.current || loading || (seenRef.current.first !== head && seenRef.current.first !== undefined)) {
+    seenRef.current = { first: head, ids: new Set(promptIds) }
+  } else seenRef.current.first = head
+  const seenPrompts = seenRef.current.ids
+  useEffect(() => { for (const id of promptIds) seenPrompts.add(id) })
+
   // One object while the words hold, so the turns under it are not redrawn for it: keyed on
   // the strings, since a caller rebuilds `labels` on every render.
   const { title: signInTitle, hint: signInHint, action: signInAction } = labels.signIn ?? {}
@@ -875,6 +888,7 @@ export function ChatView({
           {shownTurns.map((turn, i) => (
             <TurnBlock
               signIn={signIn}
+              arriving={turn.prompt ? !seenPrompts.has(turn.prompt.id) : false}
               avatar={!(typing && i === shownTurns.length - 1)}
               key={turn.prompt?.id ?? `head-${turn.entries[0]?.id}`}
               turn={turn}
@@ -1140,6 +1154,29 @@ function AttachmentChip({ attachment, removeLabel, onRemove }: { attachment: Cha
  * rule, a longer output a card of its own, across both sides.
  */
 /**
+ * A PROMPT JUST SENT RISES INTO PLACE: faded in, a few pixels up, a touch small, grown
+ * from its own corner by the composer. Once, when it mounts, and only for a prompt that
+ * arrived while the thread was open (`arriving` in ChatView), never for the history. The
+ * Web Animations API rather than a keyframe, so both Tailwind builds draw it alike.
+ */
+const PROMPT_ARRIVAL: Keyframe[] = [
+  { opacity: 0, transform: 'translateY(12px) scale(0.96)' },
+  { opacity: 1, transform: 'none' },
+]
+
+function ArrivingPrompt({ arrive, children }: { arrive: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!arrive || !el || typeof el.animate !== 'function') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    el.animate(PROMPT_ARRIVAL, { duration: 260, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' })
+    // Mount only: a prompt that has landed does not rise again on a later render.
+  }, [])
+  return <div ref={ref} className="flex origin-bottom-right justify-end">{children}</div>
+}
+
+/**
  * CLAUDE CODE'S SIGN-IN RAN OUT. Its own words said "run /login" and nothing in the chat
  * could: the reader had to find the terminal. The button sends `/login`, which opens in
  * the terminal (prompt-submit's INTERACTIVE_COMMANDS), where the sign-in itself happens.
@@ -1206,7 +1243,7 @@ function groupTurns(entries: ChatViewEntry[]): { prompt: ChatUserEntry | null; e
  * of its own measured height, on what follows it): it shows and hides as the bubble goes out and comes back,
  * and the thread under it must not move when it does.
  */
-function ChatTurn({ prompt, scrollRef, stamp, children }: { prompt: ChatUserEntry; scrollRef: RefObject<HTMLDivElement>; stamp?: Stamp; children: ReactNode }) {
+function ChatTurn({ prompt, scrollRef, stamp, arrive, children }: { prompt: ChatUserEntry; scrollRef: RefObject<HTMLDivElement>; stamp?: Stamp; arrive: boolean; children: ReactNode }) {
   const bubbleRef = useRef<HTMLDivElement>(null)
   const pinRef = useRef<HTMLDivElement>(null)
   const [pinned, setPinned] = useState(false)
@@ -1268,7 +1305,7 @@ function ChatTurn({ prompt, scrollRef, stamp, children }: { prompt: ChatUserEntr
           box of no height would ride over the next turn's prompt before leaving. */}
       <div className="flex flex-col gap-3" style={{ marginTop: -pinHeight }}>
         <div ref={bubbleRef} className="scroll-mt-3">
-          <MessageLine entry={prompt} stamp={stamp} />
+          <MessageLine entry={prompt} stamp={stamp} arrive={arrive} />
         </div>
         {children}
       </div>
@@ -1303,6 +1340,8 @@ interface TurnBlockProps {
   avatar: boolean
   /** The sign-in card's words and its button's act (sends `/login`). */
   signIn: { labels?: ChatViewLabels['signIn']; onSignIn: () => void }
+  /** Its prompt arrived while the thread was open: it rises in (`ArrivingPrompt`). */
+  arriving: boolean
 }
 
 /**
@@ -1313,7 +1352,7 @@ interface TurnBlockProps {
  */
 const TurnBlock = memo(function TurnBlock({
   turn, toolDetail, diffs, highlight, highlightLines, stickyPrompt, scrollRef, timestamps, formatTime,
-  toolGroupLabel, filesGroupLabel, diffTruncatedLabel, diffShowAllLabel, diffCloseLabel, avatar, signIn,
+  toolGroupLabel, filesGroupLabel, diffTruncatedLabel, diffShowAllLabel, diffCloseLabel, avatar, signIn, arriving,
 }: TurnBlockProps) {
   // A message's time, as `timestamps` says, or nothing.
   const stamp = (at: number | undefined): Stamp | undefined =>
@@ -1356,8 +1395,8 @@ const TurnBlock = memo(function TurnBlock({
   const reply = blocks.length === 0 ? null : blocks.length === 1 ? blocks[0] : <div className="flex flex-col gap-1.5">{blocks}</div>
   if (!turn.prompt) return reply
   return stickyPrompt
-    ? <ChatTurn prompt={turn.prompt} scrollRef={scrollRef} stamp={stamp(turn.prompt.at)}>{reply}</ChatTurn>
-    : <><MessageLine entry={turn.prompt} stamp={stamp(turn.prompt.at)} />{reply}</>
+    ? <ChatTurn prompt={turn.prompt} scrollRef={scrollRef} stamp={stamp(turn.prompt.at)} arrive={arriving}>{reply}</ChatTurn>
+    : <><MessageLine entry={turn.prompt} stamp={stamp(turn.prompt.at)} arrive={arriving} />{reply}</>
 }, (a, b) => {
   for (const key of Object.keys(a) as (keyof TurnBlockProps)[]) {
     if (key === 'turn') continue
@@ -1516,13 +1555,13 @@ function ReplyRow({ children, avatar = true }: { children: ReactNode; avatar?: b
   )
 }
 
-function MessageLine({ entry, highlight, stamp }: { entry: Extract<ChatViewEntry, { kind: 'user' | 'assistant' }>; highlight?: ChatHighlighter; stamp?: Stamp }) {
+function MessageLine({ entry, highlight, stamp, arrive = false }: { entry: Extract<ChatViewEntry, { kind: 'user' | 'assistant' }>; highlight?: ChatHighlighter; stamp?: Stamp; arrive?: boolean }) {
   if (entry.kind === 'user') {
     return (
       <div className="group flex flex-col gap-1">
-        <div className="flex justify-end">
+        <ArrivingPrompt arrive={arrive}>
           <PromptBubble>{entry.text}</PromptBubble>
-        </div>
+        </ArrivingPrompt>
         {stamp && <StampLine stamp={stamp} align="end" />}
       </div>
     )
