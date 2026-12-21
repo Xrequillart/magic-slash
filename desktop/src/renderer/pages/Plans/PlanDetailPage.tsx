@@ -1114,7 +1114,9 @@ export function PlanDetailPage({
    * only for a reader the database lets edit it. Anyone else gets the plain pill: a picker
    * whose every choice comes back refused is an offer the page knows it cannot keep.
    */
-  const statusChip = detail?.session?.viewerCanEdit
+  // `xl` beside the heading; `md` in the pinned bar, the height of the buttons it sits with
+  // (a `sm` Button, ShareButton's too, is 28px).
+  const statusChipAt = (size: 'xl' | 'md') => detail?.session?.viewerCanEdit
     ? (
       <Status
         label={t(labelKey)}
@@ -1123,10 +1125,10 @@ export function PlanDetailPage({
         value={planStatus}
         onSelect={(value) => { void changeStatus(value) }}
         align="right"
-        size="xl"
+        size={size}
       />
     )
-    : <Status label={t(labelKey)} tone={tone} size="xl" />
+    : <Status label={t(labelKey)} tone={tone} size={size} />
   const session = detail?.session
 
   /**
@@ -1801,7 +1803,7 @@ export function PlanDetailPage({
             {planActions}
             {/* Pinned to the right edge, where the heading's own pill sits: the bar is
                 the heading, so the two must not swap sides as one replaces the other. */}
-            {statusChip}
+            {statusChipAt('md')}
           </>
         ) : (
           <Text tone="secondary" className="min-w-0 flex-1 truncate opacity-50">
@@ -1848,7 +1850,7 @@ export function PlanDetailPage({
             up into the sticky bar, where they stay within reach however far down the
             spec the reader has scrolled. */}
         <div className="flex shrink-0 items-center gap-3">
-          {statusChip}
+          {statusChipAt('xl')}
         </div>
       </div>
 
