@@ -1274,6 +1274,8 @@ export type ChatEntry =
   | { kind: 'assistant'; id: string; text: string; at?: number }
   /** What a local slash command printed (`/cost`, `/model`, `/mcp`…): Claude Code's, not Claude's. */
   | { kind: 'notice'; id: string; text: string }
+  /** Claude Code's sign-in ran out ("Login expired", "Please run /login"): the chat offers /login. */
+  | { kind: 'signin'; id: string; text: string }
   | {
       kind: 'tool'
       id: string

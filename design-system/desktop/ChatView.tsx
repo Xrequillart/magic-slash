@@ -56,6 +56,8 @@ export type ChatViewEntry =
   | { kind: 'user'; id: string; text: string; at?: number }
   | { kind: 'assistant'; id: string; text: string; at?: number }
   | { kind: 'notice'; id: string; text: string }
+  /** Claude Code's sign-in ran out: drawn as a card whose button sends `/login`. */
+  | { kind: 'signin'; id: string; text: string }
   | {
       kind: 'tool'; id: string; name: string; summary: string; status: 'running' | 'done' | 'error'; output?: string
       /** The file an editing tool changed: the card stands in for the tool's line. */
@@ -67,6 +69,8 @@ export type ChatViewEntry =
     }
 
 export interface ChatViewLabels {
+  /** The card drawn when Claude Code's sign-in ran out: its title, its line, its button. */
+  signIn?: { title: string; hint: string; action: string }
   placeholder: string
   send: string
   empty: string
@@ -636,6 +640,14 @@ export function ChatView({
     const timer = setTimeout(() => setEchoFrom(null), ECHO_WAIT_MS)
     return () => clearTimeout(timer)
   }, [echoFrom, userCount])
+  // One object while the words hold, so the turns under it are not redrawn for it: keyed on
+  // the strings, since a caller rebuilds `labels` on every render.
+  const { title: signInTitle, hint: signInHint, action: signInAction } = labels.signIn ?? {}
+  const signIn = useMemo(() => ({
+    labels: signInTitle !== undefined && signInHint !== undefined && signInAction !== undefined
+      ? { title: signInTitle, hint: signInHint, action: signInAction } : undefined,
+    onSignIn: () => onSend('/login', []),
+  }), [signInTitle, signInHint, signInAction, onSend])
   // The typing bubble, under the thread while Claude works and nothing waits on the reader.
   const typing = waking || (working && !waiting && !question && echoFrom === null)
   // What grows above the reader is paid back in scroll, so the line they were on stays put.
@@ -862,6 +874,7 @@ export function ChatView({
           )}
           {shownTurns.map((turn, i) => (
             <TurnBlock
+              signIn={signIn}
               avatar={!(typing && i === shownTurns.length - 1)}
               key={turn.prompt?.id ?? `head-${turn.entries[0]?.id}`}
               turn={turn}
@@ -1126,6 +1139,24 @@ function AttachmentChip({ attachment, removeLabel, onRemove }: { attachment: Cha
  * sits between them, as a messaging app marks a day: one line is a pill centred on a
  * rule, a longer output a card of its own, across both sides.
  */
+/**
+ * CLAUDE CODE'S SIGN-IN RAN OUT. Its own words said "run /login" and nothing in the chat
+ * could: the reader had to find the terminal. The button sends `/login`, which opens in
+ * the terminal (prompt-submit's INTERACTIVE_COMMANDS), where the sign-in itself happens.
+ */
+function SignInCard({ text, labels, onSignIn }: { text: string; labels?: ChatViewLabels['signIn']; onSignIn: () => void }) {
+  return (
+    <div className="flex items-center gap-3 rounded-[22px] bg-orange/10 px-5 py-4" role="alert">
+      <CircleAlert className="h-5 w-5 flex-shrink-0 text-orange" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-ink">{labels?.title ?? text}</p>
+        {labels && <p className="mt-0.5 text-xs text-text-secondary">{labels.hint}</p>}
+      </div>
+      <Button onClick={onSignIn}>{labels?.action ?? '/login'}</Button>
+    </div>
+  )
+}
+
 function NoticeLine({ text }: { text: string }) {
   const oneLine = !text.includes('\n') && text.length <= 80
   if (oneLine) {
@@ -1270,6 +1301,8 @@ interface TurnBlockProps {
   diffCloseLabel: string
   /** False on the last turn while the typing bubble shows: one avatar, at the foot. */
   avatar: boolean
+  /** The sign-in card's words and its button's act (sends `/login`). */
+  signIn: { labels?: ChatViewLabels['signIn']; onSignIn: () => void }
 }
 
 /**
@@ -1280,7 +1313,7 @@ interface TurnBlockProps {
  */
 const TurnBlock = memo(function TurnBlock({
   turn, toolDetail, diffs, highlight, highlightLines, stickyPrompt, scrollRef, timestamps, formatTime,
-  toolGroupLabel, filesGroupLabel, diffTruncatedLabel, diffShowAllLabel, diffCloseLabel, avatar,
+  toolGroupLabel, filesGroupLabel, diffTruncatedLabel, diffShowAllLabel, diffCloseLabel, avatar, signIn,
 }: TurnBlockProps) {
   // A message's time, as `timestamps` says, or nothing.
   const stamp = (at: number | undefined): Stamp | undefined =>
@@ -1289,7 +1322,7 @@ const TurnBlock = memo(function TurnBlock({
     <ChatDiffCard key={key} diff={diff} highlightLines={highlightLines} truncatedLabel={diffTruncatedLabel} showAllLabel={diffShowAllLabel} closeLabel={diffCloseLabel} display={diffs} />
   )
   const lines = shapeEntries(turn.entries, toolDetail).map((entry) =>
-    entry.kind === 'notice' ? null :
+    entry.kind === 'notice' || entry.kind === 'signin' ? null :
     entry.kind === 'group' ? <ToolGroup key={entry.id} tools={entry.tools} label={toolGroupLabel} />
     : entry.kind === 'files' ? <FilesGroup key={entry.id} tools={entry.tools} label={filesGroupLabel}>{entry.tools.map((tool) => card(tool.diff!, tool.id))}</FilesGroup>
     : entry.kind === 'tool' && entry.answers?.length ? <AnsweredQuestion key={entry.id} answers={entry.answers} />
@@ -1314,6 +1347,9 @@ const TurnBlock = memo(function TurnBlock({
     if (entry.kind === 'notice') {
       closeRow(false)
       blocks.push(<NoticeLine key={entry.id} text={entry.text} />)
+    } else if (entry.kind === 'signin') {
+      closeRow(false)
+      blocks.push(<SignInCard key={entry.id} text={entry.text} labels={signIn.labels} onSignIn={signIn.onSignIn} />)
     } else row.push(lines[i])
   })
   closeRow(true)

@@ -54,7 +54,8 @@ function toRelayEntry(entry: ChatEntry): RelayChatEntry {
   }
   const text = cut(entry.text, CHAT_LIMITS.text)
   return {
-    kind: entry.kind,
+    // The phone has no /login to offer: an expired sign-in reaches it as the notice it reads as.
+    kind: entry.kind === 'signin' ? 'notice' : entry.kind,
     id: entry.id,
     text: text.text,
     ...('at' in entry && typeof entry.at === 'number' ? { at: entry.at } : {}),

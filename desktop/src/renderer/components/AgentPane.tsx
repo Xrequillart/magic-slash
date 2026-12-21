@@ -253,6 +253,7 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
               greeting: t('chat.greeting'),
               working: t('chat.working'),
               waking: t('chat.resuming'),
+              signIn: { title: t('chat.signIn.title'), hint: t('chat.signIn.hint'), action: t('chat.signIn.action') },
               loading: t(resuming ? 'chat.resuming' : 'chat.loadingConversation'),
               waiting: t('chat.waiting'),
               showTerminal: t('chat.showTerminal'),

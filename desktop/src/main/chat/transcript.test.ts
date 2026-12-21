@@ -18,6 +18,15 @@ describe('ChatTranscript', () => {
     ])
   })
 
+  it('turns an expired sign-in into a sign-in card, and only when Claude Code flags it an API error', () => {
+    const t = new ChatTranscript()
+    t.push(line({ type: 'assistant', uuid: 'e1', isApiErrorMessage: true, message: { content: [{ type: 'text', text: 'Login expired · Please run /login' }] } }))
+    t.push(line({ type: 'assistant', uuid: 'e2', isApiErrorMessage: true, message: { content: [{ type: 'text', text: 'Session expired. Please run /login to sign in again.' }] } }))
+    t.push(line({ type: 'assistant', uuid: 'a1', message: { content: [{ type: 'text', text: 'Then run /login in your terminal.' }] } }))
+    t.push(line({ type: 'assistant', uuid: 'e3', isApiErrorMessage: true, message: { content: [{ type: 'text', text: 'API Error: 529 Overloaded' }] } }))
+    expect(t.entries.map((e) => e.kind)).toEqual(['signin', 'signin', 'assistant', 'assistant'])
+  })
+
   it('drops a prompt Claude Code wrote itself, keeps the one a human typed', () => {
     const t = new ChatTranscript()
     t.push(line({ type: 'user', uuid: 'h', origin: { kind: 'human' }, message: { content: 'Coucou' } }))

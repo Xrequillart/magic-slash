@@ -47,6 +47,13 @@ const MAX_DIFF_LINES = 400
  * "…by user for tool use" when a tool was running). Its, not the user's.
  */
 const INTERRUPTED = /^\[Request interrupted by user[^\]]*\]$/
+/**
+ * CLAUDE CODE'S SIGN-IN RAN OUT. It writes the failure as an assistant line flagged
+ * `isApiErrorMessage` ("Login expired · Please run /login", "Session expired. Please run
+ * /login to sign in again.", "OAuth refresh token is no longer valid; run /login…"). Read
+ * as a reply it left the chat with no way out but the terminal.
+ */
+export const SIGN_IN_EXPIRED = /\brun \/login\b|login expired|session expired|sign in again/i
 
 type Block = { type?: string; text?: string; name?: string; id?: string; input?: Record<string, unknown>; tool_use_id?: string; content?: unknown; is_error?: boolean }
 
@@ -99,7 +106,7 @@ export class ChatTranscript {
 
   /** Returns whether the entries changed. */
   push(line: string): boolean {
-    let data: { type?: string; subtype?: string; uuid?: string; timestamp?: unknown; isMeta?: boolean; isSidechain?: boolean; isVisibleInTranscriptOnly?: boolean; content?: unknown; message?: { content?: unknown }; toolUseResult?: unknown; operation?: unknown; attachment?: QueuedAttachment; origin?: { kind?: string } }
+    let data: { type?: string; subtype?: string; uuid?: string; timestamp?: unknown; isMeta?: boolean; isSidechain?: boolean; isVisibleInTranscriptOnly?: boolean; isApiErrorMessage?: boolean; content?: unknown; message?: { content?: unknown }; toolUseResult?: unknown; operation?: unknown; attachment?: QueuedAttachment; origin?: { kind?: string } }
     try {
       data = JSON.parse(line)
     } catch {
@@ -185,7 +192,8 @@ export class ChatTranscript {
           prompt.texts.push(text)
         } else {
           const at = typeof data.timestamp === 'string' ? Date.parse(data.timestamp) : NaN
-          this.entries.push({ kind: 'assistant', id: blockId, text, ...(Number.isFinite(at) ? { at } : {}) })
+          if (data.isApiErrorMessage && SIGN_IN_EXPIRED.test(text)) this.entries.push({ kind: 'signin', id: blockId, text })
+          else this.entries.push({ kind: 'assistant', id: blockId, text, ...(Number.isFinite(at) ? { at } : {}) })
         }
         changed = true
       } else if (block?.type === 'tool_use' && data.type === 'assistant' && block.name === 'AskUserQuestion' && block.id && askedQuestions(block.input).length) {
