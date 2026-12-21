@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.151.4] - 2026-12-21
+
+### Added
+
+- **Desktop**: list a global session's unpushed commits above origin's last one
+- **Desktop**: let a prompt just sent rise into the chat
+- **Desktop**: offer a sign-in button in the chat when claude code's login expired
+
+### Changed
+
+- **Desktop**: remove the design system components nothing renders any more
+- **Desktop**: size the plan's pinned status select like the share button beside it
+
 ## [0.151.3] - 2026-12-20
 
 ### Fixed
@@ -5027,6 +5040,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.151.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.4
 [0.151.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.3
 [0.151.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.2
 [0.151.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.1
