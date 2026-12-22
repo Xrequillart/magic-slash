@@ -21,7 +21,7 @@ import type { PlanPresenceMember } from '../../types'
  * sits in the modal's header, outside this page.
  */
 export interface PlanLiveHandlers {
-  /** The session row moved: its spec, its status, who may edit it. */
+  /** The session row moved: its spec, its status, who may see it. */
   onSpecChanged: () => void
   /** A comment on this plan was written, edited or deleted. */
   onCommentsChanged: () => void

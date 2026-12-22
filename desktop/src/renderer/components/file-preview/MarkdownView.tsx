@@ -26,16 +26,6 @@ export interface MarkdownLineProps {
    * is a block that cannot be commented on rather than a crash.
    */
   lineKey: string | undefined
-  /**
-   * Where this block's markdown sits in the source, `[start, end)` — present exactly when
-   * `lineKey` is. What a caller editing the document in place replaces when the block is
-   * rewritten: the rendered text has lost its markup, the source has not.
-   *
-   * A list item that carries a sublist ENDS WHERE THE SUBLIST STARTS: the sublist's items
-   * are lines of their own, and handing them over with their parent would have them edited
-   * twice, once in each.
-   */
-  source?: { start: number; end: number }
   className?: string
   children?: ReactNode
 }
@@ -220,15 +210,10 @@ type NodeProps = {
   }
 }
 
-/** The block's `[start, end)` in the source, cut short at a nested list. See `source`. */
-function sourceOf(node: NodeProps['node']): { start: number; end: number } | undefined {
+/** The block's offset in the source, which its `lineKey` is made of. */
+function offsetOf(node: NodeProps['node']): number | undefined {
   const start = node?.position?.start?.offset
-  let end = node?.position?.end?.offset
-  if (typeof start !== 'number' || typeof end !== 'number') return undefined
-  const sublist = node?.children?.find((child) => child.tagName === 'ul' || child.tagName === 'ol')
-  const cut = sublist?.position?.start?.offset
-  if (typeof cut === 'number' && cut > start) end = cut
-  return { start, end }
+  return typeof start === 'number' ? start : undefined
 }
 
 /**
@@ -332,9 +317,9 @@ function listOverride(List: ComponentType<MarkdownListProps>) {
     )))
     if (!flat || hastItems.length === 0 || hastItems.length !== rendered.length) return fallback
     const items = hastItems.map((li, i) => {
-      const source = sourceOf(li)
+      const offset = offsetOf(li)
       return {
-        lineKey: source ? `li@${source.start}` : undefined,
+        lineKey: offset !== undefined ? `li@${offset}` : undefined,
         text: textOf(li).trim(),
         children: rendered[i].props.children,
       }
@@ -367,11 +352,10 @@ export default function MarkdownView({ content, variant = 'panel', line, table, 
       }) => {
         // A container is drawn plainly: no key means no mark and no anchor — see
         // `isContainer`, and `CommentLine`, which draws the bare tag for a keyless block.
-        const source = isContainer(node) ? undefined : sourceOf(node)
+        const offset = isContainer(node) ? undefined : offsetOf(node)
         return draw({
           tag,
-          lineKey: source ? `${tag}@${source.start}` : undefined,
-          source,
+          lineKey: offset !== undefined ? `${tag}@${offset}` : undefined,
           className,
           children,
         })

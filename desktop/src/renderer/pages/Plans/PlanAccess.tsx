@@ -21,7 +21,7 @@ const PERSONAL_REPO_HINT: Partial<Record<PlanEditPolicy, MessageKey>> = {
 }
 
 /**
- * WHO MAY SEE AND EDIT THIS PLAN, for the two people who may say (#305): its author, and an
+ * WHO MAY SEE THIS PLAN AND SET ITS STATUS, for the two people who may say (#305): its author, and an
  * admin of its organization. A "Share" button in the plan's header, between the rework
  * action and the status, and only for a TEAM plan a manager is reading — a member who may
  * not manage it is told what they may do by the page's notice above the spec, not by a
@@ -72,7 +72,7 @@ export function PlanAccess({
   viewerId?: string
   /** User ids, from the detail read. Null when that read failed: the list is unknown, not empty. */
   collaborators: string[] | null
-  /** The policy write moved the row's `updated_at`: the spec editor's guard must follow. */
+  /** The policy was written, and moved the row's `updated_at`. */
   onEditPolicySaved: (updatedAt: string, policy: PlanEditPolicy) => void
   /** Something changed (or was refused): the page reads the plan again. */
   onChange: () => void

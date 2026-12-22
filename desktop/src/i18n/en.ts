@@ -2031,6 +2031,7 @@ export const en = {
   // the app, and nothing on this page goes out to the tracker any more.
   'plans.detail.openInTasks': 'Open this ticket in Tasks',
   'plans.detail.spec': 'Spec',
+  'plans.detail.specHint': 'Written by Claude, read-only',
   'plans.detail.tabs': 'Plan sections',
   'plans.detail.statusFailed': 'The status could not be changed.',
   'plans.detail.statusDenied': 'You cannot change the status of this plan.',
@@ -2065,13 +2066,6 @@ export const en = {
   'plans.comments.truncated':
     'This plan has more comments than the page can show. The most recent ones are not listed here.',
 
-  // ── Editing a plan's spec ───────────────────────────────────────────────────
-  // Beside the section heading, while nothing is being written: the only sign that the
-  // text takes a caret. Any member of the plan's organization may edit it, so the sentence
-  // does not say whose plan it is.
-  'plans.edit.clickToEdit': 'Click the text to edit it',
-  // The block being written in, for a screen reader: the field has no visible label.
-  'plans.edit.field': 'Edit this passage (Markdown)',
   'plans.decisions.decision': 'Decision made',
   'plans.decisions.reason': 'Why',
   'plans.decisions.expand': 'Show the decision and why',
@@ -2088,23 +2082,6 @@ export const en = {
   'plans.specHeader.statuses.awaiting': 'Awaiting approval',
   'plans.specHeader.statuses.created': 'Tickets created',
   'plans.specHeader.statuses.abandoned': 'Abandoned',
-  // Where the autosave is, beside the heading. It saves a few seconds after the last
-  // keystroke, for everyone in the organization.
-  'plans.edit.unsaved': 'Not saved yet',
-  'plans.edit.saved': 'Saved',
-  // Somebody saved between the reader's last save and this one. Nothing was written: the
-  // text is still on screen, and Reload is the one action that throws it away.
-  'plans.edit.conflict': 'Someone else changed this plan while you were writing. Your latest changes were not saved.',
-  'plans.edit.conflictHint':
-    'Copy your changes if you want to keep them, then reload to see the latest version.',
-  'plans.edit.reload': 'Reload',
-  'plans.edit.denied': 'You can no longer edit this plan. Nothing was saved.',
-  'plans.edit.failed': 'The plan could not be saved. Your changes are still here.',
-  // After a save that reached the cloud and not the file. `diverged` is the case worth
-  // explaining: the file held work that was never synced, and it was kept on purpose.
-  'plans.edit.fileDiverged':
-    'Saved. The spec file on this machine was not updated, because it holds changes that have not been synced yet.',
-  'plans.edit.fileError': 'Saved. The spec file on this machine could not be updated.',
 
   // A plan's external links: prototypes, mock-ups, notes kept in another tool. Stored
   // apart from the spec, drawn under the tickets.
@@ -2121,7 +2098,7 @@ export const en = {
   'plans.links.failed': 'The link could not be added.',
   'plans.links.remove': 'Remove this link',
   'plans.links.addedBy': '{kind} · added by {author}',
-  'plans.access.title': 'Who can see and edit',
+  'plans.access.title': 'Who can see this plan and set its status',
   'plans.access.share': 'Share',
   'plans.access.invitedHeading': 'Invited',
   'plans.access.inviteNamed': 'Invite {name}',
@@ -2129,26 +2106,23 @@ export const en = {
   'plans.access.org': 'The whole organization',
   'plans.access.admins': 'Admins only',
   'plans.access.invited': 'Invited people',
-  'plans.access.personalHint': 'Only you can see and edit this plan. The organization does not see it, admins included.',
-  'plans.access.personalHintNoOrg': 'Only you can see and edit this plan.',
-  'plans.access.invitedHintNoOrg': 'Only you and the people invited here can see, comment on and edit this plan.',
+  'plans.access.personalHint': 'Only you can see this plan. The organization does not see it, admins included.',
+  'plans.access.personalHintNoOrg': 'Only you can see this plan.',
+  'plans.access.invitedHintNoOrg': 'Only you and the people invited here can see this plan, comment on it and set its status.',
   'plans.access.inviteMenuNoOrg': 'Invite a member of your organizations',
   'plans.access.membersFailedNoOrg': 'The members of your organizations could not be loaded.',
   'plans.access.noOrgToShare': 'Nobody is available to share with: you are not part of any organization.',
-  'plans.access.orgHint': 'The whole organization can see and edit this plan.',
-  'plans.access.adminsHint': 'The organization can read and comment. Only its author and the admins can edit.',
-  'plans.access.invitedHint': 'The organization can read and comment. Only its author, the admins and the people invited here can edit.',
+  'plans.access.orgHint': 'The whole organization can see this plan, comment on it and set its status.',
+  'plans.access.adminsHint': 'The organization can read and comment. Only its author and the admins can set its status.',
+  'plans.access.invitedHint': 'The organization can read and comment. Only its author, the admins and the people invited here can set its status.',
   'plans.access.noneInvited': 'Nobody is invited yet.',
   'plans.access.collaboratorsFailed': 'The people invited to this plan could not be loaded. Reopen the plan to try again.',
   'plans.access.inviteMenu': 'Invite a member',
   'plans.access.noOneToInvite': 'Every member who can be invited already is.',
   'plans.access.membersFailed': 'The members of the organization could not be loaded.',
   'plans.access.remove': 'Remove {name}',
-  'plans.access.denied': 'You cannot change who can edit this plan.',
+  'plans.access.denied': 'You cannot change who has access to this plan.',
   'plans.access.failed': 'The change could not be saved.',
-  'plans.access.readOnly': 'You can read and comment on this plan, but not edit it.',
-  'plans.access.readOnlyAdmins': 'Its author has kept editing to the organization admins.',
-  'plans.access.readOnlyInvited': 'Its author has kept editing to the people they invited.',
   'plans.history.title': 'History',
   'plans.history.empty': 'No change recorded yet.',
   'plans.history.failed': 'The history of this plan could not be loaded.',
@@ -2172,25 +2146,8 @@ export const en = {
   'plans.history.unfoldDiff': 'Show all changes ({count} lines)',
   'plans.history.foldDiff': 'Fold the changes',
 
-  // The toolbar over a selection in a plan's spec: the kind of block, the marks, a link,
-  // and the one way to comment on a passage.
-  'plans.format.text': 'Text',
-  'plans.format.h1': 'Heading 1',
-  'plans.format.h2': 'Heading 2',
-  'plans.format.h3': 'Heading 3',
-  'plans.format.bullets': 'Bulleted list',
-  'plans.format.numbers': 'Numbered list',
-  'plans.format.todo': 'To-do list',
-  'plans.format.quote': 'Quote',
-  'plans.format.bold': 'Bold',
-  'plans.format.italic': 'Italic',
-  'plans.format.underline': 'Underline',
-  'plans.format.strike': 'Strikethrough',
-  'plans.format.code': 'Code',
-  'plans.format.link': 'Link',
+  // Over a selection in a plan's spec: the one way to comment on a passage.
   'plans.format.comment': 'Comment',
-  'plans.format.linkPlaceholder': 'Paste or type a link',
-  'plans.format.linkApply': 'Apply',
 
   // ── Hours spent inside the skills ───────────────────────────────────────────
   'skillHours.hours': '{count}h',

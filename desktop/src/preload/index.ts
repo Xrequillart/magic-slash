@@ -5,7 +5,7 @@ import type { ResolvedWorkflow } from '../workflow/model'
 import { parseRemotePairing, parseRemoteState } from './remote-guards'
 import type { WorkflowOverlay } from '../workflow/overlay'
 import type { ChatSendKey, ChatToolDetail, ChatDiffDisplay, ChatTimestamps, ChatPromptColor } from '../types'
-import type { AccountSettings, AgentDisplayMode, AgentType, AgentPlan, AgentSortMode, ChatPush, ClaudeSessionEntry, PRReviewThread, PRStatusError, PRThreadMutationResult, TerminalMetadata, PlanSettingsInput, RepositoryConfig, UserProfile, ClaudeAccount, SpendSummary, Config, AuthStatus, AccountSession, GitHubAuthStatus, JiraAuthStatus, JiraConnectResult, JiraDisconnectReason, Org, Member, Invitation, MembershipRole, OrgSharedConfig, OrgActivity, OrgAgent, OrgAgentChange, RealtimeStatus, SkillCounts, SkillHours, UsageStats, TelemetryHealth, ThemeId, CodeSample, CodeSampleLanguage, CodeSyntaxChoice, ClaudeModelOption, SplitNewAgentPane, LaunchMode, LanguageId, SetupStatus, GhCliStatus, McpServerId, McpHealthReport, McpServerState, PrerequisiteId, SetupHealthSnapshot, TrayState, TrayQuestion, TrayAnswerChoice, TrayAnswerResult, FilePreviewResult, MenuCommand, NewPlanComment, NumberedChatSnapshot, NewPlanLink, PlanCollaboratorWriteResult, PlanCommentsRead, PlanLinksRead, PlanHistoryRead, PlanRevisionDiff, PlanDetail, PlanEditPolicy, PlanEditPolicyUpdateResult, PlanLiveChange, PlanOverview, PlanPresence, PlanLocalSpec, PlanSpecUpdate, PlanSpecUpdateResult, PlanStatus, PlanStatusUpdateResult, PlanTicketOrigin, PlanTicketStates, TicketHeader, RemotePairing, RemoteState, RepoGitRunResult, RepoSync, TasksSnapshot, TaskIssueDetail, JiraTaskIssue, JiraTaskIssueDetail, JiraTaskStatusError, InitialPromptMode, LaunchMetadata, RepositoryWorkflowOverlay, RepositoryWorkflowSaveResult, SkillShareResult, WorkflowChange, WorkflowHistoryRead, WorkflowSettings } from '../types'
+import type { AccountSettings, AgentDisplayMode, AgentType, AgentPlan, AgentSortMode, ChatPush, ClaudeSessionEntry, PRReviewThread, PRStatusError, PRThreadMutationResult, TerminalMetadata, PlanSettingsInput, RepositoryConfig, UserProfile, ClaudeAccount, SpendSummary, Config, AuthStatus, AccountSession, GitHubAuthStatus, JiraAuthStatus, JiraConnectResult, JiraDisconnectReason, Org, Member, Invitation, MembershipRole, OrgSharedConfig, OrgActivity, OrgAgent, OrgAgentChange, RealtimeStatus, SkillCounts, SkillHours, UsageStats, TelemetryHealth, ThemeId, CodeSample, CodeSampleLanguage, CodeSyntaxChoice, ClaudeModelOption, SplitNewAgentPane, LaunchMode, LanguageId, SetupStatus, GhCliStatus, McpServerId, McpHealthReport, McpServerState, PrerequisiteId, SetupHealthSnapshot, TrayState, TrayQuestion, TrayAnswerChoice, TrayAnswerResult, FilePreviewResult, MenuCommand, NewPlanComment, NumberedChatSnapshot, NewPlanLink, PlanCollaboratorWriteResult, PlanCommentsRead, PlanLinksRead, PlanHistoryRead, PlanRevisionDiff, PlanDetail, PlanEditPolicy, PlanEditPolicyUpdateResult, PlanLiveChange, PlanOverview, PlanPresence, PlanLocalSpec, PlanStatus, PlanStatusUpdateResult, PlanTicketOrigin, PlanTicketStates, TicketHeader, RemotePairing, RemoteState, RepoGitRunResult, RepoSync, TasksSnapshot, TaskIssueDetail, JiraTaskIssue, JiraTaskIssueDetail, JiraTaskStatusError, InitialPromptMode, LaunchMetadata, RepositoryWorkflowOverlay, RepositoryWorkflowSaveResult, SkillShareResult, WorkflowChange, WorkflowHistoryRead, WorkflowSettings } from '../types'
 
 export type TerminalState = 'idle' | 'working' | 'waiting' | 'completed' | 'error'
 
@@ -1106,17 +1106,6 @@ const plansApi = {
     diff: (fromRevisionId: string | null, toRevisionId: string): Promise<PlanRevisionDiff> =>
       ipcRenderer.invoke('plans:history:diff', { fromRevisionId, toRevisionId }),
   },
-  // Save a spec edited in the app — mine or a colleague's, when the plan is on a
-  // repository our organization shares. The cloud row is written first, and this
-  // machine's `.magic/spec-*.md` follows only when the plan is mine AND the file holds
-  // nothing the cloud lacks; `fileWritten` says which.
-  //
-  // `expectedUpdatedAt` is the session's `updatedAt` EXACTLY as `detail` returned it —
-  // the raw string, never through a `Date`. It is the conflict guard: a plan changed
-  // since the editor opened answers `conflict` and nothing is overwritten. Nothing is
-  // queued either: offline is `failed`, and the draft is the caller's to keep.
-  updateSpec: (input: PlanSpecUpdate): Promise<PlanSpecUpdateResult> =>
-    ipcRenderer.invoke('plans:updateSpec', input),
   // Where this plan's `.magic/spec-*.md` is on THIS machine, and the repository root it
   // lives in, so the page can open `/magic:plan-change` on it. Only the author's plan can
   // answer `ok`: a colleague's file is on their disk (`not_owner`), and one of mine made

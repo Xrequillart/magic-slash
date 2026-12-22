@@ -25,7 +25,7 @@ import { LINK_ICONS } from './linkIcons'
  * and not this page — see 20260923120000 — so the badge is a reading, never a guess.
  *
  * READ-ONLY. There is no restore: a revision can be looked at and compared, and putting an
- * old text back is an edit like any other, made in the spec above.
+ * old text back is a change like any other, asked of Claude with "Rework the plan".
  *
  * EVERY REVISION CARRIES ITS DIFF, under its own row on the rail: what it changed against
  * the one before it, there where it happened, without a click to ask for it. A diff longer

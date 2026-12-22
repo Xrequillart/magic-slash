@@ -1788,8 +1788,8 @@ export class CloudStore implements Store {
    * `x-magic-plan-source: agent` is what makes a spec written here the AGENT's revision in
    * the plan's history: the `record_revision` trigger (20260923120000) reads it off the
    * request, and believes it only from the plan's owner — which this app always is, since
-   * it upserts on its own `owner_id`. An edit made in the app goes through
-   * `cloud/plans.updatePlanSpec` instead and sends no header, so it is recorded by hand.
+   * it upserts on its own `owner_id`. It is also what lets the spec be written at all: the
+   * `guard_spec_from_hands` trigger (20261222090000) refuses a new spec without it.
    * The tickets' upsert passes through here too and carries the header harmlessly: it
    * sends no `spec`, so the trigger does not even fire. Nor does a re-upload of an
    * unchanged spec record anything — the trigger compares the text itself.

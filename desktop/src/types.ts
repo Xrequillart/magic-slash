@@ -2973,13 +2973,14 @@ export interface PlanSession {
   createdAt?: string
   updatedAt?: string
   /**
-   * Who besides the author may see and edit the plan (20260924090000). `personal` for every
+   * Who besides the author may see the plan and set its status (20260924090000). `personal` for every
    * plan created since that migration (the column's default); `org` on every row written
    * before it, which the migration backfilled.
    */
   editPolicy: PlanEditPolicy
   /**
-   * Whether THE READER may edit this plan, and may change who else can — asked of the
+   * Whether THE READER may set this plan's status, and may change who else can. The spec is
+   * nobody's to edit here: it is the author's agent's alone (20261222090000). Asked of the
    * database (`viewer_can_edit` / `viewer_can_manage`, computed columns) rather than worked
    * out here from the roster, so the page offers exactly what the UPDATE policy would let
    * through. False when the read predates the columns: offering nothing is the safe miss.
@@ -2989,9 +2990,9 @@ export interface PlanSession {
 }
 
 /**
- * Who besides its author may see and edit a plan. `personal`: nobody, the organization does
+ * Who besides its author may see a plan and set its status. `personal`: nobody, the organization does
  * not even see it (the default for a new plan, and only the author may set or leave it).
- * Otherwise the whole organization reads it, and edits it as the word says: every member,
+ * Otherwise the whole organization reads it, and sets its status as the word says: every member,
  * its admins only, or its admins and the members invited one by one (`plan_collaborators`).
  * See 20260924090000. In the order the picker lists them.
  */
@@ -3301,58 +3302,6 @@ export interface PlanDetail {
   collaborators: string[] | null
   failed: boolean
 }
-
-/**
- * What the renderer sends to save an edited spec — `plans:updateSpec`.
- *
- * `expectedUpdatedAt` IS THE ROW'S `updated_at` EXACTLY AS THE DETAIL READ RETURNED IT: the
- * raw string, never parsed. It is the conflict guard — the save only matches a row still
- * carrying that value — and Postgres stores microseconds where a JS `Date` keeps
- * milliseconds, so a value that went through `new Date(…)` on the way back would never
- * match and every save would report a conflict.
- *
- * No owner and no spec key: the main process reads both off the row itself. Which file on
- * this machine gets rewritten is not something the renderer may choose.
- */
-export interface PlanSpecUpdate {
-  id: string
-  spec: string
-  expectedUpdatedAt: string
-}
-
-/**
- * Why a saved spec did NOT also rewrite the `.magic/spec-*.md` on this machine.
- *
- *  * `not_owner`  — somebody else's plan: their file is on their disk, not here.
- *  * `no_file`    — mine, but no agent on this machine points at it (another laptop, an
- *                   archived agent, a cleaned worktree). The cloud copy is the edit.
- *  * `diverged`   — the local file no longer holds the spec the editor was opened on:
- *                   there is local work the cloud has not seen, and it is kept.
- *  * `error`      — the write itself failed (permissions, a disk error).
- *
- * Only `diverged` and `error` are worth telling the reader about; the first two are the
- * ordinary answer for most plans.
- */
-export type PlanSpecFileSkip = 'not_owner' | 'no_file' | 'diverged' | 'error'
-
-/**
- * What came of saving an edited spec.
- *
- *  * `saved`    — the cloud row holds the new spec. `updatedAt` is the row's new raw
- *                 value, and `fileWritten` says whether this machine's spec file followed.
- *  * `conflict` — the row changed between opening the editor and saving. NOTHING was
- *                 written, cloud or file; the draft is the reader's to keep or drop.
- *  * `denied`   — the database refused (not a member any more, the plan went personal,
- *                 the plan is gone).
- *  * `failed`   — no answer: offline, signed out, a spec past `MAX_SPEC_BYTES`, a bad
- *                 argument. Never queued for later — an edit replayed behind the reader's
- *                 back could not be checked against the row it was written for.
- */
-export type PlanSpecUpdateResult =
-  | { status: 'saved'; updatedAt: string; fileWritten: boolean; fileSkipReason?: PlanSpecFileSkip }
-  | { status: 'conflict' }
-  | { status: 'denied' }
-  | { status: 'failed' }
 
 /**
  * Where a plan's spec file is on THIS machine, for the one thing that needs a path the
