@@ -109,8 +109,11 @@ const TONES: Record<StatusTone, Record<StatusStrength, string>> = {
   teal: { soft: 'bg-teal/10 text-teal', strong: 'bg-teal/20 text-teal' },
 }
 
-/** The dot in front of a row in the picker. Its hue only — the plate is the trigger's. */
-const DOTS: Record<StatusTone, string> = {
+/**
+ * The hue alone, with no plate: the dot in front of a row in the picker, and a value
+ * printed as a word where a pill would be one plate too many.
+ */
+export const STATUS_INKS: Record<StatusTone, string> = {
   neutral: 'text-text-secondary',
   accent: 'text-accent',
   green: 'text-green',
@@ -401,7 +404,7 @@ export function Status({
                     marker rather than a glyph: grown to match 14px type it stops being
                     a dot beside a word and becomes twelve bullets down the menu. */}
                 <span
-                  className={`w-2 h-2 rounded-full flex-shrink-0 ${DOTS[option.tone ?? 'neutral']}`}
+                  className={`w-2 h-2 rounded-full flex-shrink-0 ${STATUS_INKS[option.tone ?? 'neutral']}`}
                   style={{ backgroundColor: 'currentColor' }}
                 />
                 <Text size={shape.text} tone={selected ? 'ink' : 'secondary'}>

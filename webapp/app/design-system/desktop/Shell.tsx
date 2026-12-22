@@ -52,6 +52,9 @@ import { ChipInputEntry } from './entries/ChipInputEntry'
 import { ColorSwatchesEntry } from './entries/ColorSwatchesEntry'
 import { StickyBarEntry } from './entries/StickyBarEntry'
 import { MetaBlockEntry } from './entries/MetaBlockEntry'
+import { PersonLineEntry } from './entries/PersonLineEntry'
+import { RailPageEntry } from './entries/RailPageEntry'
+import { TicketDocumentEntry } from './entries/TicketDocumentEntry'
 import { CommentCardEntry } from './entries/CommentCardEntry'
 import { EmptyStateEntry } from './entries/EmptyStateEntry'
 import { SkillIntroEntry } from './entries/SkillIntroEntry'
@@ -247,6 +250,9 @@ const ENTRIES: Record<
   colorswatches: ColorSwatchesEntry,
   stickybar: StickyBarEntry,
   metablock: MetaBlockEntry,
+  personline: PersonLineEntry,
+  railpage: RailPageEntry,
+  ticketdocument: TicketDocumentEntry,
   commentcard: CommentCardEntry,
   emptystate: EmptyStateEntry,
   skillintro: SkillIntroEntry,

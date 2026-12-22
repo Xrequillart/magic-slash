@@ -76,6 +76,9 @@ export type EntryId =
   | 'colorswatches'
   | 'stickybar'
   | 'metablock'
+  | 'personline'
+  | 'railpage'
+  | 'ticketdocument'
   | 'commentcard'
   | 'emptystate'
   | 'skillintro'
@@ -230,6 +233,9 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   colorswatches: 'ColorSwatches',
   stickybar: 'StickyBar',
   metablock: 'MetaBlock',
+  personline: 'PersonLine',
+  railpage: 'RailPage',
+  ticketdocument: 'TicketDocument',
   commentcard: 'CommentCard',
   emptystate: 'EmptyState',
   skillintro: 'SkillIntro',
@@ -425,6 +431,9 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   colorswatches: [],
   stickybar: [],
   metablock: ['text'],
+  personline: ['avatar', 'text'],
+  railpage: [],
+  ticketdocument: ['text', 'trackerbadge'],
   commentcard: ['card', 'text'],
   emptystate: ['button', 'icon', 'text'],
   skillintro: ['card', 'commandchip', 'text'],
@@ -691,6 +700,9 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   colorswatches: 'One colour picked among a few',
   stickybar: 'An opaque band pinned to the top of a pane',
   metablock: 'One field of a metadata column',
+  personline: 'A person in a field, by their initial',
+  railpage: 'A page with its facts down the left',
+  ticketdocument: 'A ticket read as a document',
   commentcard: 'One turn in a conversation',
   emptystate: 'Nothing here yet, and the ways to change that',
   skillintro: 'What a command does, above its settings',
