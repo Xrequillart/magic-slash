@@ -26,7 +26,7 @@ import type { MessageKey, Translate } from '../../i18n'
 import {
   JIRA_NEUTRAL_BADGE,
   JIRA_PRIORITY_MARK,
-  JIRA_STATUS_TONE,
+  jiraStatusTone,
   jiraEpicHint,
   jiraErrorCopy,
   jiraPriorityHint,
@@ -190,7 +190,7 @@ function buildCard(card: BoardCard, column: BoardColumnKey, input: TaskColumnsIn
         // The site's own word for the column, not ours. It is redundant with the column the
         // card sits in for "To Do" and "Done", and it is not for anything in between: "In
         // Review" and "QA" both land in progress.
-        status: { label: card.issue.statusName, tone: JIRA_STATUS_TONE[card.issue.statusCategory] },
+        status: { label: card.issue.statusName, tone: jiraStatusTone(card.issue.statusName, card.issue.statusCategory) },
       }
       : {}),
     tags,

@@ -1,3 +1,4 @@
+import { isBlockedStatus } from '../../../blocked'
 import {
   ChevronDown,
   ChevronUp,
@@ -319,20 +320,29 @@ export function StateChip({ state, t }: { state: TaskIssueDetail['state']; t: Tr
  * exists for: the category is fixed by Jira and can be branched on, the name is what the
  * reader knows their board by and is the only thing worth showing.
  *
- * Exported because the board's cards no longer draw the pill themselves — `TicketCard`
- * takes a status as DATA, so the hue has to be pickable without rendering anything.
- *
  * Deliberately NOT `Label`, which is what a ticket's own labels are drawn with on the
  * same line: a label NAMES a thing and never changes while you look at it, where this
  * reports a state the board moves between columns on. `Status`'s own docblock draws the
  * line, and the two components exist on either side of it.
  */
-export const JIRA_STATUS_TONE: Record<JiraStatusCategory, StatusTone> = {
+const JIRA_STATUS_TONE: Record<JiraStatusCategory, StatusTone> = {
   new: 'neutral',
   indeterminate: 'accent',
   // Never reached today — the main process drops finished tickets — but a card that
   // silently mis-coloured one would be worse than a table with three rows in it.
   done: 'green',
+}
+
+/**
+ * The hue of ONE status: its category's, except that a blocked ticket is red.
+ *
+ * Jira files "Blocked" under in progress, so by category alone the one status that asks for
+ * a person looked like work going well. The word is `isBlockedStatus`'s to recognise, the
+ * same rule that deals a ticket into the Blocked column, and a finished ticket wins over it
+ * there too.
+ */
+export function jiraStatusTone(name: string, category: JiraStatusCategory): StatusTone {
+  return category !== 'done' && isBlockedStatus(name) ? 'red' : JIRA_STATUS_TONE[category]
 }
 
 export function JiraStatusPill({ name, category }: { name: string; category: JiraStatusCategory }) {
@@ -342,7 +352,7 @@ export function JiraStatusPill({ name, category }: { name: string; category: Jir
   // stale word, and a pill typed on `JiraTaskIssue` could only be handed the stale
   // one back.
   if (!name) return null
-  return <Status label={name} tone={JIRA_STATUS_TONE[category]} />
+  return <Status label={name} tone={jiraStatusTone(name, category)} />
 }
 
 /**

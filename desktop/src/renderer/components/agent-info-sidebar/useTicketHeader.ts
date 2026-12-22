@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { TitleAgentCardPill } from '@ds/desktop'
 import { useT } from '../../i18n'
-import { JIRA_STATUS_TONE } from '../../pages/Tasks/parts'
+import { jiraStatusTone } from '../../pages/Tasks/parts'
 import type { TicketHeader } from '../../../types'
 import type { TaskSelection } from '../../utils/taskSelection'
 
@@ -83,7 +83,7 @@ export function useTicketHeader({ taskSelection, status, enabled }: TicketHeader
     ? state.state === 'OPEN'
       ? { label: t('tasks.detail.stateOpen'), tone: 'green' }
       : { label: t('tasks.detail.stateClosed'), tone: 'purple' }
-    : state.name ? { label: state.name, tone: JIRA_STATUS_TONE[state.category] } : undefined
+    : state.name ? { label: state.name, tone: jiraStatusTone(state.name, state.category) } : undefined
   return {
     trackerStatus,
     title: header.title || undefined,
