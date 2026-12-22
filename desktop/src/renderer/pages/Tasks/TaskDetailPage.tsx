@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { ArrowLeft, BotMessageSquare, ExternalLink, MessagesSquare, Play, Unlink } from '@ds/desktop/icons'
+import { BotMessageSquare, ExternalLink, MessagesSquare, Play, Unlink } from '@ds/desktop/icons'
 import type {
   PlanTicketOrigin,
   TicketComment,
@@ -899,8 +899,7 @@ export function TaskDetailPage(props: TaskDetailPageProps) {
   )
 
   /**
-   * The bar: the way out on the left, the moves on the right, and the ticket's own id and
-   * title between them once the heading has gone behind it. One bar doing both rather than
+   * The bar: the moves on the right, and the ticket's own id and title on the left once the heading has gone behind it. One bar doing both rather than
    * a second that appears on scroll, which would push the page or float over it.
    *
    * NEITHER LAUNCH ONCE A SESSION IS ON THE TICKET: a second `/magic:start` is a second
@@ -914,10 +913,6 @@ export function TaskDetailPage(props: TaskDetailPageProps) {
     <StickyBar height={TOP_BAR_H} stuck={condensed} className="-mx-6 px-6 flex-shrink-0">
       {/* The document's own measure, so the last button ends where its lines do. */}
       <div className="flex w-full max-w-[780px] items-center gap-2 min-w-0">
-        {/* `-ml-3.5` puts the arrow on the text's left edge, past the button's own padding. */}
-        <Button tone="ghost" size="md" icon={ArrowLeft} onClick={onBack} className="-ml-3.5">
-          {t('tasks.detail.back')}
-        </Button>
         {condensed && (
           <>
             <TrackerBadge tracker={tracker} ticketId={ticketLabel} />
@@ -966,7 +961,7 @@ export function TaskDetailPage(props: TaskDetailPageProps) {
   )
 
   return (
-    <RailPage className="-mx-6 -mb-6" rail={rail} bar={bar}>
+    <RailPage className="-mx-6 -mb-6" back={{ label: t('tasks.detail.back'), onClick: onBack }} rail={rail} bar={bar}>
       {hasAgent && (
         <Banner variant="success" icon={BotMessageSquare} actions={agentBannerActions}>
           {t('tasks.hasAgentHint')}

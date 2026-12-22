@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Button } from './Button'
+import { ArrowLeft } from './icons'
 
 /**
  * ONE THING GIVEN THE WHOLE PAGE, WITH ITS FACTS DOWN THE LEFT: a full-height rail, a
@@ -11,6 +13,10 @@ import type { ReactNode } from 'react'
  * THREE NODES, which this folder is normally suspicious of. A rail holds whichever fields
  * the thing has, a bar whichever moves it offers, and the document is rendered markdown:
  * all three are the app's, and what is drawn HERE is only where they go.
+ *
+ * THE WAY OUT IS AT THE HEAD OF THE RAIL, the page's top left corner, which is where a
+ * reader looks for it. In the bar it stood 256px in, between the rail and the document,
+ * and with no plate it read as a caption. It stays put when a long rail scrolls.
  *
  * ── THE SCROLLING PANE HAS TO BE A SIZE CONTAINER ─────────────────────────────────
  *
@@ -25,6 +31,8 @@ import type { ReactNode } from 'react'
 const MEASURE = 'w-full max-w-[780px]'
 
 export interface RailPageProps {
+  /** The way back to the list this came from, named after where it leads. */
+  back?: { label: string; onClick: () => void }
   /** The fields, normally `MetaBlock`s. Stacked on a gap this component owns. */
   rail: ReactNode
   /**
@@ -38,12 +46,21 @@ export interface RailPageProps {
   className?: string
 }
 
-export function RailPage({ rail, bar, children, className = '' }: RailPageProps) {
+export function RailPage({ back, rail, bar, children, className = '' }: RailPageProps) {
   return (
     <div className={`flex min-h-[100cqh] ${className}`.trim()}>
       <aside className="w-64 flex-shrink-0 border-r border-line-subtle">
-        <div className="sticky top-0 max-h-[100cqh] overflow-y-auto px-6 pt-2 pb-6 flex flex-col gap-4">
-          {rail}
+        <div className="sticky top-0 max-h-[100cqh] flex flex-col">
+          {back && (
+            <div className="flex-shrink-0 px-6 pt-2 pb-4 flex">
+              <Button tone="neutral" size="md" icon={ArrowLeft} onClick={back.onClick}>
+                {back.label}
+              </Button>
+            </div>
+          )}
+          <div className={`min-h-0 overflow-y-auto px-6 pb-6 flex flex-col gap-4 ${back ? '' : 'pt-2'}`.trim()}>
+            {rail}
+          </div>
         </div>
       </aside>
       <div className="flex-1 min-w-0 px-6 pb-6 flex flex-col">

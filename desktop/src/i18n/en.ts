@@ -3350,7 +3350,7 @@ export const en = {
   'tasks.detail.loading': 'Reading the ticket…',
   // The way back to the backlog. Says where it goes rather than "Back", which on a
   // page reached from one place is a wasted word.
-  'tasks.detail.back': 'To do',
+  'tasks.detail.back': 'All tasks',
   // The list only ever holds OPEN issues, but the page re-reads by number and the
   // issue may have been closed since — so both states have a word here.
   'tasks.detail.stateOpen': 'Open',

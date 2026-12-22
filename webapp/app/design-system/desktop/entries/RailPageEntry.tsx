@@ -6,6 +6,7 @@ import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type P
 import { usesOf } from './ids'
 
 const PROPS: PropRow[] = [
+  { name: 'back', type: '{ label: string; onClick: () => void }', description: 'The way back to the list, pinned at the head of the rail. Named after where it leads.' },
   { name: 'rail', type: 'ReactNode', required: true, description: 'The fields, normally MetaBlocks. Stacked on a gap this component owns.' },
   { name: 'bar', type: 'ReactNode', description: 'The band above the document, normally a StickyBar. Outside the measure, so its shadow reaches both edges.' },
   { name: 'children', type: 'ReactNode', required: true, description: 'The document, held to 780px.' },
@@ -27,6 +28,7 @@ export function RailPageEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?:
           <Specimen label="in a 288px pane">
             <div className="h-72 w-full overflow-y-auto [container-type:size]">
               <RailPage
+                back={{ label: 'All tasks', onClick: () => undefined }}
                 rail={
                   <>
                     <MetaBlock title="Status">
@@ -48,7 +50,7 @@ export function RailPageEntry({ theme, onOpen }: { theme: DesktopTheme; onOpen?:
       <EntrySection title="Props">
         <PropsTable rows={PROPS} />
         <Snippet>{`<div className="overflow-y-auto [container-type:size]">
-  <RailPage rail={fields} bar={<StickyBar height={48}>…</StickyBar>} className="-mx-6 -mb-6">
+  <RailPage back={{ label, onClick }} rail={fields} bar={<StickyBar height={48}>…</StickyBar>} className="-mx-6 -mb-6">
     <TicketDocument … />
   </RailPage>
 </div>`}</Snippet>

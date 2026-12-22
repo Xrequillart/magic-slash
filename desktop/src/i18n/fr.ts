@@ -3021,7 +3021,7 @@ export const fr: Record<keyof typeof en, string> = {
   'tasks.filter.noMatch': 'Aucun ticket ne correspond à ces filtres.',
   'tasks.filter.clearAll': 'Effacer les filtres',
   'tasks.detail.loading': 'Lecture du ticket…',
-  'tasks.detail.back': 'À faire',
+  'tasks.detail.back': 'Toutes les tâches',
   'tasks.detail.stateOpen': 'Ouvert',
   'tasks.detail.stateClosed': 'Fermé',
   'tasks.detail.openedBy': 'Ouvert par {name} le {date}',

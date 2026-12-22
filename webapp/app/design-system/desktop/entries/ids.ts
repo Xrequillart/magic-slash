@@ -432,7 +432,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   stickybar: [],
   metablock: ['text'],
   personline: ['avatar', 'text'],
-  railpage: [],
+  railpage: ['button'],
   ticketdocument: ['text', 'trackerbadge'],
   commentcard: ['card', 'text'],
   emptystate: ['button', 'icon', 'text'],
