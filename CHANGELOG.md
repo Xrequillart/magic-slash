@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.152.0] - 2026-12-22
+
+### Added
+
+- **Desktop**: lay the ticket page out as a document beside a rail of its facts
+- **Desktop**: add the rail page, ticket document and person line to the design system
+- **Desktop**: make a plan's spec read-only, reworked through claude alone
+- **Desktop**: let only the author's claude write a plan's text in the database
+
+### Changed
+
+- **Plan**: say why an old spec may hold a colleague's edits
+
+### Fixed
+
+- **Desktop**: show a blocked jira status in red wherever a ticket is drawn
+
 ## [0.151.4] - 2026-12-21
 
 ### Added
@@ -5040,6 +5057,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.152.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.0
 [0.151.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.4
 [0.151.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.3
 [0.151.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.2
