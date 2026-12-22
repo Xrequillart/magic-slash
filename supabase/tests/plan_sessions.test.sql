@@ -328,19 +328,21 @@ values
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222"}';
 
--- 19. The point of the migration: a member rewrites a colleague's plan text.
-select lives_ok(
+-- 19. A colleague's plan text is not a member's to write (20261222090000)...
+select throws_ok(
   $sql$ update public.plan_sessions set spec = 'edited by u2', title = 'Retitled', idea = 'New idea' where id = 'e0000000-0000-0000-0000-000000000004' $sql$,
-  'a member of the org may edit the spec, title and idea of a colleague''s team session'
+  '42501',
+  NULL,
+  'a member of the org may not rewrite a colleague''s team session'
 );
 
--- 20. …and it really landed, without touching the author's sync bookkeeping.
+-- 20. ...and nothing of it landed.
 reset role;
 select is(
-  (select spec || '|' || title || '|' || idea || '|' || spec_synced_at::text
+  (select spec || '|' || title || '|' || coalesce(idea, '') || '|' || spec_synced_at::text
      from public.plan_sessions where id = 'e0000000-0000-0000-0000-000000000004'),
-  'edited by u2|Retitled|New idea|' || '2026-09-01 10:00:00+00'::timestamptz::text,
-  'the member''s edit is stored, and spec_synced_at is left as the author''s app wrote it'
+  'v1|Team edit||' || '2026-09-01 10:00:00+00'::timestamptz::text,
+  'the refused edit left the session as the author''s app wrote it'
 );
 
 set local role authenticated;
@@ -432,8 +434,9 @@ with u as (
 )
 select is(count(*), 0::bigint, 'a user outside the org cannot edit a team session') from u;
 
--- 31. The author is not narrowed: every column the app writes is still theirs.
+-- 31. The author's app is not narrowed: every column it writes for its agent is still theirs.
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111"}';
+set local request.headers = '{"x-magic-plan-source":"agent"}';
 with u as (
   update public.plan_sessions
      set spec = 'v2', spec_synced_at = now(), status = 'done', spec_key = 'team-edit-key-2', spec_oversize = false

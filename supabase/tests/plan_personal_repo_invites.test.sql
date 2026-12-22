@@ -108,8 +108,8 @@ select is(
 
 -- 10. *** The invitee edits, despite not seeing the author's repository. ***
 select lives_ok(
-  $sql$ update public.plan_sessions set spec = 'p1 by invitee' where id = 'e0000000-0000-0000-0000-000000000002' $sql$,
-  'the invitee edits the spec'
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000002' $sql$,
+  'the invitee sets the status'
 );
 
 -- 11. The invitee cannot move the plan to another repository.
@@ -139,7 +139,12 @@ select lives_ok(
   'the invitee comments on the plan'
 );
 
--- 15. The invitee reads the history of the edit.
+-- 15. The author's agent rewrites the spec, and the invitee reads the history of it.
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111"}';
+set local request.headers = '{"x-magic-plan-source":"agent"}';
+update public.plan_sessions set spec = 'p1 by the agent' where id = 'e0000000-0000-0000-0000-000000000002';
+set local request.headers = '{}';
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222"}';
 select isnt_empty(
   $sql$ select 1 from public.plan_revisions where session_id = 'e0000000-0000-0000-0000-000000000002' $sql$,
   'the invitee reads its history'

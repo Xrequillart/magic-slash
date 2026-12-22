@@ -17,6 +17,9 @@
 --     table by table. A write onto a plan the writer cannot see is FILTERED (zero rows, as
 --     any RLS-hidden row), not raised: #36-38 read that back with `is_empty`.
 --
+-- "Edits" below is setting the STATUS, the one content column a person still writes: the
+-- spec is the author's agent's alone (20261222090000, plan_spec_claude_only.test.sql).
+--
 -- Harness: see plan_comments.test.sql.
 
 begin;
@@ -72,7 +75,7 @@ select col_default_is(
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222"}';
 select lives_ok(
-  $sql$ update public.plan_sessions set spec = 'v1 by B' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   'under the default a member edits a colleague''s plan'
 );
 
@@ -94,10 +97,10 @@ select lives_ok(
 -- 5-6. *** Under `admins`, a member's raw writes are refused. *** The text and the status.
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222"}';
 select throws_ok(
-  $sql$ update public.plan_sessions set spec = 'v2 by B' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   '42501',
   NULL,
-  'under admins, a member cannot rewrite the spec'
+  'under admins, a member cannot write to the plan'
 );
 select throws_ok(
   $sql$ update public.plan_sessions set status = 'done' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
@@ -109,7 +112,7 @@ select throws_ok(
 -- 7. A member cannot take the pen back by sending the policy along with the edit: the
 -- policy judges the new row, the guard trigger refuses the change of policy first.
 select throws_ok(
-  $sql$ update public.plan_sessions set spec = 'v2 by B', edit_policy = 'org' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress', edit_policy = 'org' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   '42501',
   NULL,
   'a member cannot reopen a plan by rewriting its policy in the same write'
@@ -118,14 +121,14 @@ select throws_ok(
 -- 8. An admin edits under `admins`.
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333"}';
 select lives_ok(
-  $sql$ update public.plan_sessions set spec = 'v2 by admin' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   'under admins, an admin edits'
 );
 
 -- 9. The author edits under `admins`, without being one.
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111"}';
 select lives_ok(
-  $sql$ update public.plan_sessions set spec = 'v3 by author' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   'under admins, the author still edits their own plan'
 );
 
@@ -139,7 +142,7 @@ select lives_ok(
 -- 11. Under `invited`, a member nobody invited is refused.
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222"}';
 select throws_ok(
-  $sql$ update public.plan_sessions set spec = 'v4 by B' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   '42501',
   NULL,
   'under invited, a member who was not invited cannot edit'
@@ -161,14 +164,14 @@ select lives_ok(
 );
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222"}';
 select lives_ok(
-  $sql$ update public.plan_sessions set spec = 'v4 by B' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   'an invited member edits'
 );
 
 -- 15. A, never invited, is still refused.
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555"}';
 select throws_ok(
-  $sql$ update public.plan_sessions set spec = 'v5 by A' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   '42501',
   NULL,
   'under invited, another member is still refused'
@@ -221,7 +224,7 @@ delete from public.plan_collaborators
  where session_id = 'e0000000-0000-0000-0000-000000000001' and user_id = '22222222-2222-2222-2222-222222222222';
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222"}';
 select throws_ok(
-  $sql$ update public.plan_sessions set spec = 'v6 by B' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   '42501',
   NULL,
   'a member whose invitation was removed can no longer edit'
@@ -251,14 +254,14 @@ delete from public.memberships
  where org_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and user_id = '22222222-2222-2222-2222-222222222222';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222"}';
-update public.plan_sessions set spec = 'v7 by B' where id = 'e0000000-0000-0000-0000-000000000001';
+update public.plan_sessions set status = 'abandoned' where id = 'e0000000-0000-0000-0000-000000000001';
 reset role;
 select results_eq(
   $sql$
     select (select count(*) from public.plan_collaborators where user_id = '22222222-2222-2222-2222-222222222222'),
-           (select spec from public.plan_sessions where id = 'e0000000-0000-0000-0000-000000000001')
+           (select status from public.plan_sessions where id = 'e0000000-0000-0000-0000-000000000001')
   $sql$,
-  $sql$ values (0::bigint, 'v4 by B'::text) $sql$,
+  $sql$ values (0::bigint, 'in_progress'::text) $sql$,
   'a member leaving the org loses their invitation, and their write lands nowhere'
 );
 
@@ -267,7 +270,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555"}';
 select is(
   (select spec from public.plan_sessions where id = 'e0000000-0000-0000-0000-000000000001'),
-  'v4 by B',
+  'v0',
   'a member who may not edit still reads the plan'
 );
 select lives_ok(
@@ -415,12 +418,12 @@ select results_eq(
 -- be matched. The member with the inert invitation, then an admin editing and deleting.
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555"}';
 select is_empty(
-  $sql$ update public.plan_sessions set spec = 'by A' where id = 'e0000000-0000-0000-0000-000000000003' returning id $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000003' returning id $sql$,
   'a member, even one with an old invitation, cannot edit a personal plan (zero rows)'
 );
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333"}';
 select is_empty(
-  $sql$ update public.plan_sessions set spec = 'by admin' where id = 'e0000000-0000-0000-0000-000000000003' returning id $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000003' returning id $sql$,
   'an admin cannot edit a personal plan (zero rows)'
 );
 select is_empty(
@@ -452,6 +455,7 @@ select throws_ok(
 
 -- 42. The author edits it, and the page is told they may edit and manage it.
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111"}';
+set local request.headers = '{"x-magic-plan-source":"agent"}';
 update public.plan_sessions set spec = 'secret v1' where id = 'e0000000-0000-0000-0000-000000000003';
 select results_eq(
   $sql$
@@ -550,7 +554,7 @@ select results_eq(
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555"}';
 select throws_ok(
-  $sql$ update public.plan_sessions set spec = 'by A in B' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
+  $sql$ update public.plan_sessions set status = 'in_progress' where id = 'e0000000-0000-0000-0000-000000000001' $sql$,
   '42501',
   NULL,
   'an invitation from the old organization grants nothing in the new one'

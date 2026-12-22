@@ -73,6 +73,11 @@ values
   ('e0000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'd0000000-0000-0000-0000-000000000002', null,                                   'perso-feature', 'perso-key', 'Personal feature', 'p0', 'org'),
   ('e0000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'd0000000-0000-0000-0000-000000000001', null,                                   'big-feature',   'big-key',   'Big feature',      null, 'org');
 
+-- Hand edits of a spec are refused since 20261222090000, but the ones already recorded are
+-- still in the history, and what is tested here is the recorder: the guard is off for this
+-- transaction. It has its own file, plan_spec_claude_only.test.sql.
+alter table public.plan_sessions disable trigger guard_spec_from_hands;
+
 -- 1. No user, no revision: a migration or the SQL console writing a spec records nothing.
 select is(
   (select count(*) from public.plan_revisions),
