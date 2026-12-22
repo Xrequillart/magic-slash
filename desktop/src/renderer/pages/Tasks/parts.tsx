@@ -10,7 +10,7 @@ import {
   Minus,
   Settings,
 } from '@ds/desktop/icons'
-import { Button, Label, Status, Text, type IconComponent, type StatusTone } from '@ds/desktop'
+import { Button, Label, Status, STATUS_INKS, Text, type IconComponent, type StatusTone } from '@ds/desktop'
 import type {
   JiraEpic,
   JiraPriority,
@@ -393,14 +393,17 @@ export function jiraPriorityHint(priority: JiraPriority, t: Translate): string {
   return t('tasks.jira.priorityHint', { name: priority.name })
 }
 
-export function JiraPriorityBadge({ priority, t }: { priority: JiraPriority; t: Translate }) {
-  const { icon, tone } = JIRA_PRIORITY_MARK[priority.level]
-  // `label` is the site's word and `title` names the field it is a value of — two
-  // different strings, which is why `Status.label` is not asked to carry both.
+/**
+ * The priority as a WORD in its own hue, for the ticket page's rail.
+ *
+ * No plate and no arrow there: the field is named right above it, and the status pill is
+ * the one plate at the top of that column.
+ */
+export function JiraPriorityWord({ priority, t }: { priority: JiraPriority; t: Translate }) {
   return (
-    <span title={jiraPriorityHint(priority, t)} className="inline-flex">
-      <Status label={priority.name} tone={tone} icon={icon} />
-    </span>
+    <Text size="sm" weight="bold" tone="inherit" title={jiraPriorityHint(priority, t)} className={STATUS_INKS[JIRA_PRIORITY_MARK[priority.level].tone]}>
+      {priority.name}
+    </Text>
   )
 }
 

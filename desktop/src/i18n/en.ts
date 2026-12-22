@@ -3356,9 +3356,9 @@ export const en = {
   'tasks.detail.stateOpen': 'Open',
   'tasks.detail.stateClosed': 'Closed',
   // The byline under the title. Two forms because GitHub reports no author for an
-  // issue opened by an account that has since been deleted, and "opened this" with
-  // nobody in front of it is not a sentence.
-  'tasks.detail.openedBy': '@{login} opened this on {date}',
+  // issue opened by an account that has since been deleted, and "opened by"
+  // nobody is not a sentence. The caller decorates the name: a login wears its `@`.
+  'tasks.detail.openedBy': 'Opened by {name} on {date}',
   'tasks.detail.openedOn': 'Opened on {date}',
   // ── The ticket's conversation, rendered in full on BOTH halves ───────────
   // How many comments the ticket HAS, in the byline under the title. Both trackers
@@ -3367,8 +3367,7 @@ export const en = {
   // github.com to read what it was counting.
   'tasks.detail.commentCount.one': '{count} comment',
   'tasks.detail.commentCount.other': '{count} comments',
-  // The header strip of the body box, GitHub's own wording: "@login commented".
-  // `description` is what it says when there is no author to attribute it to.
+  // The strip of a reply, GitHub's own wording: "@login commented".
   'tasks.detail.commented': 'commented',
   // The strip over a comment the tracker attributes to nobody — an app or an
   // automation posting through Jira's API, a GitHub account since deleted.
@@ -3388,7 +3387,8 @@ export const en = {
   // for the last N, because a long GitHub issue is read for where it got to.
   'tasks.detail.commentsShowingFirst': 'showing the first {count}',
   'tasks.detail.commentsShowingLast': 'showing the last {count}',
-  'tasks.detail.description': 'Description',
+  'tasks.detail.status': 'Status',
+  'tasks.detail.repository': 'Repository',
   'tasks.detail.labels': 'Labels',
   'tasks.detail.assignees': 'Assigned to',
   // Both shown only when GitHub reported the hierarchy: an empty "Sub-issues" block

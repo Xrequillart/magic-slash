@@ -818,7 +818,9 @@ export function TasksPage() {
     // width itself became the problem — an issue body is prose with headings,
     // code and tables in it, and none of those survive being folded into a
     // column two words wide.
-    <div ref={paneRef} className="h-full overflow-y-auto">
+    //
+    // A SIZE CONTAINER while a ticket is open: `RailPage` reads this pane's height.
+    <div ref={paneRef} className={`h-full overflow-y-auto ${selection ? '[container-type:size]' : ''}`}>
       {/* ABOVE the sweep layers and outside their padding, because it is not part of
           either page: it describes what the whole modal is currently for. It is still
           inside the scrolling pane — the pane IS the page here, there is no fixed shell

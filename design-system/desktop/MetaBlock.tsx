@@ -41,8 +41,10 @@ export interface MetaBlockProps {
 
 export function MetaBlock({ title, children, className = '' }: MetaBlockProps) {
   return (
-    <div className={`flex flex-col gap-2 min-w-0 ${className}`.trim()}>
-      <Text weight="medium" tone="secondary">
+    <div className={`flex flex-col gap-1.5 min-w-0 ${className}`.trim()}>
+      {/* Small capitals, the voice `TaskTable` gives its column headings: these are the
+          same names, down the side of one ticket instead of across the top of a list. */}
+      <Text weight="bold" tone="secondary" className="uppercase tracking-wider">
         {title}
       </Text>
       <div className="flex flex-wrap items-center gap-1.5 min-w-0">{children}</div>
