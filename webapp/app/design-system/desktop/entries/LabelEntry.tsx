@@ -248,7 +248,7 @@ export function LabelEntry({
               ['sm', '24px · a list row, 12px type'],
               ['md', '28px · a row of 14px type'],
               ['lg', '32px · beside a text-2xl heading'],
-              ['xl', '36px · beside a page heading'],
+              ['xl', '36px · beside a page heading, or in a lg filter bar'],
               ['2xl', '40px · the label is the heading'],
             ] as [LabelSize, string][]
           ).map(([size, note]) => (

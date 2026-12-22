@@ -194,13 +194,13 @@ export function FilterBar({
 
 function Control({ control, large }: { control: FilterBarControl; large: boolean }) {
   if (control.kind === 'chip') {
-    // `md` is 28px, which is exactly what a `Select` stands at its own default — so a chip
-    // in this row needs no border of its own to line up with its neighbours, which is what
-    // the transparent one it used to wear was for.
+    // The chip follows the bar's rung like the controls around it: `md` is the 28px a
+    // `Select` stands at by default, `xl` the 36px it stands at in a `lg` bar. The two
+    // ladders agree, so the chip needs no border of its own to line up.
     return (
       <Label
         {...(control.icon ? { icon: control.icon } : {})}
-        size="md"
+        size={large ? 'xl' : 'md'}
         {...(control.title ? { title: control.title } : {})}
         truncate
         className="max-w-[11rem]"

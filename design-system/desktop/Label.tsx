@@ -133,8 +133,9 @@ const SIZES: Record<LabelSize, { box: string; text: TextSize; icon: IconSize; av
   lg: { box: 'h-8 gap-2 px-2.5 rounded-xl', text: 'sm', icon: 'md', avatar: 'sm' },
   // 36px — beside a page heading rather than under one. The face keeps its rung
   // above the glyph, which is the arrangement `lg` established and the reason a
-  // photograph still reads as a face at this size.
-  xl: { box: 'h-9 gap-2 px-3 rounded-xl', text: 'md', icon: 'md', avatar: 'sm' },
+  // photograph still reads as a face at this size. 14px type, like `Select` and `Input`
+  // at their own `xl`: a chip in a `lg` filter bar stands between the two.
+  xl: { box: 'h-9 gap-2 px-3 rounded-xl', text: 'sm', icon: 'md', avatar: 'sm' },
   // 40px — the label IS the heading: one repository named at the top of its own page.
   '2xl': { box: 'h-10 gap-2.5 px-3.5 rounded-2xl', text: 'lg', icon: 'lg', avatar: 'md' },
 }
