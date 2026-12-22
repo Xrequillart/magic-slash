@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.152.1] - 2026-12-22
+
+### Fixed
+
+- **Desktop**: put the ticket page's way back at the top left of the page
+- **Desktop**: stand the sprint chip as tall as the filters beside it
+
 ## [0.152.0] - 2026-12-22
 
 ### Added
@@ -5057,6 +5064,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.152.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.1
 [0.152.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.0
 [0.151.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.4
 [0.151.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.151.3
