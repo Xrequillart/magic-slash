@@ -35,8 +35,6 @@ interface PlannerColumnInput {
   metadata: TerminalMetadata | undefined
   state: TerminalState | undefined
   identity: AgentIdentity
-  /** The model the agent runs on, the usage card's reading. */
-  model?: string
   /** The repositories it plans against, by name. */
   repoNames: string[]
   archive: TitleAgentCardProps['archive']
@@ -61,7 +59,6 @@ export function usePlannerColumn({
   metadata,
   state,
   identity,
-  model,
   repoNames,
   archive,
   spec,
@@ -162,7 +159,7 @@ export function usePlannerColumn({
   return {
     subject: {
       sessionLabel: t('agentInfo.stage.sessionPlan'),
-      sessionMeta: [model, ...repoNames].filter(Boolean).join(' · ') || undefined,
+      sessionMeta: repoNames.join(' · ') || undefined,
       archive,
       ticket: spec.plan,
       linkedTicket: epic

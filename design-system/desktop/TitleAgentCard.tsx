@@ -103,7 +103,7 @@ export interface TitleAgentCardProps {
   sessionLabel?: string
   /**
    * A short reading beside the session pill, identity form only, already formatted: the
-   * model ("Opus 4.7"). Absent, the pill stands alone.
+   * repositories a plan is written against. Absent, the pill stands alone.
    */
   sessionMeta?: string
   /** Archives the session: a label at the far end of the session row, identity form only. */

@@ -27,6 +27,19 @@ describe('ChatTranscript', () => {
     expect(t.entries.map((e) => e.kind)).toEqual(['signin', 'signin', 'assistant', 'assistant'])
   })
 
+  it('keeps the last permission mode the session wrote down, without an entry for it', () => {
+    const t = new ChatTranscript()
+    const mode = (permissionMode: string) => t.push(line({ type: 'permission-mode', permissionMode }))
+    expect(t.permissionMode).toBeUndefined()
+    expect(mode('auto')).toBe(false)
+    expect(t.permissionMode).toBe('auto')
+    mode('manual')
+    expect(t.permissionMode).toBe('default')
+    mode('somethingNew')
+    expect(t.permissionMode).toBeUndefined()
+    expect(t.entries).toEqual([])
+  })
+
   it('drops a prompt Claude Code wrote itself, keeps the one a human typed', () => {
     const t = new ChatTranscript()
     t.push(line({ type: 'user', uuid: 'h', origin: { kind: 'human' }, message: { content: 'Coucou' } }))

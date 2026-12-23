@@ -25,7 +25,6 @@ const API: NonNullable<TitleAgentCardProps['repo']> = {
 const identity = (repo: TitleAgentCardProps['repo']): TitleAgentCardProps => ({
   repo,
   sessionLabel: 'Review session',
-  sessionMeta: 'Opus 5',
   title: { readOnly: true, value: 'Round the VAT once, on the total' },
   description: { readOnly: true, value: 'Per-line rounding drifts by a cent on long invoices.' },
   linkedTicket: {

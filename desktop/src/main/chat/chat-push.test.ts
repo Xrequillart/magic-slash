@@ -20,6 +20,10 @@ describe('chatPush', () => {
     expect(chatPush('t2', chat([a, b2, c]))).toMatchObject({ seq: 3, base: 2, from: 3, tail: [] })
   })
 
+  it('carries the permission mode', () => {
+    expect(chatPush('t5', { ...chat([]), permissionMode: 'plan' })).toMatchObject({ permissionMode: 'plan' })
+  })
+
   it('starts over from 0 when the chat is emptied, without restarting the numbers', () => {
     chatPush('t3', chat([entry('a')]))
     expect(chatPush('t3', chat([]))).toMatchObject({ seq: 2, base: 1, from: 0, tail: [] })

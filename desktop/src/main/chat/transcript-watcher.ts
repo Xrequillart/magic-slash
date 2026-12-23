@@ -82,7 +82,7 @@ export function dropUnansweredPrompt(terminalId: string): string | null {
 }
 
 function snapshot(terminalId: string, transcript: ChatTranscript): ChatSnapshot {
-  return { entries: transcript.entries.slice(), queue: transcript.queue, background: liveBackground(transcript.background, processStarts.get(terminalId)) }
+  return { entries: transcript.entries.slice(), queue: transcript.queue, background: liveBackground(transcript.background, processStarts.get(terminalId)), permissionMode: transcript.permissionMode }
 }
 
 /**
@@ -173,11 +173,12 @@ function readNew(terminalId: string, watch: Watch): void {
 
     const lines = (watch.partial + buffer.toString('utf-8')).split('\n')
     watch.partial = lines.pop() ?? ''
+    const mode = watch.transcript.permissionMode
     let changed = false
     for (const line of lines) {
       if (line && watch.transcript.push(line)) changed = true
     }
-    if (changed) scheduleEmit(terminalId, watch)
+    if (changed || watch.transcript.permissionMode !== mode) scheduleEmit(terminalId, watch)
     // Read on the batch's last state, so a prompt sent right after the interrupt, in
     // the same read, does not get its turn settled under it.
     const interruptedAt = watch.transcript.interruptedAt

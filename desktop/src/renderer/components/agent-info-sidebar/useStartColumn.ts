@@ -25,7 +25,6 @@ interface StartColumnInput {
   state: TerminalState | undefined
   repositories: { name: string; path: string }[]
   ticketCard: TitleAgentCardProps
-  model: string | undefined
   archive: TitleAgentCardProps['archive']
   onSelectRepository: (path: string) => void
   /** A global session: no ticket slot, no ticket commands to begin with. */
@@ -36,7 +35,7 @@ interface StartColumnInput {
   onGoGlobal?: () => void
 }
 
-export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, model, archive, onSelectRepository, global = false, onGoGlobal }: StartColumnInput): SidebarStart {
+export function useStartColumn({ agentId, metadata, state, repositories, ticketCard, archive, onSelectRepository, global = false, onGoGlobal }: StartColumnInput): SidebarStart {
   const t = useT()
   const colors = useRepoColors()
   const lock = primaryLock(state)
@@ -64,7 +63,6 @@ export function useStartColumn({ agentId, metadata, state, repositories, ticketC
   return {
     subject: {
       sessionLabel: t(global ? 'agentInfo.stage.sessionGlobal' : 'agentInfo.stage.sessionCode'),
-      sessionMeta: model,
       archive,
       ticket: global ? undefined : ticketCard.ticket,
       title: ticketCard.title,

@@ -1,4 +1,4 @@
-import type { ChatBackgroundAgent, ChatDiff, ChatEntry, ChatQueuedPrompt } from '../../types'
+import type { ChatBackgroundAgent, ChatDiff, ChatEntry, ChatQueuedPrompt, LaunchMode } from '../../types'
 import { stripAnsi } from '../../strip-ansi'
 
 /**
@@ -57,6 +57,15 @@ export const SIGN_IN_EXPIRED = /\brun \/login\b|login expired|session expired|si
 
 type Block = { type?: string; text?: string; name?: string; id?: string; input?: Record<string, unknown>; tool_use_id?: string; content?: unknown; is_error?: boolean }
 
+const PERMISSION_MODES: Record<string, LaunchMode> = {
+  plan: 'plan', default: 'default', manual: 'default', acceptEdits: 'acceptEdits', auto: 'auto', bypassPermissions: 'bypassPermissions',
+}
+
+/** The mode a transcript names, `manual` being the other name of `default`. One the app has no word for is none. */
+function permissionModeOf(raw: unknown): LaunchMode | undefined {
+  return typeof raw === 'string' && Object.hasOwn(PERMISSION_MODES, raw) ? PERMISSION_MODES[raw] : undefined
+}
+
 export class ChatTranscript {
   readonly entries: ChatEntry[] = []
   /**
@@ -75,6 +84,11 @@ export class ChatTranscript {
   queue: ChatQueuedPrompt[] = []
   /** The background agents still running, oldest first. Replaced on every change, never mutated. */
   background: ChatBackgroundAgent[] = []
+  /**
+   * The session's permission mode. Claude Code writes it down at each prompt, so a change
+   * made between two (Shift+Tab) is read with the next one.
+   */
+  permissionMode: LaunchMode | undefined
   private readonly tools = new Map<string, Extract<ChatEntry, { kind: 'tool' }>>()
   /**
    * The AskUserQuestion calls not answered yet, by their call's id. No tool line is drawn
@@ -106,7 +120,7 @@ export class ChatTranscript {
 
   /** Returns whether the entries changed. */
   push(line: string): boolean {
-    let data: { type?: string; subtype?: string; uuid?: string; timestamp?: unknown; isMeta?: boolean; isSidechain?: boolean; isVisibleInTranscriptOnly?: boolean; isApiErrorMessage?: boolean; content?: unknown; message?: { content?: unknown }; toolUseResult?: unknown; operation?: unknown; attachment?: QueuedAttachment; origin?: { kind?: string } }
+    let data: { type?: string; permissionMode?: unknown; subtype?: string; uuid?: string; timestamp?: unknown; isMeta?: boolean; isSidechain?: boolean; isVisibleInTranscriptOnly?: boolean; isApiErrorMessage?: boolean; content?: unknown; message?: { content?: unknown }; toolUseResult?: unknown; operation?: unknown; attachment?: QueuedAttachment; origin?: { kind?: string } }
     try {
       data = JSON.parse(line)
     } catch {
@@ -118,6 +132,10 @@ export class ChatTranscript {
     // never shows it, and the chat must not show it as something the user typed. The
     // `compact_boundary` line just before it is what says it happened, below.
     if (data.isVisibleInTranscriptOnly) return false
+    if (data.type === 'permission-mode') {
+      this.permissionMode = permissionModeOf(data.permissionMode)
+      return false
+    }
     if (data.type === 'queue-operation') {
       // A notification is queued before it is read in as a turn: the first word of an end.
       const ended = data.operation === 'enqueue' && this.endBackground(data.content)

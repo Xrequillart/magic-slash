@@ -566,7 +566,6 @@ export function AgentInfoSidebar() {
     state: activeTerminal?.state,
     repositories: availableRepos,
     ticketCard,
-    model: shownUsage?.model,
     archive,
     onSelectRepository: handleToggleRepository,
     global,
@@ -578,7 +577,6 @@ export function AgentInfoSidebar() {
     metadata,
     state: activeTerminal?.state,
     identity,
-    model: shownUsage?.model,
     repoNames: configuredAttachedRepos.map(getRepoName),
     archive,
     spec: specCard,
@@ -600,7 +598,6 @@ export function AgentInfoSidebar() {
     archive,
     repositories,
     repoGitData,
-    usage: shownUsage,
     copiedBranch,
     onCopyBranchName: copyBranchName,
     ticketCard,
@@ -621,7 +618,6 @@ export function AgentInfoSidebar() {
     ticketCard,
     taskSelection,
     toVerify: toVerifyCard,
-    usage: shownUsage,
     pushAfterCommit: shownRepo
       ? getRepoConfig(shownRepo)?.commit?.pushAfterCommit === true
       : false,

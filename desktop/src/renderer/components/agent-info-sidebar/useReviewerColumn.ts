@@ -2,7 +2,6 @@ import type {
   EditableTextContent,
   EditableTextFieldContent,
   CoderRepository,
-  ContextAgentCardProps,
   CurrentStepCardProps,
   PRWatchCardProps,
   ReviewCommentsSectionProps,
@@ -80,8 +79,6 @@ interface ReviewerColumnInput {
   /** Each of `repoPaths` as the coder's column builds it, reused for its header. */
   repositories: CoderRepository[]
   repoGitData: Record<string, RepoGitData>
-  /** The usage card's arguments, or undefined when usage is switched off: names the model. */
-  usage: ContextAgentCardProps | undefined
   copiedBranch: string | null
   onCopyBranchName: (branch: string) => void
   /** The column is open and describes a reviewer: off, nothing is read for it. */
@@ -117,7 +114,6 @@ export function useReviewerColumn({
   archive,
   repositories,
   repoGitData,
-  usage,
   copiedBranch,
   onCopyBranchName,
   enabled,
@@ -371,7 +367,6 @@ export function useReviewerColumn({
   const identity: TitleAgentCardProps = {
     repo,
     sessionLabel: t('agentInfo.reviewer.session'),
-    sessionMeta: usage?.model,
     archive,
     linkedTicket: ticket && {
       tracker: ticket.tracker,

@@ -1328,6 +1328,8 @@ export interface ChatSnapshot {
   queue: ChatQueuedPrompt[]
   /** The subagents still running in the background, oldest first. */
   background: ChatBackgroundAgent[]
+  /** The session's permission mode, as its transcript last said it. Absent until it has. */
+  permissionMode?: LaunchMode
 }
 
 /**
@@ -1352,6 +1354,7 @@ export interface ChatPush {
   tail: ChatEntry[]
   queue: ChatQueuedPrompt[]
   background: ChatBackgroundAgent[]
+  permissionMode?: LaunchMode
 }
 
 /**

@@ -15,7 +15,6 @@ import type {
   TicketCardProps,
   TitleAgentCardProps,
   ToVerifyCardProps,
-  ContextAgentCardProps,
   IconComponent,
   PlanCardProps,
   SetupChecklistCardProps,
@@ -105,8 +104,6 @@ interface StageColumnInput {
   ticketCard: TitleAgentCardProps
   taskSelection: TaskSelection | null
   toVerify: ToVerifyCardProps | undefined
-  /** The usage card's arguments, or undefined when usage is switched off. */
-  usage: ContextAgentCardProps | undefined
   /**
    * The primary repository's `commit.pushAfterCommit`: "Push to origin" is drawn as the step
    * after the commits only when /magic:commit will actually push (#395).
@@ -235,7 +232,6 @@ export function useStageColumn({
   ticketCard,
   taskSelection,
   toVerify,
-  usage,
   pushAfterCommit,
   global = false,
   enabled,
@@ -492,8 +488,6 @@ export function useStageColumn({
       },
     },
     sessionLabel: t(global ? 'agentInfo.stage.sessionGlobal' : 'agentInfo.stage.sessionCode'),
-    // The model the agent runs on, beside the session pill: the usage card's own reading.
-    sessionMeta: usage?.model,
     archive,
     // A global session has no ticket: no badge, no card, no tracker pill.
     ticket: global ? undefined : ticketCard.ticket,

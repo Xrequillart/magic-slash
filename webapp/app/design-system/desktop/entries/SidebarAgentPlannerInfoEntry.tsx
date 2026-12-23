@@ -41,7 +41,7 @@ const FIELD = (value: string) => ({
 
 const SUBJECT = {
   sessionLabel: 'Plan session',
-  sessionMeta: 'Opus 5 · magic-pay',
+  sessionMeta: 'magic-pay',
   ticket: { children: 'Plan #7', tone: 'magic-slash' as const, title: 'Open the plan', onClick: noop },
   title: FIELD('Invoice VAT, rounded once'),
 }

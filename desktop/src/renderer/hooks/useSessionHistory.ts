@@ -16,7 +16,7 @@ import { formatTimestamp } from '../components/agent-info-sidebar/utils'
  * which can run to megabytes — and read again on every open, since the current session's
  * title keeps changing while it runs.
  */
-export function useSessionHistory(terminalId: string | undefined): ChatHeaderMenu | undefined {
+export function useSessionHistory(terminalId: string): ChatHeaderMenu {
   const t = useT()
   const [sessions, setSessions] = useState<ClaudeSessionEntry[] | 'loading' | null>(null)
 
@@ -24,7 +24,6 @@ export function useSessionHistory(terminalId: string | undefined): ChatHeaderMen
   useEffect(() => setSessions(null), [terminalId])
 
   const onOpen = useCallback(() => {
-    if (!terminalId) return
     setSessions('loading')
     window.electronAPI.terminal.listSessions(terminalId)
       .then(setSessions)
@@ -33,7 +32,6 @@ export function useSessionHistory(terminalId: string | undefined): ChatHeaderMen
 
   const setResuming = useStore((s) => s.setResumingSession)
   const onSelect = useCallback((transcriptPath: string) => {
-    if (!terminalId) return
     setResuming(terminalId, true)
     void window.electronAPI.terminal.resumeSession(terminalId, transcriptPath).then((ok) => {
       if (ok) return
@@ -43,18 +41,15 @@ export function useSessionHistory(terminalId: string | undefined): ChatHeaderMen
   }, [terminalId, t, setResuming])
 
   const onNew = useCallback(() => {
-    if (!terminalId) return
     void window.electronAPI.terminal.newSession(terminalId).then((ok) => {
       if (!ok) showToast(t('sessions.newFailed'), 'error')
     })
   }, [terminalId, t])
 
-  if (!terminalId) return undefined
   const list = Array.isArray(sessions) ? sessions : []
   const now = Date.now()
 
   return {
-    title: t('sessions.title'),
     groups: list.length > 0 ? [{
       label: t('sessions.title'),
       items: list.map((s) => ({

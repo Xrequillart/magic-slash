@@ -1,15 +1,14 @@
 import type { CSSProperties } from 'react'
-import { ButtonIcon } from './ButtonIcon'
 import { ClaudeCodeMascot } from './ClaudeCodeMascot'
-import { History, MessageSquare, SquareTerminal } from './icons'
+import { Ellipsis, History, MessageSquare, SquareTerminal } from './icons'
 import { PANEL_BAR_HEIGHT } from './plate'
 import { SelectIcon, type SelectIconProps } from './SelectIcon'
-import type { IconComponent } from './types'
+import { Text } from './Text'
 
 /**
  * THE STRIP OVER A DISCUSSION: Claude Code at the left, what it is doing under its name,
- * and at the right the two things one does to the discussion as a whole, go back to an
- * earlier session and switch between the chat and the terminal.
+ * and at the right the model and the permission mode it runs on, then one menu of what is done to the discussion as
+ * a whole: switch between the chat and the terminal, start or go back to a session.
  *
  * IT STANDS OVER BOTH VIEWS, the terminal included: it holds the way back to the chat.
  *
@@ -22,8 +21,8 @@ import type { IconComponent } from './types'
 /** The strip's height: what a caller leaves free above the view it covers. The info column's toolbar has the same. */
 export const CHAT_HEADER_HEIGHT = PANEL_BAR_HEIGHT
 
-/** The agent's sessions: `SelectIcon`'s menu, the mark being the header's unless given. */
-export type ChatHeaderMenu = Omit<SelectIconProps, 'icon' | 'size' | 'panelSize' | 'className'> & { icon?: IconComponent }
+/** The agent's sessions, as `SelectIcon` takes a list: the header draws them in its own menu. */
+export type ChatHeaderMenu = Omit<SelectIconProps, 'icon' | 'title' | 'value' | 'chevron' | 'size' | 'panelSize' | 'className'>
 
 export type ChatHeaderTone = 'neutral' | 'waiting' | 'error'
 
@@ -43,11 +42,18 @@ export interface ChatHeaderProps {
   tone?: ChatHeaderTone
   /** The agent is working: the robot types. */
   working?: boolean
-  history?: ChatHeaderMenu
+  /** The model the session runs on ("Opus 4.7"). Absent until the session has said it. */
+  model?: string
+  /** The permission mode in force ("Auto mode"). Absent until the session has said it. Translated. */
+  mode?: string
+  history: ChatHeaderMenu
   view: ChatHeaderView
   onViewChange: (view: ChatHeaderView) => void
-  /** The tooltip of the view button, which names the view the click goes to. Translated. */
-  switchTitle: string
+  /** The menu's row for the other view, which names the view it goes to, and its shortcut. Translated. */
+  switchLabel: string
+  switchHint?: string
+  /** The menu's name: "More actions". Translated. */
+  menuLabel: string
 }
 
 /** The name and the version, the way the empty chat and its opening line print them. */
@@ -60,7 +66,9 @@ export function ClaudeCodeTitle({ version, className }: { version?: string; clas
   )
 }
 
-export function ChatHeader({ version, status, tone = 'neutral', working = false, history, view, onViewChange, switchTitle }: ChatHeaderProps) {
+export function ChatHeader({ version, status, tone = 'neutral', working = false, model, mode, history, view, onViewChange, switchLabel, switchHint, menuLabel }: ChatHeaderProps) {
+  const running = [model, mode].filter(Boolean).join(' · ')
+  const own = history.action ? [history.action].flat() : []
   return (
     <header
       className="flex items-center gap-3 border-b border-line-subtle bg-surface-sunken pl-5 pr-3"
@@ -72,14 +80,27 @@ export function ChatHeader({ version, status, tone = 'neutral', working = false,
         <ClaudeCodeTitle version={version} className="truncate text-sm leading-tight" />
         <p role="status" className={`truncate text-xs leading-tight ${TONES[tone]}`}>{status}</p>
       </div>
-      <div className="flex flex-shrink-0 items-center gap-2" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-        {history && <SelectIcon {...history} icon={history.icon ?? History} size="lg" panelSize="sm" />}
-        {/* The mark is where the click goes, so it changes with the view. */}
-        <ButtonIcon
-          icon={view === 'chat' ? SquareTerminal : MessageSquare}
-          title={switchTitle}
-          onClick={() => onViewChange(view === 'chat' ? 'terminal' : 'chat')}
+      {running && <Text size="xs" tone="secondary" className="max-w-[50%] flex-shrink-0 truncate" title={running}>{running}</Text>}
+      <div className="flex flex-shrink-0 items-center" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
+        <SelectIcon
+          {...history}
+          icon={Ellipsis}
+          title={menuLabel}
+          chevron={false}
+          // The rows are conversations: they carry their own mark, not the three dots'.
+          groups={history.groups.map((group) => ({ ...group, items: group.items.map((item) => ({ icon: History, ...item })) }))}
+          action={[
+            {
+              label: switchLabel,
+              // The mark is where the row goes, so it changes with the view.
+              icon: view === 'chat' ? SquareTerminal : MessageSquare,
+              hint: switchHint,
+              onSelect: () => onViewChange(view === 'chat' ? 'terminal' : 'chat'),
+            },
+            ...own,
+          ]}
           size="lg"
+          panelSize="sm"
         />
       </div>
     </header>

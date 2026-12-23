@@ -86,6 +86,8 @@ export interface SelectIconGroup {
 export interface SelectIconAction {
   label: string
   icon: IconComponent
+  /** The quiet trailing note: the shortcut that does the same. */
+  hint?: string
   onSelect: () => void
 }
 
@@ -213,14 +215,16 @@ export interface SelectIconProps {
    */
   emptyIcon?: IconComponent
   /**
-   * ONE ROW ABOVE THE LIST that is not one of its items: a command beside the choices.
+   * THE ROWS ABOVE THE LIST that are not among its items: commands beside the choices.
    *
    * The session history is the case: its rows are conversations to go back to, and
    * "New session" is not one of them — it belongs to no group and must stay reachable
    * while the list loads or when it is empty, which is exactly when a row in `groups`
    * would be gone. Drawn like a row, in its own mark, with a rule under it.
    */
-  action?: SelectIconAction
+  action?: SelectIconAction | SelectIconAction[]
+  /** The chevron after the mark. Off for a mark that already says menu (the three dots), which is then a square, `ButtonIcon`'s own. */
+  chevron?: boolean
   /**
    * FORCES THE PANEL OPEN OR SHUT, taking the state out of this component's hands.
    *
@@ -293,6 +297,7 @@ export function SelectIcon({
   emptyLabel,
   emptyIcon,
   action,
+  chevron = true,
   size = 'sm',
   panelSize = size,
   tone = 'neutral',
@@ -390,6 +395,7 @@ export function SelectIcon({
     }
   }, [isOpen, controlled, close])
 
+  const actions = action ? (Array.isArray(action) ? action : [action]) : []
   const hasItems = groups.some((group) => group.items.length > 0)
 
   return (
@@ -409,7 +415,11 @@ export function SelectIcon({
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
         className={`${shape.h} ${round ? 'rounded-full' : shape.radius} inline-flex items-center ${
-          value ? 'justify-between gap-1.5 px-2' : `justify-center gap-0.5 ${round ? 'px-2.5' : 'px-1.5'}`
+          value
+            ? 'justify-between gap-1.5 px-2'
+            : chevron
+              ? `justify-center gap-0.5 ${round ? 'px-2.5' : 'px-1.5'}`
+              : `justify-center ${shape.w}`
         } border-none cursor-pointer transition-colors flex-shrink-0
           ${isOpen ? toneSpec.open : toneSpec.rest} ${className}`}
       >
@@ -426,12 +436,14 @@ export function SelectIcon({
             subject. On a FIELD — one with a word — it grows to the mark's own rung: a
             control that says its value is read like a select, and a select's chevron is
             what you aim for. */}
-        <Icon
-          glyph={ChevronDown}
-          size={value ? shape.icon : 'xs'}
-          tone="inherit"
-          className={`flex-shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-        />
+        {chevron && (
+          <Icon
+            glyph={ChevronDown}
+            size={value ? shape.icon : 'xs'}
+            tone="inherit"
+            className={`flex-shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          />
+        )}
       </button>
 
       {isOpen &&
@@ -451,17 +463,20 @@ export function SelectIcon({
             }}
             className="z-[60] flex flex-col overflow-y-auto rounded-xl bg-bg-tertiary p-1.5 shadow-xl"
           >
-            {action && (
-              <div className="-mx-1.5 mb-1.5 border-b border-line px-1.5 pb-1.5">
-                <Row
-                  item={{ id: 'action', label: action.label, icon: action.icon }}
-                  icon={action.icon}
-                  panel={panel}
-                  onSelect={() => {
-                    action.onSelect()
-                    close()
-                  }}
-                />
+            {actions.length > 0 && (
+              <div className="-mx-1.5 mb-1.5 flex flex-col gap-px border-b border-line px-1.5 pb-1.5">
+                {actions.map((one) => (
+                  <Row
+                    key={one.label}
+                    item={{ id: one.label, label: one.label, icon: one.icon, hint: one.hint }}
+                    icon={one.icon}
+                    panel={panel}
+                    onSelect={() => {
+                      one.onSelect()
+                      close()
+                    }}
+                  />
+                ))}
               </div>
             )}
             {loading ? (

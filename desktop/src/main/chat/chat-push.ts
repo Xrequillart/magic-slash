@@ -25,7 +25,7 @@ export function chatPush(terminalId: string, chat: ChatSnapshot): ChatPush {
   const base = last?.seq ?? 0
   const seq = base + 1
   sent.set(terminalId, { seq, entries: chat.entries })
-  return { id: terminalId, seq, base, from, tail: chat.entries.slice(from), queue: chat.queue, background: chat.background }
+  return { id: terminalId, seq, base, from, tail: chat.entries.slice(from), queue: chat.queue, background: chat.background, permissionMode: chat.permissionMode }
 }
 
 /** The snapshot, numbered by the last push sent: the next one applies to it. */

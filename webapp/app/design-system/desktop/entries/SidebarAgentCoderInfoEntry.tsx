@@ -178,7 +178,7 @@ const switched = (board: StageBoard): TitleAgentCardProps => ({
 })
 
 const START: SidebarStart = {
-  subject: { sessionLabel: 'Code session', sessionMeta: 'Opus 5', title: FIELD('New agent'), ticket: { children: 'Link a ticket to the session', icon: TicketPlus, quiet: true, onClick: () => undefined }, hint: 'Pick where to begin, or write to the agent directly.' },
+  subject: { sessionLabel: 'Code session', title: FIELD('New agent'), ticket: { children: 'Link a ticket to the session', icon: TicketPlus, quiet: true, onClick: () => undefined }, hint: 'Pick where to begin, or write to the agent directly.' },
   actionsTitle: 'Where do we begin?',
   actions: [
     { id: 'start', command: '/magic:start', icon: ListTodo, tone: 'accent', title: 'Start a ticket', description: 'Reads the ticket, creates the branch and proposes a plan', onClick: noop },

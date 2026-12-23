@@ -81,10 +81,11 @@ const PROPS: PropRow[] = [
   { name: 'emptyLabel', type: 'string', description: 'Translated. Shown when no group has an item.' },
   {
     name: 'action',
-    type: '{ label: string; icon: IconComponent; onSelect: () => void }',
+    type: 'SelectIconAction | SelectIconAction[]',
     description:
-      'One command above the list, outside its groups: the session history’s “New session”. Drawn like a row with a rule under it, and still there while the list loads or when it is empty.',
+      'The commands above the list, outside its groups: the chat header’s view switch and “New session”. Drawn like rows with a rule under it, and still there while the list loads or when it is empty.',
   },
+  { name: 'chevron', type: 'boolean', fallback: 'true', description: 'The chevron after the mark. Off for a mark that already says menu: the chat header’s three dots, a square then.' },
   {
     name: 'size',
     type: "'xs' | 'sm' | 'md' | 'lg'",

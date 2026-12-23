@@ -47,7 +47,7 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
   const t = useT()
   const setDisplayMode = useStore((s) => s.setDisplayMode)
   const mode = useStore((s) => resolveDisplayMode(terminal, s.config))
-  const { entries, queue, background, pushes, loaded } = useChat(terminal.id)
+  const { entries, queue, background, permissionMode, pushes, loaded } = useChat(terminal.id)
   const resuming = useResumeLoader(terminal.id, pushes)
   const waking = useWakeOnShow(terminal.id, isVisible)
   const question = usePendingQuestion(terminal.id)
@@ -186,10 +186,14 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
           <ChatHeader
             {...header}
             version={terminal.metadata?.usage?.version}
+            model={terminal.metadata?.usage?.model}
+            mode={permissionMode && t(`chat.header.mode.${permissionMode}`)}
             history={history}
             view={showChat ? 'chat' : 'terminal'}
             onViewChange={(view) => setDisplayMode(terminal.id, view)}
-            switchTitle={`${t(showChat ? 'chat.mode.toTerminal' : 'chat.mode.toChat')} ⌘E`}
+            switchLabel={t(showChat ? 'chat.mode.toTerminal' : 'chat.mode.toChat')}
+            switchHint="⌘E"
+            menuLabel={t('chat.header.more')}
           />
         </div>
       )}
@@ -610,6 +614,7 @@ function useChat(terminalId: string): ChatSnapshot & { pushes: number; loaded: b
         entries: current.entries.slice(0, push.from).concat(push.tail),
         queue: push.queue,
         background: push.background,
+        permissionMode: push.permissionMode,
       })
       setLoaded(true)
     })
@@ -621,7 +626,7 @@ function useChat(terminalId: string): ChatSnapshot & { pushes: number; loaded: b
       unsubscribe()
     }
   }, [terminalId])
-  return { entries: chat.entries, queue: chat.queue, background: chat.background, pushes, loaded }
+  return { entries: chat.entries, queue: chat.queue, background: chat.background, permissionMode: chat.permissionMode, pushes, loaded }
 }
 
 function useChatCommands(t: ReturnType<typeof useT>): ChatCommand[] {
