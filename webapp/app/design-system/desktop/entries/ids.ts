@@ -451,7 +451,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   // caller's, the same way `Card`'s children are.
   item: [],
   repositorylist: ['icon'],
-  repopageheader: ['buttonicon', 'text'],
+  repopageheader: ['label', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
   plantable: ['label', 'status', 'text'],
   repositorystatuscard: ['branchcard', 'buttonicon', 'commitscard', 'text'],

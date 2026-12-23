@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Building2, FolderGit2, FolderPlus, Lock } from '@ds/desktop/icons'
-import { FilterBar, RepositoryList, SectionHeader, type RepositoryListRow } from '@ds/desktop'
+import { Building2, FolderGit2, FolderPlus, GitBranch, Github, Jira, Lock } from '@ds/desktop/icons'
+import { FilterBar, RepositoryList, SectionHeader, type RepoPageHeaderFact, type RepositoryListRow } from '@ds/desktop'
 import { RepoPage } from './RepoPage'
 import { SweepPane } from '../../components/SweepPane'
 import { useStore } from '../../store'
@@ -178,6 +178,14 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
     return [...(hasGitHub ? [github] : []), ...(hasJira ? [jira] : [])]
   }
 
+  /** The same facts as the list's row, for the top of the repository's own page. */
+  const repoFacts = (name: string, repo: RepositoryConfig): RepoPageHeaderFact[] => [
+    { id: 'scope', label: scopeOf(repo), icon: repo.orgId ? Building2 : Lock },
+    ...(branches[name] ? [{ id: 'branch', label: branches[name], icon: GitBranch }] : []),
+    ...trackersOf(repo).map(({ tracker, label }) => ({ id: tracker, label, icon: tracker === 'jira' ? Jira : Github })),
+  ]
+  const openRepo = isRepoRoute ? config?.repositories?.[route.params.name ?? ''] : undefined
+
   // One line of the table, as `RepositoryList`'s row.
   const repoRow = ([name, repo]: [string, RepositoryConfig]): RepositoryListRow => {
     const count = agentCountByRepo[name] || 0
@@ -278,7 +286,8 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
           side for the length of the animation. Padding on the LAYER instead means the
           24px that leaves the box is the layer's own empty inset, and the content
           arrives and departs whole. */}
-      <div ref={contentScrollRef} className="h-full overflow-y-auto">
+      {/* A SIZE CONTAINER while a repository is open: `RailPage` reads this pane's height. */}
+      <div ref={contentScrollRef} className={`h-full overflow-y-auto ${isRepoRoute ? '[container-type:size]' : ''}`}>
         <SweepPane
           pageKey={contentKey}
           // `depth` AND NOT A CONSTANT, which is what this was — and the constant was
@@ -296,26 +305,29 @@ function WelcomePage({ route }: { route: SettingsRoute }) {
           order={pageDepth}
           horizontal={isRepoDetailSwitch}
           scrollRef={contentScrollRef}
-          // A CAP AGAIN, and centred — which reverses a decision the rail had made for
-          // us. There was a `max-w-4xl` here once; it went because a form sitting against
-          // a 224px rail on a full-screen modal was already off the window edge, and the
-          // cap only added a band of empty panel beside it. The rail is gone, so nothing
-          // holds the content in any more: a repository row would run the full width of a
-          // maximised window, with its name at one end and its chevron at the other.
-          // 72rem is wider than the measure prose would ask for, because these are rows
-          // and not paragraphs — it is a limit on the reach of the eye, not on the line.
-          className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
+          // No cap and no inset here: the two pages want different ones. A repository's
+          // rail runs to the pane's edge; the list brings its own, below.
+          className="w-full"
         >
 
       {/* One repository, under `#/repo/<name>` — the window's only sub-page. */}
-      {isRepoRoute && <RepoPage repoName={route.params.name || ''} />}
+      {isRepoRoute && (
+        <RepoPage
+          repoName={route.params.name || ''}
+          paneRef={contentScrollRef}
+          facts={openRepo ? repoFacts(route.params.name || '', openRepo) : []}
+        />
+      )}
 
       {/* The repository list — the whole of this window, the detail above excepted. The
           drawing is `RepositoryList`'s; what each row says is worked out here. */}
       {!isRepoRoute && (
         // The Plans page's column: heading, bar and list in one `gap-3`, so the two lists
         // of the window stand at the same distances.
-        <div className="flex flex-col gap-3">
+        // CAPPED AND CENTRED: a row would otherwise run the full width of a maximised
+        // window, its name at one end and its sessions at the other. The inset is on this
+        // box, inside the layer that travels, for the reason above.
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-6">
           <SectionHeader
             icon={FolderGit2}
             title={t('settings.repos.title')}

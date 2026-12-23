@@ -10,6 +10,7 @@ const PROPS: PropRow[] = [
   { name: 'rail', type: 'ReactNode', required: true, description: 'The fields, normally MetaBlocks. Stacked on a gap this component owns.' },
   { name: 'bar', type: 'ReactNode', description: 'The band above the document, normally a StickyBar. Outside the measure, so its shadow reaches both edges.' },
   { name: 'children', type: 'ReactNode', required: true, description: 'The document, held to 780px.' },
+  { name: 'wide', type: 'boolean', fallback: 'false', description: 'No measure: the whole column, for something looked at rather than read, such as a canvas.' },
   { name: 'className', type: 'string', description: 'The bleed that takes the rail to the pane’s edges.' },
 ]
 

@@ -42,11 +42,13 @@ export interface RailPageProps {
   bar?: ReactNode
   /** The document, held to a readable measure. */
   children: ReactNode
+  /** No measure: the whole column, for something looked at rather than read (a canvas). */
+  wide?: boolean
   /** The bleed that takes the rail to the pane's edges: `-mx-6 -mb-6` in a 24px inset. */
   className?: string
 }
 
-export function RailPage({ back, rail, bar, children, className = '' }: RailPageProps) {
+export function RailPage({ back, rail, bar, children, wide = false, className = '' }: RailPageProps) {
   return (
     <div className={`flex min-h-[100cqh] ${className}`.trim()}>
       <aside className="w-64 flex-shrink-0 border-r border-line-subtle">
@@ -65,7 +67,7 @@ export function RailPage({ back, rail, bar, children, className = '' }: RailPage
       </aside>
       <div className="flex-1 min-w-0 px-6 pb-6 flex flex-col">
         {bar}
-        <div className={`${MEASURE} pt-3 flex flex-col gap-5 min-w-0`}>{children}</div>
+        <div className={`${wide ? 'w-full' : MEASURE} pt-3 flex flex-col gap-5 min-w-0`}>{children}</div>
       </div>
     </div>
   )

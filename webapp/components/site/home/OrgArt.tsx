@@ -103,10 +103,9 @@ export function SharedConfigArt() {
         <RepoPageHeader
           name={REPO.name}
           color={REPO.color}
-          subtitle={t('site.repoCfg.subtitle')}
-          backLabel=""
-          onBack={noop}
-          className="!mb-6"
+          path="~/code/checkout-api"
+          facts={[{ id: 'scope', label: ORG, icon: Building2 }]}
+          className="mb-6"
         />
         <div className="mb-6">
           <TabStrip

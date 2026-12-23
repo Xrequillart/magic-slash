@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Trash2, AlertTriangle, Plus, ArrowLeft, Building2, Lock, FolderOpen, Upload, Github, Jira,
@@ -11,28 +11,30 @@ import { useTrafficLights } from '../../hooks/useTrafficLights'
 import { Modal } from '../../components/Modal'
 import { showToast } from '../../components/Toast'
 import { getProjectColorMap } from '../../utils/projectColors'
-import { RepoColorPicker } from './RepoColorPicker'
-import { nextWorkflowStepColor } from '@ds/desktop/palette'
+import { REPO_COLOR_CHOICES, nextWorkflowStepColor } from '@ds/desktop/palette'
 import { useT, type MessageKey, type Translate } from '../../i18n'
 import {
   Banner,
   Button,
-  Card,
   EmptyState,
   Loader,
+  PageOutline,
+  RailPage,
   RepoPageHeader,
   RepositorySelector,
   SectionHeader,
   SettingsCard,
   SkillIntro as DsSkillIntro,
-  TabStrip,
   Text,
   WorkflowCanvas,
   WorkflowEditor,
   skillIcon,
+  spotlightSetting,
   workflowCardWidths,
   workflowPositions,
   type IconComponent,
+  type PageOutlineEntry,
+  type RepoPageHeaderFact,
   type SelectOption,
   type SettingsCardRow,
   type WorkflowCanvasLabels,
@@ -91,10 +93,14 @@ import {
 
 interface RepoPageProps {
   repoName: string
+  /** The scrolling pane, brought back to its top when a section opens. */
+  paneRef: RefObject<HTMLElement>
+  /** What the list says of this repository: whose it is, its branch, its trackers. */
+  facts: RepoPageHeaderFact[]
 }
 
 /**
- * The four tabs the page is cut into, grouped by SUBJECT rather than by skill.
+ * The sections the page is cut into, grouped by SUBJECT rather than by skill.
  *
  * That regrouping is the point. The tracker used to be spread over three sections
  * — the remote under General, the Jira URL under Issues, the project key and the
@@ -103,24 +109,20 @@ interface RepoPageProps {
  * be answered without reading the whole page and remembering the answers.
  *
  * Message KEYS, not labels, like SETTINGS_TABS in Config/index.tsx: module scope
- * is evaluated once at import, so a `t()` call here would pin the strip to whatever
+ * is evaluated once at import, so a `t()` call here would pin the rail to whatever
  * language the app booted in.
  *
- * Rendered by the shared `TabStrip`, the same control the Team page switches
- * organizations with and the dashboard switches scopes with. Each tab carries an
- * icon because the strip styles every pill alike: Danger has no red of its own
- * there, and the bin is what keeps it from reading as a fourth ordinary tab.
+ * Drawn as the rail's outline, the open section's own cards listed under it.
  */
 type RepoTab =
   | 'general' | 'repository' | 'tickets' | 'workflow'
-  | 'annex'
+  | 'annex' | 'danger'
 
 const REPO_TABS: { id: RepoTab; labelKey: MessageKey; icon: IconComponent }[] = [
   // Labelled with each subject's OWN `*.section` key rather than a parallel
   // `repo.tab.*` family: a tab and the thing it holds have one name, so there is
   // nowhere for two spellings of it to drift apart — and no second string to forget
-  // to translate. Danger is the exception: its section is headed "Danger Zone",
-  // which is a warning, where a pill wants one word.
+  // to translate.
   { id: 'general', labelKey: 'repo.general.section', icon: Settings2 },
   // Repository before Tickets: the first three tabs are the repo itself, what it is,
   // where its code lives, where its tickets go, before the strip turns to the skills.
@@ -136,6 +138,8 @@ const REPO_TABS: { id: RepoTab; labelKey: MessageKey; icon: IconComponent }[] = 
   // The side skills, entered from wherever the user is rather than as steps of the cycle,
   // have no step to hang their settings from: they share this tab. Review, for now.
   { id: 'annex', labelKey: 'repo.annex.section', icon: Puzzle },
+  // Last, past everything the repository's settings are about.
+  { id: 'danger', labelKey: 'repo.danger.section', icon: Trash2 },
 ]
 
 /**
@@ -484,7 +488,7 @@ interface WorkflowStepConfig {
  * RepoPage's, which mirrors RLS).
  *
  * THE TAB ONLY SHOWS. The canvas in the tab is read-only, with no minimap, and an Edit
- * button under the section's description; everything that changes the flow happens in
+ * button at the end of the section's heading; everything that changes the flow happens in
  * the editor, which covers the
  * whole window (`WorkflowEditor`, in a fixed layer over the app and its settings
  * overlay). A read-only member gets the same button, as Open, and the same editor with
@@ -1488,15 +1492,14 @@ function WorkflowPanel({
           readOnly ? t('repo.workflow.readOnlyHint') : t('repo.workflow.editHint'),
           t('repo.workflow.navigation'),
         ].join(' ')}
+        actions={loaded && loaded !== 'error' && !editing ? [{
+          id: 'edit',
+          label: readOnly ? t('repo.workflow.open') : t('repo.workflow.edit'),
+          icon: Pencil,
+          onClick: () => setEditing(true),
+        }] : []}
         spacing="none"
       />
-      {loaded && loaded !== 'error' && !editing && (
-        <div>
-          <Button tone="solid" size="sm" icon={Pencil} onClick={() => setEditing(true)}>
-            {readOnly ? t('repo.workflow.open') : t('repo.workflow.edit')}
-          </Button>
-        </div>
-      )}
       {/* Reached from another repository's editor, whose layer is gone: the window stays
           covered while this flow loads, rather than flashing the settings between the two. */}
       {editing && !loaded && createPortal(<div className="fixed inset-0 z-[55] bg-bg" />, document.body)}
@@ -1504,8 +1507,8 @@ function WorkflowPanel({
         <Banner variant="danger" icon={AlertTriangle}>{t('repo.workflow.loadError')}</Banner>
       ) : loaded ? (
         <>
-          {/* Read-only: what is saved; the Edit button above is the way into the editor. A fixed height, since the
-              canvas fills its box and a settings pane has none to give it. Not mounted while
+          {/* Read-only: what is saved; the Edit button above is the way into the editor. What the pane has left
+              under the headings (`100cqh` is its height), never less than a readable canvas. Not mounted while
               the editor is open: a canvas listens for Space on the whole document. */}
           {!editing && (
             <WorkflowCanvas
@@ -1516,7 +1519,7 @@ function WorkflowPanel({
               positions={draft.positions}
               frames={frames}
               stickies={stickies}
-              className="h-[520px]"
+              className="h-[calc(100cqh-17rem)] min-h-[420px]"
               // The wheel scrolls the settings page, not the canvas: dragging still pans.
               scrollPans={false}
               minimap={false}
@@ -1771,7 +1774,7 @@ const EMPTY_HISTORY: { past: WorkflowOverlay[]; future: WorkflowOverlay[] } = { 
 /** How many edits ⌘Z goes back through. */
 const HISTORY_LIMIT = 100
 
-export function RepoPage({ repoName }: RepoPageProps) {
+export function RepoPage({ repoName, paneRef, facts }: RepoPageProps) {
   const {
     config,
     updateRepository,
@@ -1807,6 +1810,16 @@ export function RepoPage({ repoName }: RepoPageProps) {
     if (reopenEditorFor === repoName) reopenEditorFor = null
   }, [repoName])
   const [tab, setTab] = useState<RepoTab>(openEditor ? 'workflow' : 'general')
+  // A section opens at its top: the pane survives the switch, and its offset with it.
+  useLayoutEffect(() => { paneRef.current?.scrollTo({ top: 0 }) }, [tab, paneRef])
+  const cardsRef = useRef<HTMLDivElement>(null)
+  // The ring on the card the rail was asked for, off at the next press or switch.
+  const dropRing = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    const drop = () => { dropRing.current?.(); dropRing.current = null }
+    document.addEventListener('pointerdown', drop, true)
+    return () => { document.removeEventListener('pointerdown', drop, true); drop() }
+  }, [tab])
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [editedName, setEditedName] = useState(repoName)
@@ -3058,23 +3071,68 @@ export function RepoPage({ repoName }: RepoPageProps) {
     },
   }
 
+  // The cards of each section, for the rail: listed under the open one when it has several.
+  const groups: Record<RepoTab, { id: string; label: string }[]> = {
+    general: [
+      { id: 'scope', label: t('repo.general.groupScope') },
+      { id: 'identity', label: t('repo.general.groupIdentity') },
+    ],
+    repository: [
+      { id: 'location', label: t('repo.repository.groupLocation') },
+      { id: 'branches', label: t('repo.repository.groupBranches') },
+      { id: 'worktrees', label: t('repo.repository.groupWorktrees') },
+    ],
+    tickets: [
+      { id: 'destination', label: t('repo.tracker.groupDestination') },
+      { id: 'github', label: t('repo.tracker.groupGithub') },
+      ...(trackerModeVal === 'jira' ? [{ id: 'jira', label: t('repo.tracker.groupJira') }] : []),
+    ],
+    // One canvas. The skills' settings are on its steps, in the editor.
+    workflow: [],
+    annex: reviewStepSettings.flatMap(({ id, title }) => (title ? [{ id, label: title }] : [])),
+    danger: [],
+  }
+  const outline = REPO_TABS.flatMap(({ id, labelKey, icon }): PageOutlineEntry[] => [
+    { id, label: t(labelKey), icon },
+    ...(id === tab && groups[id].length > 1
+      ? groups[id].map((group) => ({ id: `${id}/${group.id}`, label: group.label, depth: 1 as const }))
+      : []),
+  ])
+  const goTo = (entry: string) => {
+    const [section, group] = entry.split('/')
+    if (!group) return setTab(section as RepoTab)
+    const card = cardsRef.current?.querySelector<HTMLElement>(`[data-repo-group="${group}"]`)
+    // Ringed as well as scrolled to: on a short section there is nothing to scroll.
+    dropRing.current?.()
+    dropRing.current = card ? spotlightSetting(card) : null
+  }
+
   return (
-    <div>
+    <RailPage
+      back={{ label: t('repo.back'), onClick: () => { window.location.hash = '#/' } }}
+      rail={(
+        <PageOutline
+          label={t('repo.outline')}
+          entries={outline}
+          activeId={tab}
+          onSelect={goTo}
+          className="-mx-2 !py-0"
+        />
+      )}
+      // The canvas is looked at, not read: it takes the whole column.
+      wide={tab === 'workflow'}
+    >
       <RepoPageHeader
         name={repoName}
         color={repoColor}
-        subtitle={readOnly ? t('repo.subtitleReadOnly') : t('repo.subtitle')}
-        backLabel={t('repo.back')}
-        onBack={() => { window.location.hash = '#/' }}
+        {...(repo.needsLocalPath || !repo.path ? { missingPath: t('settings.repos.noLocalFolder') } : { path: repo.path })}
+        facts={facts}
       />
 
-      {/* THREE THINGS CAN BE WRONG BEFORE ANY SETTING IS, and all three are `Banner` now
-          — one component, three variants, where they were three hand-built boxes that
-          disagreed about their padding and each spelled its own tint twice.
-
-          They stay above the tab strip because none of them belongs to a tab: a repo
-          nobody has bound to a folder is unusable whichever tab you are reading. */}
-      <div className="flex flex-col gap-3 mb-6">
+      {/* THREE THINGS CAN BE WRONG BEFORE ANY SETTING IS. Above the sections because none
+          of them belongs to one: a repo nobody has bound to a folder is unusable
+          whichever section you are reading. */}
+      <div className="flex flex-col gap-3 empty:hidden">
         {/* You are neither an admin of the org nor the repo's creator. */}
         {readOnly && (
           <Banner
@@ -3111,36 +3169,11 @@ export function RepoPage({ repoName }: RepoPageProps) {
         )}
       </div>
 
-      {/* Sub-tabs, INSIDE one entry of the settings rail — the shared TabStrip, so a
-          second level of navigation looks like every other tab row in the app rather
-          than like something this page invented.
-
-          Local state, not the hash route: `contentKey` in Config/index.tsx keys the
-          content pane on `repo:{name}`, so switching sub-tab does not remount this
-          page and the choice survives. Leaving the repository and coming back does
-          remount it, which lands on General — the right default for reopening a repo
-          you have not touched in a while. */}
-      <div className="mb-6">
-        <TabStrip
-          ariaLabel={t('repo.tabs.aria')}
-          items={REPO_TABS.map(({ id, labelKey, icon }) => ({ key: id, label: t(labelKey), icon }))}
-          activeKey={tab}
-          // The cast holds because TabStrip only ever reports back a key it was
-          // handed, and every key here comes from REPO_TABS.
-          onSelect={(key) => setTab(key as RepoTab)}
-        />
-      </div>
-
-      {/* Every tab's panel, in one wrapper so the switch between them travels the way
-          the strip does: a tab further right arrives from the right. The panels keep
-          their own indentation rather than gaining a level from this — the alternative
-          was reindenting nine hundred lines of settings to add a div.
-
-          `bleed` because this sweep is NESTED: the window's own sweep layer already
-          insets every page by `p-6` (see `pages/Config/index.tsx`), so without it the
-          cards start flush against the box that clips and each one loses 24px of its
-          side for the length of the slide. */}
-      <TabSweep tabKey={tab} order={REPO_TABS.map(({ id }) => id)} bleed>
+      {/* Local state, not the hash route: `contentKey` in Config/index.tsx keys the pane on
+          `repo:{name}`, so a switch does not remount this page. The section arrives the way
+          the rail runs: one further down comes from below. */}
+      <div ref={cardsRef}>
+      <TabSweep tabKey={tab} order={REPO_TABS.map(({ id }) => id)} vertical>
 
       {tab === 'general' && (
         <div className="flex flex-col gap-6">
@@ -3150,14 +3183,13 @@ export function RepoPage({ repoName }: RepoPageProps) {
             A `SettingRow` with a mark rather than the accent-tinted badge this drew by
             hand: the padlock and the building say personal-or-team at the same glance the
             plate did, on the row every other setting on this page is drawn as. */}
+        <div data-repo-group="scope">
         <SettingsCard
-          title={t('repo.scope.section')}
+          title={t('repo.general.groupScope')}
           rows={[{
             id: 'scope',
             icon: repo?.orgId ? Building2 : Lock,
-            label: repo?.orgId
-              ? (scopeOrg ? t('repo.scope.teamNamed', { name: scopeOrg.name }) : t('repo.scope.team'))
-              : t('repo.scope.personal'),
+            label: t('repo.scope.section'),
             hint: repo?.orgId ? t('repo.scope.teamHelp') : t('repo.scope.personalHelp'),
             disabled: readOnly,
             ...(repo?.orgId
@@ -3187,18 +3219,17 @@ export function RepoPage({ repoName }: RepoPageProps) {
                 // No organization to share with: the row states why rather than offering
                 // a picker with nothing in it.
                 : { note: t('repo.scope.joinOrg') }),
-          }]}
+          },
+          // The one language that belongs to no skill: the one Claude speaks with you, in
+          // every skill alike. Each skill's own languages are on its step in the workflow.
+          langRow('discussion', t('repo.general.discussionLang'), t('repo.general.discussionLangHelp')),
+          ]}
         />
+        </div>
 
-        {/* The one language that belongs to no skill: the one Claude speaks with you, in
-            every skill alike. Each skill's own languages are on its step in the workflow. */}
+        <div data-repo-group="identity">
         <SettingsCard
-          title={t('repo.langs.groupChat')}
-          rows={[langRow('discussion', t('repo.general.discussionLang'), t('repo.general.discussionLangHelp'))]}
-        />
-
-        <SettingsCard
-          title={t('repo.general.section')}
+          title={t('repo.general.groupIdentity')}
           rows={[
             {
               id: 'name',
@@ -3236,36 +3267,35 @@ export function RepoPage({ repoName }: RepoPageProps) {
                 disabled: readOnly,
               },
             },
+            {
+              id: 'color',
+              label: t('repo.general.color'),
+              hint: t('repo.general.colorHelp'),
+              disabled: readOnly,
+              layout: 'stacked' as const,
+              // `repoColor`, not `repo.color`: a repo that never chose keeps the fallback the
+              // rest of the app draws it with, so the selection shown is never a colour the
+              // repo is not wearing.
+              control: {
+                kind: 'swatches' as const,
+                colors: REPO_COLOR_CHOICES,
+                columns: 9,
+                value: repoColor,
+                onChange: handleColorChange,
+                label: t('repo.general.color'),
+                disabled: readOnly,
+              },
+            },
           ]}
         />
+        </div>
+        </div>
+      )}
 
-        {/* The colour picker is the one control on this tab that is not a design system
-            kind and should not become one: thirty-six hues in a popover is this app's own
-            object, and a `kind` for it would be the design system holding the palette. It
-            keeps its hand-built row, which is now the only one left on the page. */}
-        <Card className="flex items-center justify-between gap-6">
-          <div className="min-w-0">
-            <Text size="sm" weight="medium" className="block">{t('repo.general.color')}</Text>
-            <Text size="xs" tone="secondary" className="mt-0.5 block opacity-50">
-              {t('repo.general.colorHelp')}
-            </Text>
-          </div>
-          {/* `repoColor`, not `repo.color`: a repo that never chose keeps the fallback the
-              rest of the app draws it with, so the selection shown here is never a colour
-              the repo is not wearing. */}
-          <RepoColorPicker color={repoColor} onChange={handleColorChange} disabled={readOnly} />
-        </Card>
-
-        {/* Danger last, and inside General rather than behind a tab of its own: a tab is a
-            place you go, and nobody goes looking for the delete button. At the bottom of
-            the page the repo's own settings live on, it is where a destructive action
-            belongs — past everything else, and not one click from anywhere.
-
-            `SettingsCard`'s own `alert`, which is a `Banner` in the variant's colour: the
-            red-tinted box with a red-outlined button was this page's private spelling of
-            exactly that, and the outline went with every other border on the page. */}
+      {tab === 'danger' && (
+        <div className="flex flex-col gap-6">
+        <SectionHeader icon={Trash2} title={t('repo.danger.section')} spacing="none" />
         <SettingsCard
-          title={t('repo.danger.section')}
           rows={[]}
           alert={{
             variant: 'danger',
@@ -3294,6 +3324,7 @@ export function RepoPage({ repoName }: RepoPageProps) {
             to point the repo at their clone. The remote row carries its own rule again —
             any member may FILL IN a missing address, only an owner or admin may correct
             one already set. */}
+        <div data-repo-group="location">
         <SettingsCard
           title={t('repo.repository.groupLocation')}
           rows={[
@@ -3338,7 +3369,9 @@ export function RepoPage({ repoName }: RepoPageProps) {
             ),
           ]}
         />
+        </div>
 
+        <div data-repo-group="branches">
         <SettingsCard
           title={t('repo.repository.groupBranches')}
           rows={[{
@@ -3361,7 +3394,9 @@ export function RepoPage({ repoName }: RepoPageProps) {
             },
           }]}
         />
+        </div>
 
+        <div data-repo-group="worktrees">
         <SettingsCard
           title={t('repo.repository.groupWorktrees')}
           rows={[{
@@ -3385,6 +3420,7 @@ export function RepoPage({ repoName }: RepoPageProps) {
           }]}
         />
         </div>
+        </div>
       )}
 
       {tab === 'tickets' && (
@@ -3395,6 +3431,7 @@ export function RepoPage({ repoName }: RepoPageProps) {
             the two with Jira issue-type names, and it read as a form rather than as an
             answer — the Jira type names have moved to the Plan tab, which is the only
             skill that reads them. */}
+        <div data-repo-group="destination">
         <SettingsCard
           title={t('repo.tracker.groupDestination')}
           rows={[
@@ -3435,7 +3472,9 @@ export function RepoPage({ repoName }: RepoPageProps) {
             },
           ]}
         />
+        </div>
 
+        <div data-repo-group="github">
         <SettingsCard
           title={t('repo.tracker.groupGithub')}
           rows={[
@@ -3460,8 +3499,10 @@ export function RepoPage({ repoName }: RepoPageProps) {
             ),
           ]}
         />
+        </div>
 
         {trackerModeVal === 'jira' && (
+          <div data-repo-group="jira">
           <SettingsCard
             title={t('repo.tracker.groupJira')}
             rows={[
@@ -3497,6 +3538,7 @@ export function RepoPage({ repoName }: RepoPageProps) {
               },
             ]}
           />
+          </div>
         )}
         </div>
       )}
@@ -3513,12 +3555,15 @@ export function RepoPage({ repoName }: RepoPageProps) {
           summary={reviewSummary({ confidenceScore: reviewConfidenceScoreVal, mode: reviewModeVal })}
         />
         {reviewStepSettings.map((group) => (
-          <SettingsCard key={group.id} title={group.title} rows={group.rows} />
+          <div key={group.id} data-repo-group={group.id}>
+            <SettingsCard title={group.title} rows={group.rows} />
+          </div>
         ))}
         </div>
       )}
 
       </TabSweep>
+      </div>
 
       {/* Delete Modal */}
       <Modal
@@ -3542,6 +3587,6 @@ export function RepoPage({ repoName }: RepoPageProps) {
         <Text size="sm" className="block">{t('repo.delete.confirm', { name: repoName })}</Text>
         <Text size="sm" tone="secondary" className="mt-2 block opacity-50">{t('repo.delete.irreversible')}</Text>
       </Modal>
-    </div>
+    </RailPage>
   )
 }

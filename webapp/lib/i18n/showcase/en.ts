@@ -2292,7 +2292,6 @@ export const showcaseEn = {
   // rewritten, so the illustration says what the screen it is drawing says. The VALUES
   // beside them (main, magic-slash, PROJ-142…) are literals in `RepoSettings.tsx`, the
   // way the terminal's log lines are.
-  'site.repoCfg.subtitle': 'Configure repository settings',
   'site.repoCfg.scope': 'Scope',
   'site.repoCfg.personal': 'Personal',
   'site.repoCfg.personalHelp':

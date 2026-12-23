@@ -724,9 +724,8 @@ export const en = {
 
   // ── Repository detail page ───────────────────────────────────────────────
   'repo.notFound': 'Repository not found',
-  'repo.back': 'Back to repositories',
-  'repo.subtitle': 'Configure repository settings',
-  'repo.subtitleReadOnly': 'Repository settings, read-only',
+  'repo.back': 'All repositories',
+  'repo.outline': 'On this page',
   'repo.readOnly.title': 'Read-only',
   'repo.readOnly.body':
     'These settings are shared by everyone in {org}, so only its admins change them. You can still set your local folder below — it stays on this machine and is never shared.',
@@ -743,11 +742,8 @@ export const en = {
   'repo.noLocal.action': 'Select local folder',
 
   'repo.scope.section': 'Scope',
-  'repo.scope.team': 'Team',
-  'repo.scope.teamNamed': 'Team — {name}',
-  'repo.scope.personal': 'Personal',
   'repo.scope.teamHelp':
-    'Shared with the organization — every member sees it and binds their own local folder.',
+    'Shared with the organization: every member sees it and binds their own local folder.',
   'repo.scope.personalHelp':
     'Only you can see this repository. Share it with an organization to make it a team repo.',
   'repo.scope.makePersonal': 'Make personal',
@@ -756,6 +752,8 @@ export const en = {
 
   'repo.general.section': 'General',
   'repo.general.intro': 'Who owns this repository, how it is shown, and the language Claude speaks with you in.',
+  'repo.general.groupScope': 'Scope and language',
+  'repo.general.groupIdentity': 'Identity',
   'repo.general.name': 'Name',
   'repo.general.nameHelp': 'Repository display name',
   'repo.general.path': 'Path',
@@ -776,10 +774,6 @@ export const en = {
   'repo.general.discussionLangHelp': 'Language used by Claude when discussing with you',
   'repo.general.color': 'Color',
   'repo.general.colorHelp': 'Project color in sidebar',
-  'repo.general.colorChange': 'Change color',
-  'repo.general.colorModalTitle': 'Repository color',
-  'repo.general.colorModalHelp': 'Shown wherever this repository appears — sidebar, tasks and session cards.',
-  'repo.general.setColor': 'Set color {color}',
 
   'repo.tracker.mode': 'Trackers',
   'repo.tracker.modeHelp': 'Where /magic:plan files new tickets, and where /magic:start looks one up',
@@ -789,8 +783,6 @@ export const en = {
   'repo.tracker.askEachTimeHelp': 'Let /magic:plan ask which tracker to file into, instead of always using Jira',
   'repo.tracker.jiraLink': 'Jira link',
   'repo.tracker.jiraLinkHelp': 'Base URL of the Jira tickets (e.g. PROJ-123)',
-  'repo.tabs.aria': 'Repository settings',
-  'repo.langs.groupChat': 'Conversation',
   'repo.langs.section': 'Languages',
   'repo.start.intro': 'Starts a ticket in its own worktree. On this repository:',
   'repo.start.groupBefore': 'Before coding',
@@ -836,7 +828,7 @@ export const en = {
   'repo.start.step.criticScoreOnly': 'A critic scores the work out of 10, without fixing anything.',
   'repo.start.step.criticOnce': 'A critic scores the work and sends it back once if it is under {score}/10.',
   'repo.start.step.criticLoop': 'A critic scores the work and sends it back up to {iterations} times while it is under {score}/10.',
-  'repo.annex.section': 'Side skills configuration',
+  'repo.annex.section': 'Side skills',
   'repo.annex.intro': 'The skills you run from wherever you are, outside the workflow’s cycle. For now: /magic:review, whose settings /magic:auto-review shares.',
   'repo.workflow.section': 'Workflow',
   'repo.workflow.intro':

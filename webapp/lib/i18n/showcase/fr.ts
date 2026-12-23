@@ -1406,7 +1406,6 @@ export const showcaseFr: Record<keyof typeof showcaseEn, string> = {
   // l'illustration dise ce que dit l'écran qu'elle dessine. Les VALEURS à côté (main,
   // magic-slash, PROJ-142…) sont des littéraux dans `RepoSettings.tsx`, comme les lignes
   // de log du terminal.
-  'site.repoCfg.subtitle': 'Configurer les réglages du dépôt',
   'site.repoCfg.scope': 'Portée',
   'site.repoCfg.personal': 'Personnel',
   'site.repoCfg.personalHelp':

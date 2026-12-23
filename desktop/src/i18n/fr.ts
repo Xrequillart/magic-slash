@@ -687,9 +687,8 @@ export const fr: Record<keyof typeof en, string> = {
 
   // ── Page de détail d'un dépôt ────────────────────────────────────────────
   'repo.notFound': 'Dépôt introuvable',
-  'repo.back': 'Retour aux dépôts',
-  'repo.subtitle': 'Configurer les réglages du dépôt',
-  'repo.subtitleReadOnly': 'Réglages du dépôt, en lecture seule',
+  'repo.back': 'Tous les dépôts',
+  'repo.outline': 'Sur cette page',
   'repo.readOnly.title': 'Lecture seule',
   'repo.readOnly.body':
     'Ces réglages sont partagés par tous les membres de {org} : seuls ses administrateurs peuvent les modifier. Vous pouvez tout de même définir votre dossier local ci-dessous — il reste sur cette machine et n’est jamais partagé.',
@@ -706,11 +705,8 @@ export const fr: Record<keyof typeof en, string> = {
   'repo.noLocal.action': 'Choisir le dossier local',
 
   'repo.scope.section': 'Portée',
-  'repo.scope.team': 'Équipe',
-  'repo.scope.teamNamed': 'Équipe — {name}',
-  'repo.scope.personal': 'Personnel',
   'repo.scope.teamHelp':
-    'Partagé avec l’organisation — chaque membre le voit et y associe son propre dossier local.',
+    'Partagé avec l’organisation : chaque membre le voit et y associe son propre dossier local.',
   'repo.scope.personalHelp':
     'Vous seul voyez ce dépôt. Partagez-le avec une organisation pour en faire un dépôt d’équipe.',
   'repo.scope.makePersonal': 'Rendre personnel',
@@ -719,6 +715,8 @@ export const fr: Record<keyof typeof en, string> = {
 
   'repo.general.section': 'Général',
   'repo.general.intro': 'Qui possède ce repository, comment il s’affiche, et la langue dans laquelle Claude vous parle.',
+  'repo.general.groupScope': 'Portée et langue',
+  'repo.general.groupIdentity': 'Identité',
   'repo.general.name': 'Nom',
   'repo.general.nameHelp': 'Nom affiché du dépôt',
   'repo.general.path': 'Chemin',
@@ -739,10 +737,6 @@ export const fr: Record<keyof typeof en, string> = {
   'repo.general.discussionLangHelp': 'Langue utilisée par Claude quand il échange avec vous',
   'repo.general.color': 'Couleur',
   'repo.general.colorHelp': 'Couleur du projet dans la barre latérale',
-  'repo.general.colorChange': 'Changer la couleur',
-  'repo.general.colorModalTitle': 'Couleur du dépôt',
-  'repo.general.colorModalHelp': 'Utilisée partout où ce dépôt apparaît : barre latérale, tâches et cartes de session.',
-  'repo.general.setColor': 'Choisir la couleur {color}',
 
   'repo.tracker.mode': 'Outils de suivi',
   'repo.tracker.modeHelp': 'Là où /magic:plan crée les tickets, et où /magic:start va les chercher',
@@ -752,8 +746,6 @@ export const fr: Record<keyof typeof en, string> = {
   'repo.tracker.askEachTimeHelp': 'Laisse /magic:plan demander dans quel outil créer les tickets, au lieu de toujours utiliser Jira',
   'repo.tracker.jiraLink': 'Lien Jira',
   'repo.tracker.jiraLinkHelp': 'URL de base des tickets Jira (ex. : PROJ-123)',
-  'repo.tabs.aria': 'Réglages du repository',
-  'repo.langs.groupChat': 'Conversation',
   'repo.langs.section': 'Langues',
   'repo.start.intro': 'Démarre un ticket dans son propre worktree. Sur ce repository :',
   'repo.start.groupBefore': 'Avant de coder',
@@ -799,7 +791,7 @@ export const fr: Record<keyof typeof en, string> = {
   'repo.start.step.criticScoreOnly': 'Un critique note le travail sur 10, sans rien corriger.',
   'repo.start.step.criticOnce': 'Un critique note le travail et le renvoie une fois en correction s’il est sous {score}/10.',
   'repo.start.step.criticLoop': 'Un critique note le travail et le renvoie en correction jusqu’à {iterations} fois tant qu’il est sous {score}/10.',
-  'repo.annex.section': 'Configuration des skills annexes',
+  'repo.annex.section': 'Skills annexes',
   'repo.annex.intro': 'Les skills qu’on lance d’où l’on veut, en dehors du cycle du workflow. Pour l’instant : /magic:review, dont /magic:auto-review partage les réglages.',
   'repo.workflow.section': 'Workflow',
   'repo.workflow.intro':
