@@ -55,7 +55,7 @@ export function RailPage({ back, rail, bar, children, wide = false, className = 
         <div className="sticky top-0 max-h-[100cqh] flex flex-col">
           {back && (
             <div className="flex-shrink-0 px-6 pt-2 pb-4 flex">
-              <Button tone="neutral" size="md" icon={ArrowLeft} onClick={back.onClick}>
+              <Button tone="neutral" size="md" pill icon={ArrowLeft} onClick={back.onClick}>
                 {back.label}
               </Button>
             </div>

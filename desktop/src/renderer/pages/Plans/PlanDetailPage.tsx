@@ -1091,18 +1091,9 @@ export function PlanDetailPage({
           one piece of the header worth keeping at a glance and the only thing here that
           does not repeat something visible. */}
       <StickyBar height={TOP_BAR_H} stuck={condensed} className="-mx-6 px-6">
-        {/* `Button tone="ghost"` — no plate at rest, which is what a trail out of a page
-            should be: it is not an action the reader came here for. `-ml-2` pulls the
-            label's optical left edge back onto the page's own inset, which the button's
-            own horizontal padding would otherwise push in by twelve pixels. The ticket
-            page's bar is drawn the same way, and they are the same object. */}
-        <Button
-          tone="ghost"
-          icon={ArrowLeft}
-          onClick={onBack}
-          title={t('plans.detail.back')}
-          className="-ml-2"
-        >
+        {/* The plate `RailPage` draws its own way back with, on a ticket and a repository:
+            the same control on the three pages a list opens. */}
+        <Button tone="neutral" size="md" pill icon={ArrowLeft} onClick={onBack}>
           {t('plans.detail.back')}
         </Button>
         {condensed ? (
