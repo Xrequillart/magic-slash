@@ -223,6 +223,12 @@ export interface SelectIconProps {
    * would be gone. Drawn like a row, in its own mark, with a rule under it.
    */
   action?: SelectIconAction | SelectIconAction[]
+  /**
+   * THE SAME, UNDER THE LIST: a command that belongs with the choices, read after them. The
+   * chat header's "New session" is the case: above, beside the view switch, it read as
+   * opening a new terminal. Held at the bottom of the panel while a long list scrolls.
+   */
+  footer?: SelectIconAction
   /** The chevron after the mark. Off for a mark that already says menu (the three dots), which is then a square, `ButtonIcon`'s own. */
   chevron?: boolean
   /**
@@ -297,6 +303,7 @@ export function SelectIcon({
   emptyLabel,
   emptyIcon,
   action,
+  footer,
   chevron = true,
   size = 'sm',
   panelSize = size,
@@ -395,8 +402,21 @@ export function SelectIcon({
     }
   }, [isOpen, controlled, close])
 
-  const actions = action ? (Array.isArray(action) ? action : [action]) : []
+  const above = action ? (Array.isArray(action) ? action : [action]) : []
   const hasItems = groups.some((group) => group.items.length > 0)
+
+  const command = (one: SelectIconAction) => (
+    <Row
+      key={one.label}
+      item={{ id: one.label, label: one.label, icon: one.icon, hint: one.hint }}
+      icon={one.icon}
+      panel={panel}
+      onSelect={() => {
+        one.onSelect()
+        close()
+      }}
+    />
+  )
 
   return (
     <>
@@ -463,20 +483,9 @@ export function SelectIcon({
             }}
             className="z-[60] flex flex-col overflow-y-auto rounded-xl bg-bg-tertiary p-1.5 shadow-xl"
           >
-            {actions.length > 0 && (
+            {above.length > 0 && (
               <div className="-mx-1.5 mb-1.5 flex flex-col gap-px border-b border-line px-1.5 pb-1.5">
-                {actions.map((one) => (
-                  <Row
-                    key={one.label}
-                    item={{ id: one.label, label: one.label, icon: one.icon, hint: one.hint }}
-                    icon={one.icon}
-                    panel={panel}
-                    onSelect={() => {
-                      one.onSelect()
-                      close()
-                    }}
-                  />
-                ))}
+                {above.map(command)}
               </div>
             )}
             {loading ? (
@@ -516,6 +525,11 @@ export function SelectIcon({
                   </div>
                 ),
               )
+            )}
+            {footer && (
+              <div className="sticky -bottom-1.5 -mx-1.5 -mb-1.5 mt-1.5 border-t border-line bg-bg-tertiary p-1.5">
+                {command(footer)}
+              </div>
             )}
           </div>,
           // Read at render and not in a default parameter: `document` does not exist

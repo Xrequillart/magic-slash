@@ -69,7 +69,7 @@ export function useSessionHistory(terminalId: string): ChatHeaderMenu {
     loadingLabel: t('sessions.loading'),
     emptyLabel: t('sessions.empty'),
     emptyIcon: ClaudeCode,
-    action: { label: t('sessions.new'), icon: Plus, onSelect: onNew },
+    footer: { label: t('sessions.new'), icon: Plus, onSelect: onNew },
     panelWidth: 320,
   }
 }
