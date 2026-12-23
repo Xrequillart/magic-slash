@@ -270,6 +270,9 @@ const SELF_LINK_TRAVEL = 40
 /** The repository picker's width, and its list's: a name, not a sentence. */
 const REPOSITORIES_WIDTH = 208
 
+/** The plates over the canvas, on `Select`'s `lg` box: the picker stands among them. */
+const PLATE = 'flex h-8 flex-shrink-0 items-center rounded-full border bg-bg-secondary px-3.5 text-sm'
+
 export function WorkflowCanvas({
   nodes,
   links,
@@ -698,13 +701,13 @@ export function WorkflowCanvas({
               type="button"
               onClick={back.onClick}
               title={back.title}
-              className="flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-bg-secondary px-2.5 text-xs text-ink transition-colors hover:border-accent"
+              className={`${PLATE} cursor-pointer gap-2 border-line text-ink transition-colors hover:border-accent`}
             >
               <Icon glyph={ArrowLeft} size="sm" tone="inherit" className="text-text-secondary" />
               {back.label}
             </button>
           )}
-          {/* `md` is `h-7`, and so is the legend: the two plates line up edge to edge. */}
+          {/* `lg` is `PLATE`'s own height, so the plates line up edge to edge. */}
           {repositories && (
             <Select
               value={repositories.value}
@@ -713,6 +716,7 @@ export function WorkflowCanvas({
               ariaLabel={repositories.label}
               marker="repo"
               width={REPOSITORIES_WIDTH}
+              size="lg"
               floating
             />
           )}
@@ -727,7 +731,7 @@ export function WorkflowCanvas({
                 aria-haspopup="menu"
                 aria-expanded={actionsOpen}
                 data-wf-history-toggle=""
-                className={`flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border bg-bg-secondary px-2.5 text-xs text-ink transition-colors ${
+                className={`${PLATE} cursor-pointer gap-2 text-ink transition-colors ${
                   actions.active || actionsOpen ? 'border-accent/40' : 'border-line hover:border-accent'
                 }`}
               >
@@ -752,13 +756,13 @@ export function WorkflowCanvas({
               />
             </>
           )}
-          <div className="flex h-7 items-center gap-3 rounded-lg border border-line bg-bg-secondary px-2.5">
+          <div className={`${PLATE} gap-3 border-line`}>
             {LINK_KINDS.map((kind) => (
               <span key={kind} className="flex items-center gap-1.5">
                 <svg aria-hidden="true" width="22" height="6" className="overflow-visible">
                   <line x1="0" y1="3" x2="22" y2="3" className={`ms-wf-edge-${kind}`} />
                 </svg>
-                <Text size="2xs" tone="secondary">{labels[kind]}</Text>
+                <Text size="xs" tone="secondary">{labels[kind]}</Text>
               </span>
             ))}
           </div>

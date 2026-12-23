@@ -144,9 +144,9 @@ export function WorkflowDock({
       ref={barRef}
       role="toolbar"
       aria-label={labels.dock}
-      className="nodrag nopan flex items-center gap-1 rounded-2xl border border-line bg-bg-secondary p-1.5 shadow-lg"
+      className="nodrag nopan flex items-center gap-1 rounded-full border border-line bg-bg-secondary p-1.5 shadow-lg"
     >
-      {onAdd && <ButtonIcon ref={addRef} icon={Plus} title={labels.add} onClick={add} tone="solid" size="lg" />}
+      {onAdd && <ButtonIcon ref={addRef} icon={Plus} title={labels.add} onClick={add} tone="solid" size="lg" round />}
       {(onAddFrame || onAddSticky) && (
         <>
           <ButtonIcon
@@ -155,7 +155,7 @@ export function WorkflowDock({
             title={labels.tools ?? ''}
             onClick={() => setToolsOpen((open) => !open)}
             tone="ghost"
-            size="lg"
+            size="lg" round
             aria-haspopup="menu"
             aria-expanded={toolsOpen}
           />
@@ -182,14 +182,14 @@ export function WorkflowDock({
       {(onAdd || onAddFrame || onAddSticky) && <Divider />}
       {(onUndo || onRedo) && (
         <>
-          <ButtonIcon icon={Undo2} title={labels.undo} onClick={() => onUndo?.()} disabled={!canUndo} tone="ghost" size="lg" />
-          <ButtonIcon icon={Redo2} title={labels.redo} onClick={() => onRedo?.()} disabled={!canRedo} tone="ghost" size="lg" />
+          <ButtonIcon icon={Undo2} title={labels.undo} onClick={() => onUndo?.()} disabled={!canUndo} tone="ghost" size="lg" round />
+          <ButtonIcon icon={Redo2} title={labels.redo} onClick={() => onRedo?.()} disabled={!canRedo} tone="ghost" size="lg" round />
           <Divider />
         </>
       )}
-      <ButtonIcon icon={ZoomOut} title={labels.zoomOut} onClick={() => void zoomOut(ZOOM)} tone="ghost" size="lg" />
-      <ButtonIcon icon={ZoomIn} title={labels.zoomIn} onClick={() => void zoomIn(ZOOM)} tone="ghost" size="lg" />
-      <ButtonIcon icon={LocateFixed} title={labels.fit} onClick={() => void fitView(FIT)} tone="ghost" size="lg" />
+      <ButtonIcon icon={ZoomOut} title={labels.zoomOut} onClick={() => void zoomOut(ZOOM)} tone="ghost" size="lg" round />
+      <ButtonIcon icon={ZoomIn} title={labels.zoomIn} onClick={() => void zoomIn(ZOOM)} tone="ghost" size="lg" round />
+      <ButtonIcon icon={LocateFixed} title={labels.fit} onClick={() => void fitView(FIT)} tone="ghost" size="lg" round />
       {problems.length > 0 && (
         <>
           <Divider />
@@ -200,7 +200,7 @@ export function WorkflowDock({
             aria-label={labels.problems}
             aria-haspopup="menu"
             onClick={() => setProblemsOpen((open) => !open)}
-            className="flex h-8 items-center gap-1.5 rounded-xl bg-red/10 px-2.5 text-xs font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red/40"
+            className="flex h-8 items-center gap-1.5 rounded-full bg-red/10 px-3.5 text-sm font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red/40"
           >
             <Icon glyph={CircleAlert} size="sm" tone="inherit" />
             {problems.length}
@@ -226,17 +226,17 @@ export function WorkflowDock({
         <>
           <Divider />
           {onDiscard && (
-            <Button tone="ghost" size="md" icon={X} disabled={!dirty || saving} onClick={onDiscard}>{labels.discard}</Button>
+            <Button tone="ghost" size="md" pill icon={X} disabled={!dirty || saving} onClick={onDiscard}>{labels.discard}</Button>
           )}
           {onSave && (
-            <Button tone="accent" size="md" icon={Save} busy={saving} disabled={!dirty || !canSave} onClick={onSave}>{labels.save}</Button>
+            <Button tone="accent" size="md" pill icon={Save} busy={saving} disabled={!dirty || !canSave} onClick={onSave}>{labels.save}</Button>
           )}
         </>
       )}
       {onClose && (
         <>
           <Divider />
-          <ButtonIcon icon={X} title={labels.close ?? ''} onClick={onClose} tone="ghost" size="lg" />
+          <ButtonIcon icon={X} title={labels.close ?? ''} onClick={onClose} tone="ghost" size="lg" round />
         </>
       )}
     </div>

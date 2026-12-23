@@ -346,7 +346,7 @@ export function WorkflowInspector({
     <section aria-label={labels.title} className={className}>
       <Card padding="regular" ground={ground} className="relative flex flex-col gap-3">
         {onClose && (
-          <ButtonIcon icon={X} title={labels.close ?? labels.title} onClick={onClose} tone="ghost" size="sm" className="absolute right-2 top-2" />
+          <ButtonIcon icon={X} title={labels.close ?? labels.title} onClick={onClose} tone="ghost" size="md" round className="absolute right-2 top-2" />
         )}
         {!target ? (
           <Text size="xs" tone="secondary">{labels.empty}</Text>
@@ -443,7 +443,8 @@ function StepPanel({
           onClick={() => onToggle?.(step.id, !!step.disabled)}
           disabled={readOnly || step.alwaysOn || !onToggle}
           tone="ghost"
-          size="sm"
+          size="md"
+          round
         />
       </div>
 
@@ -460,7 +461,7 @@ function StepPanel({
                 id: 'remove',
                 label: labels.removeRow ?? labels.remove,
                 hint: labels.removeBuiltInHint ?? labels.removeHint,
-                control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', size: 'sm', onClick: () => onRemove(step.id) },
+                control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', onClick: () => onRemove(step.id) },
               }]}
             />
           )}
@@ -532,7 +533,7 @@ function StepPanel({
                 id: 'remove',
                 label: labels.removeRow ?? labels.remove,
                 hint: labels.removeHint,
-                control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', size: 'sm', onClick: () => onRemove(step.id) },
+                control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', onClick: () => onRemove(step.id) },
               },
             ]}
           />
@@ -780,7 +781,7 @@ function NotePanel({
             id: 'remove',
             label: labels.removeNoteRow ?? labels.removeRow ?? labels.remove,
             hint: labels.removeNoteHint,
-            control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', size: 'sm', onClick: () => onRemove(step.id) },
+            control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', onClick: () => onRemove(step.id) },
           },
         ]}
       />
@@ -911,7 +912,7 @@ function ActionPanel({
           {labels.actionVariablesHint && <Text size="xs" tone="secondary">{labels.actionVariablesHint}</Text>}
           <div className="flex flex-wrap gap-1">
             {variables.map((name) => (
-              <Button key={name} size="xs" tone="neutral" disabled={!editable} onClick={() => insert(name)}>{`{${name}}`}</Button>
+              <Button key={name} size="xs" pill tone="neutral" disabled={!editable} onClick={() => insert(name)}>{`{${name}}`}</Button>
             ))}
           </div>
         </div>
@@ -923,7 +924,7 @@ function ActionPanel({
             id: 'remove',
             label: labels.removeActionRow ?? labels.removeRow ?? labels.remove,
             hint: labels.removeActionHint,
-            control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', size: 'sm', onClick: () => onRemove(step.id) },
+            control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', onClick: () => onRemove(step.id) },
           },
         ]}
       />
@@ -1005,7 +1006,7 @@ function FramePanel({
             id: 'remove',
             label: labels.removeFrameRow ?? labels.removeRow ?? labels.remove,
             hint: labels.removeFrameHint,
-            control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', size: 'sm', onClick: () => onRemove(frame.id) },
+            control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', onClick: () => onRemove(frame.id) },
           },
         ]}
       />
@@ -1058,7 +1059,7 @@ function StickyPanel({
           !readOnly && onRemove && {
             id: 'remove',
             label: labels.removeStickyRow ?? labels.removeRow ?? labels.remove,
-            control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', size: 'sm', onClick: () => onRemove(sticky.id) },
+            control: { kind: 'button', children: labels.remove, icon: Trash, tone: 'danger', onClick: () => onRemove(sticky.id) },
           },
         ]}
       />

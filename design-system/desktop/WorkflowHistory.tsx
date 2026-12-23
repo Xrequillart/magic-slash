@@ -83,7 +83,7 @@ export function WorkflowHistory({
           <Text size="sm" weight="bold">{labels.title}</Text>
         </div>
         {onClose && (
-          <ButtonIcon icon={X} title={labels.close} onClick={onClose} tone="ghost" size="sm" className="absolute right-2 top-2" />
+          <ButtonIcon icon={X} title={labels.close} onClick={onClose} tone="ghost" size="md" round className="absolute right-2 top-2" />
         )}
         {state === 'loading' ? (
           <EmptyState busy>{labels.loading}</EmptyState>
