@@ -10,6 +10,7 @@ import { AccountMenu, useAccountControl } from './AccountMenu'
 import { LoginScreen } from './LoginScreen'
 import { useRepositoriesMenuEntry } from './SidebarAccount'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
+import { useUpdateCheck } from '../hooks/useUpdateCheck'
 import { marksTheRow, sessionStatus } from './sessionStatus'
 import { reviewerSessionTitle } from './agent-info-sidebar/reviewerModel'
 import type { AgentKind } from '@ds/desktop'
@@ -68,11 +69,21 @@ function attentionCount(terminals: TerminalWithRepos[]): number {
   return terminals.filter((terminal) => terminal.state === 'waiting' || terminal.state === 'error').length
 }
 
+/** How long the version card says "Up to date" before it is the version again. */
+const UP_TO_DATE_MS = 4000
+
 export function Sidebar() {
   const fullScreen = useIsFullScreen()
   const { terminals, activeTerminalId, config, leftSidebarVisible, isSplitMode, splitTerminalId, focusedPane, setSplitTerminalId, setFocusedPane, moveTerminalToPane, rightPaneTerminalIds, openModal, closeModal, toggleModal, setSettingsTab } = useStore()
   const { setActiveTerminal } = useTerminals()
   const t = useT()
+  const update = useUpdateCheck()
+  const { upToDate, clear: clearUpToDate } = update
+  useEffect(() => {
+    if (!upToDate) return
+    const timer = setTimeout(clearUpToDate, UP_TO_DATE_MS)
+    return () => clearTimeout(timer)
+  }, [upToDate, clearUpToDate])
 
   // Agents in the order the person picked from the header control — newest first
   // unless they said otherwise (see hooks/terminalOrder.ts).
@@ -360,6 +371,15 @@ export function Sidebar() {
         lists={lists}
         emptyLabel={t('sidebar.empty')}
         settings={{ title: `${t('accountMenu.settings')} ⌘,`, open: settingsOpen, onClick: () => setSettingsTab('application') }}
+        version={update.version ? {
+          label: upToDate ? t('accountMenu.upToDate') : `v${update.version}`,
+          title: t('accountMenu.version', { version: update.version }),
+          check: {
+            title: t(update.checking ? 'accountMenu.checking' : 'sidebar.checkUpdates'),
+            state: update.checking ? 'checking' : upToDate ? 'done' : 'idle',
+            onClick: () => { void update.check() },
+          },
+        } : undefined}
         account={account && { ...account, open: accountMenuOpen }}
       />
       {leftSidebarVisible && <AccountMenu anchor={accountAnchor} />}

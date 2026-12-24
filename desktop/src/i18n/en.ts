@@ -174,6 +174,7 @@ export const en = {
 
   // ── Left sidebar ─────────────────────────────────────────────────────────
   'sidebar.newAgent': 'New session',
+  'sidebar.checkUpdates': 'Check for updates',
   // The same action as a compact chip on the AGENTS header, where there is no room
   // for the visible shortcut hint the full-width entries carry — so the shortcut
   // moves into the tooltip and the accessible name.

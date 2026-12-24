@@ -146,6 +146,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   // ── Barre latérale gauche ────────────────────────────────────────────────
   'sidebar.newAgent': 'Nouvelle session',
+  'sidebar.checkUpdates': 'Vérifier les mises à jour',
   'sidebar.newAgentShortcut': 'Nouvelle session ({shortcut})',
   'sidebar.tasks': 'Tâches',
   /** Names the menu landmark — the sidebar has two, this one and the agent list. */

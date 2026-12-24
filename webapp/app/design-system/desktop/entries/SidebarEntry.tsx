@@ -65,6 +65,7 @@ const GROUPED: SidebarAgentRow[] = [
 ]
 
 const SETTINGS = { title: 'Settings', onClick: noop }
+const VERSION = { label: 'v1.0.0', title: 'Magic Slash 1.0.0', check: { title: 'Check for updates', state: 'idle' as const, onClick: noop } }
 const ACCOUNT = { title: 'Account', avatar: { src: null }, onClick: noop }
 
 /** The foot: the account's two rate limits, which is what hangs there in the app. */
@@ -96,6 +97,11 @@ const PROPS: PropRow[] = [
     name: 'settings',
     type: '{ title, onClick, open? }',
     description: 'The settings: a round 32px cog at the left of the column’s foot. In compact it stands over the account.',
+  },
+  {
+    name: 'version',
+    type: 'SidebarVersion',
+    description: 'The version and its update check, right before the account: a card the height of the round buttons. The check spins, then ticks. In compact only the button is left.',
   },
   {
     name: 'trafficLights',
@@ -252,7 +258,7 @@ export function SidebarEntry({
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
-            <Sidebar account={ACCOUNT} settings={SETTINGS} menu={MENU} lists={[list({ agents: GROUPED })]} />
+            <Sidebar account={ACCOUNT} settings={SETTINGS} version={VERSION} menu={MENU} lists={[list({ agents: GROUPED })]} />
           </Column>
           <Snippet>{`{ id, name, state, heading: { label: 'checkout', color } }`}</Snippet>
         </Stage>
@@ -264,7 +270,7 @@ export function SidebarEntry({
       >
         <Stage theme={theme} className="flex items-start gap-8">
           <Column>
-            <Sidebar compact account={ACCOUNT} settings={SETTINGS} menu={MENU} lists={[list({ agents: [...GROUPED, { id: 'idle', name: 'onboarding copy', state: 'idle' }] })]} />
+            <Sidebar compact account={ACCOUNT} settings={SETTINGS} version={VERSION} menu={MENU} lists={[list({ agents: [...GROUPED, { id: 'idle', name: 'onboarding copy', state: 'idle' }] })]} />
           </Column>
           <Snippet>{`<Sidebar compact menu={…} lists={…} />`}</Snippet>
         </Stage>

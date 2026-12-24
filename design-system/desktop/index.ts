@@ -374,7 +374,7 @@ export type {
   SidebarAction,
   SidebarAgentRow,
   SidebarList,
-  SidebarAccountButton, SidebarProps,
+  SidebarAccountButton, SidebarProps, SidebarVersion,
   SidebarSelectAction,
 } from './Sidebar'
 export { Select } from './Select'

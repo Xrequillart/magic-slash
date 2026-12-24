@@ -5,7 +5,7 @@ import { TITLE_BAR_HEIGHT } from './AppTitleBar'
 import { Avatar } from './Avatar'
 import { ButtonIcon } from './ButtonIcon'
 import { Icon } from './Icon'
-import { AlertTriangle, CircleUserRound, Cog, FolderGit2, Plus } from './icons'
+import { AlertTriangle, Check, CircleUserRound, Cog, FolderGit2, Plus, RefreshCw } from './icons'
 import { Label } from './Label'
 import { MenuSidebar, type MenuSidebarEntry } from './MenuSidebar'
 import { UsageClaudeCodeCard, type UsageClaudeCodeCardProps } from './UsageClaudeCodeCard'
@@ -176,11 +176,28 @@ export interface SidebarAccountButton {
   anchorRef?: Ref<HTMLButtonElement>
 }
 
+/** The build this is, and the check for a newer one: a card the height of the foot's round buttons. */
+export interface SidebarVersion {
+  /** What the card says: the version, or for a moment that it is up to date. */
+  label: string
+  /** The tooltip: the app's name with its version. */
+  title: string
+  check: {
+    /** The button's tooltip and accessible name. */
+    title: string
+    /** `checking` spins and cannot be pressed, `done` is a tick in green. */
+    state: 'idle' | 'checking' | 'done'
+    onClick: () => void
+  }
+}
+
 export interface SidebarProps {
   /** The account, at the right of the column's foot. */
   account?: SidebarAccountButton
   /** The settings, at the left of the column's foot: a round button with a cog. `open` while their window is up. */
   settings?: { title: string; onClick: () => void; open?: boolean }
+  /** The version, right before the account. Compact, only its check is left. */
+  version?: SidebarVersion
   /** The rows that take you somewhere, the account among them. `MenuSidebar`'s own
    *  shape, passed straight through: the menu is already a component. */
   menu: MenuSidebarEntry[]
@@ -227,6 +244,7 @@ const FOOT_BUTTON = 'flex h-8 w-8 flex-shrink-0 items-center justify-center roun
 export function Sidebar({
   account,
   settings,
+  version,
   menu,
   menuAriaLabel,
   listsAriaLabel,
@@ -309,9 +327,9 @@ export function Sidebar({
 
       {usage && !compact && <UsageClaudeCodeCard {...usage} />}
 
-      {(settings || account) && (
-        // Last in the column: the settings at its left, the person at its right.
-        // Compact, they stack. Pushed right by `ml-auto`, so the face keeps its corner when alone.
+      {(settings || version || account) && (
+        // Last in the column: the settings at its left, the version and the person at its right.
+        // Compact, they stack. The first of the two at the right is pushed there by `ml-auto`.
         <div className={`flex flex-shrink-0 items-center gap-2 border-t border-line-subtle px-2 ${compact ? 'flex-col py-3' : 'h-[53px]'}`}>
           {settings && (
             <button
@@ -324,6 +342,31 @@ export function Sidebar({
               <Icon glyph={Cog} size="lg" tone="inherit" />
             </button>
           )}
+          {version && (
+            <div
+              title={version.title}
+              className={compact ? '' : 'ml-auto flex h-8 min-w-0 items-center gap-1 rounded-full bg-surface pl-3 pr-1'}
+            >
+              {!compact && <span aria-live="polite" className="truncate text-xs tabular-nums text-text-secondary">{version.label}</span>}
+              <button
+                type="button"
+                title={compact ? `${version.title}, ${version.check.title}` : version.check.title}
+                aria-label={version.check.title}
+                disabled={version.check.state === 'checking'}
+                onClick={version.check.onClick}
+                className={compact
+                  ? `${FOOT_BUTTON} bg-surface text-icon hover:text-ink`
+                  : 'flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-icon transition-colors hover:bg-surface-strong hover:text-ink'}
+              >
+                <Icon
+                  glyph={version.check.state === 'done' ? Check : RefreshCw}
+                  size={compact ? 'md' : 'sm'}
+                  tone="inherit"
+                  className={version.check.state === 'checking' ? 'animate-spin' : version.check.state === 'done' ? 'text-green' : ''}
+                />
+              </button>
+            </div>
+          )}
           {account && (
             <button
               ref={account.anchorRef}
@@ -333,7 +376,7 @@ export function Sidebar({
               aria-haspopup={account.avatar ? 'menu' : undefined}
               aria-expanded={account.avatar ? account.open ?? false : undefined}
               onClick={account.onClick}
-              className={`${FOOT_BUTTON} ${compact ? '' : 'ml-auto'} ${account.open ? 'bg-surface-strong' : 'bg-surface'}`}
+              className={`${FOOT_BUTTON} ${compact || version ? '' : 'ml-auto'} ${account.open ? 'bg-surface-strong' : 'bg-surface'}`}
             >
               {account.avatar
                 ? <Avatar src={account.avatar.src} alt="" size="md" fallback="portrait" />
