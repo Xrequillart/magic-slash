@@ -79,8 +79,7 @@ export interface TitleBarToggle {
 
 /**
  * A COUNT ON THE SHEET TOGGLE'S CORNER: the things the sheet would show in fault, said
- * before anyone opens it. The app counts the Magic Slash status panel's red and orange
- * rows, so an MCP server that needs signing in again shows on the bar.
+ * before anyone opens it.
  *
  * NOTHING AT ZERO, `Sidebar`'s attention count's rule: a bar that always carries a number
  * teaches the reader to stop reading it. Orange and not red, the attention count's tone:
@@ -255,8 +254,7 @@ export interface AppTitleBarProps {
   right?: TitleBarToggle
   /**
    * THE SHEET TOGGLE, last in the bar — where the platform keeps its own Control Center,
-   * at the far right of the menu bar. The app hangs its Magic Slash status sheet here
-   * (`StatusPanel`), with a mark of its own.
+   * at the far right of the menu bar.
    *
    * `open` is the MENU's state, `TitleBarToggle`'s rule: the mark lights in ink while
    * the sheet is down, and `aria-pressed` says so out loud. The sheet itself is the

@@ -1,18 +1,14 @@
 import { useEffect } from 'react'
 import { useStore } from '../store'
-import { startAppUpdateSync } from '../store/appUpdate'
-import { startSetupHealthSync } from '../store/setupHealth'
 import { useConfig } from '../hooks/useConfig'
 import { resolveDisplayMode } from '../utils/displayMode'
-import { StatusPanelMenu } from './StatusPanelMenu'
 
 /**
  * What belongs to the window rather than to a page, with no bar to carry it: the app has no
  * title bar. The window is dragged by the top of the left sidebar and by the discussion's
  * header, and the macOS buttons stand over that sidebar.
  *
- * It draws only the Magic Slash status sheet. The rest is effects: the macOS buttons that
- * leave with the left sidebar, the background readings behind the status button's badge, and
+ * It draws nothing, only effects: the macOS buttons that leave with the left sidebar, and
  * the shortcuts that act on the window's agent (⌘W, ⌘E, ⇧⌘A).
  */
 export function WindowChrome() {
@@ -41,11 +37,6 @@ export function WindowChrome() {
     void window.electronAPI.window.setButtonsVisible(leftSidebarVisible && !drawerOpen)
     return () => { void window.electronAPI.window.setButtonsVisible(true) }
   }, [leftSidebarVisible, drawerOpen])
-
-  // Here because this is mounted for as long as the window is: the status button's badge
-  // counts the app's setup and its own update (#379, #380) with the sheet shut.
-  useEffect(() => startSetupHealthSync(), [])
-  useEffect(() => startAppUpdateSync(), [])
 
   // ⌘W, and the File menu's "Archive session".
   useEffect(() => {
@@ -90,5 +81,5 @@ export function WindowChrome() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [inspected, config, setDisplayMode, settingsTab, setSettingsTab])
 
-  return <StatusPanelMenu />
+  return null
 }

@@ -4218,14 +4218,6 @@ export interface PrerequisiteStatus {
   installable: boolean
   /** Where to send someone Homebrew cannot help (Claude Code's own installer). */
   docsUrl: string | null
-  /**
-   * The CLI against the latest release on npm (#382). On the `claude` entry only, and only
-   * when it is installed and not outdated; absent everywhere else. `version` is null when
-   * the registry could not be read (offline...), which is "unknown", never "up to date".
-   * `behind` only when installed < latest. `updateCommand` is the one to copy: the app
-   * never runs it.
-   */
-  latest?: { version: string | null; behind: boolean; updateCommand: string }
 }
 
 /**
@@ -4308,22 +4300,12 @@ export interface GhCliStatus {
   checkFailed?: boolean
 }
 
-/**
- * THE BACKGROUND SETUP CHECK, as the main process pushes it on `setup:health`: the last
- * `claude mcp list` and `gh` check, run at launch, every 30 minutes and on Check. The
- * renderer keeps it beside the setup status, and the title bar's badge is read from both.
- */
+/** What the background setup check last found: `claude mcp list` and `gh`. */
 export interface SetupHealthSnapshot {
-  /** When the last run finished (epoch ms), or null before the first one. */
-  checkedAt: number | null
-  /** A run is in flight. */
-  running: boolean
   /** The MCP servers with the health the last run found (`report` null before it). */
   mcp: { servers: McpServerState[]; report: McpHealthReport | null } | null
   /** The last `gh` check, or null before the first run. */
   gh: GhCliStatus | null
-  /** Set on the push that follows a repair: the setup changed although no run did. */
-  setupChanged?: boolean
 }
 
 export interface SetupStatus {
@@ -4337,11 +4319,6 @@ export interface SetupStatus {
   integrationsChosen: boolean
   installedSkills: string[]
   missingSkills: string[]
-  /**
-   * The release each installed skill was written for, read from its SKILL.md title. Null
-   * when the title carries none. The status panel compares it to the app's version.
-   */
-  skillVersions?: Record<string, string | null>
   /** A required prerequisite is missing or too old: no skill can run. */
   blocked: boolean
   /**

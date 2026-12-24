@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { UpdateSplash, type UpdateStage } from '@ds/desktop'
 import { useT } from '../i18n'
 import type { UpdateStatus } from '../../preload'
-import { showSimulatedUpdate } from '../store/appUpdate'
 
 /** Fixture version for the dev-only simulation below. */
 const SIM_VERSION = '1.0.0'
@@ -87,9 +86,6 @@ export function UpdateModal() {
   // refuses anyway with nothing to fetch.
   const [simulated, setSimulated] = useState<UpdateStatus | null>(null)
   const simTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  // The status panel's update row follows the fake transfer too, so its restart can be seen.
-  useEffect(() => showSimulatedUpdate(simulated), [simulated])
 
   const clearSimTimer = () => {
     if (simTimerRef.current) clearTimeout(simTimerRef.current)

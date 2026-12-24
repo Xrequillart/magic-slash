@@ -339,11 +339,9 @@ function setupHandlers() {
   // script used to do. The automatic half runs from the connectivity gate, which is
   // where the hydrated config is available; these handlers serve the UI.
   setupSetupHandlers(() => mainWindow)
-  // And its background check (#379), so the title bar's status button is badged without
-  // the panel being opened. The first run waits for the machine setup (see
-  // connectivity-handlers.ts), with a fallback for an app that never signs in; then every
-  // 30 minutes. Snapshots go to whichever main window exists, so a window rebuilt on
-  // 'activate' gets them too.
+  // And its background check (#379), so the Connections page opens on what the servers last
+  // answered. The first run waits for the machine setup (see connectivity-handlers.ts), with
+  // a fallback for an app that never signs in; then every 30 minutes.
   setupHealth.start()
   setupProfileHandlers()
   setupUsageHandlers()

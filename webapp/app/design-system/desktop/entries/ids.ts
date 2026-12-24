@@ -123,8 +123,6 @@ export type EntryId =
   | 'whatsnewdialog'
   | 'stepper'
   | 'controlcenter'
-  | 'statuspanel'
-  | 'statuspanelrow'
   | 'themegrid'
   | 'themepreviewgrid'
   | 'workflowcanvas'
@@ -176,8 +174,6 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   whatsnewdialog: 'WhatsNewDialog',
   stepper: 'Stepper',
   controlcenter: 'ControlCenter',
-  statuspanel: 'StatusPanel',
-  statuspanelrow: 'StatusPanelRow',
   themegrid: 'ThemeGrid',
   themepreviewgrid: 'ThemePreviewGrid',
   text: 'Text',
@@ -373,8 +369,6 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   // The tiles, the stepper and the pickers on the sheet are the CALLER's — slots, not
   // drawings — so only the group heading counts.
   controlcenter: ['text'],
-  statuspanel: ['button', 'controlcenter', 'healthcard', 'statuspanelrow'],
-  statuspanelrow: ['card', 'repairlist', 'status', 'text'],
   themegrid: ['card'],
   themepreviewgrid: ['icon', 'text'],
   updatesplash: [],
@@ -640,8 +634,6 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   apptitlebar: 'The bar across the top, and it knows nothing either',
   stepper: 'A value walked up and down',
   controlcenter: 'A sheet, sliding down from under the bar',
-  statuspanel: 'Is this machine ready, and how to make it so',
-  statuspanelrow: 'One thing checked, its state, and its repair',
   themegrid: 'Eight themes to look at, four to a line',
   themepreviewgrid: 'Every theme as a little window, with its name',
   icon: 'Every glyph, five sizes, three tones',

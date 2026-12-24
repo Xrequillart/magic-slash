@@ -8,7 +8,6 @@ import { showToast } from './Toast'
 import { useAccountUsage } from './useAccountUsage'
 import { useAuth } from '../hooks/useAuth'
 import { useStore } from '../store'
-import { useAppUpdate } from '../store/appUpdate'
 import { useT } from '../i18n'
 import type { SettingsTab } from './SettingsModal'
 
@@ -75,7 +74,10 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
   const [checking, setChecking] = useState(false)
   // "Up to date", once a check has said so, until the menu goes away.
   const [upToDate, setUpToDate] = useState(false)
-  const version = useAppUpdate((s) => s.version)
+  const [version, setVersion] = useState<string | null>(null)
+  useEffect(() => {
+    window.electronAPI.updater.getVersion().then(setVersion).catch(() => undefined)
+  }, [])
   useEffect(() => {
     if (!open) setUpToDate(false)
   }, [open])

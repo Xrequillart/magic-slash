@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import type { GhCliStatus, McpHealthReport, SetupHealthSnapshot } from '../../types'
+import type { GhCliStatus, McpHealthReport } from '../../types'
 import { createHealthCheck, HEALTH_FALLBACK_MS, HEALTH_TICK_MS, HEALTH_TTL_MS } from './health-check'
 
 const REPORT: McpHealthReport = { checkedAt: 1, ok: true, servers: [{ name: 'atlassian', source: 'claude-code', target: 'https://mcp.atlassian.com/v2/mcp', state: 'needs-auth' }] }
@@ -13,65 +13,35 @@ function deferred<T>() {
 }
 
 function setup(over: { runMcp?: () => Promise<McpHealthReport>; runGh?: () => Promise<GhCliStatus>; now?: () => number } = {}) {
-  let clock = 1_000_000
-  const sent: SetupHealthSnapshot[] = []
   const runMcp = vi.fn(over.runMcp ?? (async () => REPORT))
   const runGh = vi.fn(over.runGh ?? (async () => GH))
   const health = createHealthCheck({
     runMcp,
     runGh,
     servers: () => [],
-    send: (snapshot) => sent.push(snapshot),
-    now: over.now ?? (() => clock),
+    now: over.now,
   })
-  return { health, runMcp, runGh, sent, advance: (ms: number) => { clock += ms } }
+  return { health, runMcp, runGh }
 }
 
 describe('createHealthCheck', () => {
-  it('never runs twice at once: a second call joins the run in flight, forced or not', async () => {
+  it('never runs twice at once: a second Check joins the run in flight', async () => {
     const held = deferred<McpHealthReport>()
     const { health, runMcp } = setup({ runMcp: () => held.promise })
-    const first = health.ensureFresh()
+    const first = health.checkNow()
     const second = health.checkNow()
-    const third = health.ensureFresh()
     expect(runMcp).toHaveBeenCalledTimes(1)
-    expect(health.current().running).toBe(true)
     held.resolve(REPORT)
-    const [a, b, c] = await Promise.all([first, second, third])
+    const [a, b] = await Promise.all([first, second])
     expect(a).toEqual(b)
-    expect(b).toEqual(c)
-    expect(a.running).toBe(false)
     expect(runMcp).toHaveBeenCalledTimes(1)
   })
 
-  it('does not run again within 30 minutes unless forced', async () => {
-    const { health, runMcp, advance } = setup()
-    await health.ensureFresh()
-    advance(HEALTH_TTL_MS - 1)
-    await health.ensureFresh()
-    expect(runMcp).toHaveBeenCalledTimes(1)
+  it('keeps the last answer', async () => {
+    const { health } = setup()
+    expect(health.current()).toEqual({ mcp: { servers: [], report: null }, gh: null })
     await health.checkNow()
-    expect(runMcp).toHaveBeenCalledTimes(2)
-    advance(HEALTH_TTL_MS)
-    await health.ensureFresh()
-    expect(runMcp).toHaveBeenCalledTimes(3)
-  })
-
-  it('pushes a running snapshot, then the answer', async () => {
-    const { health, sent } = setup()
-    await health.checkNow()
-    expect(sent.map((s) => s.running)).toEqual([true, false])
-    expect(sent[1]).toMatchObject({ checkedAt: 1_000_000, gh: GH, mcp: { report: REPORT } })
-  })
-
-  it('flags a push after a repair, without rerunning, so the renderer reads the setup again', async () => {
-    const { health, runMcp, sent } = setup()
-    await health.checkNow()
-    health.push({ setupChanged: true })
-    health.push()
-    expect(runMcp).toHaveBeenCalledTimes(1)
-    expect(sent[2]).toMatchObject({ checkedAt: 1_000_000, setupChanged: true })
-    expect(sent[3].setupChanged).toBeUndefined()
+    expect(health.current()).toEqual({ mcp: { servers: [], report: REPORT }, gh: GH })
   })
 
   it('turns a runner that throws into a failed answer, and keeps going', async () => {
@@ -82,20 +52,9 @@ describe('createHealthCheck', () => {
     const snapshot = await health.checkNow()
     expect(snapshot.mcp?.report).toMatchObject({ ok: false, servers: [] })
     expect(snapshot.gh).toMatchObject({ checkFailed: true })
-    expect(snapshot.running).toBe(false)
     // The next run is not stuck behind the failed one.
     runMcp.mockImplementation(async () => REPORT)
     expect((await health.checkNow()).mcp?.report).toEqual(REPORT)
-  })
-
-  it('swallows a send that throws: a closed window is not a failed check', async () => {
-    const health = createHealthCheck({
-      runMcp: async () => REPORT,
-      runGh: async () => GH,
-      servers: () => [],
-      send: () => { throw new Error('window gone') },
-    })
-    await expect(health.checkNow()).resolves.toMatchObject({ gh: GH })
   })
 
   describe('the schedule', () => {
@@ -108,7 +67,7 @@ describe('createHealthCheck', () => {
       health.afterMachineSetup()
       await vi.advanceTimersByTimeAsync(10_000)
       expect(runMcp).toHaveBeenCalledTimes(1)
-      // A second machine setup (a sign-in after a sign-out) pushes, it does not rerun.
+      // A second machine setup (a sign-in after a sign-out) does not rerun.
       health.afterMachineSetup()
       await vi.advanceTimersByTimeAsync(0)
       expect(runMcp).toHaveBeenCalledTimes(1)

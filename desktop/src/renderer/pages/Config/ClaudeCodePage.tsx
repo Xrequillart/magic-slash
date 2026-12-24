@@ -86,8 +86,8 @@ export function ClaudeCodePage() {
 
   // Latest known Claude account usage (plan rate limits). These are account-global, so
   // they're identical across agents — pick the most recently reported one that actually
-  // carries plan limits (Claude.ai Pro/Max only). The same pick as the account menu and
-  // the status panel, from the one function (#381).
+  // carries plan limits (Claude.ai Pro/Max only). The same pick as the account menu,
+  // from the one function.
   const accountUsage = useMemo(() => latestUsage(terminals), [terminals])
 
   // accountUsage can exist while carrying neither percentage, so gate the bars on the

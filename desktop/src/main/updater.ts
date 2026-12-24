@@ -77,7 +77,7 @@ let mainWindow: BrowserWindow | null = null
 let currentStatus: UpdateStatus = { type: 'not-available' }
 // The release downloaded and not yet installed. Kept apart from `currentStatus`: a check
 // run after "Later" replaces `downloaded` with `checking`, then `error` if it fails, while
-// the download still waits on disk and the status panel still offers to install it.
+// the download still waits on disk and the menu bar still offers to install it.
 let downloadedVersion: string | null = null
 let statusListeners: Array<(status: UpdateStatus) => void> = []
 function sendStatus(status: UpdateStatus) {
@@ -274,7 +274,7 @@ export async function checkForUpdatesOnStartup() {
 }
 
 export async function installUpdate(): Promise<void> {
-  // Once only: the splash's countdown and the status panel's Restart can both ask, and a
+  // Once only: the splash's countdown and the menu bar's Restart can both ask, and a
   // second call would tear down what the first one is already quitting through.
   if (isUpdating) return
   if (!downloadedVersion) return

@@ -10,7 +10,6 @@ import { AccountMenu, useAccountControl } from './AccountMenu'
 import { LoginScreen } from './LoginScreen'
 import { useRepositoriesMenuEntry } from './SidebarAccount'
 import { useIsFullScreen } from '../hooks/useIsFullScreen'
-import { useStatusControl } from './statusPanel/useStatusControl'
 import { marksTheRow, sessionStatus } from './sessionStatus'
 import { reviewerSessionTitle } from './agent-info-sidebar/reviewerModel'
 import type { AgentKind } from '@ds/desktop'
@@ -70,7 +69,6 @@ function attentionCount(terminals: TerminalWithRepos[]): number {
 }
 
 export function Sidebar() {
-  const statusControl = useStatusControl()
   const fullScreen = useIsFullScreen()
   const { terminals, activeTerminalId, config, leftSidebarVisible, isSplitMode, splitTerminalId, focusedPane, setSplitTerminalId, setFocusedPane, moveTerminalToPane, rightPaneTerminalIds, openModal, closeModal, toggleModal, setSettingsTab } = useStore()
   const { setActiveTerminal } = useTerminals()
@@ -362,7 +360,6 @@ export function Sidebar() {
         lists={lists}
         emptyLabel={t('sidebar.empty')}
         settings={{ title: `${t('accountMenu.settings')} ⌘,`, open: settingsOpen, onClick: () => setSettingsTab('application') }}
-        health={statusControl}
         account={account && { ...account, open: accountMenuOpen }}
       />
       {leftSidebarVisible && <AccountMenu anchor={accountAnchor} />}

@@ -142,7 +142,7 @@ export function setupConnectivityHandlers(getMainWindow: () => BrowserWindow | n
           // servers to register. Fire-and-forget, for the same reason as above.
           //
           // The background setup check (#379) follows it: `claude mcp list` then sees the
-          // servers this just registered, and the badge reads them against the real
+          // servers this just registered, and they are read against the real
           // integration choice. completeMachineSetup never rejects.
           void completeMachineSetup(readConfig().integrations).then(() => setupHealth.afterMachineSetup())
           // Plan specs whose upload never landed — the app was offline or shut down

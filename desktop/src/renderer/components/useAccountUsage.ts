@@ -8,8 +8,7 @@ import type { ClaudeAccount } from '../../types'
 
 /**
  * The Claude account's gauges, in the account menu: the limits every agent reports alike,
- * read off the latest one that carries them (`latestUsage`, the settings tab's and the
- * status panel's own pick).
+ * read off the latest one that carries them (`latestUsage`, the settings tab's own pick).
  *
  * `enabled` is the reader's switch (Settings, Claude Code). `visible` is the menu being
  * down: the 30s tick that keeps the countdowns fresh runs only then.
@@ -20,7 +19,7 @@ export function useAccountUsage({ enabled, visible }: { enabled: boolean; visibl
 
   // Account rate limits are account-global (identical across agents); take the
   // most recently reported usage that actually carries plan limits. `latestUsage` is
-  // the one pick the settings tab and the status panel make too (#381).
+  // the one pick the settings tab makes too.
   const accountUsage = useMemo(() => latestUsage(terminals), [terminals])
 
   const [account, setAccount] = useState<ClaudeAccount | null>(null)

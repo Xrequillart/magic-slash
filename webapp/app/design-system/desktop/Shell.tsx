@@ -127,8 +127,6 @@ import { UpdateSplashEntry } from './entries/UpdateSplashEntry'
 import { WhatsNewDialogEntry } from './entries/WhatsNewDialogEntry'
 import { StepperEntry } from './entries/StepperEntry'
 import { ControlCenterEntry } from './entries/ControlCenterEntry'
-import { StatusPanelEntry } from './entries/StatusPanelEntry'
-import { StatusPanelRowEntry } from './entries/StatusPanelRowEntry'
 import { ThemeGridEntry } from './entries/ThemeGridEntry'
 import { ThemePreviewGridEntry } from './entries/ThemePreviewGridEntry'
 import { StatusEntry } from './entries/StatusEntry'
@@ -212,8 +210,6 @@ const ENTRIES: Record<
   stepper: StepperEntry,
   tabstrip: TabStripEntry,
   controlcenter: ControlCenterEntry,
-  statuspanel: StatusPanelEntry,
-  statuspanelrow: StatusPanelRowEntry,
   themegrid: ThemeGridEntry,
   themepreviewgrid: ThemePreviewGridEntry,
   avatar: AvatarEntry,

@@ -1,10 +1,9 @@
 import { Fragment, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties, DragEvent, MouseEvent, ReactNode, Ref } from 'react'
 import { Agent, type AgentProps } from './Agent'
-import { TITLE_BAR_HEIGHT, type TitleBarBadge, type TitleBarToggle } from './AppTitleBar'
+import { TITLE_BAR_HEIGHT } from './AppTitleBar'
 import { Avatar } from './Avatar'
 import { ButtonIcon } from './ButtonIcon'
-import { CornerCount, withCount } from './CornerCount'
 import { Icon } from './Icon'
 import { AlertTriangle, CircleUserRound, Cog, FolderGit2, Plus } from './icons'
 import { Label } from './Label'
@@ -182,11 +181,6 @@ export interface SidebarProps {
   account?: SidebarAccountButton
   /** The settings, at the left of the column's foot: a round button with a cog. `open` while their window is up. */
   settings?: { title: string; onClick: () => void; open?: boolean }
-  /**
-   * The app's health, right after the settings. It opens the status sheet, with
-   * a count on its corner and nothing at zero.
-   */
-  health?: TitleBarToggle & { icon: IconComponent; badge?: TitleBarBadge }
   /** The rows that take you somewhere, the account among them. `MenuSidebar`'s own
    *  shape, passed straight through: the menu is already a component. */
   menu: MenuSidebarEntry[]
@@ -233,7 +227,6 @@ const FOOT_BUTTON = 'flex h-8 w-8 flex-shrink-0 items-center justify-center roun
 export function Sidebar({
   account,
   settings,
-  health,
   menu,
   menuAriaLabel,
   listsAriaLabel,
@@ -316,8 +309,8 @@ export function Sidebar({
 
       {usage && !compact && <UsageClaudeCodeCard {...usage} />}
 
-      {(settings || health || account) && (
-        // Last in the column: the settings and the health at its left, the person at its right.
+      {(settings || account) && (
+        // Last in the column: the settings at its left, the person at its right.
         // Compact, they stack. Pushed right by `ml-auto`, so the face keeps its corner when alone.
         <div className={`flex flex-shrink-0 items-center gap-2 border-t border-line-subtle px-2 ${compact ? 'flex-col py-3' : 'h-[53px]'}`}>
           {settings && (
@@ -329,19 +322,6 @@ export function Sidebar({
               className={`${FOOT_BUTTON} text-icon hover:text-ink ${settings.open ? 'bg-surface-strong' : 'bg-surface'}`}
             >
               <Icon glyph={Cog} size="lg" tone="inherit" />
-            </button>
-          )}
-          {health && (
-            <button
-              type="button"
-              title={withCount(health.title, health.badge)}
-              aria-label={withCount(health.title, health.badge)}
-              aria-pressed={health.open}
-              onClick={health.onToggle}
-              className={`relative ${FOOT_BUTTON} hover:text-ink ${health.open ? 'bg-surface-strong text-ink' : 'bg-surface text-icon'}`}
-            >
-              <Icon glyph={health.icon} size="lg" tone="inherit" />
-              {health.badge && health.badge.count > 0 && <CornerCount count={health.badge.count} />}
             </button>
           )}
           {account && (

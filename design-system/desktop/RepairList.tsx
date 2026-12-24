@@ -119,10 +119,8 @@ export function RepairList({ rows, className = '' }: RepairListProps) {
  * THE ONE CONTROL A REPAIR IS — a button that fixes it, the command to copy, or the page
  * to open — on its own, without the list around it.
  *
- * Exported because a fault is not always a line of a list: the status panel puts each
- * thing it checks on a row of its own (`StatusPanelRow`) and the repair at the end of it.
- * Drawing that button again there would be the fourth spelling this file exists to end,
- * so the row takes the same `RepairAction` and this draws it.
+ * Exported because a fault is not always a line of a list: a row that carries one repair of
+ * its own takes the same `RepairAction` and this draws it, rather than a fourth spelling.
  */
 export function RepairActionControl({ action }: { action: RepairAction }) {
   if (action.kind === 'fix') {

@@ -14,9 +14,8 @@ import type { TerminalUsage } from '../../../types'
  *
  * ── WHY A FILE ───────────────────────────────────────────────────────────────────
  *
- * Three surfaces read it: the sidebar usage card, the Claude Code settings tab and the
- * status panel (#381). It was written out twice inline, and a third copy is how two of
- * them come to disagree on a screen that shows both. Pure, so the root suite holds it.
+ * Two surfaces read it: the account menu's gauges and the Claude Code settings tab. Written
+ * out twice inline, the two could come to disagree. Pure, so the root suite holds it.
  *
  * ── IT RETURNS THE STORED OBJECT ITSELF ──────────────────────────────────────────
  *
