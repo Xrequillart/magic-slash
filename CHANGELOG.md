@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.152.3] - 2026-12-24
+
+### Added
+
+- **Desktop**: show the version and an update check in the left sidebar's foot
+
+### Changed
+
+- **Desktop**: remove the status page, its sidebar button and what only it read
+- **Deps**: bump typescript-eslint
+
+### Fixed
+
+- **Desktop**: put new session under the session list in the chat header's menu
+
 ## [0.152.2] - 2026-12-23
 
 ### Added
@@ -5076,6 +5091,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.152.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.3
 [0.152.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.2
 [0.152.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.1
 [0.152.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.0
