@@ -13,7 +13,8 @@ import { formatTimestamp } from './utils'
  * one origin has (HEAD alone when the branch has no upstream). No Pull, Push or New branch: a
  * global session is not where a branch is shipped from.
  *
- * Returns undefined when the card would describe nothing: no repository, or not a git one.
+ * ALWAYS A STANDING, empty while git has not answered (or could not): without one the header
+ * falls back to the bar of a coder's session, which a global session must never show.
  */
 
 /** How long the copied tick stays on the hash. */
@@ -29,12 +30,12 @@ export function useRepoStanding({
   git: RepoGitData | undefined
   repoMetadata: RepositoryMetadata | undefined
   t: Translate
-}): RepositoryStanding | undefined {
+}): RepositoryStanding {
   const [copied, setCopied] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  if (!path || !git?.stats?.isGitRepo) return undefined
+  if (!path || !git?.stats?.isGitRepo) return { tiles: [], commits: [] }
 
   const copy = (hash: string) => {
     void navigator.clipboard.writeText(hash)
