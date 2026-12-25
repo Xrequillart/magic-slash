@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CHAT_HEADER_HEIGHT, ChatHeader, ChatView, type ChatCommand, type ChatContextOffer, type MenuBarAnswer, type SelectIconSetting } from '@ds/desktop'
-import { Bot, FolderLock, Palette, ShieldCheck } from '@ds/desktop/icons'
+import { CHAT_HEADER_HEIGHT, ChatHeader, ChatView, promptFill, type ChatCommand, type ChatContextOffer, type MenuBarAnswer, type SelectIconSetting } from '@ds/desktop'
+import { Bot, FolderLock, MessageSquare, Palette, ShieldCheck } from '@ds/desktop/icons'
 import { PROJECT_COLORS } from '@ds/desktop/palette'
-import { DEFAULT_CODE_FONT_SIZE, DEFAULT_CHAT_PROMPT_COLOR, type ChatSnapshot, type NumberedChatSnapshot, type TerminalInfo } from '../../types'
+import { DEFAULT_CODE_FONT_SIZE, CHAT_PROMPT_COLORS, DEFAULT_CHAT_PROMPT_COLOR, isValidChatPromptColor, type ChatSnapshot, type NumberedChatSnapshot, type TerminalInfo, type TerminalMetadata } from '../../types'
 import { builtInCommands, mergeCommands, opensInTerminal, skillCommands } from './chatCommands'
 import { useStore } from '../store'
 import { useLocale, useT } from '../i18n'
@@ -16,6 +16,7 @@ import { useClaudeEmojiCompletion } from '../hooks/useClaudeEmojiCompletion'
 import { resolveDisplayMode } from '../utils/displayMode'
 import { formatPaths } from '../utils/formatDroppedPaths'
 import { promptBytes } from '../utils/chatPrompt'
+import { CHAT_PROMPT_COLOR_LABEL } from '../pages/Config/AgentsPage'
 import { showToast } from './Toast'
 
 /**
@@ -105,7 +106,10 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
   // Off unless turned on (Settings → Chat).
   const stickyPrompt = useStore((s) => s.config?.chatStickyPrompt) === true
   // The fill of the user's prompts; absent is the send button's accent.
-  const promptColor = useStore((s) => s.config?.chatPromptColor) ?? DEFAULT_CHAT_PROMPT_COLOR
+  const defaultPromptColor = useStore((s) => s.config?.chatPromptColor) ?? DEFAULT_CHAT_PROMPT_COLOR
+  // The session's own first. Checked: it comes back from the cloud, maybe from a newer app.
+  const ownPromptColor = terminal.metadata?.chatColor
+  const promptColor = isValidChatPromptColor(ownPromptColor) ? ownPromptColor : defaultPromptColor
   // The chat view's settings (Settings → Sessions → Chat view); absent is the first value.
   const sendKey = useStore((s) => s.config?.chatSendKey) ?? 'enter'
   const toolDetail = useStore((s) => s.config?.chatToolDetail) ?? 'all'
@@ -669,7 +673,8 @@ async function resolveFile(file: File): Promise<string | null> {
 const SESSION_COLORS = PROJECT_COLORS.slice(0, 8)
 
 /**
- * WHAT THE MENU SETS ON THE SESSION: its model, its permission mode and its colour.
+ * WHAT THE MENU SETS ON THE SESSION: its model, its permission mode, its colour in the lists
+ * and the colour of its chat.
  *
  * The first two are typed into Claude Code, so they are refused while something else has its
  * keyboard: a question or a permission it is asking, or a session still coming back.
@@ -679,6 +684,11 @@ function useSessionSettings(terminal: TerminalInfo, modes: PermissionModeControl
   const updateTerminalMetadata = useStore((s) => s.updateTerminalMetadata)
   const models = useModelPicker(terminal.id, terminal.metadata?.usage?.modelId)
   const disabled = busy || terminal.state === 'waiting' || Boolean(terminal.asleep)
+  const save = (metadata: Partial<TerminalMetadata>) => {
+    updateTerminalMetadata(terminal.id, metadata)
+    void window.electronAPI.terminal.updateMetadata(terminal.id, metadata)
+  }
+  const chatColor = terminal.metadata?.chatColor
   const names = SESSION_COLORS.map((_, index) => t(`chat.color.${index}` as Parameters<typeof t>[0]))
 
   return [
@@ -721,11 +731,18 @@ function useSessionSettings(terminal: TerminalInfo, modes: PermissionModeControl
       names,
       noneLabel: t('chat.header.noColor'),
       value: terminal.metadata?.color,
-      onChange: (color) => {
-        const metadata = { color: color || undefined }
-        updateTerminalMetadata(terminal.id, metadata)
-        void window.electronAPI.terminal.updateMetadata(terminal.id, metadata)
-      },
+      onChange: (color) => save({ color: color || undefined }),
+    },
+    {
+      kind: 'colors',
+      id: 'chatColor',
+      label: t('chat.header.chatColor'),
+      icon: MessageSquare,
+      colors: CHAT_PROMPT_COLORS.map(promptFill),
+      names: CHAT_PROMPT_COLORS.map((id) => t(CHAT_PROMPT_COLOR_LABEL[id])),
+      noneLabel: t('chat.header.defaultChatColor'),
+      value: isValidChatPromptColor(chatColor) ? promptFill(chatColor) : undefined,
+      onChange: (fill) => save({ chatColor: CHAT_PROMPT_COLORS.find((id) => promptFill(id) === fill) }),
     },
   ]
 }
