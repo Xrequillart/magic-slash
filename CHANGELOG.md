@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.153.0] - 2026-12-25
+
+### Added
+
+- **Desktop**: show a prompt's pictures in its chat bubble
+- **Desktop**: preview the files attached in the chat's composer
+- **Desktop**: set a session's own chat colour from its menu
+
+### Fixed
+
+- **Desktop**: give a lone command the chat column's full width
+
 ## [0.152.4] - 2026-12-25
 
 ### Added
@@ -5101,6 +5113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.153.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.153.0
 [0.152.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.4
 [0.152.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.3
 [0.152.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.2
