@@ -2,7 +2,7 @@ import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffec
 import { ReplyRun, ReplyRunUnder, useReplyCorners } from './replyCorners'
 import { ArrowUp, ChevronRight, CircleAlert, Check, FilePen, History, Info, ListOrdered, MessageCircleQuestion, Paperclip, SquareTerminal, X } from './icons'
 import { FileTypeIcon } from './FileTypeIcon'
-import { fileNameOf } from './chatAttachments'
+import { fileNameOf, splitPromptPictures } from './chatAttachments'
 import { Button } from './Button'
 import { ButtonIcon } from './ButtonIcon'
 import { Loader } from './Loader'
@@ -1147,7 +1147,7 @@ const FilePreviewContext = createContext<ChatViewProps['previewFile']>(undefined
  * a very long or very narrow picture is cropped. One nothing can preview, or not yet, is a
  * square with its type. The name is in the tooltip.
  */
-function FilePicture({ path }: { path: string }) {
+function FilePicture({ path, bare = false }: { path: string; /** On a prompt's fill: no border, whose grey is the thread's. */ bare?: boolean }) {
   const preview = useContext(FilePreviewContext)
   const [src, setSrc] = useState<string | null>(null)
   const name = fileNameOf(path)
@@ -1160,7 +1160,7 @@ function FilePicture({ path }: { path: string }) {
   return (
     <span
       title={name}
-      className={`flex h-14 max-w-full flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface ${src ? '' : 'w-14'}`}
+      className={`flex h-14 max-w-full flex-shrink-0 items-center justify-center overflow-hidden rounded-xl ${bare ? 'bg-black/15' : 'border border-line bg-surface'} ${src ? '' : 'w-14'}`}
     >
       {src
         ? <img src={src} alt={name} draggable={false} onError={() => setSrc(null)} className="h-full w-auto min-w-10 max-w-56 object-cover" />
@@ -1282,7 +1282,9 @@ function ChatTurn({ prompt, scrollRef, stamp, arrive, children }: { prompt: Chat
   const [pinHeight, setPinHeight] = useState(0)
   // The clamp marks a long wrapped line with an ellipsis, but a cut on a line break may
   // show none: the reminder keeps the prompt's first two lines and marks the rest itself.
-  const lines = prompt.text.trim().split('\n')
+  // Of pictures alone, their names: the reminder is two lines of text.
+  const { text, pictures } = splitPromptPictures(prompt.text)
+  const lines = (text.trim() || pictures.map(fileNameOf).join(', ')).split('\n')
   const reminder = lines.length > 2 ? `${lines.slice(0, 2).join('\n')}…` : lines.join('\n')
 
   // Read off the geometry on every scroll rather than from an IntersectionObserver: one
@@ -1589,10 +1591,20 @@ function ReplyRow({ children, avatar = true }: { children: ReactNode; avatar?: b
 
 function MessageLine({ entry, highlight, stamp, arrive = false }: { entry: Extract<ChatViewEntry, { kind: 'user' | 'assistant' }>; highlight?: ChatHighlighter; stamp?: Stamp; arrive?: boolean }) {
   if (entry.kind === 'user') {
+    const { text, pictures } = splitPromptPictures(entry.text)
     return (
       <div className="group flex flex-col gap-1">
         <ArrivingPrompt arrive={arrive}>
-          <PromptBubble>{entry.text}</PromptBubble>
+          <PromptBubble>
+            {/* In the bubble, over the words. Drawn out a little into its padding, so the
+                space around them is the same on every side. */}
+            {pictures.length > 0 && (
+              <span className={`-mx-1 flex flex-wrap gap-1.5 pt-0.5 ${text ? 'pb-2' : 'pb-0.5'}`}>
+                {pictures.map((path, i) => <FilePicture key={`${i}:${path}`} path={path} bare />)}
+              </span>
+            )}
+            {text}
+          </PromptBubble>
         </ArrivingPrompt>
         {stamp && <StampLine stamp={stamp} align="end" />}
       </div>
