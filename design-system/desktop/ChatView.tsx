@@ -1711,8 +1711,8 @@ function ToolGroup({ tools, label }: { tools: ChatToolEntry[]; label: string }) 
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={false}
-          // SEVERAL CALLS TAKE THE COLUMN'S WIDTH, a row like the bubbles around it; one stays a pill.
-          className={`${single ? 'inline-flex max-w-full' : 'flex w-full'} h-8 min-w-0 items-center gap-2 rounded-2xl ${corners} bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10`}
+          // THE COLUMN'S WIDTH, for one call as for several: a row like the bubbles around it.
+          className={`flex h-8 w-full min-w-0 items-center gap-2 rounded-2xl ${corners} bg-ink/5 pl-2.5 pr-3 text-left text-text-secondary hover:bg-ink/10`}
         >
           {head}
         </button>
