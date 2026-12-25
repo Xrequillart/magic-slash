@@ -14,6 +14,7 @@ import { useSessionHistory } from '../hooks/useSessionHistory'
 import { usePendingQuestion } from '../hooks/usePendingQuestion'
 import { useClaudeEmojiCompletion } from '../hooks/useClaudeEmojiCompletion'
 import { resolveDisplayMode } from '../utils/displayMode'
+import { evictToBudget } from '../utils/boundedCache'
 import { formatPaths } from '../utils/formatDroppedPaths'
 import { promptBytes } from '../utils/chatPrompt'
 import { CHAT_PROMPT_COLOR_LABEL } from '../pages/Config/AgentsPage'
@@ -245,6 +246,7 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
             highlightLines={highlightLines}
             onPickFiles={pickFiles}
             resolveFile={resolveFile}
+            previewFile={previewFile}
             question={question}
             onAnswer={answer}
             answering={answering}
@@ -657,6 +659,21 @@ function useChatCommands(t: ReturnType<typeof useT>): ChatCommand[] {
 }
 
 const pickFiles = () => window.electronAPI.terminal.pickChatFiles()
+
+/** The pictures already asked for: a thread is mounted again on every visit to its agent. */
+const thumbnails = new Map<string, string>()
+const THUMBNAILS_BUDGET = 20_000_000
+
+async function previewFile(path: string): Promise<string | null> {
+  const known = thumbnails.get(path)
+  if (known) return known
+  const image = await window.electronAPI.terminal.chatFileThumbnail(path)
+  if (image) {
+    thumbnails.set(path, image)
+    evictToBudget(thumbnails, (value) => value.length, THUMBNAILS_BUDGET)
+  }
+  return image
+}
 
 /**
  * A dropped or pasted file as a path: its own when it has one (anything dropped from the

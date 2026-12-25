@@ -1,6 +1,8 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { ReplyRun, ReplyRunUnder, useReplyCorners } from './replyCorners'
-import { ArrowUp, ChevronRight, CircleAlert, Check, FilePen, FileText, History, Image as ImageIcon, Info, ListOrdered, MessageCircleQuestion, Paperclip, SquareTerminal, X } from './icons'
+import { ArrowUp, ChevronRight, CircleAlert, Check, FilePen, History, Info, ListOrdered, MessageCircleQuestion, Paperclip, SquareTerminal, X } from './icons'
+import { FileTypeIcon } from './FileTypeIcon'
+import { fileNameOf } from './chatAttachments'
 import { Button } from './Button'
 import { ButtonIcon } from './ButtonIcon'
 import { Loader } from './Loader'
@@ -143,6 +145,8 @@ export interface ChatViewProps {
    * a saved copy for a pasted image, null to refuse it. Absent: no drop, no paste.
    */
   resolveFile?: (file: File) => Promise<string | null>
+  /** A small picture of an attached file, as a data URL, or null for one with none. Stable. */
+  previewFile?: (path: string) => Promise<string | null>
   onShowTerminal: () => void
   /** A `ChatHeader` stands over the view and names Claude Code: the thread then opens on its date alone. */
   headed?: boolean
@@ -332,8 +336,6 @@ const FADE_TOP_PX = 24
 /** The background button's mark: the wave that says an agent is at work, not a glyph. */
 const WaveMark: IconComponent = ({ className }) => <Loader variant="wave" size="sm" tone="accent" className={className} />
 
-const IMAGE_FILE = /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i
-
 interface ChatAttachment {
   path: string
   name: string
@@ -362,7 +364,7 @@ const EARLIER_PX = 400
 
 export function ChatView({
   entries, working, waking = false, waiting, onSend, onInterrupt, onShowTerminal, headed = false, labels, autoFocus, highlight,
-  question, onAnswer, answering, commands = [], highlightLines, onPickFiles, resolveFile,
+  question, onAnswer, answering, commands = [], highlightLines, onPickFiles, resolveFile, previewFile,
   initialDraft, onDraftChange, restoredDraft, onDraftRestored, prefill, onPrefilled, stickyPrompt = false, promptColor = 'accent', codeFontSize, claudeCodeVersion, startedLabel, queue = [], background = [], loading = false,
   sendKey = 'enter', emojiCompletion = true, toolDetail = 'all', diffs = 'preview', timestamps = 'never', formatTime, contextOffer,
 }: ChatViewProps) {
@@ -846,6 +848,7 @@ export function ChatView({
   const threadFade = `linear-gradient(to bottom, transparent, black ${FADE_TOP_PX}px, black calc(100% - ${dockHeight + FADE_ABOVE_PX}px), transparent calc(100% - ${Math.max(dockHeight - FADE_UNDER_PX, 0)}px))`
   return (
     <ChatCodeCopyContext.Provider value={codeCopy}>
+    <FilePreviewContext.Provider value={previewFile}>
     <PromptColorContext.Provider value={promptColor}>
     <div
       className="relative h-full bg-surface-sunken"
@@ -1035,9 +1038,9 @@ export function ChatView({
               style={{ '--prompt-focus': promptFill(promptColor) } as CSSProperties}
             >
               {attachments.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 px-1 pb-2 pt-0.5">
+                <div className="flex flex-wrap gap-2.5 px-1 pb-2.5 pt-1.5">
                   {attachments.map((a) => (
-                    <AttachmentChip key={a.path} attachment={a} removeLabel={labels.removeAttachment} onRemove={() => removeAttachment(a.path)} />
+                    <AttachmentTile key={a.path} attachment={a} removeLabel={labels.removeAttachment} onRemove={() => removeAttachment(a.path)} />
                   ))}
                 </div>
               )}
@@ -1131,18 +1134,47 @@ export function ChatView({
       )}
     </div>
     </PromptColorContext.Provider>
+    </FilePreviewContext.Provider>
     </ChatCodeCopyContext.Provider>
   )
 }
 
-/** A file waiting to go with the next message, inside the composer. */
-function AttachmentChip({ attachment, removeLabel, onRemove }: { attachment: ChatAttachment; removeLabel: string; onRemove: () => void }) {
-  const Mark = IMAGE_FILE.test(attachment.name) ? ImageIcon : FileText
+/** How a file of a given path is pictured (`ChatViewProps.previewFile`), so no turn passes it down. */
+const FilePreviewContext = createContext<ChatViewProps['previewFile']>(undefined)
+
+/**
+ * A FILE, as a small picture in its own proportions. Every one has the same height, and only
+ * a very long or very narrow picture is cropped. One nothing can preview, or not yet, is a
+ * square with its type. The name is in the tooltip.
+ */
+function FilePicture({ path }: { path: string }) {
+  const preview = useContext(FilePreviewContext)
+  const [src, setSrc] = useState<string | null>(null)
+  const name = fileNameOf(path)
+  useEffect(() => {
+    let live = true
+    setSrc(null)
+    preview?.(path).then((image) => { if (live) setSrc(image) }).catch(() => {})
+    return () => { live = false }
+  }, [path, preview])
   return (
-    <span className="inline-flex max-w-[16rem] items-center gap-1.5 rounded-lg border border-line bg-surface py-1 pl-2 pr-1 text-xs text-ink" title={attachment.path}>
-      <Mark className="w-3.5 h-3.5 flex-shrink-0 text-icon" />
-      <span className="min-w-0 truncate">{attachment.name}</span>
-      <ButtonIcon icon={X} title={removeLabel} onClick={onRemove} tone="ghost" size="2xs" round />
+    <span
+      title={name}
+      className={`flex h-14 max-w-full flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface ${src ? '' : 'w-14'}`}
+    >
+      {src
+        ? <img src={src} alt={name} draggable={false} onError={() => setSrc(null)} className="h-full w-auto min-w-10 max-w-56 object-cover" />
+        : <span role="img" aria-label={name}><FileTypeIcon name={name} size={32} /></span>}
+    </span>
+  )
+}
+
+/** A file waiting to go with the next message, inside the composer. */
+function AttachmentTile({ attachment, removeLabel, onRemove }: { attachment: ChatAttachment; removeLabel: string; onRemove: () => void }) {
+  return (
+    <span className="relative max-w-full flex-shrink-0">
+      <FilePicture path={attachment.path} />
+      <ButtonIcon icon={X} title={`${removeLabel} : ${attachment.name}`} onClick={onRemove} tone="solid" size="2xs" round className="absolute -right-1.5 -top-1.5 shadow" />
     </span>
   )
 }

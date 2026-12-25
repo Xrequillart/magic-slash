@@ -1,6 +1,6 @@
 import os from 'os'
 import path from 'path'
-import { ipcMain, BrowserWindow, dialog, powerMonitor } from 'electron'
+import { ipcMain, BrowserWindow, dialog, nativeImage, powerMonitor } from 'electron'
 // Aliased: `t` is already the local name for a terminal throughout this file.
 import { t as translate } from '../i18n'
 import {
@@ -71,6 +71,12 @@ import { submitDelay } from '../../prompt-submit'
  * "[Request interrupted…]" line within milliseconds; this is room for a busy disk.
  */
 const INTERRUPT_GRACE_MS = 500
+
+/**
+ * The files a thumbnail is asked for. Quick Look never refuses the others: it answers with a
+ * generic icon, and takes a TypeScript `.ts` for a video.
+ */
+const HAS_PICTURE = /\.(png|jpe?g|gif|webp|heic|avif|bmp|tiff?|svg|pdf|mp4|mov|m4v)$/i
 
 /** The submission in flight on each terminal, which the next one waits for. */
 const submissions = new Map<string, Promise<void>>()
@@ -901,6 +907,20 @@ export function setupTerminalHandlers(
     if (!win) return []
     const result = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'] })
     return result.canceled ? [] : result.filePaths
+  })
+
+  // A small picture of an attached file, drawn by macOS's Quick Look. null for one it has no
+  // picture of, and the chat shows the file's type instead.
+  ipcMain.handle('chat:fileThumbnail', async (_event, { path: file }) => {
+    if (typeof file !== 'string' || !path.isAbsolute(file) || !HAS_PICTURE.test(file)) return null
+    try {
+      const image = await nativeImage.createThumbnailFromPath(file, { width: 256, height: 256 })
+      // `toPNG` and not `toDataURL`, which squashes the picture into the 256px square: the
+      // size asked for is a box to fit in, and only the pixels know the real proportions.
+      return image.isEmpty() ? null : `data:image/png;base64,${image.toPNG().toString('base64')}`
+    } catch {
+      return null
+    }
   })
 
   // An image pasted into the chat's box, which has no path until it is written down.

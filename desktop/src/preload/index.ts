@@ -404,6 +404,7 @@ const terminalApi = {
     ipcRenderer.invoke('code:highlightLines', { code, lang, theme }),
 
   // Attachments for a chat message, as paths (see main/chat/attachments.ts).
+  chatFileThumbnail: (path: string): Promise<string | null> => ipcRenderer.invoke('chat:fileThumbnail', { path }),
   pickChatFiles: (): Promise<string[]> => ipcRenderer.invoke('chat:pickFiles'),
   /**
    * A dropped or pasted file's path on disk, '' for one that has none (an image from the
