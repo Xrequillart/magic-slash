@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import { BUTTON_ICON_SIZES, type ButtonIconSize } from './ButtonIcon'
 import { Icon, type IconSize } from './Icon'
+import { ColorSwatches } from './ColorSwatches'
 import { Check, ChevronDown } from './icons'
 import { RAISED_PLATE, RAISED_PLATE_HOVER } from './plate'
 import { Text, type TextSize } from './Text'
@@ -92,6 +93,42 @@ export interface SelectIconAction {
 }
 
 /**
+ * A SETTING among the commands: a row that says its value, and changes it without leaving
+ * the menu. `choice` unfolds its options under itself, one setting at a time; `colors` has
+ * its swatches always out, and picking one leaves the menu open so the colour can be seen.
+ */
+export type SelectIconSetting =
+  | {
+    kind: 'choice'
+    id: string
+    label: string
+    icon: IconComponent
+    /** The one in force, in words, at the end of the row. */
+    value?: string
+    items: SelectIconItem[]
+    /** Called when the options unfold: the time to ask for them. */
+    onOpen?: () => void
+    loading?: boolean
+    loadingLabel?: string
+    /** In place of the options when there are none. Translated. */
+    emptyLabel?: string
+    disabled?: boolean
+    onSelect: (item: SelectIconItem) => void
+  }
+  | {
+    kind: 'colors'
+    id: string
+    label: string
+    icon: IconComponent
+    colors: readonly string[]
+    names?: readonly string[]
+    /** The name of the swatch for no colour, which reports `''`. */
+    noneLabel?: string
+    value?: string
+    onChange: (color: string) => void
+  }
+
+/**
  * What the trigger turns, at rest and while open.
  *
  * THREE, each with a caller. The scripts menu is purple, and it is a step DARKER while
@@ -166,7 +203,9 @@ type PanelScale = (typeof PANELS)[ButtonIconSize]
  * panel that overhangs the thing it belongs to.
  */
 const DEFAULT_PANEL_WIDTH = 280
-const PANEL_MAX_HEIGHT = 400
+const PANEL_MAX_HEIGHT = 480
+/** One array for every render: the panel is measured again whenever `settings` changes. */
+const NO_SETTINGS: SelectIconSetting[] = []
 /** How close to an edge the panel may sit, and how far it stands off the trigger. */
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 4
@@ -229,6 +268,8 @@ export interface SelectIconProps {
    * opening a new terminal. Held at the bottom of the panel while a long list scrolls.
    */
   footer?: SelectIconAction
+  /** What the menu sets, under `action` and above the list. */
+  settings?: SelectIconSetting[]
   /** The chevron after the mark. Off for a mark that already says menu (the three dots), which is then a square, `ButtonIcon`'s own. */
   chevron?: boolean
   /**
@@ -304,6 +345,7 @@ export function SelectIcon({
   emptyIcon,
   action,
   footer,
+  settings = NO_SETTINGS,
   chevron = true,
   size = 'sm',
   panelSize = size,
@@ -317,6 +359,8 @@ export function SelectIcon({
   // Controlled when `open` is given, and its own master otherwise — see the prop's note.
   const controlled = open !== undefined
   const isOpen = open ?? selfOpen
+  /** The `choice` setting unfolded, if any. */
+  const [unfolded, setUnfolded] = useState<string | null>(null)
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -333,7 +377,10 @@ export function SelectIcon({
   }, [controlled])
 
   const toggle = useCallback(() => {
-    if (!isOpen) onOpen?.()
+    if (!isOpen) {
+      onOpen?.()
+      setUnfolded(null)
+    }
     if (!controlled) setSelfOpen((was) => !was)
   }, [isOpen, onOpen, controlled])
 
@@ -361,7 +408,7 @@ export function SelectIcon({
     )
 
     setPosition({ top, left })
-  }, [isOpen, loading, groups, panelWidth])
+  }, [isOpen, loading, groups, settings, unfolded, panelWidth])
 
   // Closes on an outside click, on Escape, and on anything that detaches the panel
   // from its trigger.
@@ -488,6 +535,23 @@ export function SelectIcon({
                 {above.map(command)}
               </div>
             )}
+            {settings.length > 0 && (
+              <div className="-mx-1.5 mb-1.5 flex flex-col gap-px border-b border-line px-1.5 pb-1.5">
+                {settings.map((setting) => (
+                  <Setting
+                    key={setting.id}
+                    setting={setting}
+                    panel={panel}
+                    unfolded={unfolded === setting.id}
+                    onToggle={() => {
+                      if (setting.kind === 'choice' && unfolded !== setting.id) setting.onOpen?.()
+                      setUnfolded(unfolded === setting.id ? null : setting.id)
+                    }}
+                    onDone={close}
+                  />
+                ))}
+              </div>
+            )}
             {loading ? (
               <Message panel={panel}>{loadingLabel ?? ''}</Message>
             ) : !hasItems ? (
@@ -563,6 +627,76 @@ function Placeholder({ children, icon, panel }: { children: string; icon: IconCo
   )
 }
 
+/** One of `settings`. Its options are indented under it, on the row's own mark. */
+function Setting({ setting, panel, unfolded, onToggle, onDone }: {
+  setting: SelectIconSetting
+  panel: PanelScale
+  unfolded: boolean
+  onToggle: () => void
+  onDone: () => void
+}) {
+  if (setting.kind === 'colors') {
+    return (
+      <div className={`${panel.row} text-text-secondary`}>
+        <div className="flex items-center gap-3">
+          <Icon glyph={setting.icon} size={panel.mark} tone="inherit" className="flex-shrink-0 text-accent" />
+          <Text size={panel.item} tone="inherit" className="truncate">{setting.label}</Text>
+        </div>
+        <ColorSwatches
+          colors={setting.colors}
+          names={setting.names}
+          noneLabel={setting.noneLabel}
+          value={setting.value}
+          onChange={setting.onChange}
+          label={setting.label}
+          columns={setting.colors.length + (setting.noneLabel ? 1 : 0)}
+          className="mt-2"
+        />
+      </div>
+    )
+  }
+
+  const open = unfolded && !setting.disabled
+  return (
+    <>
+      <button
+        type="button"
+        role="menuitem"
+        aria-expanded={open}
+        disabled={setting.disabled}
+        onClick={onToggle}
+        className={`flex w-full items-center gap-3 rounded-lg border-none bg-transparent text-left text-text-secondary transition-colors ${panel.row} ${
+          setting.disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:bg-ink/5 hover:text-ink'
+        }`}
+      >
+        <Icon glyph={setting.icon} size={panel.mark} tone="inherit" className="flex-shrink-0 text-accent" />
+        <Text size={panel.item} tone="inherit" className="flex-shrink-0">{setting.label}</Text>
+        <span className={`${panel.small} ml-auto truncate text-text-secondary/60`}>{setting.value}</span>
+        <Icon glyph={ChevronDown} size="xs" tone="inherit" className={`flex-shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="flex flex-col gap-px pl-7">
+          {setting.loading ? (
+            <Message panel={panel}>{setting.loadingLabel ?? ''}</Message>
+          ) : setting.items.length === 0 ? (
+            <Message panel={panel}>{setting.emptyLabel ?? ''}</Message>
+          ) : setting.items.map((item) => (
+            <Row
+              key={item.id}
+              item={item}
+              panel={panel}
+              onSelect={() => {
+                setting.onSelect(item)
+                onDone()
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
 /** The one header style, whatever the groups are grouping. */
 function GroupHeader({ label }: { label: string }) {
   return (
@@ -581,7 +715,8 @@ function Row({
   onSelect,
 }: {
   item: SelectIconItem
-  icon: IconComponent
+  /** The mark of a row that brought none. Absent too, the row has none. */
+  icon?: IconComponent
   panel: PanelScale
   onSelect: () => void
 }) {
@@ -589,6 +724,7 @@ function Row({
   // to a reader, and `menuitemradio` on a menu where nothing is ever checked is a
   // promise of a state that never arrives.
   const choosable = item.selected !== undefined
+  const mark = item.icon ?? icon
 
   return (
     <button
@@ -607,7 +743,7 @@ function Row({
           second glyph there would be a second idea, while a menu of KINDS needs one
           mark per kind. It takes the accent — the rows are the one place in this
           component with an action colour, and the trigger's tone is the trigger's. */}
-      <Icon glyph={item.icon ?? icon} size={panel.mark} tone="inherit" className="flex-shrink-0 text-accent" />
+      {mark && <Icon glyph={mark} size={panel.mark} tone="inherit" className="flex-shrink-0 text-accent" />}
       <Text size={panel.item} tone="inherit" className="truncate">
         {item.label}
       </Text>

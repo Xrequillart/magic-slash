@@ -86,6 +86,7 @@ const PROPS: PropRow[] = [
       'The commands above the list, outside its groups: the chat header’s view switch. Drawn like rows with a rule under it, and still there while the list loads or when it is empty.',
   },
   { name: 'footer', type: 'SelectIconAction', description: 'One command under the list, for one that belongs with the choices: the session list’s “New session”. It stays at the bottom while a long list scrolls.' },
+  { name: 'settings', type: 'SelectIconSetting[]', description: 'What the menu sets, under the commands: a choice that unfolds its options under its row (the chat header’s model and mode), or a row of swatches (the session’s colour).' },
   { name: 'chevron', type: 'boolean', fallback: 'true', description: 'The chevron after the mark. Off for a mark that already says menu: the chat header’s three dots, a square then.' },
   {
     name: 'size',

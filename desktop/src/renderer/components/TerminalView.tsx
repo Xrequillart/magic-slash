@@ -3,8 +3,9 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
-import type { TerminalInfo } from '../../types'
+import type { LaunchMode, TerminalInfo } from '../../types'
 import { formatDroppedPaths } from '../utils/formatDroppedPaths'
+import { MODE_LINES, modeOnScreen } from '../utils/permissionMode'
 import { useThemeTokens, type ThemeTokens } from '../theme'
 import { useT } from '../i18n'
 
@@ -43,9 +44,26 @@ interface TerminalViewProps {
   isVisible: boolean
   isFocused: boolean
   onFocusRequest?: () => void
+  /** Claude Code's permission mode, each time its screen names one. Stable, like the next one. */
+  onModeChange?: (mode: LaunchMode) => void
+  /** Handed a way to read that mode on the screen now, and null when the terminal goes. */
+  onModeReader?: (read: (() => LaunchMode | undefined) | null) => void
 }
 
-export function TerminalView({ terminal, isVisible, isFocused, onFocusRequest }: TerminalViewProps) {
+/** The mode the bottom of the screen names: the live rows, wherever the user has scrolled. */
+function readMode(xterm: Terminal): LaunchMode | undefined {
+  const buffer = xterm.buffer.active
+  const end = buffer.baseY + xterm.rows
+  const lines: string[] = []
+  for (let y = end - 1; y >= buffer.baseY && lines.length < MODE_LINES; y--) {
+    const line = buffer.getLine(y)?.translateToString(true) ?? ''
+    // A screen not full yet ends on empty rows.
+    if (line || lines.length > 0) lines.unshift(line)
+  }
+  return modeOnScreen(lines)
+}
+
+export function TerminalView({ terminal, isVisible, isFocused, onFocusRequest, onModeChange, onModeReader }: TerminalViewProps) {
   const t = useT()
   const containerRef = useRef<HTMLDivElement>(null)
   const xtermRef = useRef<Terminal | null>(null)
@@ -309,6 +327,28 @@ export function TerminalView({ terminal, isVisible, isFocused, onFocusRequest }:
       xterm.dispose()
     }
   }, [terminal.id])
+
+  // After the terminal exists (the effect above), and hidden or not: its buffer is kept
+  // current either way. Read at most five times a second, never on every chunk.
+  useEffect(() => {
+    const xterm = xtermRef.current
+    if (!xterm || (!onModeChange && !onModeReader)) return
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const parsed = xterm.onWriteParsed(() => {
+      if (timer) return
+      timer = setTimeout(() => {
+        timer = null
+        const mode = readMode(xterm)
+        if (mode) onModeChange?.(mode)
+      }, 200)
+    })
+    onModeReader?.(() => readMode(xterm))
+    return () => {
+      parsed.dispose()
+      if (timer) clearTimeout(timer)
+      onModeReader?.(null)
+    }
+  }, [terminal.id, onModeChange, onModeReader])
 
   // Handle resize — ResizeObserver on the container, debounced.
   //

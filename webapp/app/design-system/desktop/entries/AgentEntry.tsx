@@ -42,6 +42,7 @@ const PROPS: PropRow[] = [
     description:
       'The kind of session, as a mark in front of the name, in the row’s own colour. Compact, it replaces the robot an idle row wears.',
   },
+  { name: 'color', type: 'string', description: 'The colour a person gave the session, on its `kind` mark alone.' },
   {
     name: 'active',
     type: 'boolean',
@@ -128,6 +129,7 @@ export function AgentEntry({
           <Agent kind="review" name="#527 add the export" state="idle" />
           <Agent kind="plan" name="Offline mode" state="waiting" />
           <Agent kind="global" name="Release 0.145" state="idle" />
+          <Agent kind="code" name="with its own colour" state="idle" color="#8B5CF6" />
         </Stage>
       </EntrySection>
 

@@ -8,7 +8,8 @@ import { Text } from './Text'
 /**
  * THE STRIP OVER A DISCUSSION: Claude Code at the left, what it is doing under its name,
  * and at the right the model and the permission mode it runs on, then one menu of what is done to the discussion as
- * a whole: switch between the chat and the terminal, go back to a session or start one.
+ * a whole: switch between the chat and the terminal, set the session (its model, its mode,
+ * its colour), go back to another or start one.
  *
  * IT STANDS OVER BOTH VIEWS, the terminal included: it holds the way back to the chat.
  *
@@ -46,6 +47,8 @@ export interface ChatHeaderProps {
   model?: string
   /** The permission mode in force ("Auto mode"). Absent until the session has said it. Translated. */
   mode?: string
+  /** The colour a person gave the session, as a CSS colour: a dot after the name. */
+  color?: string
   history: ChatHeaderMenu
   view: ChatHeaderView
   onViewChange: (view: ChatHeaderView) => void
@@ -66,7 +69,7 @@ export function ClaudeCodeTitle({ version, className }: { version?: string; clas
   )
 }
 
-export function ChatHeader({ version, status, tone = 'neutral', working = false, model, mode, history, view, onViewChange, switchLabel, switchHint, menuLabel }: ChatHeaderProps) {
+export function ChatHeader({ version, status, tone = 'neutral', working = false, model, mode, color, history, view, onViewChange, switchLabel, switchHint, menuLabel }: ChatHeaderProps) {
   const running = [model, mode].filter(Boolean).join(' · ')
   return (
     <header
@@ -76,7 +79,10 @@ export function ChatHeader({ version, status, tone = 'neutral', working = false,
     >
       <ClaudeCodeMascot activity={working ? 'typing' : 'still'} className="h-8 w-8 flex-shrink-0" />
       <div className="min-w-0 flex-1">
-        <ClaudeCodeTitle version={version} className="truncate text-sm leading-tight" />
+        <div className="flex items-center gap-2">
+          <ClaudeCodeTitle version={version} className="truncate text-sm leading-tight" />
+          {color && <span aria-hidden="true" className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: color }} />}
+        </div>
         <p role="status" className={`truncate text-xs leading-tight ${TONES[tone]}`}>{status}</p>
       </div>
       {running && <Text size="xs" tone="secondary" className="max-w-[50%] flex-shrink-0 truncate" title={running}>{running}</Text>}

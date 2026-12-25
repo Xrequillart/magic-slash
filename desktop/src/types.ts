@@ -1482,6 +1482,8 @@ export interface AgentPlan {
 
 export interface TerminalMetadata {
   title?: string
+  /** The colour the user gave this session (a `PROJECT_COLORS` hex), from the discussion's menu. Absent = none. */
+  color?: string
   branchName?: string
   ticketId?: string
   description?: string

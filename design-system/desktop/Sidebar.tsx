@@ -104,7 +104,7 @@ export interface SidebarSelectAction extends Omit<SelectIconProps, 'size' | 'cla
 
 /** One row of a list: an agent, plus the repository heading it may open. */
 export interface SidebarAgentRow
-  extends Pick<AgentProps, 'name' | 'state' | 'step' | 'ticketId' | 'active' | 'title' | 'asleep' | 'kind'> {
+  extends Pick<AgentProps, 'name' | 'state' | 'step' | 'ticketId' | 'active' | 'title' | 'asleep' | 'kind' | 'color'> {
   /** Stable across renders — the agent's id, not an index. */
   id: string
   /**
@@ -518,6 +518,7 @@ function AgentRows({ list, compact }: { list: SidebarList; compact: boolean }) {
             title={agent.title}
             asleep={agent.asleep}
             kind={agent.kind}
+            color={agent.color}
             draggable={list.draggable}
             onClick={(event) => list.onSelectAgent?.(agent.id, event)}
             onDragStart={(event) => list.onAgentDragStart?.(agent.id, event)}

@@ -268,6 +268,7 @@ export function Sidebar() {
       title: [name, label, terminal.asleep ? t('sidebar.asleep') : undefined].filter(Boolean).join(' · '),
       active: activeId === terminal.id,
       kind: AGENT_KIND[terminal.metadata?.type ?? 'coder'],
+      color: terminal.metadata?.color,
       heading: showRepoHeaders && isGroupStart(list, index)
         ? {
           label: groupKey ? repoLabel(groupKey) : t('sidebar.group.noRepository'),

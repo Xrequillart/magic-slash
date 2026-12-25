@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CHAT_HEADER_HEIGHT, ChatHeader, ChatView, type ChatCommand, type ChatContextOffer, type MenuBarAnswer } from '@ds/desktop'
-import { FolderLock } from '@ds/desktop/icons'
+import { CHAT_HEADER_HEIGHT, ChatHeader, ChatView, type ChatCommand, type ChatContextOffer, type MenuBarAnswer, type SelectIconSetting } from '@ds/desktop'
+import { Bot, FolderLock, Palette, ShieldCheck } from '@ds/desktop/icons'
+import { PROJECT_COLORS } from '@ds/desktop/palette'
 import { DEFAULT_CODE_FONT_SIZE, DEFAULT_CHAT_PROMPT_COLOR, type ChatSnapshot, type NumberedChatSnapshot, type TerminalInfo } from '../../types'
 import { builtInCommands, mergeCommands, opensInTerminal, skillCommands } from './chatCommands'
 import { useStore } from '../store'
 import { useLocale, useT } from '../i18n'
 import { TerminalView } from './TerminalView'
 import { useCodeAppearance } from '../hooks/useCodeAppearance'
+import { useModelPicker } from '../hooks/useModelPicker'
+import { usePermissionMode, type PermissionModeControl } from '../hooks/usePermissionMode'
 import { useSessionHistory } from '../hooks/useSessionHistory'
 import { usePendingQuestion } from '../hooks/usePendingQuestion'
 import { useClaudeEmojiCompletion } from '../hooks/useClaudeEmojiCompletion'
@@ -166,6 +169,8 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
   )
 
   const history = useSessionHistory(terminal.id)
+  const modes = usePermissionMode(terminal.id, permissionMode)
+  const settings = useSessionSettings(terminal, modes, Boolean(question || resuming || waking))
   // What the header says the agent is doing, the blocking states first.
   const header = resuming || waking ? { status: t('chat.resuming') }
     : question || terminal.state === 'waiting' ? { status: t('chat.header.waiting'), tone: 'waiting' as const }
@@ -187,8 +192,9 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
             {...header}
             version={terminal.metadata?.usage?.version}
             model={terminal.metadata?.usage?.model}
-            mode={permissionMode && t(`chat.header.mode.${permissionMode}`)}
-            history={history}
+            mode={modes.mode && t(`chat.header.mode.${modes.mode}`)}
+            color={terminal.metadata?.color}
+            history={{ ...history, settings }}
             view={showChat ? 'chat' : 'terminal'}
             onViewChange={(view) => setDisplayMode(terminal.id, view)}
             switchLabel={t(showChat ? 'chat.mode.toTerminal' : 'chat.mode.toChat')}
@@ -202,7 +208,13 @@ export function AgentPane({ terminal, isVisible, isFocused }: AgentPaneProps) {
           translucent ground without the terminal's text showing through it. Under the
           chat, the terminal counts as hidden: it stops painting (see TerminalView). */}
       <div className={`absolute inset-x-0 bottom-0 ${showChat ? 'invisible' : ''}`} style={{ top: CHAT_HEADER_HEIGHT }}>
-        <TerminalView terminal={terminal} isVisible={isVisible && !showChat} isFocused={isFocused && !showChat} />
+        <TerminalView
+          terminal={terminal}
+          isVisible={isVisible && !showChat}
+          isFocused={isFocused && !showChat}
+          onModeChange={modes.onModeChange}
+          onModeReader={modes.bindReader}
+        />
       </div>
       {(isVisible || keptChat) && showChat && (
         // A kept chat out of sight skips style and layout altogether: `invisible` alone still
@@ -651,4 +663,69 @@ async function resolveFile(file: File): Promise<string | null> {
   if (own) return own
   if (!file.type.startsWith('image/')) return null
   return window.electronAPI.terminal.savePastedImage(new Uint8Array(await file.arrayBuffer()), file.type)
+}
+
+/** The eight first, those a repository is given on its own: with "none", one row of the menu. */
+const SESSION_COLORS = PROJECT_COLORS.slice(0, 8)
+
+/**
+ * WHAT THE MENU SETS ON THE SESSION: its model, its permission mode and its colour.
+ *
+ * The first two are typed into Claude Code, so they are refused while something else has its
+ * keyboard: a question or a permission it is asking, or a session still coming back.
+ */
+function useSessionSettings(terminal: TerminalInfo, modes: PermissionModeControl, busy: boolean): SelectIconSetting[] {
+  const t = useT()
+  const updateTerminalMetadata = useStore((s) => s.updateTerminalMetadata)
+  const models = useModelPicker(terminal.id, terminal.metadata?.usage?.modelId)
+  const disabled = busy || terminal.state === 'waiting' || Boolean(terminal.asleep)
+  const names = SESSION_COLORS.map((_, index) => t(`chat.color.${index}` as Parameters<typeof t>[0]))
+
+  return [
+    {
+      kind: 'choice',
+      id: 'model',
+      label: t('chat.header.model'),
+      icon: Bot,
+      value: terminal.metadata?.usage?.model,
+      items: models.options,
+      onOpen: models.onOpen,
+      loading: models.loading,
+      loadingLabel: models.labels.loading,
+      emptyLabel: models.labels.empty,
+      disabled,
+      onSelect: (item) => { if (!item.selected) models.onSelect(item.id) },
+    },
+    {
+      kind: 'choice',
+      id: 'mode',
+      label: t('chat.header.permissions'),
+      icon: ShieldCheck,
+      value: modes.mode && t(`chat.header.mode.${modes.mode}`),
+      items: modes.offered.map((mode) => ({ id: mode, label: t(`chat.header.mode.${mode}`), selected: mode === modes.mode })),
+      disabled,
+      onSelect: (item) => {
+        const wanted = modes.offered.find((mode) => mode === item.id)
+        if (!wanted) return
+        void modes.change(wanted).then((ok) => {
+          if (!ok) showToast(t('chat.header.modeFailed'), 'error')
+        })
+      },
+    },
+    {
+      kind: 'colors',
+      id: 'color',
+      label: t('chat.header.color'),
+      icon: Palette,
+      colors: SESSION_COLORS,
+      names,
+      noneLabel: t('chat.header.noColor'),
+      value: terminal.metadata?.color,
+      onChange: (color) => {
+        const metadata = { color: color || undefined }
+        updateTerminalMetadata(terminal.id, metadata)
+        void window.electronAPI.terminal.updateMetadata(terminal.id, metadata)
+      },
+    },
+  ]
 }

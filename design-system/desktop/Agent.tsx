@@ -234,6 +234,8 @@ export interface AgentProps {
    * it replaces the robot an idle row wears.
    */
   kind?: AgentKind
+  /** The colour a person gave the session, as a CSS colour, on its `kind` mark alone: the end of the row stays the state's. */
+  color?: string
   /** Margins and width. Not the grounds, the padding or any of the state colours. */
   className?: string
 }
@@ -253,6 +255,7 @@ export function Agent({
   compact = false,
   asleep = false,
   kind,
+  color,
   className = '',
 }: AgentProps) {
   useAgentStyles()
@@ -275,7 +278,7 @@ export function Agent({
   ) : state !== 'idle' ? (
     <span className={`flex flex-shrink-0 items-center ${STATES[state]}`}><StateGlyph state={state} /></span>
   ) : compact ? (
-    <span className={`flex items-center ${STATES.idle}`}><Icon glyph={kind ? KIND_MARKS[kind] : Bot} size="md" tone="inherit" /></span>
+    <span className={`flex items-center ${STATES.idle}`} style={{ color }}><Icon glyph={kind ? KIND_MARKS[kind] : Bot} size="md" tone="inherit" /></span>
   ) : null
 
   return (
@@ -297,7 +300,9 @@ export function Agent({
       {/* `min-w-0` on the growing child, or a flex item refuses to shrink below its
           content and the mark is pushed off the end instead of the name giving way. */}
       {!compact && kind && (
-        <Icon glyph={KIND_MARKS[kind]} size="sm" tone="inherit" className="flex-shrink-0 opacity-70" />
+        <span className={`flex flex-shrink-0 ${color ? '' : 'opacity-70'}`} style={{ color }}>
+          <Icon glyph={KIND_MARKS[kind]} size="sm" tone="inherit" />
+        </span>
       )}
       {!compact && (
         <span className="min-w-0 flex-1 truncate text-sm">

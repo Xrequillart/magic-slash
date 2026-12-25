@@ -11,6 +11,7 @@ const PROPS: PropRow[] = [
   { name: 'colors', type: 'readonly string[]', required: true, description: 'The colours offered, in the order drawn. A palette of the design system’s, never typed at the call site.' },
   { name: 'value', type: 'string', description: 'The one picked, compared without case. Absent: none is outlined.' },
   { name: 'onChange', type: '(color: string) => void', required: true, description: 'A swatch was picked. Re-picking the one already picked reports nothing.' },
+  { name: 'noneLabel', type: 'string', description: 'Adds a first swatch for no colour, under this name. It reports an empty string.' },
   { name: 'label', type: 'string', required: true, description: 'The group’s accessible name; each swatch’s is the label and its value.' },
   { name: 'disabled', type: 'boolean', fallback: 'false', description: 'Read-only: every swatch refuses.' },
 ]
