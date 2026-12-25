@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.152.4] - 2026-12-25
+
+### Added
+
+- **Desktop**: set a session's model, permission mode and colour from its menu
+
+### Fixed
+
+- **Desktop**: keep the global session's repository card while git has not answered
+
 ## [0.152.3] - 2026-12-24
 
 ### Added
@@ -5091,6 +5101,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.152.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.4
 [0.152.3]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.3
 [0.152.2]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.2
 [0.152.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.1
