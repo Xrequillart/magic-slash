@@ -6,6 +6,7 @@ import { ChevronRight } from './icons'
 import { Icon } from './Icon'
 import { Loader } from './Loader'
 import { Label } from './Label'
+import { scrollMoves } from './scrollMoves'
 import { Text } from './Text'
 import { UsageLimitBars, type UsageLimitBarsProps } from './UsageLimitBars'
 import type { IconComponent } from './types'
@@ -222,8 +223,8 @@ export function Menu({
   const close = useCallback(() => onClose(), [onClose])
 
   // THE PANEL IS NOT A DESCENDANT OF THE ANCHOR — that is what portalling costs — so
-  // containment is checked against both, and the scroll rule needs an exemption for the
-  // panel itself or scrolling a long menu would close the menu being scrolled.
+  // containment is checked against both. A scroll closes it only when it carries the anchor
+  // away (`scrollMoves`).
   useEffect(() => {
     if (!open) return
 
@@ -237,8 +238,7 @@ export function Menu({
       if (e.key === 'Escape') close()
     }
     const onScroll = (e: Event) => {
-      if (panelRef.current?.contains(e.target as Node)) return
-      close()
+      if (scrollMoves(e, anchor ?? null)) close()
     }
 
     // CAPTURED, not bubbled: a press on a canvas's ground never bubbles up here (xyflow's

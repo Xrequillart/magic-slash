@@ -99,6 +99,7 @@ export function ChatHeader({ version, status, tone = 'neutral', working = false,
             // The mark is where the row goes, so it changes with the view.
             icon: view === 'chat' ? SquareTerminal : MessageSquare,
             hint: switchHint,
+            keepOpen: true,
             onSelect: () => onViewChange(view === 'chat' ? 'terminal' : 'chat'),
           }}
           size="lg"

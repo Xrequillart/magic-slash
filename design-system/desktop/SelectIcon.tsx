@@ -5,6 +5,7 @@ import { Icon, type IconSize } from './Icon'
 import { ColorSwatches } from './ColorSwatches'
 import { Check, ChevronDown } from './icons'
 import { RAISED_PLATE, RAISED_PLATE_HOVER } from './plate'
+import { scrollMoves } from './scrollMoves'
 import { Text, type TextSize } from './Text'
 import type { IconComponent } from './types'
 
@@ -89,6 +90,8 @@ export interface SelectIconAction {
   icon: IconComponent
   /** The quiet trailing note: the shortcut that does the same. */
   hint?: string
+  /** The menu stays open on it: a switch, whose row then offers the way back. */
+  keepOpen?: boolean
   onSelect: () => void
 }
 
@@ -415,9 +418,8 @@ export function SelectIcon({
   // from its trigger.
   //
   // THE PANEL IS NOT A DESCENDANT OF THE TRIGGER — that is what portalling costs — so
-  // containment has to be checked against both, and the scroll rule needs an
-  // exemption for the panel itself or scrolling a long list would close the very list
-  // being scrolled.
+  // containment has to be checked against both. A scroll closes it only when it carries
+  // the trigger away (`scrollMoves`).
   useEffect(() => {
     // Nothing to listen for while the caller owns the state: `close` cannot act, so the
     // four listeners would be four no-ops on every document event.
@@ -433,8 +435,7 @@ export function SelectIcon({
       if (e.key === 'Escape') close()
     }
     const onScroll = (e: Event) => {
-      if (panelRef.current?.contains(e.target as Node)) return
-      close()
+      if (scrollMoves(e, triggerRef.current)) close()
     }
 
     document.addEventListener('mousedown', onPointerDown)
@@ -461,7 +462,7 @@ export function SelectIcon({
       panel={panel}
       onSelect={() => {
         one.onSelect()
-        close()
+        if (!one.keepOpen) close()
       }}
     />
   )

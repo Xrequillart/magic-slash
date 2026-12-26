@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { scrollMoves } from './scrollMoves'
 
 const VIEWPORT_MARGIN = 8
 
@@ -98,28 +99,15 @@ export function useAnchoredPanel(
       if (e.key === 'Escape') close()
     }
     /**
-     * A scroll anywhere but INSIDE the panel closes it.
+     * A scroll closes it only when it carries the trigger away (`scrollMoves`): the panel's
+     * own list, or a chat writing elsewhere on the page, moves nothing.
      *
-     * The listener has to be capture-phase — see below — which means it fires for a scroll
-     * in any descendant of the window, the panel's own content included. The panel's own
-     * scrolling moves nothing: there is no trigger to re-anchor to and nothing to close,
-     * and it is how you reach the entries past a `max-h`, so closing on it would make a
-     * long list unusable.
-     *
-     * This test is the twin's, word for word — `webapp/components/Dropdown.tsx` has always
-     * had it — so this is a DIVERGENCE being closed rather than a lesson learned from a new
-     * caller, and the parity claimed at the top of this file is what it restores. It was
-     * simply invisible here while every caller's panel was a short list that could not emit
-     * the event; nothing changes for those pickers.
-     *
-     * The half the hook cannot supply: a panel that scrolls must also carry
-     * `overscroll-contain`, or a wheel at either end of it chains outwards into a scroll
-     * this listener correctly reads as outside — and dismisses the panel at the moment the
-     * reader reaches the bottom of the list. The twin pairs the two the same way.
+     * A panel that scrolls must also carry `overscroll-contain`, or a wheel at either end of
+     * it chains outwards into a scroll of the trigger's own page, and dismisses the panel at
+     * the moment the reader reaches the bottom of the list.
      */
     const onScroll = (e: Event) => {
-      if (e.target instanceof Node && panelRef.current?.contains(e.target)) return
-      close()
+      if (scrollMoves(e, triggerRef.current)) close()
     }
 
     // CAPTURED, not bubbled: a press on a canvas's ground never bubbles up here (xyflow's
