@@ -94,8 +94,9 @@ export interface SelectIconAction {
 
 /**
  * A SETTING among the commands: a row that says its value, and changes it without leaving
- * the menu. `choice` unfolds its options under itself, one setting at a time; `colors` has
- * its swatches always out, and picking one leaves the menu open so the colour can be seen.
+ * the menu. Its options unfold under it, one setting at a time. A `choice` is a list of rows;
+ * `colors` wears the one in force at its end and unfolds into swatches, and picking one leaves
+ * the menu open so the colour can be seen.
  */
 export type SelectIconSetting =
   | {
@@ -635,46 +636,50 @@ function Setting({ setting, panel, unfolded, onToggle, onDone }: {
   onToggle: () => void
   onDone: () => void
 }) {
-  if (setting.kind === 'colors') {
-    return (
-      <div className={`${panel.row} text-text-secondary`}>
-        <div className="flex items-center gap-3">
-          <Icon glyph={setting.icon} size={panel.mark} tone="inherit" className="flex-shrink-0 text-accent" />
-          <Text size={panel.item} tone="inherit" className="truncate">{setting.label}</Text>
-        </div>
-        <ColorSwatches
-          colors={setting.colors}
-          names={setting.names}
-          noneLabel={setting.noneLabel}
-          value={setting.value}
-          onChange={setting.onChange}
-          label={setting.label}
-          columns={setting.colors.length + (setting.noneLabel ? 1 : 0)}
-          className="mt-2"
-        />
-      </div>
-    )
-  }
-
-  const open = unfolded && !setting.disabled
+  const disabled = setting.kind === 'choice' && setting.disabled
+  const open = unfolded && !disabled
   return (
     <>
       <button
         type="button"
         role="menuitem"
         aria-expanded={open}
-        disabled={setting.disabled}
+        disabled={disabled}
         onClick={onToggle}
         className={`flex w-full items-center gap-3 rounded-lg border-none bg-transparent text-left text-text-secondary transition-colors ${panel.row} ${
-          setting.disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:bg-ink/5 hover:text-ink'
+          disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:bg-ink/5 hover:text-ink'
         }`}
       >
         <Icon glyph={setting.icon} size={panel.mark} tone="inherit" className="flex-shrink-0 text-accent" />
         <Text size={panel.item} tone="inherit" className="flex-shrink-0">{setting.label}</Text>
-        <span className={`${panel.small} ml-auto truncate text-text-secondary/60`}>{setting.value}</span>
+        {setting.kind === 'colors' && setting.value ? (
+          <span
+            role="img"
+            aria-label={setting.names?.[setting.colors.indexOf(setting.value)] ?? setting.value}
+            className="ml-auto h-4 w-4 flex-shrink-0 rounded-md"
+            style={{ backgroundColor: setting.value }}
+          />
+        ) : (
+          <span className={`${panel.small} ml-auto truncate text-text-secondary/60`}>
+            {setting.kind === 'colors' ? setting.noneLabel : setting.value}
+          </span>
+        )}
         <Icon glyph={ChevronDown} size="xs" tone="inherit" className={`flex-shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && (
+      {open && setting.kind === 'colors' && (
+        <div className="px-2.5 pb-2 pt-1">
+          <ColorSwatches
+            colors={setting.colors}
+            names={setting.names}
+            noneLabel={setting.noneLabel}
+            value={setting.value}
+            onChange={setting.onChange}
+            label={setting.label}
+            columns={setting.colors.length + (setting.noneLabel ? 1 : 0)}
+          />
+        </div>
+      )}
+      {open && setting.kind === 'choice' && (
         <div className="flex flex-col gap-px pl-7">
           {setting.loading ? (
             <Message panel={panel}>{setting.loadingLabel ?? ''}</Message>
