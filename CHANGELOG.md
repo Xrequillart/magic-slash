@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.154.0] - 2026-12-29
+
+### Added
+
+- **Desktop**: answer each point to test, and send what fails to Claude
+- **Start**: write how to check each point left to the user
+
 ## [0.153.1] - 2026-12-26
 
 ### Changed
@@ -5123,6 +5130,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.154.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.154.0
 [0.153.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.153.1
 [0.153.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.153.0
 [0.152.4]: https://github.com/xrequillart/magic-slash/releases/tag/v0.152.4
