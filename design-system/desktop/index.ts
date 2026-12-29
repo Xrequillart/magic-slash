@@ -146,7 +146,7 @@ export type { ContextAgentCardProps, ContextAgentModelOption, ContextAgentModelP
 export { ChecklistCard, CHECKLIST_VERDICT_MARK } from './ChecklistCard'
 export type { ChecklistCardProps, ChecklistVerdict } from './ChecklistCard'
 export { ToVerifyCard } from './ToVerifyCard'
-export type { ToVerifyCardItem, ToVerifyCardProps } from './ToVerifyCard'
+export type { ToVerifyAnswer, ToVerifyCardItem, ToVerifyCardProps, ToVerifyLabels } from './ToVerifyCard'
 export { ReviewResultCard } from './ReviewResultCard'
 export type {
   ReviewResultCardProps,

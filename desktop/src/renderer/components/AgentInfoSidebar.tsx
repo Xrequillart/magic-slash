@@ -451,6 +451,7 @@ export function AgentInfoSidebar() {
   const toVerifyCard = useToVerifyCard({
     terminalId: inspectedTerminalId ?? '',
     items: metadata?.toVerify,
+    state: activeTerminal?.state,
     updateTerminalMetadata,
   })
 

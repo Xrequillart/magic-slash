@@ -15,7 +15,9 @@ import { reviewCommentsOutByDefault, reviewResultOutByDefault, toVerifyOutByDefa
   isToVerifyOpen,
   isCommitsOpen,
   commitsOutByDefault,
+  reportToVerify,
   toggleToVerify,
+  toVerifyIds,
 } from './utils'
 import { t as translate, type MessageKey } from '../../../i18n'
 
@@ -404,6 +406,30 @@ describe('toggleToVerify', () => {
     const next = toggleToVerify(items, 0, true)
     expect(next).not.toBe(items)
     expect(items).toEqual(snapshot)
+  })
+})
+
+describe('reportToVerify', () => {
+  const items = [{ text: 'a', kind: '', checked: true }, { text: 'b', kind: '', checked: false }]
+
+  it('takes the tick back and hands the problem to the agent', () => {
+    const next = reportToVerify(items, 0, '  blurry ')
+    expect(next[0]).toEqual({ text: 'a', kind: '', checked: false, problem: { text: 'blurry', state: 'fixing' } })
+    expect(next[1]).toBe(items[1])
+    expect(reportToVerify(items, -1, 'x')).toBe(items)
+  })
+
+  it('is settled by the next answer', () => {
+    expect(toggleToVerify(reportToVerify(items, 0, 'blurry'), 0, true)[0]).not.toHaveProperty('problem')
+  })
+})
+
+describe('toVerifyIds', () => {
+  it('tells apart twins and worktrees, and survives a row added before', () => {
+    const list = [{ text: 'a', source: '/w' }, { text: 'a', source: '/w' }, { text: 'a', source: '/x' }].map((i) => ({ ...i, kind: '', checked: false }))
+    const ids = toVerifyIds(list)
+    expect(new Set(ids).size).toBe(3)
+    expect(toVerifyIds([{ text: 'new', kind: '', checked: false }, ...list]).slice(1)).toEqual(ids)
   })
 })
 

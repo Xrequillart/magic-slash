@@ -402,7 +402,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   pullrequestcard: ['buttonicon', 'collapsibleline', 'icon', 'text'],
   prstatusrows: ['checklist', 'avatar', 'icon', 'text'],
   checklistcard: ['collapsibleline', 'icon', 'text'],
-  toverifycard: ['card', 'icon', 'text'],
+  toverifycard: ['card', 'icon', 'text', 'button', 'input'],
   reviewresultcard: ['icon', 'status', 'text'],
   fieldtable: ['button', 'text'],
   factlist: ['status', 'text'],

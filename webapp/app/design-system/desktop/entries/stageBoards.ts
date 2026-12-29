@@ -121,11 +121,23 @@ const ITEMS = [
   { text: 'The list parser still passes its tests', kind: 'Terminal', command: 'npx vitest run desktop/src/main/store/to-verify-file.test.ts' },
 ]
 
+export const TO_VERIFY_LABELS: ToVerifyCardProps['labels'] = {
+  works: 'It works',
+  broken: 'It does not work',
+  reopen: 'Test it again',
+  placeholder: 'What goes wrong?',
+  cancel: 'Cancel',
+  send: 'Send to Claude',
+  fixing: 'Claude is on it, test it again afterwards',
+  retest: 'Claude has answered, test it again',
+}
+
 export const toVerify = (checked: number): ToVerifyCardProps => ({
   title: 'To test by you',
   helper: 'The agent could not verify these points. They will be carried into the PR for the reviewer.',
   items: ITEMS.map((item, i) => ({ ...item, checked: i < checked })),
-  onToggle: noop,
+  labels: TO_VERIFY_LABELS,
+  onOpen: noop,
 })
 
 export const CHANGES: ChangesCardProps = {

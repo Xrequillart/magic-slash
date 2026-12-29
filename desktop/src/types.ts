@@ -1407,6 +1407,13 @@ export interface ToVerifyItem {
   text: string
   /** A short free-form category (`visual`, `sync`, `account`…); '' when the agent gave none. */
   kind: string
+  /** How to check it, in a sentence or two. Absent on the lists written before it existed. */
+  how?: string
+  /**
+   * What the user saw go wrong, and where it stands: `fixing` from the moment it is sent to the
+   * agent until its turn ends, then `retest`. Written by the app only, never read from the file.
+   */
+  problem?: { text: string; state: 'fixing' | 'retest' }
   /**
    * What to run to perform the check, when it takes one: a shell command, a SQL query, a
    * curl… Drawn as a code block the user copies from. Absent when the check is by eye.

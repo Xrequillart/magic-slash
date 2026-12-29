@@ -2446,6 +2446,17 @@ export const en = {
   'agentInfo.planner.kind.story': 'Story',
   'agentInfo.toVerify.title': 'To test by you',
   'agentInfo.toVerify.helper': 'The agent could not verify these points. They will be carried into the PR for the reviewer.',
+  'agentInfo.toVerify.works': 'It works',
+  'agentInfo.toVerify.broken': 'It does not work',
+  'agentInfo.toVerify.reopen': 'Test it again',
+  'agentInfo.toVerify.placeholder': 'What goes wrong?',
+  'agentInfo.toVerify.send': 'Send to Claude',
+  'agentInfo.toVerify.fixing': 'Claude is on it, test it again afterwards',
+  'agentInfo.toVerify.retest': 'Claude has answered, test it again',
+  'agentInfo.toVerify.problems.one': '1 problem',
+  'agentInfo.toVerify.problems.other': '{count} problems',
+  'agentInfo.toVerify.fix': 'the fix',
+  'agentInfo.toVerify.prompt': 'I tested this point by hand and it does not work: "{point}". What I see: {problem}\n\nFix it, then tell me when I can test it again.',
   // ── Agent info: the reviewer column (#347) ──
   // /magic:review on a colleague's PR. "Post" and "comments" are that skill's own words.
   'agentInfo.reviewer.session': 'Review session',

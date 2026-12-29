@@ -21,10 +21,11 @@ export const MAX_TO_VERIFY_BYTES = 64 * 1024
 export const MAX_TO_VERIFY_ITEMS = 20
 export const MAX_TO_VERIFY_TEXT = 300
 export const MAX_TO_VERIFY_KIND = 60
+export const MAX_TO_VERIFY_HOW = 500
 /** A command or a query, a few lines at most; past this it is not one to paste. */
 export const MAX_TO_VERIFY_COMMAND = 2000
 
-export type ToVerifyEntry = Pick<ToVerifyItem, 'text' | 'kind' | 'command'>
+export type ToVerifyEntry = Pick<ToVerifyItem, 'text' | 'kind' | 'how' | 'command'>
 
 /**
  * The entries of `<repoPath>/.magic/to-verify.json`, or null when there is no usable list
@@ -32,7 +33,7 @@ export type ToVerifyEntry = Pick<ToVerifyItem, 'text' | 'kind' | 'command'>
  * anywhere but that file (a symlinked `.magic` or file pointing elsewhere is refused).
  *
  * An entry without a non-empty `text` string is dropped; `kind` is optional (default '').
- * Both are trimmed and truncated. `command` is optional too: kept only when it is a
+ * Both are trimmed and truncated, as is `how`, kept only when it says something. `command` is optional too: kept only when it is a
  * non-empty string, trimmed at its ends (its own lines and indentation are the command's)
  * and truncated. An empty array is a real answer: the agent verified
  * everything. Never throws.
@@ -50,7 +51,7 @@ export function readToVerifyFile(repoPath: string): ToVerifyEntry[] | null {
     const entries: ToVerifyEntry[] = []
     for (const raw of parsed) {
       if (!raw || typeof raw !== 'object') continue
-      const { text, kind, command } = raw as { text?: unknown; kind?: unknown; command?: unknown }
+      const { text, kind, how, command } = raw as { text?: unknown; kind?: unknown; how?: unknown; command?: unknown }
       if (typeof text !== 'string') continue
       const trimmed = text.trim()
       if (!trimmed) continue
@@ -58,6 +59,8 @@ export function readToVerifyFile(repoPath: string): ToVerifyEntry[] | null {
         text: trimmed.slice(0, MAX_TO_VERIFY_TEXT),
         kind: typeof kind === 'string' ? kind.trim().slice(0, MAX_TO_VERIFY_KIND) : '',
       }
+      const steps = typeof how === 'string' ? how.trim() : ''
+      if (steps) entry.how = steps.slice(0, MAX_TO_VERIFY_HOW)
       const code = typeof command === 'string' ? command.trim() : ''
       if (code) entry.command = code.slice(0, MAX_TO_VERIFY_COMMAND)
       entries.push(entry)
@@ -87,15 +90,18 @@ function rowKeys(items: SourcedEntry[]): string[] {
 }
 
 /**
- * The incoming list, with the user's ticks carried over: a row whose worktree and text match
- * one already shown keeps its `checked`, anything new starts unticked. Items no longer sent
+ * The incoming list, with the user's answers carried over: a row whose worktree and text match
+ * one already shown keeps its `checked` and its `problem`, anything new starts unticked. Items no longer sent
  * are dropped — the list is replaced whole, like every array in the metadata.
  */
 export function mergeToVerify(previous: ToVerifyItem[] | undefined, incoming: SourcedEntry[]): ToVerifyItem[] {
   const before = previous ?? []
   const previousKeys = rowKeys(before)
-  const ticked = new Set(previousKeys.filter((_, i) => before[i].checked))
-  return rowKeys(incoming).map((key, i) => ({ ...incoming[i], checked: ticked.has(key) }))
+  const answered = new Map(previousKeys.map((key, i) => [key, before[i]]))
+  return rowKeys(incoming).map((key, i) => {
+    const { checked = false, problem } = answered.get(key) ?? {}
+    return { ...incoming[i], checked, ...(problem ? { problem } : {}) }
+  })
 }
 
 /**
@@ -120,12 +126,16 @@ export function collectToVerify(
  * of the agent's turns: an agent asked to edit `.magic/to-verify.json` outside /magic:start
  * does not ping the app, and the card must follow all the same. The ticks carry over as in
  * `collectToVerify`; a list equal to the one held is no write, so an idle turn costs a read.
+ *
+ * THE END OF A TURN IS ALSO WHEN A REPORTED PROBLEM COMES BACK to the user: the agent was
+ * asked to fix it and has answered, so it is theirs to test again, file or no file.
  */
 export function refreshedToVerify(
   repositories: string[] | undefined,
   previous: ToVerifyItem[] | undefined,
 ): ToVerifyItem[] | null {
-  const next = collectToVerify(repositories, previous)
+  const next = (collectToVerify(repositories, previous) ?? previous)?.map((item): ToVerifyItem =>
+    item.problem?.state === 'fixing' ? { ...item, problem: { ...item.problem, state: 'retest' } } : item)
   if (!next) return null
   return JSON.stringify(next) === JSON.stringify(previous ?? []) ? null : next
 }

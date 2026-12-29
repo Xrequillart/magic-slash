@@ -5,7 +5,7 @@ import { Github, Globe, Lightbulb, ListTodo, Play, TicketPlus, VSCode } from '@d
 import type { DesktopTheme } from '@/lib/desktopTheme'
 import { EntryHeader, EntrySection, PropsTable, Snippet, Specimen, Stage, type PropRow } from '../parts'
 import { usesOf } from './ids'
-import { BOARDS, type StageBoard } from './stageBoards'
+import { BOARDS, TO_VERIFY_LABELS, type StageBoard } from './stageBoards'
 
 const PROPS: PropRow[] = [
   {
@@ -138,7 +138,8 @@ const TO_VERIFY = {
     { text: 'Invoices over 50 lines round to the same total as the accounting export', kind: 'Real data', checked: true },
     { text: 'The PDF shows the VAT line once, under the total', kind: 'Visual rendering', checked: false },
   ],
-  onToggle: noop,
+  labels: TO_VERIFY_LABELS,
+  onOpen: noop,
 }
 
 const REPOSITORIES = [
