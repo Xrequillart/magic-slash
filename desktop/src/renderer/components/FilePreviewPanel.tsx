@@ -313,8 +313,10 @@ export default function FilePreviewPanel() {
     // Back to the changed regions on every file: the mode is a way of reading THIS
     // file, not a preference, and carrying it over would open the next file expanded
     // with a toggle the reader does not remember pressing.
-    setShowWholeFile(false)
-    setPrevShowWholeFile(false)
+    //
+    // Except when a LINE was asked for: it may sit outside the changed regions.
+    setShowWholeFile(Boolean(selectedFile?.line))
+    setPrevShowWholeFile(Boolean(selectedFile?.line))
     setCanExpand(false)
     resetGeometry()
   } else if (!review && showWholeFile !== prevShowWholeFile) {
@@ -394,6 +396,15 @@ export default function FilePreviewPanel() {
     if (!content) return
 
     const rows = [...content.querySelectorAll<HTMLElement>('.line[data-diff]')]
+
+    // The line the file was opened on, if any. A removed row carries the OLD file's number,
+    // so it is never the one meant.
+    const askedLine = selectedFile?.line
+      ? content.querySelector<HTMLElement>(`.line[data-line="${selectedFile.line}"]:not([data-diff="remove"])`)
+      : null
+    // The same file opened on another line keeps its rows: the previous mark goes first.
+    for (const marked of content.querySelectorAll('.line[data-asked]')) if (marked !== askedLine) marked.removeAttribute('data-asked')
+    askedLine?.setAttribute('data-asked', '')
 
     // Resolved from the DOM rather than assumed to be `scrollRef`, because the answer
     // carries a second meaning: no scrollable ancestor means no scrollable overflow, so
@@ -475,7 +486,7 @@ export default function FilePreviewPanel() {
         // Single-file mode keeps the rule it always had: go to the first change, or
         // leave the scroll alone. With no `data-diff` row — the spec preview's case —
         // `selectScrollTop` answers null and that panel's own scrolling is untouched.
-        : selectScrollTop(measured.blocks, view)
+        : askedLine ? scrollTargetFor(askedLine, containerTop, view, measuredContextPx) : selectScrollTop(measured.blocks, view)
 
       if (target !== null) {
         // Written directly rather than animated: this is not a step the reader asked

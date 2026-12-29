@@ -41,6 +41,11 @@ const PROPS: PropRow[] = [
     description: 'What it is working on — the ticket badge, the status picker, the two editable fields. TitleAgentCard’s own arguments.',
   },
   {
+    name: 'toReview',
+    type: 'ToReviewCardProps',
+    description: 'What to read again before the pull request: the agent’s own choices and its fragile points. ToReviewCard’s own arguments.',
+  },
+  {
     name: 'toVerify',
     type: 'ToVerifyCardProps',
     description:
@@ -261,6 +266,7 @@ export function SidebarAgentCoderInfoEntry({
                   identity={board.identity}
                   currentStep={board.currentStep}
                   toVerify={board.toVerify}
+                  toReview={board.toReview}
                   changes={board.changes}
                   scripts={board.scripts}
                   pullRequest={board.pullRequest}

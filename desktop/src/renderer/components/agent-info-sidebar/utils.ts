@@ -278,7 +278,7 @@ export function reportToVerify(items: ToVerifyItem[], index: number, text: strin
  * One id per row, stable while the list is replaced around it: its worktree, its text, and
  * which occurrence of that pair it is. What the card opens and drafts is remembered by it.
  */
-export function toVerifyIds(items: readonly ToVerifyItem[]): string[] {
+export function listRowIds(items: readonly { source?: string; text: string }[]): string[] {
   const seen = new Map<string, number>()
   return items.map(({ source = '', text }) => {
     const base = `${source}\u0000${text}`

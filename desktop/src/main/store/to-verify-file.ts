@@ -1,22 +1,16 @@
-import * as fs from 'fs'
-import * as path from 'path'
 import type { ToVerifyItem } from '../../types'
+import { listText, readMagicList, rowKeys } from './magic-list-file'
 
 /**
  * The "to verify" list /magic:start leaves at the end of its run: what the agent could not
  * check on its own (a visual rendering, a cloud sync, a real account…).
  *
  * The skill writes `<worktree>/.magic/to-verify.json` and pings `GET /start/to-verify`; the
- * app reads the file here. Same discipline as `spec-file.ts`: the ping arrives on a
- * loopback server whose port sits in a world-readable file, so what is read must be the
- * file this app expects and nothing a symlink points it at, it is size-capped before a
- * byte is read, and nothing here throws — a hook ping has nowhere to put an exception.
+ * app reads the file here, through `readMagicList`.
  */
 
 /** Where the skill writes the list, relative to a worktree. */
 export const TO_VERIFY_FILE = '.magic/to-verify.json'
-/** A list is a handful of short lines; past this the file is not one. */
-export const MAX_TO_VERIFY_BYTES = 64 * 1024
 /** The most items kept, across every worktree of the agent. */
 export const MAX_TO_VERIFY_ITEMS = 20
 export const MAX_TO_VERIFY_TEXT = 300
@@ -39,55 +33,26 @@ export type ToVerifyEntry = Pick<ToVerifyItem, 'text' | 'kind' | 'how' | 'comman
  * everything. Never throws.
  */
 export function readToVerifyFile(repoPath: string): ToVerifyEntry[] | null {
-  try {
-    const realRepo = fs.realpathSync(repoPath)
-    const real = fs.realpathSync(path.join(repoPath, TO_VERIFY_FILE))
-    // Every link resolved, the file must still be THIS worktree's list.
-    if (real !== path.join(realRepo, TO_VERIFY_FILE)) return null
-    const stat = fs.statSync(real)
-    if (!stat.isFile() || stat.size > MAX_TO_VERIFY_BYTES) return null
-    const parsed: unknown = JSON.parse(fs.readFileSync(real, 'utf-8'))
-    if (!Array.isArray(parsed)) return null
-    const entries: ToVerifyEntry[] = []
-    for (const raw of parsed) {
-      if (!raw || typeof raw !== 'object') continue
-      const { text, kind, how, command } = raw as { text?: unknown; kind?: unknown; how?: unknown; command?: unknown }
-      if (typeof text !== 'string') continue
-      const trimmed = text.trim()
-      if (!trimmed) continue
-      const entry: ToVerifyEntry = {
-        text: trimmed.slice(0, MAX_TO_VERIFY_TEXT),
-        kind: typeof kind === 'string' ? kind.trim().slice(0, MAX_TO_VERIFY_KIND) : '',
-      }
-      const steps = typeof how === 'string' ? how.trim() : ''
-      if (steps) entry.how = steps.slice(0, MAX_TO_VERIFY_HOW)
-      const code = typeof command === 'string' ? command.trim() : ''
-      if (code) entry.command = code.slice(0, MAX_TO_VERIFY_COMMAND)
-      entries.push(entry)
-      if (entries.length >= MAX_TO_VERIFY_ITEMS) break
-    }
-    return entries
-  } catch {
-    return null
+  const list = readMagicList(repoPath, TO_VERIFY_FILE)
+  if (!list) return null
+  const entries: ToVerifyEntry[] = []
+  for (const raw of list) {
+    if (!raw || typeof raw !== 'object') continue
+    const fields = raw as Record<string, unknown>
+    const text = listText(fields.text, MAX_TO_VERIFY_TEXT)
+    if (!text) continue
+    const entry: ToVerifyEntry = { text, kind: listText(fields.kind, MAX_TO_VERIFY_KIND) }
+    const how = listText(fields.how, MAX_TO_VERIFY_HOW)
+    if (how) entry.how = how
+    const command = listText(fields.command, MAX_TO_VERIFY_COMMAND)
+    if (command) entry.command = command
+    entries.push(entry)
+    if (entries.length >= MAX_TO_VERIFY_ITEMS) break
   }
+  return entries
 }
 
 type SourcedEntry = ToVerifyEntry & Pick<ToVerifyItem, 'source'>
-
-/**
- * One key per row: its worktree, its text, and which occurrence of that pair it is. The
- * occurrence keeps two identical sentences of the same worktree apart, so a tick lands on
- * the row the user clicked and never spreads to its twin.
- */
-function rowKeys(items: SourcedEntry[]): string[] {
-  const seen = new Map<string, number>()
-  return items.map((item) => {
-    const base = `${item.source ?? ''}\u0000${item.text}`
-    const n = seen.get(base) ?? 0
-    seen.set(base, n + 1)
-    return `${base}\u0000${n}`
-  })
-}
 
 /**
  * The incoming list, with the user's answers carried over: a row whose worktree and text match

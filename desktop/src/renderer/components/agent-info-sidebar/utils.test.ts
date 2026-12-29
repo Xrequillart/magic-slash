@@ -17,7 +17,7 @@ import { reviewCommentsOutByDefault, reviewResultOutByDefault, toVerifyOutByDefa
   commitsOutByDefault,
   reportToVerify,
   toggleToVerify,
-  toVerifyIds,
+  listRowIds,
 } from './utils'
 import { t as translate, type MessageKey } from '../../../i18n'
 
@@ -424,12 +424,12 @@ describe('reportToVerify', () => {
   })
 })
 
-describe('toVerifyIds', () => {
+describe('listRowIds', () => {
   it('tells apart twins and worktrees, and survives a row added before', () => {
-    const list = [{ text: 'a', source: '/w' }, { text: 'a', source: '/w' }, { text: 'a', source: '/x' }].map((i) => ({ ...i, kind: '', checked: false }))
-    const ids = toVerifyIds(list)
+    const list = [{ text: 'a', source: '/w' }, { text: 'a', source: '/w' }, { text: 'a', source: '/x' }]
+    const ids = listRowIds(list)
     expect(new Set(ids).size).toBe(3)
-    expect(toVerifyIds([{ text: 'new', kind: '', checked: false }, ...list]).slice(1)).toEqual(ids)
+    expect(listRowIds([{ text: 'new' }, ...list]).slice(1)).toEqual(ids)
   })
 })
 

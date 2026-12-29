@@ -80,6 +80,7 @@ import { ReviewThreadLineEntry } from './entries/ReviewThreadLineEntry'
 import { ReviewCommentCardEntry } from './entries/ReviewCommentCardEntry'
 import { ReviewCommentsSectionEntry } from './entries/ReviewCommentsSectionEntry'
 import { ChecklistCardEntry } from './entries/ChecklistCardEntry'
+import { ToReviewCardEntry } from './entries/ToReviewCardEntry'
 import { ToVerifyCardEntry } from './entries/ToVerifyCardEntry'
 import { ReviewResultCardEntry } from './entries/ReviewResultCardEntry'
 import { FieldTableEntry } from './entries/FieldTableEntry'
@@ -279,6 +280,7 @@ const ENTRIES: Record<
   pullrequestcard: PullRequestCardEntry,
   prstatusrows: PRStatusRowsEntry,
   checklistcard: ChecklistCardEntry,
+  toreviewcard: ToReviewCardEntry,
   toverifycard: ToVerifyCardEntry,
   reviewresultcard: ReviewResultCardEntry,
   fieldtable: FieldTableEntry,

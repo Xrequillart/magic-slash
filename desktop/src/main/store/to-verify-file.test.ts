@@ -4,7 +4,6 @@ import * as os from 'os'
 import * as path from 'path'
 import {
   collectToVerify,
-  MAX_TO_VERIFY_BYTES,
   MAX_TO_VERIFY_COMMAND,
   MAX_TO_VERIFY_ITEMS,
   MAX_TO_VERIFY_KIND,
@@ -13,6 +12,7 @@ import {
   readToVerifyFile,
   refreshedToVerify,
 } from './to-verify-file'
+import { MAX_MAGIC_LIST_BYTES } from './magic-list-file'
 
 /**
  * The "to verify" list /magic:start leaves in `.magic/to-verify.json`. Real files in a
@@ -78,7 +78,7 @@ describe('readToVerifyFile', () => {
   })
 
   it('is null past the size ceiling', () => {
-    writeList(REPO, `[${' '.repeat(MAX_TO_VERIFY_BYTES)}]`)
+    writeList(REPO, `[${' '.repeat(MAX_MAGIC_LIST_BYTES)}]`)
     expect(readToVerifyFile(REPO)).toBeNull()
   })
 

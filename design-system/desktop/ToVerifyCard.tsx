@@ -2,10 +2,10 @@ import { useInsertionEffect, useRef } from 'react'
 import { Card } from './Card'
 import { CardHeading, type CardCollapse } from './CardHeading'
 import { Button } from './Button'
+import { CardReply } from './CardReply'
 import { CopyButton } from './CopyButton'
 import { Icon } from './Icon'
-import { ArrowUp, Check, ChevronDown, ListChecks, X } from './icons'
-import { Input } from './Input'
+import { Check, ChevronDown, ListChecks, X } from './icons'
 import { Reveal } from './Reveal'
 import { Text } from './Text'
 
@@ -227,38 +227,16 @@ function Answer({ index, checked, labels, answer }: { index: number; checked: bo
       </div>
     )
   }
-  const blocked = Boolean(answer.locked) || !answer.draft.trim()
-  const send = () => { if (!blocked && !answer.sending) answer.onSend(index) }
   return (
-    <div className="flex flex-col gap-2 pt-1">
-      <Input
-        multiline
-        rows={3}
-        size="lg"
-        resize="none"
-        autoFocus
-        placeholder={labels.placeholder}
-        value={answer.draft}
-        onChange={answer.onDraft}
-        className="w-full"
-        onKeyDown={(event) => {
-          // The chat's own keys: Enter sends, Shift+Enter is a new line.
-          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault()
-            send()
-          } else if (event.key === 'Escape') {
-            event.stopPropagation()
-            answer.onReporting(false)
-          }
-        }}
-      />
-      <div className="flex justify-end gap-2">
-        <Button size="md" still disabled={answer.sending} onClick={() => answer.onReporting(false)}>{labels.cancel}</Button>
-        <Button tone="accent" size="md" still icon={ArrowUp} disabled={blocked} busy={answer.sending} title={answer.locked} onClick={send}>
-          {labels.send}
-        </Button>
-      </div>
-    </div>
+    <CardReply
+      draft={answer.draft}
+      onDraft={answer.onDraft}
+      onCancel={() => answer.onReporting(false)}
+      onSend={() => answer.onSend(index)}
+      sending={answer.sending}
+      locked={answer.locked}
+      labels={labels}
+    />
   )
 }
 

@@ -18,6 +18,7 @@ import { StartAgentCard, type StartAgentCardProps } from './StartAgentCard'
 import type { StepStatusItem } from './StepStatusList'
 import { TicketSummaryCard, type TicketSummaryCardProps } from './TicketSummaryCard'
 import { AgentSubject, TitleAgentCard, type TitleAgentCardProps } from './TitleAgentCard'
+import { ToReviewCard, type ToReviewCardProps } from './ToReviewCard'
 import { ToVerifyCard, type ToVerifyCardProps } from './ToVerifyCard'
 
 /**
@@ -101,6 +102,7 @@ export type CoderStageContent =
   | 'setup'
   | 'plan'
   | 'changes'
+  | 'toReview'
   | 'toVerify'
   | 'pullRequest'
   | 'reviewComments'
@@ -126,9 +128,9 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
   prep: ['setup', 'commits', 'changes'],
   plan: ['plan', 'commits', 'changes'],
   code: ['plan', 'commits', 'changes'],
-  commit: ['toVerify', 'commits', 'changes'],
-  pr: ['toVerify', 'commits', 'changes', 'reviewComments'],
-  review: ['toVerify', 'commits', 'changes', 'reviewComments'],
+  commit: ['toReview', 'toVerify', 'commits', 'changes'],
+  pr: ['toReview', 'toVerify', 'commits', 'changes', 'reviewComments'],
+  review: ['toReview', 'toVerify', 'commits', 'changes', 'reviewComments'],
   // No commits once the pull request is merged: the summary says how many there were.
   merged: ['summary', 'changes'],
   done: ['summary', 'changes'],
@@ -137,7 +139,7 @@ const STAGE_CONTENT: Record<StageId, readonly CoderStageContent[]> = {
 /**
  * ONE ORDER FOR EVERY STEP, under the current step: THE PULL REQUEST FIRST, at every step and in
  * every column, as soon as there is one (like the files changed, no step leaves it out); then what
- * the step is about (setup, plan or summary), then the test list with its boxes, the commits, the files changed, the pull
+ * the step is about (setup, plan or summary), then what to read again, the test list, the commits, the files changed, the pull
  * request, and its review comments. A step picks WHICH of these it shows (`STAGE_CONTENT`, or
  * a `contentOverride`); it never reorders them, so a card keeps its place from one step to
  * the next and the commits always sit right above the files they take from.
@@ -146,6 +148,7 @@ const CONTENT_ORDER: readonly CoderStageContent[] = [
   'setup',
   'plan',
   'summary',
+  'toReview',
   'toVerify',
   'commits',
   'changes',
@@ -192,6 +195,8 @@ export interface SidebarAgentCoderInfoProps {
   ticket?: TitleAgentCardProps
   /** What the agent could not verify itself, for the person to test. `ToVerifyCard`'s. Drawn only with items. */
   toVerify?: ToVerifyCardProps
+  /** What to read again before the pull request, riskiest first. `ToReviewCard`'s. */
+  toReview?: ToReviewCardProps
   /** One per attached repository, in the order they should be read. */
   repositories?: CoderRepository[]
   /**
@@ -311,6 +316,7 @@ function StageColumn({
   pullRequest,
   reviewComments,
   toVerify,
+  toReview,
   changes,
   summary,
   setup,
@@ -329,6 +335,7 @@ function StageColumn({
   | 'pullRequest'
   | 'reviewComments'
   | 'toVerify'
+  | 'toReview'
   | 'changes'
   | 'summary'
   | 'setup'
@@ -364,6 +371,8 @@ function StageColumn({
         return changes && <ChangesCard key={kind} {...changes} className={BAND} />
       case 'toVerify':
         return toVerify && toVerify.items.length > 0 && <ToVerifyCard key={kind} {...toVerify} className={BAND} />
+      case 'toReview':
+        return toReview && toReview.items.length > 0 && <ToReviewCard key={kind} {...toReview} className={BAND} />
       case 'pullRequest':
         return pullRequest && <PRWatchCard key={kind} {...pullRequest} className={BAND} />
       case 'reviewComments':
@@ -426,6 +435,7 @@ export function SidebarAgentCoderInfo({
   usage,
   ticket,
   toVerify,
+  toReview,
   repositories,
   addRepository,
   repositorySelector,
@@ -448,7 +458,7 @@ export function SidebarAgentCoderInfo({
   className = '',
 }: SidebarAgentCoderInfoProps) {
   const empty =
-    !identity && !start && !usage && !ticket && !toVerify?.items.length && !repositories?.length && !addRepository
+    !identity && !start && !usage && !ticket && !toVerify?.items.length && !toReview?.items.length && !repositories?.length && !addRepository
 
   return (
     <>
@@ -461,6 +471,7 @@ export function SidebarAgentCoderInfo({
           pullRequest={pullRequest}
           reviewComments={reviewComments}
           toVerify={toVerify}
+          toReview={toReview}
           changes={changes}
           summary={summary}
           setup={setup}
@@ -486,6 +497,7 @@ export function SidebarAgentCoderInfo({
         <div className="px-2 pb-2 space-y-4">
           {usage && <ContextAgentCard {...usage} />}
           {ticket && <TitleAgentCard {...ticket} />}
+          {toReview && <ToReviewCard {...toReview} />}
           {toVerify && <ToVerifyCard {...toVerify} />}
           {/* `space-y-3` and not the column's own `space-y-4`: the repository cards are
               one subject stacked, not four peers, and they read as a group at one rung

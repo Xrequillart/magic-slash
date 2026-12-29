@@ -199,6 +199,11 @@ function codeStyles(c: CodeChrome): string {
   }
 
   /* diff: added lines */
+  /* The line the file was opened on ("View the code"): an inset bar and a tint, no layout. */
+  .shiki code .line[data-asked] {
+    background: rgb(var(--c-accent) / 0.16);
+    box-shadow: inset 2px 0 0 rgb(var(--c-accent));
+  }
   .shiki code .line[data-diff="add"] {
     background-color: ${c.addBg};
     border-left: 2px solid ${c.add};

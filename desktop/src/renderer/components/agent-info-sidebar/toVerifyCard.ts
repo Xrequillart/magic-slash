@@ -5,7 +5,7 @@ import { useT } from '../../i18n'
 import { promptBytes } from '../../utils/chatPrompt'
 import { runSkill } from './runSkill'
 import { primaryLock } from './stageModel'
-import { isToVerifyDone, isToVerifyOpen, reportToVerify, toggleToVerify, toVerifyIds, type ToVerifyFold } from './utils'
+import { isToVerifyDone, isToVerifyOpen, reportToVerify, toggleToVerify, listRowIds, type ToVerifyFold } from './utils'
 import type { TerminalMetadata, TerminalState, ToVerifyItem } from '../../../types'
 
 interface ToVerifyCardOptions {
@@ -19,7 +19,7 @@ interface ToVerifyCardOptions {
   updateTerminalMetadata: (id: string, metadata: Partial<TerminalMetadata>) => unknown
 }
 
-/** What is being answered on one agent's list, by row id (`toVerifyIds`). In memory only. */
+/** What is being answered on one agent's list, by row id (`listRowIds`). In memory only. */
 interface Answering {
   open?: string
   reporting?: boolean
@@ -66,7 +66,7 @@ export function useToVerifyCard({
     (rowId: string, change: (latest: ToVerifyItem[], index: number) => ToVerifyItem[]) => {
       const latest = useStore.getState().terminals.find((terminal) => terminal.id === terminalId)?.metadata?.toVerify
       if (!latest) return
-      const next = change(latest, toVerifyIds(latest).indexOf(rowId))
+      const next = change(latest, listRowIds(latest).indexOf(rowId))
       if (next === latest) return
       // Finishing or reopening the list starts over from the default, or a list unfolded once
       // finished would stay out the next time its last point is ticked.
@@ -80,7 +80,7 @@ export function useToVerifyCard({
 
   if (!terminalId || !items || items.length === 0) return undefined
 
-  const ids = toVerifyIds(items)
+  const ids = listRowIds(items)
   const { open: openId, reporting = false, sending, drafts = {} } = answers[terminalId] ?? {}
   const openIndex = openId === undefined ? -1 : ids.indexOf(openId)
   const draft = openId === undefined ? '' : drafts[openId] ?? ''
