@@ -573,7 +573,23 @@ jq -n --arg t1 "Check the new banner renders on a narrow window" --arg k1 "Visua
 # Nothing left to test: echo '[]' > .magic/to-verify.json
 ```
 
-Once every worktree is written, ping the app **once**, so it reads the files and shows the card (`references/api.md`, `GET /start/to-verify`):
+4. In the same way, write `.magic/to-review.json`: what the user should read again before the PR, as a JSON array of `{ "text": string, "kind": "fragile" | "choice", "why"?: string, "file"?: string, "line"?: number, "code"?: string }`, this worktree's own items only.
+   - `kind`: `choice` for a decision you made without asking and the user could have wanted otherwise (a library, a data shape, a behaviour, a deviation from the plan); `fragile` for something that can break or that you are unsure of (an assumption, a platform limit, an untested path, a concern the critic left open).
+   - `text`: the choice or the weak point, in `languages.discussion`, one short sentence (at most 200 characters).
+   - `why`: the reason for the choice and what was set aside, or what can go wrong and when, in one or two sentences (at most 500 characters).
+   - `file` and `line`: where to look, `file` relative to the worktree's root and `line` in the file as it stands now. Read the line again before writing it: the critic loop may have moved it.
+   - `code`: the one to five lines concerned, copied from that file (at most 600 characters). Never a secret or a credential.
+   - Put the most important first within each kind; the app shows the fragile ones above. Aim for three to six items, never more than 12 across all worktrees, and leave out what any reviewer would take for granted. Something to test by hand goes in `to-verify.json`, not here.
+   - `[]` when there is nothing worth a second look. Still write it, as above.
+
+```bash
+jq -n --arg t1 "Thumbnails depend on macOS" --arg w1 "The system draws the preview: nothing shows for a file it does not know." \
+  --arg f1 "src/main/thumbnails.ts" --argjson l1 110 --arg c1 "nativeImage.createThumbnailFromPath(path, size)" \
+  --arg t2 "Only images, PDFs and videos get a preview" --arg w2 "A source file was shown with a video's icon." \
+  '[{text: $t1, kind: "fragile", why: $w1, file: $f1, line: $l1, code: $c1}, {text: $t2, kind: "choice", why: $w2}]' > .magic/to-review.json
+```
+
+Once every worktree is written, ping the app **once**, so it reads both files and shows the cards (`references/api.md`, `GET /start/to-verify`):
 
 ```bash
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/start/to-verify?id=$MAGIC_SLASH_TERMINAL_ID" > /dev/null 2>&1 || true

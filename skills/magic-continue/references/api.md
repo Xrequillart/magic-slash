@@ -183,6 +183,15 @@ to the agent (its worktrees, see `/repositories`). Each file is a JSON array of
 - The app stores the items with the user's answers in the agent metadata, under `toVerify`. The
   ticks live only in the app: `/magic:pr` adds every item to the PR as an empty box, ticked or not.
 
+**The second list**: on the same ping the app also reads `.magic/to-review.json` in each worktree, what
+the user should read again before the PR. A JSON array of
+`{ "text": string, "kind": "fragile" | "choice", "why"?: string, "file"?: string, "line"?: number, "code"?: string }`:
+
+- At most 12 items across the worktrees, `text` 200 characters, `why` 500, `code` 600. `file` is relative to
+  the worktree's root; an absolute path or one that leaves the worktree is ignored.
+- The card lists the `fragile` items first. `[]` clears it.
+- Stored in the agent metadata under `toReview`, with what the user has marked as seen.
+
 **Behaviour**: always answers 200, whether the files are missing, invalid or
 read. Silent (`|| true`) and never blocks the workflow.
 
