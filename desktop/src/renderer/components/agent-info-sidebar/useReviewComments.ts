@@ -260,6 +260,11 @@ export function useReviewComments({
   }
 
   const readError = feed.error
+  const total = split.toHandle.length + split.resolved.length + split.general.length
+  // Nothing on screen yet and a read under way, or about to start: shut, on a loader. A re-read
+  // behind comments already listed leaves the section as it is.
+  const checking = total === 0 && (feed.loading || (feed.threads === null && !readError))
+  const none = total === 0 && !checking && !readError
   // Closed when nothing is left to handle, open while something is; a press holds until that
   // changes, so a new comment to handle brings the section back out.
   const byDefault = reviewCommentsOutByDefault(split.toHandle.length, feed.threads != null)
@@ -268,15 +273,17 @@ export function useReviewComments({
     title: t('agentInfo.reviewComments.title'),
     count: split.toHandle.length > 0
       ? t('agentInfo.reviewComments.count', { count: split.toHandle.length })
-      : settled ? t('agentInfo.reviewComments.settled') : undefined,
+      : settled ? t('agentInfo.reviewComments.settled')
+        : none ? t('agentInfo.reviewComments.none') : undefined,
     settled,
     tabs: REVIEW_TABS.map((key) => ({ key, label: t(TAB_LABELS[key]), count: split[key].length })),
     activeTab,
     onSelectTab: setActiveTab,
     tabsLabel: t('agentInfo.reviewComments.tabsLabel'),
     threads: split[activeTab].map((thread) => card(thread, activeTab)),
-    loading: feed.loading,
+    loading: checking,
     loadingLabel: t('agentInfo.reviewComments.loading'),
+    none,
     empty: t(TAB_EMPTY[activeTab]),
     emptyHint: activeTab === 'toHandle' ? t('agentInfo.reviewComments.empty.hint') : undefined,
     alert:

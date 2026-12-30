@@ -319,7 +319,7 @@ export function useStageColumn({
   // the card's fold draws from it too; at any other step the card keeps its own reader.
   const prShown = model.stage === 'pr' || model.stage === 'review'
   const commentsFeed = usePRComments({ prUrl: prUrl ?? '', metadata: prMetadata, enabled: enabled && prShown })
-  const showReviewComments = shouldShowSection(model.stage, commentsFeed.threads)
+  const showReviewComments = shouldShowSection(model.stage, commentsFeed.threads, commentsFeed.error !== null)
   // With the section on screen, the card moves under it, compact and without its fold:
   // the threads would otherwise be listed twice.
   const pullRequestCard = usePRWatchCard({

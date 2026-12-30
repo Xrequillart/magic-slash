@@ -2542,6 +2542,7 @@ export const fr: Record<keyof typeof en, string> = {
   // ── La section des retours de review, à l’étape Review (#396) ─────────────
   'agentInfo.reviewComments.title': 'Retours de review',
   'agentInfo.reviewComments.count': '{count} à traiter',
+  'agentInfo.reviewComments.none': 'Aucun',
   'agentInfo.reviewComments.settled': 'Tout est traité',
   'agentInfo.reviewComments.tabsLabel': 'Retours de review',
   'agentInfo.reviewComments.tab.toHandle': 'À traiter',

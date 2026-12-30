@@ -1,6 +1,7 @@
 import { DiffStat } from './DiffStat'
 import { ChevronDown } from './icons'
 import { Icon } from './Icon'
+import { Loader } from './Loader'
 import { Text } from './Text'
 import type { IconComponent } from './types'
 
@@ -39,9 +40,14 @@ export interface CardHeadingProps {
   diff?: { additions: number; deletions: number }
   /** The card folds under its heading: a chevron at the far end, and the whole line is the target. */
   collapse?: CardCollapse
+  /**
+   * What the card folds is being read: a loader stands where the chevron will come, and the
+   * heading is not pressable meanwhile. The string names it for a screen reader. Translated.
+   */
+  loading?: string
 }
 
-export function CardHeading({ icon, title, note, value, tone = 'neutral', diff, collapse }: CardHeadingProps) {
+export function CardHeading({ icon, title, note, value, tone = 'neutral', diff, collapse, loading }: CardHeadingProps) {
   return (
     <div className="group relative flex items-center gap-3 min-w-0">
       <span className="w-6 flex-shrink-0 flex justify-center">
@@ -54,7 +60,10 @@ export function CardHeading({ icon, title, note, value, tone = 'neutral', diff, 
       </h3>
       {value && <Text size="sm" tone="inherit" className={`flex-shrink-0 tabular-nums ${VALUE[tone]}`}>{value}</Text>}
       {diff && <DiffStat additions={diff.additions} deletions={diff.deletions} mono />}
-      {collapse && (
+      {loading !== undefined && (
+        <Loader variant="spin" size="md" tone="muted" label={loading} className="flex-shrink-0" />
+      )}
+      {collapse && loading === undefined && (
         // `after:inset-0` stretches the button over the whole heading, so the title stays a
         // heading instead of being swallowed by a button.
         <button

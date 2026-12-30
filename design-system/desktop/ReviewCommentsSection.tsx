@@ -5,11 +5,9 @@ import type { CardAlert } from './cardAlert'
 import { ChatCodeCopyContext } from './ChatMarkdown'
 import { EmptyState } from './EmptyState'
 import { CheckCircle2, MessageSquare, MessagesSquare } from './icons'
-import { Loader } from './Loader'
 import { Reveal } from './Reveal'
 import { ReviewCommentCard, type ReviewCommentCardProps } from './ReviewCommentCard'
 import { TabStrip } from './TabStrip'
-import { Text } from './Text'
 import type { IconComponent } from './types'
 
 /**
@@ -30,9 +28,10 @@ import type { IconComponent } from './types'
  * it is handed for the active tab and never filters. Which thread is "to handle", which is
  * "resolved" and which is "general" is a reading of GitHub's data, and it is the app's.
  *
- * THE STATES, in the order they win: a first load with nothing to show yet draws the loader
- * and its words; no threads draws an `EmptyState`; otherwise the list. A failed fetch is an
- * alert under the tabs and does not hide the threads already drawn: stale comments beat a
+ * THE STATES, in the order they win: a read with nothing to show yet keeps the section on its
+ * heading, a loader where the chevron comes; a pull request nobody commented (`none`) stays on
+ * its heading with no chevron, there is nothing to unfold; a tab without threads draws an
+ * `EmptyState`; otherwise the list. A failed fetch is an alert under the tabs and does not hide the threads already drawn: stale comments beat a
  * blank section.
  *
  * IT PROVIDES `ChatCodeCopyContext` for the cards under it, so a fenced block in a comment
@@ -69,10 +68,15 @@ export interface ReviewCommentsSectionProps {
   tabsLabel: string
   /** The active tab's threads, in the order they should be read. `id` is React's key. */
   threads: (ReviewCommentCardProps & { id: string })[]
-  /** The threads are being fetched. Drawn only while there is nothing to show yet. */
+  /**
+   * The comments are being read and there is none to show yet: the section is shut, with a
+   * loader in place of the chevron. Not for a re-read behind threads already drawn.
+   */
   loading?: boolean
-  /** The words beside the loader: "Loading the comments". Translated. */
+  /** Names the loader: "Loading the comments". Falls back on the title. Translated. */
   loadingLabel?: string
+  /** Read, and nobody commented: the heading alone, no chevron. `count` can say so. */
+  none?: boolean
   /** What an empty tab says: "Nothing left to handle". Absent, an empty tab draws nothing. */
   empty?: string
   /** One quiet line under it: what will fill the tab again. */
@@ -101,6 +105,7 @@ export function ReviewCommentsSection({
   threads,
   loading = false,
   loadingLabel,
+  none = false,
   empty,
   emptyHint,
   alert,
@@ -108,7 +113,7 @@ export function ReviewCommentsSection({
   collapse,
   className = '',
 }: ReviewCommentsSectionProps) {
-  const waiting = loading && threads.length === 0
+  const shut = loading || none
 
   return (
     <ChatCodeCopyContext.Provider value={codeCopyLabels}>
@@ -118,10 +123,11 @@ export function ReviewCommentsSection({
           title={title}
           value={count || undefined}
           tone={settled ? 'green' : count ? 'orange' : 'neutral'}
-          collapse={collapse}
+          collapse={shut ? undefined : collapse}
+          loading={loading ? loadingLabel ?? title : undefined}
         />
 
-        <Reveal open={collapse?.open ?? true}>
+        <Reveal open={!shut && (collapse?.open ?? true)}>
         {/* The gap under the heading is INSIDE the fold, so it goes with the rest. */}
         <div className="pt-4 flex flex-col gap-4">
         <TabStrip
@@ -145,17 +151,7 @@ export function ReviewCommentsSection({
           </Banner>
         )}
 
-        {waiting ? (
-          <div className="flex items-center gap-2 py-2 text-text-secondary">
-            {/* Decorative when the words beside it say it; the only voice when they do not. */}
-            <Loader variant="spin" size="sm" tone="muted" label={loadingLabel ? undefined : title} />
-            {loadingLabel && (
-              <Text size="sm" tone="inherit">
-                {loadingLabel}
-              </Text>
-            )}
-          </div>
-        ) : threads.length === 0 ? (
+        {threads.length === 0 ? (
           // Not under a failed fetch: nothing was read, so nothing can be said to be handled.
           empty && !alert && (
             <EmptyState icon={EMPTY_ICONS[activeTab]} hint={emptyHint}>

@@ -86,20 +86,19 @@ describe('splitThreads, general tab', () => {
 })
 
 describe('shouldShowSection', () => {
-  it('shows on the steps that show the pull request, with at least one thread', () => {
+  it('shows on the steps that show the pull request, and on no other', () => {
     expect(shouldShowSection('review', [thread()])).toBe(true)
-    expect(shouldShowSection('review', [thread({ state: 'resolved' })])).toBe(true)
     expect(shouldShowSection('pr', [thread()])).toBe(true)
     expect(shouldShowSection('commit', [thread()])).toBe(false)
     expect(shouldShowSection('merged', [thread()])).toBe(false)
   })
 
-  it('hides while nothing is read, and when there is nothing to list', () => {
-    expect(shouldShowSection('review', null)).toBe(false)
-    expect(shouldShowSection('review', [])).toBe(false)
-    expect(
-      shouldShowSection('review', [thread({ id: 'PRR_1', kind: 'review', root: comment({ kind: 'review', body: '' }) })]),
-    ).toBe(false)
+  it('stays from the first read to an empty answer, and hides on a read that failed', () => {
+    expect(shouldShowSection('review', null)).toBe(true)
+    expect(shouldShowSection('review', [])).toBe(true)
+    expect(shouldShowSection('review', null, true)).toBe(false)
+    // The last good list beats the failed re-read.
+    expect(shouldShowSection('review', [thread()], true)).toBe(true)
   })
 })
 

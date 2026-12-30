@@ -334,7 +334,8 @@ export function commitsOutByDefault(hasPullRequest: boolean, committing: boolean
 
 /**
  * Whether the review comments are out when the reader has said nothing: while some are left
- * to handle, and while they are still being read (the loader shows where they will come).
+ * to handle, and when they could not be read, so the reason shows. While they are being read the
+ * section holds itself shut, whatever this says.
  */
 export function reviewCommentsOutByDefault(toHandle: number, loaded: boolean): boolean {
   return !loaded || toHandle > 0

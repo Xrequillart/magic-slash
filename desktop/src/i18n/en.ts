@@ -2645,6 +2645,7 @@ export const en = {
   // ── The Review step's comments section (#396) ──────────────────────────────
   'agentInfo.reviewComments.title': 'Review comments',
   'agentInfo.reviewComments.count': '{count} to handle',
+  'agentInfo.reviewComments.none': 'None',
   'agentInfo.reviewComments.settled': 'All handled',
   'agentInfo.reviewComments.tabsLabel': 'Review comments',
   'agentInfo.reviewComments.tab.toHandle': 'To handle',

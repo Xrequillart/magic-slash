@@ -18,7 +18,9 @@ const PROPS: PropRow[] = [
     description: 'The three tabs, through TabStrip. Controlled: the caller filters the threads by the active tab, this section never does.',
   },
   { name: 'threads', type: '(ReviewCommentCardProps & { id: string })[]', required: true, description: 'The active tab’s threads, one ReviewCommentCard each, keyed by id.' },
-  { name: 'loading / loadingLabel', type: 'boolean / string', description: 'A fetch in flight. Drawn only while there is nothing to show yet.' },
+  { name: 'loading / loadingLabel', type: 'boolean / string', description: 'A read in flight with nothing to show yet: the section is shut, a loader in place of the chevron. The label names the loader.' },
+  { name: 'none', type: 'boolean', fallback: 'false', description: 'Read, and nobody commented: the heading alone, no chevron.' },
+  { name: 'collapse', type: 'CardCollapse', description: 'Folds everything under the heading. Controlled. Absent, no chevron and the section is always out.' },
   { name: 'empty / emptyHint', type: 'string / string', description: 'What an empty tab says, in an EmptyState, and the quiet line under it. Absent, an empty tab draws nothing.' },
   { name: 'alert', type: 'CardAlert', description: 'The fetch failed. Under the tabs, and the threads already drawn stay.' },
   {
@@ -61,6 +63,7 @@ function Live({ theme }: { theme: DesktopTheme }) {
   const [tab, setTab] = useState<ReviewCommentsTab>('toHandle')
   const [loading, setLoading] = useState(false)
   const [emptied, setEmptied] = useState(false)
+  const [open, setOpen] = useState(true)
   const threads = loading || emptied ? [] : BY_TAB[tab]
   return (
     <Stage theme={theme}>
@@ -72,6 +75,8 @@ function Live({ theme }: { theme: DesktopTheme }) {
           threads={threads}
           loading={loading}
           loadingLabel="Loading the comments"
+          count={loading ? undefined : REVIEW_COMMENTS.count}
+          collapse={{ open, label: open ? 'Fold' : 'Unfold', onToggle: () => setOpen((v) => !v) }}
         />
       </div>
       <div className="mt-3 flex gap-3 font-mono text-[10px] text-text-secondary">
@@ -113,14 +118,19 @@ export function ReviewCommentsSectionEntry({
         </p>
       </EntrySection>
 
-      <EntrySection title="States" note="A first load draws the loader; no threads draws an EmptyState; a failed fetch is an alert under the tabs, which does not hide the threads already drawn.">
+      <EntrySection title="States" note="A first read keeps the section shut, a loader in place of the chevron; a pull request nobody commented is its heading alone; a tab without threads draws an EmptyState; a failed fetch is an alert under the tabs, which does not hide the threads already drawn.">
         <Stage theme={theme} className="flex flex-col gap-4">
           <Specimen label="loading">
             <div className="max-w-[520px]">
-              <ReviewCommentsSection {...REVIEW_COMMENTS} threads={[]} loading loadingLabel="Loading the comments" />
+              <ReviewCommentsSection {...REVIEW_COMMENTS} count={undefined} threads={[]} loading loadingLabel="Loading the comments" />
             </div>
           </Specimen>
-          <Specimen label="empty">
+          <Specimen label="no comments">
+            <div className="max-w-[520px]">
+              <ReviewCommentsSection {...REVIEW_COMMENTS} count="None" threads={[]} none />
+            </div>
+          </Specimen>
+          <Specimen label="an empty tab">
             <div className="max-w-[520px]">
               <ReviewCommentsSection {...REVIEW_COMMENTS} threads={[]} />
             </div>

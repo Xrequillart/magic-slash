@@ -434,7 +434,7 @@ describe('listRowIds', () => {
 })
 
 describe('reviewCommentsOutByDefault', () => {
-  it('is out while comments are being read or some are left to handle, folded otherwise', () => {
+  it('is out while some are left to handle or none could be read, folded otherwise', () => {
     expect(reviewCommentsOutByDefault(0, false)).toBe(true)
     expect(reviewCommentsOutByDefault(2, true)).toBe(true)
     expect(reviewCommentsOutByDefault(0, true)).toBe(false)
