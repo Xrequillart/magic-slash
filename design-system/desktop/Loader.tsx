@@ -204,7 +204,9 @@ export function Loader({
   const a11y = label
     ? { role: "status" as const, "aria-label": label }
     : { "aria-hidden": true };
-  const classes = `${TONES[tone]} ${className}`.trim();
+  // Never squeezed by the words beside it: in a tight button, a flex row would shrink the
+  // loader before the label.
+  const classes = `flex-shrink-0 ${TONES[tone]} ${className}`.trim();
 
   if (variant === "spin") {
     return (
