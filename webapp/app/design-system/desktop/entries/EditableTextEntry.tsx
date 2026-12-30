@@ -50,6 +50,7 @@ const PROPS: PropRow[] = [
     description:
       'The same words with nothing to change: no hover, no pencil, no button. It takes only value and the look, so the field has no way to open, and an empty value draws nothing.',
   },
+  { name: 'clamp', type: 'boolean', fallback: 'false', description: 'Reading only: cuts the text at its second line. The identity header’s description uses it, with a button that unfolds the rest.' },
   { name: 'className', type: 'string', fallback: "''", description: 'Margins. Not the ground, the padding, the radius or the typography.' },
 ]
 

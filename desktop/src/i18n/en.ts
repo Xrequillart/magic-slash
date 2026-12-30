@@ -2282,6 +2282,8 @@ export const en = {
   'agentInfo.addTitle': 'Click to add title',
   'agentInfo.descriptionPlaceholder': 'Enter description…',
   'agentInfo.descriptionHint': 'Enter to save, Shift+Enter for a new line, Esc to cancel',
+  'agentInfo.descriptionMore': 'Show more',
+  'agentInfo.descriptionLess': 'Show less',
   'agentInfo.addDescription': 'Click to add description',
   'agentInfo.noScripts': 'No scripts found',
   'agentInfo.context': 'Context',

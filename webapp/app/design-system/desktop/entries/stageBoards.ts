@@ -71,7 +71,10 @@ export function identity(tracker: { label: string; tone?: 'accent' | 'green' | '
     sessionLabel: 'Code session',
     ticket: { children: '#412', tone: 'github', title: 'Open in Tasks', onClick: noop },
     title: FIELD('“To test by you” checklist at the end of /magic:start'),
-    description: FIELD('Add a “to test by you” checklist to the final summary of /magic:start, mirrored in the column.'),
+    description: {
+      ...FIELD('Add a “to test by you” checklist to the final summary of /magic:start, mirrored in the column. Each point says what to do and what should happen, and is ticked from the app. A point that does not work goes back to the agent with the reader’s own words, and comes back to test once it is fixed.'),
+      foldLabels: { more: 'Show more', less: 'Show less' },
+    },
     trackerStatus: tracker,
     linkedTicket: {
       tracker: 'github',

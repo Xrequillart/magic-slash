@@ -1,4 +1,4 @@
-import { EditableText, type EditableTextFieldContent } from '@ds/desktop'
+import { EditableText, type AgentDescriptionContent, type EditableTextFieldContent } from '@ds/desktop'
 import { useT } from '../../i18n'
 
 /**
@@ -49,7 +49,7 @@ type FieldProps = EditableTextFieldContent
  */
 export function useAgentIdentityFields(identity: AgentIdentity): {
   title: FieldProps
-  description: FieldProps
+  description: AgentDescriptionContent
 } {
   const t = useT()
 
@@ -68,6 +68,7 @@ export function useAgentIdentityFields(identity: AgentIdentity): {
     description: {
       value: identity.description ?? '',
       placeholder: t('agentInfo.addDescription'),
+      foldLabels: { more: t('agentInfo.descriptionMore'), less: t('agentInfo.descriptionLess') },
       editPlaceholder: t('agentInfo.descriptionPlaceholder'),
       // ENTER RATHER THAN ⌘ENTER, and no Save button beside it. The button was the only
       // way out that did not require knowing a shortcut, and it sat under a hint that

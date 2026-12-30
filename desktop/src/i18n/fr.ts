@@ -2185,6 +2185,8 @@ export const fr: Record<keyof typeof en, string> = {
   'agentInfo.addTitle': 'Cliquez pour ajouter un titre',
   'agentInfo.descriptionPlaceholder': 'Saisissez une description…',
   'agentInfo.descriptionHint': 'Entrée pour enregistrer, Maj+Entrée pour un retour à la ligne, Échap pour annuler',
+  'agentInfo.descriptionMore': 'Voir plus',
+  'agentInfo.descriptionLess': 'Voir moins',
   'agentInfo.addDescription': 'Cliquez pour ajouter une description',
   'agentInfo.noScripts': 'Aucun script trouvé',
   'agentInfo.context': 'Contexte',

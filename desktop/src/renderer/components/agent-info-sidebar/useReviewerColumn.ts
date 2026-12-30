@@ -366,6 +366,7 @@ export function useReviewerColumn({
           },
         }
   const subjectDescription = description && ('text' in description ? description.text : t(description.key, description.params))
+  const foldLabels = { more: t('agentInfo.descriptionMore'), less: t('agentInfo.descriptionLess') }
   const identity: TitleAgentCardProps = {
     repo,
     sessionLabel: t('agentInfo.reviewer.session'),
@@ -379,8 +380,8 @@ export function useReviewerColumn({
     },
     title: ticketCard?.title ? editable(ticketCard.title, ownTitle || title || metadata?.title || '') : { readOnly: true, value: ownTitle || title },
     description: ticketCard?.description
-      ? editable(ticketCard.description, metadata?.description || subjectDescription || '')
-      : subjectDescription ? { readOnly: true, value: subjectDescription } : undefined,
+      ? { ...editable(ticketCard.description, metadata?.description || subjectDescription || ''), foldLabels }
+      : subjectDescription ? { readOnly: true, value: subjectDescription, foldLabels } : undefined,
   }
 
   // ── Claude's review ───────────────────────────────────────────────────────────────

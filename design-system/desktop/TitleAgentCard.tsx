@@ -1,3 +1,4 @@
+import { AgentDescription, type AgentDescriptionContent } from './AgentDescription'
 import { BranchCard, type BranchCardProps } from './BranchCard'
 import { ButtonIcon } from './ButtonIcon'
 import { Card } from './Card'
@@ -144,8 +145,11 @@ export interface TitleAgentCardProps {
   linkedTicket?: TicketCardProps
   /** The agent's own name. A heading, and the card's loudest line. */
   title: EditableTextContent
-  /** What it is for, in a line or two. Under the title, in both forms. */
-  description?: EditableTextContent
+  /**
+   * What it is for, in a line or two. Under the title, in both forms. The identity form keeps
+   * two lines for it, there or not, and folds what is longer (`AgentDescription`).
+   */
+  description?: AgentDescriptionContent
   /**
    * Margins. Not the ground, the radius or the padding — those are the card's. Not read in
    * the identity form, which is laid straight into its column.
@@ -165,7 +169,7 @@ export function AgentSubject({
   description,
   hint,
 }: Pick<TitleAgentCardProps, 'sessionLabel' | 'sessionMeta' | 'archive' | 'trackerStatus' | 'ticket' | 'linkedTicket' | 'title' | 'description'> & {
-  /** One line under the title, where there is no description yet. */
+  /** A line under the title, in the description's place while there is none. */
   hint?: string
 }) {
   return (
@@ -186,8 +190,12 @@ export function AgentSubject({
       {/* The title and the description sit together: both fields carry their own `py-1.5`. */}
       <div className="min-w-0">
         <EditableText as="h2" variant="title" {...title} />
-        {description && <EditableText multiline {...description} />}
-        {hint && <Text size="xs" tone="secondary" className="block px-2">{hint}</Text>}
+        {!description && hint ? (
+          // In the description's place, at its height and on its first line.
+          <Text size="xs" tone="secondary" className="block min-h-[52px] px-2 py-1.5 leading-5">{hint}</Text>
+        ) : (
+          <AgentDescription key={description?.value} content={description} />
+        )}
       </div>
       {linkedTicket ? (
         <TicketCard {...linkedTicket} inline />

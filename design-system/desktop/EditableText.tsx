@@ -128,11 +128,13 @@ export interface EditableTextFieldProps {
    * why it is a prop and not a consequence of the variant.
    */
   as?: 'div' | 'h2' | 'h3'
+  /** Reading only: cuts the text at its second line, with an ellipsis. See `AgentDescription`. */
+  clamp?: boolean
   className?: string
 }
 
 /** The props that set how a field is drawn, not what it says. */
-type Look = 'variant' | 'multiline' | 'as' | 'className'
+type Look = 'variant' | 'multiline' | 'as' | 'clamp' | 'className'
 
 /**
  * The same words with nothing to change: a ticket's title, which belongs to its tracker. Same
@@ -161,11 +163,11 @@ export function EditableText(props: EditableTextProps) {
   return props.readOnly ? <ReadOnlyText {...props} /> : <EditableField {...props} />
 }
 
-function ReadOnlyText({ value, variant = 'body', multiline = false, as: Tag = 'div', className = '' }: ReadOnlyTextProps) {
+function ReadOnlyText({ value, variant = 'body', multiline = false, as: Tag = 'div', clamp = false, className = '' }: ReadOnlyTextProps) {
   if (!value) return null
   return (
     <Tag className={`${FIELD} pr-2 flex items-start gap-2 ${className}`}>
-      <span className={`flex-1 min-w-0 break-words ${multiline ? 'whitespace-pre-wrap' : ''} ${VARIANTS[variant].type}`}>
+      <span data-editable-value="" className={`flex-1 min-w-0 break-words ${multiline ? 'whitespace-pre-wrap' : ''} ${clamp ? 'line-clamp-2' : ''} ${VARIANTS[variant].type}`}>
         {value}
       </span>
     </Tag>
@@ -186,6 +188,7 @@ function EditableField({
   multiline = false,
   hint,
   as: Tag = 'div',
+  clamp = false,
   className = '',
 }: EditableTextFieldProps) {
   const spec = VARIANTS[variant]
@@ -245,7 +248,7 @@ function EditableField({
             // text has nothing to scroll, and the scrollbar gutter would shift the
             // words.
             rows={1}
-            className={`${editClass} resize-none overflow-hidden`}
+            className={`${editClass} block resize-none overflow-hidden`}
           />
           {hint && <span className="block text-[10px] text-text-secondary/40">{hint}</span>}
         </div>
@@ -287,7 +290,7 @@ function EditableField({
       className={`${FIELD} group/field pr-2 hover:bg-surface cursor-pointer flex items-start gap-2 ${className}`}
     >
       {value ? (
-        <span className={`flex-1 break-words ${multiline ? 'whitespace-pre-wrap' : ''} ${spec.type}`}>
+        <span data-editable-value="" className={`flex-1 min-w-0 break-words ${multiline ? 'whitespace-pre-wrap' : ''} ${clamp ? 'line-clamp-2' : ''} ${spec.type}`}>
           {value}
         </span>
       ) : (
