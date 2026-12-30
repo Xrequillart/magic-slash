@@ -6,6 +6,7 @@ import type {
   PrReviewRequirement,
   PRReviewerVerdict,
   RepositoryMetadata,
+  TerminalMetadata,
   TerminalState,
   TrayQuestion,
 } from '../../../types'
@@ -26,6 +27,8 @@ import { normalizeTicketId } from '../../utils/taskAgents'
  * TWO STATUSES FOR THE FIRST THREE STEPS; GitHub says the last two. The skill says `reviewing` then `reviewed`; what splits the
  * first in two is the question it asks before it posts. So the middle step exists exactly as
  * long as that question does, and a repository set to post on its own never shows it.
+ * Once answered, the review still has to go out: `reviewProgress` holds the step meanwhile, so
+ * the card never falls back to Reading.
  */
 
 export type ReviewerStep = 1 | 2 | 3 | 4 | 5
@@ -76,6 +79,26 @@ export function authorReplies(repo: RepositoryMetadata | undefined): { replied: 
   return { replied: urls.filter((url) => replied.includes(url)).length, total: urls.length }
 }
 
+/**
+ * How far a round still `reviewing` has got: `drafted` once Claude's draft is in, `posting` once it
+ * is on its way to GitHub (the skill's phase, or a sheet already marked posted). Undefined while
+ * a PR of the session is still being read. A result older than its round counts for nothing.
+ */
+export type ReviewProgress = 'drafted' | 'posting'
+
+export function reviewProgress(
+  prs: readonly (RepositoryMetadata | undefined)[],
+  phase: TerminalMetadata['phase'],
+): ReviewProgress | undefined {
+  const results = prs.map((pr) =>
+    pr?.review && pr.review.receivedAt >= (pr.reviewStartedAt ?? 0) ? pr.review.result?.state : undefined)
+  const drafted = results.includes('draft')
+  const allOut = results.length > 0 && !drafted && results.every(Boolean)
+  if (phase === 'posting' && (drafted || allOut || prs.length <= 1)) return 'posting'
+  if (allOut && results.includes('posted')) return 'posting'
+  return drafted || allOut ? 'drafted' : undefined
+}
+
 export interface ReviewerStage {
   step: ReviewerStep
   tone: StageTone
@@ -100,6 +123,8 @@ export interface ReviewerStage {
   pushed?: true
   /** The author answered (pushed or replied): the card offers to review it again. */
   again?: true
+  /** Past the reading with no question pending: Claude at work between the draft and the end. */
+  underWay?: true
   /** Commits pushed since the review, when known. */
   commits?: number
   /** The author's replies to the posted comments, for the body's `{replied}` and `{total}`. */
@@ -110,6 +135,8 @@ export interface ReviewerStageInput {
   status: string
   state: TerminalState | undefined
   question: TrayQuestion | null | undefined
+  /** How far the round got: `reviewProgress`. Only means something before `reviewed`. */
+  progress?: ReviewProgress
   /** The PR's author, when the watcher knows. */
   author?: string
   /** `review.mode` is `post` for this repository: the skill will not ask. */
@@ -208,6 +235,7 @@ export function reviewerStage({
   status,
   state,
   question,
+  progress,
   author,
   postsAlone,
   hasPr,
@@ -290,9 +318,16 @@ export function reviewerStage({
     }
   }
 
+  // The step the round got to, whatever stops it there. A repository that posts on its own goes
+  // from its draft straight to posting.
+  const posting = progress === 'posting' || (progress === 'drafted' && postsAlone === true)
+  const reached: ReviewerStep = posting ? 3 : progress ? 2 : 1
+  const underWay: Pick<ReviewerStage, 'underWay'> = progress ? { underWay: true } : {}
+
   if (state === 'error') {
     return {
-      step: 1,
+      step: reached,
+      ...underWay,
       tone: 'danger',
       eyebrowKey: NOW,
       titleKey: 'agentInfo.stage.error.title',
@@ -353,12 +388,29 @@ export function reviewerStage({
   // Stopped before the end: on a permission, on "Edit first", or on a turn cut short.
   if (state !== 'working') {
     return {
-      step: 1,
+      step: reached,
+      ...underWay,
       tone: 'accent',
       eyebrowKey: 'agentInfo.stage.eyebrow.waiting',
       titleKey: 'agentInfo.reviewer.reading.waitingTitle',
       bodyKey: 'agentInfo.reviewer.reading.waitingBody',
     }
+  }
+
+  if (posting) {
+    return {
+      step: 3,
+      ...underWay,
+      tone: 'accent',
+      eyebrowKey: NOW,
+      titleKey: 'agentInfo.reviewer.posting.title',
+      bodyKey: 'agentInfo.reviewer.posting.body',
+    }
+  }
+
+  // The draft is in, and its question is not asked yet or was just answered.
+  if (progress) {
+    return { step: 2, ...underWay, tone: 'accent', eyebrowKey: NOW, titleKey: 'agentInfo.reviewer.drafted.title' }
   }
 
   return {
@@ -637,7 +689,7 @@ export function reviewStanding(
   const pr = `#${number}`
   const params = { pr, count: stage.count ?? 0 }
   // A question that names no PR is this one's only when there is no other to mistake it for.
-  if (stage.step === 2 && (stage.askedPr ? stage.askedPr === pr : !severalPrs)) {
+  if (stage.step === 2 && !stage.underWay && (stage.askedPr ? stage.askedPr === pr : !severalPrs)) {
     const key: MessageKey =
       stage.count === undefined
         ? 'agentInfo.reviewer.repo.asking'
@@ -650,8 +702,9 @@ export function reviewStanding(
   if (authorPush(repo, status)) return { key: 'agentInfo.reviewer.repo.newCommits', params }
   // While reviewing, a verdict given before this round began says nothing of it.
   const mine = repo?.prReviewerList?.find((reviewer) => reviewer.isViewer)
+  const reviewing = stage.step < 3 || stage.underWay === true
   const previousRound =
-    stage.step < 3 && mine?.submittedAt !== undefined && Date.parse(mine.submittedAt) < (repo?.reviewStartedAt ?? 0)
+    reviewing && mine?.submittedAt !== undefined && Date.parse(mine.submittedAt) < (repo?.reviewStartedAt ?? 0)
   switch (previousRound ? undefined : mine?.verdict) {
     case 'approved':
       return { key: 'agentInfo.reviewer.repo.approved', params }
@@ -660,6 +713,6 @@ export function reviewStanding(
     case 'commented':
       return { key: 'agentInfo.reviewer.repo.commented', params }
     default:
-      return { key: stage.step >= 3 ? 'agentInfo.reviewer.repo.reviewed' : 'agentInfo.reviewer.repo.reading', params }
+      return { key: reviewing ? 'agentInfo.reviewer.repo.reading' : 'agentInfo.reviewer.repo.reviewed', params }
   }
 }

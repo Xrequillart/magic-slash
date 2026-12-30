@@ -14,6 +14,7 @@ import type {
   TicketSummaryStat,
   TicketCardProps,
   TitleAgentCardProps,
+  ToReviewCardProps,
   ToVerifyCardProps,
   IconComponent,
   PlanCardProps,
@@ -104,6 +105,7 @@ interface StageColumnInput {
   ticketCard: TitleAgentCardProps
   taskSelection: TaskSelection | null
   toVerify: ToVerifyCardProps | undefined
+  toReview: ToReviewCardProps | undefined
   /**
    * The primary repository's `commit.pushAfterCommit`: "Push to origin" is drawn as the step
    * after the commits only when /magic:commit will actually push (#395).
@@ -133,6 +135,8 @@ export interface StageColumnProps {
   changes?: ChangesCardProps
   /** The test list, folded by the step (`toVerifyOutByDefault`). */
   toVerify?: ToVerifyCardProps
+  /** What to read again before the PR, folded by the same rule. */
+  toReview?: ToReviewCardProps
   summary?: TicketSummaryCardProps
   /** Prep's setup checklist (#395). */
   setup?: SetupChecklistCardProps
@@ -149,7 +153,7 @@ export interface StageColumnProps {
 }
 
 /** What a global session's column shows under its header, whatever a skill reported. */
-const GLOBAL_CONTENT: readonly CoderStageContent[] = ['toVerify', 'changes']
+const GLOBAL_CONTENT: readonly CoderStageContent[] = ['toReview', 'toVerify', 'changes']
 
 /** The tile's mark, per meaning. */
 /** The uncommitted files drawn before the rest folds. */
@@ -232,6 +236,7 @@ export function useStageColumn({
   ticketCard,
   taskSelection,
   toVerify,
+  toReview,
   pushAfterCommit,
   global = false,
   enabled,
@@ -245,6 +250,7 @@ export function useStageColumn({
   const [commitsFolds, setCommitsFolds] = useState<Record<string, CommitsFold | undefined>>({})
   // The same, for the test list and the files changed. The rule of each default is below.
   const [toVerifyFolds, setToVerifyFolds] = useState<Record<string, CommitsFold | undefined>>({})
+  const [toReviewFolds, setToReviewFolds] = useState<Record<string, CommitsFold | undefined>>({})
   const [changesFolds, setChangesFolds] = useState<Record<string, CommitsFold | undefined>>({})
 
   const status: WorkflowStatus = metadata?.status ?? ''
@@ -545,6 +551,17 @@ export function useStageColumn({
     },
   }
 
+  const toReviewByDefault = toVerifyOutByDefault(model.stage, model.committing === true, toReview?.items.every((item) => item.seen) ?? true)
+  const toReviewOpen = isCommitsOpen(toReviewFolds[agentId], toReviewByDefault)
+  const stagedToReview: ToReviewCardProps | undefined = toReview && {
+    ...toReview,
+    collapse: {
+      open: toReviewOpen,
+      label: t(toReviewOpen ? 'usage.minimize' : 'usage.expand'),
+      onToggle: () => setToReviewFolds((previous) => ({ ...previous, [agentId]: { open: !toReviewOpen, byDefault: toReviewByDefault } })),
+    },
+  }
+
   const summary = buildSummary({
     stage: model.stage,
     status,
@@ -607,6 +624,7 @@ export function useStageColumn({
       contentOverride: GLOBAL_CONTENT,
       changes,
       toVerify: stagedToVerify,
+      toReview: stagedToReview,
       commitsPending,
       commitsCollapse,
       commitsEmpty: { label: t('agentInfo.stage.commits.empty'), hint: t('agentInfo.stage.commits.emptyHint') },
@@ -622,6 +640,7 @@ export function useStageColumn({
     reviewComments: prUrl && prOnScreen ? reviewComments : undefined,
     changes,
     toVerify: stagedToVerify,
+    toReview: stagedToReview,
     summary,
     setup,
     plan: planCard,

@@ -4,7 +4,6 @@ import * as os from 'os'
 import * as path from 'path'
 import {
   collectToVerify,
-  MAX_TO_VERIFY_BYTES,
   MAX_TO_VERIFY_COMMAND,
   MAX_TO_VERIFY_ITEMS,
   MAX_TO_VERIFY_KIND,
@@ -13,6 +12,7 @@ import {
   readToVerifyFile,
   refreshedToVerify,
 } from './to-verify-file'
+import { MAX_MAGIC_LIST_BYTES } from './magic-list-file'
 
 /**
  * The "to verify" list /magic:start leaves in `.magic/to-verify.json`. Real files in a
@@ -78,7 +78,7 @@ describe('readToVerifyFile', () => {
   })
 
   it('is null past the size ceiling', () => {
-    writeList(REPO, `[${' '.repeat(MAX_TO_VERIFY_BYTES)}]`)
+    writeList(REPO, `[${' '.repeat(MAX_MAGIC_LIST_BYTES)}]`)
     expect(readToVerifyFile(REPO)).toBeNull()
   })
 
@@ -147,6 +147,17 @@ describe('readToVerifyFile', () => {
   })
 })
 
+describe('how to check a point', () => {
+  it('is read, trimmed and capped, and left out when it says nothing', () => {
+    writeList(REPO, [{ text: 'a', how: '  open it  ' }, { text: 'b', how: ' ' }, { text: 'c', how: 'x'.repeat(900) }, { text: 'd', how: 3 }])
+    const list = readToVerifyFile(REPO)!
+    expect(list[0].how).toBe('open it')
+    expect(list[1]).not.toHaveProperty('how')
+    expect(list[2].how).toHaveLength(500)
+    expect(list[3]).not.toHaveProperty('how')
+  })
+})
+
 describe('mergeToVerify', () => {
   it('keeps the tick of an item whose text is unchanged and starts new ones unticked', () => {
     const merged = mergeToVerify(
@@ -184,6 +195,22 @@ describe('mergeToVerify', () => {
 
   it('starts everything unticked when there was no previous list', () => {
     expect(mergeToVerify(undefined, [{ text: 'a', kind: '' }])).toEqual([{ text: 'a', kind: '', checked: false }])
+  })
+})
+
+describe('a point the user reported as broken', () => {
+  const broken = { text: 'a', kind: '', source: REPO, checked: false, problem: { text: 'blurry', state: 'fixing' as const } }
+
+  it('keeps its problem when the list is sent again', () => {
+    expect(mergeToVerify([broken], [{ text: 'a', kind: '', source: REPO }])[0].problem).toEqual(broken.problem)
+  })
+
+  it('comes back to test at the end of the turn, with or without a file', () => {
+    expect(refreshedToVerify(undefined, [broken])?.[0].problem).toEqual({ text: 'blurry', state: 'retest' })
+    writeList(REPO, [{ text: 'a', kind: '' }])
+    const next = refreshedToVerify([REPO], [broken])!
+    expect(next[0].problem?.state).toBe('retest')
+    expect(refreshedToVerify([REPO], next)).toBeNull()
   })
 })
 

@@ -56,6 +56,11 @@ export interface BranchCardProps {
     copied?: boolean
     onCopy: () => void
   }
+  /**
+   * The size of both names: `xs` (12px) in a toolbar or a list, `sm` (14px) where the branch
+   * is a line of its own. The plate is 32px tall either way.
+   */
+  size?: 'xs' | 'sm'
   /** Margins and width. Not the grounds, the radius or either colour. */
   className?: string
 }
@@ -64,7 +69,7 @@ export interface BranchCardProps {
 const POINT = 'polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)'
 const NOTCH = 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%)'
 
-export function BranchCard({ branch, base, copy, className = '' }: BranchCardProps) {
+export function BranchCard({ branch, base, copy, size = 'xs', className = '' }: BranchCardProps) {
   // `rounded-xl` and 32px: `ButtonIcon`'s rung, because the toolbar sets this beside those
   // buttons. The two grounds are overlays, so each half is CUT to its side of the triangle
   // rather than laid over the other: two translucent tints on top of each other make a third.
@@ -80,7 +85,7 @@ export function BranchCard({ branch, base, copy, className = '' }: BranchCardPro
           style={{ clipPath: POINT }}
         >
           <Icon glyph={GitBranch} tone="inherit" className="flex-shrink-0" />
-          <Text tone="inherit" className="truncate" title={base}>
+          <Text size={size} tone="inherit" className="truncate" title={base}>
             {base}
           </Text>
         </div>
@@ -91,7 +96,7 @@ export function BranchCard({ branch, base, copy, className = '' }: BranchCardPro
         style={base ? { clipPath: NOTCH } : undefined}
       >
         <Icon glyph={GitBranch} tone="inherit" className="flex-shrink-0" />
-        <Text tone="inherit" className="truncate" title={branch}>
+        <Text size={size} tone="inherit" className="truncate" title={branch}>
           {branch}
         </Text>
         {copy && (

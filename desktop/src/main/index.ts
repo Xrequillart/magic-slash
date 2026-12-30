@@ -38,6 +38,7 @@ import * as os from 'os'
 import { workflowForRepo } from './workflow/workflows'
 import { readAgents, rendererMetadataPatch } from './config/agents'
 import { collectToVerify, refreshedToVerify } from './store/to-verify-file'
+import { refreshedToReview } from './store/to-review-file'
 import { reviewSheetUpdate } from './store/review-file'
 import { readAgentPlan } from './store/plan-file'
 import { TrayManager } from './tray/tray-manager'
@@ -1032,21 +1033,26 @@ async function initializeHooksAndSessions() {
     // /magic:start wrote what it could not verify itself to `.magic/to-verify.json` in
     // its worktree(s). Read from every worktree the agent holds, the user's ticks carried
     // over by text, and stored on the agent's metadata so the card survives a restart.
-    // No worktree, or no usable file anywhere: nothing changes.
+    // No worktree, or no usable file anywhere: nothing changes. The list of what to read again
+    // (`.magic/to-review.json`) is written at the same moment and read on the same ping.
     setToVerifyCallback((terminalId: string) => {
       const agent = readAgents().find((a) => a.id === terminalId)
       if (!agent) return
-      const toVerify = collectToVerify(agent.repositories?.map(expandPath), agent.metadata?.toVerify)
-      if (toVerify) applyMetadata(terminalId, { toVerify })
+      const worktrees = agent.repositories?.map(expandPath)
+      const toVerify = collectToVerify(worktrees, agent.metadata?.toVerify)
+      const toReview = refreshedToReview(worktrees, agent.metadata?.toReview)
+      if (toVerify || toReview) applyMetadata(terminalId, { ...(toVerify && { toVerify }), ...(toReview && { toReview }) })
     })
 
-    // The same list, re-read at the end of each turn (the state callback above): an agent
+    // The same lists, re-read at the end of each turn (the state callback above): an agent
     // asked to change it edits the file without pinging. Unchanged: no write.
     const refreshToVerify = (terminalId: string) => {
       const agent = readAgents().find((a) => a.id === terminalId)
       if (!agent) return
-      const toVerify = refreshedToVerify(agent.repositories?.map(expandPath), agent.metadata?.toVerify)
-      if (toVerify) applyMetadata(terminalId, { toVerify })
+      const worktrees = agent.repositories?.map(expandPath)
+      const toVerify = refreshedToVerify(worktrees, agent.metadata?.toVerify)
+      const toReview = refreshedToReview(worktrees, agent.metadata?.toReview)
+      if (toVerify || toReview) applyMetadata(terminalId, { ...(toVerify && { toVerify }), ...(toReview && { toReview }) })
     }
 
     // /magic:review wrote its sheet for one PR: read it into that PR's entry. A PR the agent

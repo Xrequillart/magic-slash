@@ -201,10 +201,14 @@ export function reviewSheetUpdate(
   prUrl: string,
   now: number,
   configDir?: string,
-): Pick<TerminalMetadata, 'repositoryMetadata'> | null {
+): Pick<TerminalMetadata, 'repositoryMetadata' | 'phase'> | null {
   const stored = metadata?.repositoryMetadata?.[prRepo]
   if (stored?.prUrl !== prUrl) return null
   const sheet = readReviewFile(prUrl, configDir)
   if (!sheet) return null
-  return { repositoryMetadata: { [prRepo]: { ...stored, review: { ...sheet, receivedAt: now } } } }
+  return {
+    repositoryMetadata: { [prRepo]: { ...stored, review: { ...sheet, receivedAt: now } } },
+    // A new draft: the review that was being posted is the session's previous PR.
+    ...(sheet.result?.state === 'draft' && metadata?.phase === 'posting' ? { phase: null } : {}),
+  }
 }

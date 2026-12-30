@@ -48,6 +48,8 @@ export interface SelectedFile {
    * `SpecPanel`'s `agentId` prop for the failure that fallback would silently reintroduce.
    */
   spec?: { agentId: string }
+  /** Opens the whole file on this line, marked, instead of on its first change. */
+  line?: number
 }
 
 /**

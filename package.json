@@ -1,6 +1,6 @@
 {
   "name": "magic-slash",
-  "version": "0.153.1",
+  "version": "0.155.0",
   "description": "9 skills for Claude Code that automate the entire development cycle with Jira Tickets and GitHub repositories.",
   "keywords": [
     "claude",
@@ -46,7 +46,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   },
   "engines": {

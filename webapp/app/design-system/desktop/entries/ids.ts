@@ -53,6 +53,7 @@ export type EntryId =
   | 'pullrequestcard'
   | 'prstatusrows'
   | 'checklistcard'
+  | 'toreviewcard'
   | 'toverifycard'
   | 'reviewresultcard'
   | 'fieldtable'
@@ -206,6 +207,7 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   pullrequestcard: 'PullRequestCard',
   prstatusrows: 'PRStatusRows',
   checklistcard: 'ChecklistCard',
+  toreviewcard: 'ToReviewCard',
   toverifycard: 'ToVerifyCard',
   reviewresultcard: 'ReviewResultCard',
   fieldtable: 'FieldTable',
@@ -402,7 +404,8 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   pullrequestcard: ['buttonicon', 'collapsibleline', 'icon', 'text'],
   prstatusrows: ['checklist', 'avatar', 'icon', 'text'],
   checklistcard: ['collapsibleline', 'icon', 'text'],
-  toverifycard: ['card', 'icon', 'text'],
+  toreviewcard: ['card', 'icon', 'text', 'button', 'input'],
+  toverifycard: ['card', 'icon', 'text', 'button', 'input'],
   reviewresultcard: ['icon', 'status', 'text'],
   fieldtable: ['button', 'text'],
   factlist: ['status', 'text'],
@@ -453,6 +456,7 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   sidebaragentcoderinfo: [
     'contextagentcard',
     'titleagentcard',
+    'toreviewcard',
     'toverifycard',
     'repositorycard',
     'repositoryselector',
@@ -669,6 +673,7 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   pullrequestcard: 'A pull request, as the sidebar watches it',
   prstatusrows: 'Where a pull request stands, one line per question',
   checklistcard: 'What is left to do, and how far through you are',
+  toreviewcard: 'What to read again before the pull request, riskiest first. Nothing without items',
   toverifycard: 'What the agent could not check, for you to test. Nothing without items',
   reviewresultcard: 'Claude’s review of a pull request: the draft, then what was posted',
   fieldtable: 'A list of settings, as a table',

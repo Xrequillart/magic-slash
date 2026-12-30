@@ -256,7 +256,36 @@ export function hasScrolledFromTop(metrics: { scrollTop: number }): boolean {
  */
 export function toggleToVerify(items: ToVerifyItem[], index: number, checked: boolean): ToVerifyItem[] {
   if (!Number.isInteger(index) || index < 0 || index >= items.length) return items
-  return items.map((item, i) => (i === index ? { ...item, checked } : item))
+  // An answer settles what was reported before it: a point that works has no problem left.
+  return items.map((item, i) => {
+    if (i !== index) return item
+    const { problem: _settled, ...rest } = item
+    return { ...rest, checked }
+  })
+}
+
+/** The longest report kept on a point. What is sent to the agent is the whole of it. */
+export const MAX_TO_VERIFY_PROBLEM = 1000
+
+/** The list with the point at `index` reported as broken, and in the agent's hands. */
+export function reportToVerify(items: ToVerifyItem[], index: number, text: string): ToVerifyItem[] {
+  if (!Number.isInteger(index) || index < 0 || index >= items.length) return items
+  const problem = { text: text.trim().slice(0, MAX_TO_VERIFY_PROBLEM), state: 'fixing' as const }
+  return items.map((item, i) => (i === index ? { ...item, checked: false, problem } : item))
+}
+
+/**
+ * One id per row, stable while the list is replaced around it: its worktree, its text, and
+ * which occurrence of that pair it is. What the card opens and drafts is remembered by it.
+ */
+export function listRowIds(items: readonly { source?: string; text: string }[]): string[] {
+  const seen = new Map<string, number>()
+  return items.map(({ source = '', text }) => {
+    const base = `${source}\u0000${text}`
+    const n = seen.get(base) ?? 0
+    seen.set(base, n + 1)
+    return `${base}\u0000${n}`
+  })
 }
 
 /** Every point is ticked: nothing left to test. An empty list has nothing to have tested. */

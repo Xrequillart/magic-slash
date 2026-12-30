@@ -23,6 +23,7 @@ import type {
   StepStatusItem,
   TicketSummaryCardProps,
   TitleAgentCardProps,
+  ToReviewCardProps,
   ToVerifyCardProps,
 } from '@ds/desktop'
 import {
@@ -121,11 +122,48 @@ const ITEMS = [
   { text: 'The list parser still passes its tests', kind: 'Terminal', command: 'npx vitest run desktop/src/main/store/to-verify-file.test.ts' },
 ]
 
+export const TO_VERIFY_LABELS: ToVerifyCardProps['labels'] = {
+  works: 'It works',
+  broken: 'It does not work',
+  reopen: 'Test it again',
+  placeholder: 'What goes wrong?',
+  cancel: 'Cancel',
+  send: 'Send to Claude',
+  fixing: 'Claude is on it, test it again afterwards',
+  retest: 'Claude has answered, test it again',
+}
+
+export const TO_REVIEW_LABELS: ToReviewCardProps['labels'] = {
+  fragile: 'Fragile',
+  choice: 'Choice',
+  viewCode: 'View the code',
+  talk: 'Talk to Claude about it',
+  seen: 'Seen',
+  unsee: 'Mark as not seen',
+  placeholder: 'What do you want to say to Claude?',
+  cancel: 'Cancel',
+  send: 'Send to Claude',
+}
+
+export const TO_REVIEW_ITEMS: ToReviewCardProps['items'] = [
+  {
+    text: 'Thumbnails depend on macOS',
+    kind: 'fragile',
+    why: 'The system draws the preview. Nothing shows when macOS does not know the file.',
+    file: { path: 'desktop/src/main/ipc/terminal-handlers.ts', label: 'terminal-handlers.ts:110' },
+    code: 'nativeImage.createThumbnailFromPath(path, size)',
+    seen: false,
+  },
+  { text: 'No test covers a file deleted after it was sent', kind: 'fragile', seen: false },
+  { text: 'Only images, PDFs and videos get a preview', kind: 'choice', why: 'A source file was shown with a video’s icon.', seen: false },
+]
+
 export const toVerify = (checked: number): ToVerifyCardProps => ({
   title: 'To test by you',
   helper: 'The agent could not verify these points. They will be carried into the PR for the reviewer.',
   items: ITEMS.map((item, i) => ({ ...item, checked: i < checked })),
-  onToggle: noop,
+  labels: TO_VERIFY_LABELS,
+  onOpen: noop,
 })
 
 export const CHANGES: ChangesCardProps = {
@@ -323,6 +361,7 @@ export interface StageBoard {
   identity: TitleAgentCardProps
   currentStep: CurrentStepCardProps
   toVerify?: ToVerifyCardProps
+  toReview?: ToReviewCardProps
   changes?: ChangesCardProps
   pullRequest?: PRWatchCardProps
   reviewComments?: ReviewCommentsSectionProps
@@ -447,6 +486,7 @@ export const BOARDS: StageBoard[] = [
       title: 'The agent is done. Test what it could not verify, then commit',
       primary: { label: 'Commit', skill: '/magic:commit', icon: GitCommitHorizontal, onClick: noop },
     },
+    toReview: { title: 'To read before the PR', progress: '3', items: TO_REVIEW_ITEMS, labels: TO_REVIEW_LABELS, openIndex: 0, onOpen: noop },
     toVerify: toVerify(0),
     changes: { ...CHANGES, title: '3 files changed' },
   },

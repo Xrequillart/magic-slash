@@ -100,7 +100,7 @@ export function RepositoryStatusCard({ repo, standing, className = '' }: Reposit
       {/* The branch. */}
       <div className="flex items-center gap-2 min-w-0">
         {repo.branch ? (
-          <BranchCard {...repo.branch} className="flex-1 min-w-0" />
+          <BranchCard {...repo.branch} size="sm" className="flex-1 min-w-0" />
         ) : (
           <span aria-hidden="true" className={`flex-1 min-w-0 h-8 rounded-xl bg-ink/5 ${repo.branchLoading ? 'animate-pulse' : ''}`} />
         )}

@@ -12,6 +12,7 @@ import { useTerminals } from '../hooks/useTerminals'
 import { useTicketCard } from './agent-info-sidebar/ticketCard'
 import { useSpecCard } from './agent-info-sidebar/specCard'
 import { usePlannerColumn } from './agent-info-sidebar/usePlannerColumn'
+import { useToReviewCard } from './agent-info-sidebar/toReviewCard'
 import { useToVerifyCard } from './agent-info-sidebar/toVerifyCard'
 import { useUsageCard } from './agent-info-sidebar/usageCard'
 import { toCoderRepository } from './agent-info-sidebar/coderRepository'
@@ -451,6 +452,14 @@ export function AgentInfoSidebar() {
   const toVerifyCard = useToVerifyCard({
     terminalId: inspectedTerminalId ?? '',
     items: metadata?.toVerify,
+    state: activeTerminal?.state,
+    updateTerminalMetadata,
+  })
+  const toReviewCard = useToReviewCard({
+    terminalId: inspectedTerminalId ?? '',
+    items: metadata?.toReview,
+    state: activeTerminal?.state,
+    changedFiles: repoPath => repoGitData[repoPath]?.stats?.files,
     updateTerminalMetadata,
   })
 
@@ -618,6 +627,7 @@ export function AgentInfoSidebar() {
     ticketCard,
     taskSelection,
     toVerify: toVerifyCard,
+    toReview: toReviewCard,
     pushAfterCommit: shownRepo
       ? getRepoConfig(shownRepo)?.commit?.pushAfterCommit === true
       : false,
@@ -684,6 +694,7 @@ export function AgentInfoSidebar() {
       /* After the spread: the stage column folds the test list by step; the column without
          one (no repository yet) keeps the list's own fold. Only an agent on screen has one. */
       toVerify={activeTerminal ? stageColumn?.toVerify ?? toVerifyCard : undefined}
+      toReview={activeTerminal ? stageColumn?.toReview ?? toReviewCard : undefined}
       start={coderAgent && configuredAttachedRepos.length === 0 ? startColumn : undefined}
     />
   )

@@ -6,7 +6,7 @@ allowed-tools: Bash(*), Read, Glob, Grep, AskUserQuestion, mcp__github__*, mcp__
 disallowed-tools: Write, Edit, NotebookEdit
 ---
 
-# magic-slash v0.153.1 - /review
+# magic-slash v0.155.0 - /review
 
 > **IMPORTANT**: You MUST follow EACH step of this skill in order. Do not skip any step and do not
 > take shortcuts.
@@ -329,6 +329,14 @@ In `"ask"` mode this question is never skipped, even for a clean approval: the r
 under the user's name.
 
 ## Step 7: Post
+
+**For somebody else's PR only, before anything else** (before you read `references/posting.md`, in
+`"ask"` as in `"post"` mode), tell the app the review is going out. Silent, never blocking; Step 8
+ends it:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=posting" > /dev/null 2>&1 || true
+```
 
 1. Read `references/posting.md` and follow it. The event follows the comments posted (§2):
    `APPROVE`, `REQUEST_CHANGES` or `COMMENT`; always `COMMENT` when the PR turned out to be yours.

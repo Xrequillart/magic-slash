@@ -156,7 +156,8 @@ curl -s "http://127.0.0.1:$MS_PORT/repositories?id=$MAGIC_SLASH_TERMINAL_ID&repo
 ## Endpoint `/start/to-verify`
 
 Tells the app that `/magic:start` has written the list of what the agent could not verify itself,
-so it shows that list as a "to test by you" card the user can tick.
+so it shows that list as a "to test by you" card: the user answers each point, and a problem they
+report is typed into the agent's session as a prompt.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -164,22 +165,32 @@ so it shows that list as a "to test by you" card the user can tick.
 
 **What the app reads**: the file `.magic/to-verify.json` at the root of every repository attached
 to the agent (its worktrees, see `/repositories`). Each file is a JSON array of
-`{ "text": string, "kind": string, "command"?: string }`:
+`{ "text": string, "kind": string, "how"?: string, "command"?: string }`:
 
 ```json
 [
-  { "text": "Check the new banner on a narrow window", "kind": "Visual rendering" },
+  { "text": "Check the new banner on a narrow window", "kind": "Visual rendering", "how": "Open the home page and shrink the window below 400 px. Nothing is cut." },
   { "text": "Sign in with a real Google account", "kind": "Real account" },
   { "text": "The worker picked up the job", "kind": "Terminal", "command": "npm run jobs:status -- --last 5" }
 ]
 ```
 
 - At most 20 items, `text` at most 300 characters, `kind` at most 60 characters.
+- `how` is optional: how to check it, at most 500 characters. The card shows it when the point is open.
 - `command` is optional: what to run for that check (shell, SQL, curl…), at most 2000 characters.
   The card shows it in a code block with a copy button.
 - `[]` means the agent verified everything: no card, and a list left from an earlier run is cleared.
-- The app stores the items with their checked state in the agent metadata, under `toVerify`. The
+- The app stores the items with the user's answers in the agent metadata, under `toVerify`. The
   ticks live only in the app: `/magic:pr` adds every item to the PR as an empty box, ticked or not.
+
+**The second list**: on the same ping the app also reads `.magic/to-review.json` in each worktree, what
+the user should read again before the PR. A JSON array of
+`{ "text": string, "kind": "fragile" | "choice", "why"?: string, "file"?: string, "line"?: number, "code"?: string }`:
+
+- At most 12 items across the worktrees, `text` 200 characters, `why` 500, `code` 600. `file` is relative to
+  the worktree's root; an absolute path or one that leaves the worktree is ignored.
+- The card lists the `fragile` items first. `[]` clears it.
+- Stored in the agent metadata under `toReview`, with what the user has marked as seen.
 
 **Behaviour**: always answers 200, whether the files are missing, invalid or
 read. Silent (`|| true`) and never blocks the workflow.

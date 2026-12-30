@@ -1400,6 +1400,26 @@ export interface PlanSessionRef {
 }
 
 /**
+ * One thing worth reading again before the pull request: a choice the agent made without
+ * asking, or a point it knows to be fragile.
+ */
+export interface ToReviewItem {
+  text: string
+  kind: 'fragile' | 'choice'
+  /** Why it was done this way, or what can go wrong. */
+  why?: string
+  /** Where it is: a path inside the worktree, and the line. */
+  file?: string
+  line?: number
+  /** The lines concerned, as the agent quoted them. */
+  code?: string
+  /** The worktree it came from: part of its identity, as for `ToVerifyItem`. */
+  source?: string
+  /** The user has read it. Kept across a re-send, like `ToVerifyItem.checked`. */
+  seen: boolean
+}
+
+/**
  * One thing the agent could not check on its own at the end of `/magic:start` — a visual
  * rendering, a cloud sync, a real account — for the user to verify by hand.
  */
@@ -1407,6 +1427,13 @@ export interface ToVerifyItem {
   text: string
   /** A short free-form category (`visual`, `sync`, `account`…); '' when the agent gave none. */
   kind: string
+  /** How to check it, in a sentence or two. Absent on the lists written before it existed. */
+  how?: string
+  /**
+   * What the user saw go wrong, and where it stands: `fixing` from the moment it is sent to the
+   * agent until its turn ends, then `retest`. Written by the app only, never read from the file.
+   */
+  problem?: { text: string; state: 'fixing' | 'retest' }
   /**
    * What to run to perform the check, when it takes one: a shell command, a SQL query, a
    * curl… Drawn as a code block the user copies from. Absent when the check is by eye.
@@ -1445,7 +1472,14 @@ export const CODER_PHASES = ['prep', 'plan', 'code', 'code-done', 'committing'] 
 export const PLANNER_PHASES = ['idea', 'explore', 'frame', 'split', 'approve', 'create'] as const
 export type PlannerPhase = (typeof PLANNER_PHASES)[number]
 
-export const AGENT_PHASES = [...CODER_PHASES, ...PLANNER_PHASES] as const
+/**
+ * Where a REVIEWER stands inside `reviewing`, as /magic:review announces it: the user agreed (or
+ * the repository posts on its own) and the review is on its way to GitHub. `reviewed` ends it, and
+ * so does the draft of the session's next PR (`reviewSheetUpdate`).
+ */
+export const REVIEWER_PHASES = ['posting'] as const
+
+export const AGENT_PHASES = [...CODER_PHASES, ...PLANNER_PHASES, ...REVIEWER_PHASES] as const
 export type AgentPhase = (typeof AGENT_PHASES)[number]
 
 /** Where one step of the agent's plan stands. Anything else in the file reads as `pending`. */
@@ -1586,6 +1620,8 @@ export interface TerminalMetadata {
    * sent a list; an EMPTY array means the agent verified everything, and the card is hidden.
    */
   toVerify?: ToVerifyItem[]
+  /** What to read again before the PR, riskiest first. Same path as `toVerify`, from `.magic/to-review.json`. */
+  toReview?: ToReviewItem[]
   fullStackTaskId?: string
   relatedWorktrees?: string[]
   repositoryMetadata?: Record<string, RepositoryMetadata>

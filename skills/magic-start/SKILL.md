@@ -5,7 +5,7 @@ argument-hint: <TICKET-ID>
 allowed-tools: Bash(*), Read, Write, Edit, Glob, Grep, WebFetch, Agent, Skill, AskUserQuestion, mcp__atlassian__*, mcp__github__*
 ---
 
-# magic-slash v0.153.1 - /start
+# magic-slash v0.155.0 - /start
 
 You are an assistant that helps start a development task from a Jira ticket or a GitHub issue.
 
@@ -554,9 +554,10 @@ Read `references/confidence-evaluation.md` and follow it. It holds what the crit
 **First, record what is left for the human to test.** Revise the list drafted in Step 5.5.1 against the code as it stands after the critic loop, then, in each worktree, from inside that worktree:
 
 1. Make sure `.magic/` is excluded from git with the snippet in `references/design-context.md` §4.1 (idempotent, so a worktree that already has the brief is a no-op).
-2. Write `.magic/to-verify.json`: a JSON array of `{ "text": string, "kind": string, "command"?: string }`, overwritten wholesale, holding **this worktree's own items only** (a sibling's items stay in the sibling).
+2. Write `.magic/to-verify.json`: a JSON array of `{ "text": string, "kind": string, "how"?: string, "command"?: string }`, overwritten wholesale, holding **this worktree's own items only** (a sibling's items stay in the sibling).
    - `text`: what to test, in `languages.discussion` of that repo, one short sentence (at most 300 characters).
    - `kind`: a short label (at most 60 characters), e.g. `Visual rendering`, `Cloud sync`, `Real account`, `Third-party service`, `Device`.
+   - `how`: how to check it, in `languages.discussion`, in one to three short sentences (at most 500 characters): where to go, what to do, what must be seen. The app shows it when the user opens the point. Leave the key out only when `text` or `command` already says it all.
    - `command`: only when the check is performed by running something — a shell command, a SQL query, a `curl`, a script. The exact text to paste, ready to run (at most 2000 characters, several lines allowed); the app shows it in a code block with a copy button. Put placeholders the human must fill in angle brackets (`<user id>`), never a guessed value. Leave the key out for a check done by eye or by hand.
    - Only what you genuinely could not check, never something you tested. At most 20 items.
    - `[]` when you verified everything. Still write it: it also clears a list left in a reused worktree.
@@ -565,13 +566,30 @@ Read `references/confidence-evaluation.md` and follow it. It holds what the crit
 ```bash
 mkdir -p .magic
 jq -n --arg t1 "Check the new banner renders on a narrow window" --arg k1 "Visual rendering" \
+  --arg h1 "Open the home page and shrink the window below 400 px. The banner wraps on two lines, nothing is cut." \
   --arg t2 "The migration added the column" --arg k2 "Database" \
   --arg c2 "SELECT column_name FROM information_schema.columns WHERE table_name = 'users';" \
-  '[{text: $t1, kind: $k1}, {text: $t2, kind: $k2, command: $c2}]' > .magic/to-verify.json
+  '[{text: $t1, kind: $k1, how: $h1}, {text: $t2, kind: $k2, command: $c2}]' > .magic/to-verify.json
 # Nothing left to test: echo '[]' > .magic/to-verify.json
 ```
 
-Once every worktree is written, ping the app **once**, so it reads the files and shows the card (`references/api.md`, `GET /start/to-verify`):
+4. In the same way, write `.magic/to-review.json`: what the user should read again before the PR, as a JSON array of `{ "text": string, "kind": "fragile" | "choice", "why"?: string, "file"?: string, "line"?: number, "code"?: string }`, this worktree's own items only.
+   - `kind`: `choice` for a decision you made without asking and the user could have wanted otherwise (a library, a data shape, a behaviour, a deviation from the plan); `fragile` for something that can break or that you are unsure of (an assumption, a platform limit, an untested path, a concern the critic left open).
+   - `text`: the choice or the weak point, in `languages.discussion`, one short sentence (at most 200 characters).
+   - `why`: the reason for the choice and what was set aside, or what can go wrong and when, in one or two sentences (at most 500 characters).
+   - `file` and `line`: where to look, `file` relative to the worktree's root and `line` in the file as it stands now. Read the line again before writing it: the critic loop may have moved it.
+   - `code`: the one to five lines concerned, copied from that file (at most 600 characters). Never a secret or a credential.
+   - Put the most important first within each kind; the app shows the fragile ones above. Aim for three to six items, never more than 12 across all worktrees, and leave out what any reviewer would take for granted. Something to test by hand goes in `to-verify.json`, not here.
+   - `[]` when there is nothing worth a second look. Still write it, as above.
+
+```bash
+jq -n --arg t1 "Thumbnails depend on macOS" --arg w1 "The system draws the preview: nothing shows for a file it does not know." \
+  --arg f1 "src/main/thumbnails.ts" --argjson l1 110 --arg c1 "nativeImage.createThumbnailFromPath(path, size)" \
+  --arg t2 "Only images, PDFs and videos get a preview" --arg w2 "A source file was shown with a video's icon." \
+  '[{text: $t1, kind: "fragile", why: $w1, file: $f1, line: $l1, code: $c1}, {text: $t2, kind: "choice", why: $w2}]' > .magic/to-review.json
+```
+
+Once every worktree is written, ping the app **once**, so it reads both files and shows the cards (`references/api.md`, `GET /start/to-verify`):
 
 ```bash
 [ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/start/to-verify?id=$MAGIC_SLASH_TERMINAL_ID" > /dev/null 2>&1 || true

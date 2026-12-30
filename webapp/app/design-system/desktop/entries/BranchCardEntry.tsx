@@ -27,6 +27,12 @@ const PROPS: PropRow[] = [
       'The copy control, or nothing at all. An object and not three props, for the reason Label’s avatar is one: the handler and the name it needs cannot be given separately without letting a caller supply half of them.',
   },
   {
+    name: 'size',
+    type: "'xs' | 'sm'",
+    fallback: "'xs'",
+    description: 'The size of both names: 12px in a toolbar or a list, 14px where the branch is a line of its own, as in RepositoryStatusCard. The plate is 32px tall either way.',
+  },
+  {
     name: 'className',
     type: 'string',
     fallback: "''",
