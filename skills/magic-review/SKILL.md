@@ -330,6 +330,14 @@ under the user's name.
 
 ## Step 7: Post
 
+**For somebody else's PR only, before anything else** (before you read `references/posting.md`, in
+`"ask"` as in `"post"` mode), tell the app the review is going out. Silent, never blocking; Step 8
+ends it:
+
+```bash
+[ -n "$MAGIC_SLASH_PORT" ] && [ -n "$MAGIC_SLASH_TERMINAL_ID" ] && curl -s "http://127.0.0.1:$MAGIC_SLASH_PORT/metadata?id=$MAGIC_SLASH_TERMINAL_ID&phase=posting" > /dev/null 2>&1 || true
+```
+
 1. Read `references/posting.md` and follow it. The event follows the comments posted (§2):
    `APPROVE`, `REQUEST_CHANGES` or `COMMENT`; always `COMMENT` when the PR turned out to be yours.
 2. **Jira.** When the review was posted, the ticket is a Jira ticket, `integrations.atlassian` is

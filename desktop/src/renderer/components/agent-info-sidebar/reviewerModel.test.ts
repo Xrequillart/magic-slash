@@ -11,6 +11,7 @@ import {
   authorReplies,
   REVIEWER_TOTAL,
   isReviewedPr,
+  reviewProgress,
   requirementsView,
   reviewAnswers,
   reviewResultView,
@@ -146,6 +147,38 @@ describe('reviewerStage', () => {
     expect(stage({ status: 'reviewing', merged: true }).step).toBe(1)
   })
 
+  it('never falls back to Reading once the draft is in', () => {
+    // Answered, the skill has not said it posts yet.
+    expect(stage({ progress: 'drafted' })).toMatchObject({ step: 2, underWay: true, titleKey: 'agentInfo.reviewer.drafted.title' })
+    expect(stage({ progress: 'posting' })).toMatchObject({ step: 3, underWay: true, titleKey: 'agentInfo.reviewer.posting.title' })
+    expect(stage({ progress: 'drafted', postsAlone: true }).step).toBe(3)
+    // Stopped on the way: the step holds.
+    expect(stage({ progress: 'drafted', state: 'idle' }).step).toBe(2)
+    expect(stage({ progress: 'posting', state: 'error' })).toMatchObject({ step: 3, tone: 'danger' })
+    // A question still comes first, and the end still wins.
+    expect(stage({ progress: 'drafted', state: 'waiting', question: ask() })).toMatchObject({ step: 2, count: 4 })
+    expect(stage({ progress: 'posting', status: 'reviewed', verdict: 'approved' }).step).toBe(4)
+  })
+
+  it('reads how far the round got from the sheets and the phase', () => {
+    const pr = (state?: 'draft' | 'posted' | 'not-posted', receivedAt = 20): RepositoryMetadata => ({
+      reviewStartedAt: 10,
+      review: { source: 'pr', requirements: [], receivedAt, ...(state ? { result: { state, comments: [] } } : {}) },
+    })
+    expect(reviewProgress([pr()], undefined)).toBeUndefined()
+    expect(reviewProgress([pr('draft')], undefined)).toBe('drafted')
+    expect(reviewProgress([pr('draft')], 'posting')).toBe('posting')
+    expect(reviewProgress([pr('posted')], undefined)).toBe('posting')
+    expect(reviewProgress([pr('not-posted')], undefined)).toBe('drafted')
+    // The previous round's result says nothing of this one.
+    expect(reviewProgress([pr('posted', 5)], null)).toBeUndefined()
+    // No sheet at all: the phase alone is enough for one PR.
+    expect(reviewProgress([{}], 'posting')).toBe('posting')
+    // The first of two is out, the second is being read.
+    expect(reviewProgress([pr('posted'), pr()], 'posting')).toBeUndefined()
+    expect(reviewProgress([pr('draft'), pr()], 'posting')).toBe('posting')
+  })
+
   it('names as many steps as it counts', () => {
     expect(REVIEWER_STEP_NAMES).toHaveLength(REVIEWER_TOTAL)
   })
@@ -172,6 +205,9 @@ describe('several PRs in one session', () => {
     expect(reviewStanding(pr(318, mine('changes_requested')), asking, true)).toEqual({
       key: 'agentInfo.reviewer.repo.changes', params: { pr: '#318', count: 4 },
     })
+    // Answered, or going out: no question waits on anyone, and nothing is out yet.
+    expect(key(pr(527), stage({ progress: 'drafted' }))).toBe('agentInfo.reviewer.repo.reading')
+    expect(key(pr(527), stage({ progress: 'posting' }))).toBe('agentInfo.reviewer.repo.reading')
     // A number that starts the same is another PR.
     expect(key(pr(52), asking)).toBe('agentInfo.reviewer.repo.reading')
   })

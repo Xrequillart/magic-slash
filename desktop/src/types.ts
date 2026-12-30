@@ -1472,7 +1472,14 @@ export const CODER_PHASES = ['prep', 'plan', 'code', 'code-done', 'committing'] 
 export const PLANNER_PHASES = ['idea', 'explore', 'frame', 'split', 'approve', 'create'] as const
 export type PlannerPhase = (typeof PLANNER_PHASES)[number]
 
-export const AGENT_PHASES = [...CODER_PHASES, ...PLANNER_PHASES] as const
+/**
+ * Where a REVIEWER stands inside `reviewing`, as /magic:review announces it: the user agreed (or
+ * the repository posts on its own) and the review is on its way to GitHub. `reviewed` ends it, and
+ * so does the draft of the session's next PR (`reviewSheetUpdate`).
+ */
+export const REVIEWER_PHASES = ['posting'] as const
+
+export const AGENT_PHASES = [...CODER_PHASES, ...PLANNER_PHASES, ...REVIEWER_PHASES] as const
 export type AgentPhase = (typeof AGENT_PHASES)[number]
 
 /** Where one step of the agent's plan stands. Anything else in the file reads as `pending`. */

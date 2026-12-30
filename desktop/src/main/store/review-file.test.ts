@@ -303,6 +303,15 @@ describe('reviewSheetUpdate', () => {
     })
   })
 
+  it('ends the posting phase when the next draft arrives, and only then', () => {
+    const posting = { ...metadata, phase: 'posting' } as TerminalMetadata
+    write(sheet({ result: { state: 'draft', comments: [] } }))
+    expect(update('/api', PR, posting)).toHaveProperty('phase', null)
+    expect(update('/api', PR)).not.toHaveProperty('phase')
+    write(sheet({ result: { state: 'posted', comments: [] } }))
+    expect(update('/api', PR, posting)).not.toHaveProperty('phase')
+  })
+
   it('changes nothing for a PR the agent does not hold there, or without a usable file', () => {
     expect(update('/api', PR)).toBeNull()
     write(sheet())
