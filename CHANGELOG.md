@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.155.1] - 2026-12-30
+
+### Added
+
+- **Desktop**: show a loader in the review comments card while they are read
+
+### Changed
+
+- **Deps**: bump typescript-eslint
+
+### Fixed
+
+- **Desktop**: keep the loader at its full size in a tight button
+- **Review**: keep the step moving forward while the review is being posted
+
 ## [0.155.0] - 2026-12-29
 
 ### Added
@@ -5143,6 +5158,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Code of conduct
   - Security policy
 
+[0.155.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.155.1
 [0.155.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.155.0
 [0.154.1]: https://github.com/xrequillart/magic-slash/releases/tag/v0.154.1
 [0.154.0]: https://github.com/xrequillart/magic-slash/releases/tag/v0.154.0
