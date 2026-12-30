@@ -45,7 +45,7 @@
     "@commitlint/config-conventional": "^21.0.1",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   },
