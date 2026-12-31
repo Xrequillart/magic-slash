@@ -3926,9 +3926,6 @@ export type SkillCounts = Record<string, SkillRunCounts>
  * an interrupted one weighs nothing, and `close_skill_run` will not attach an end more
  * than four hours out. Copy on screen has to survive that being pointed out, which is
  * why the card carries the caveat.
- *
- * Mirrors `webapp/lib/skillHours.ts`, like SkillStats mirrors `lib/skills.ts`: two
- * builds with no code path between them, held together by the RPC's own column names.
  */
 export interface SkillHours {
   totalSeconds: number

@@ -183,7 +183,7 @@ export type SiteNavRow = {
  *
  * `/desktop` AND NOT `/application`, though the row is labelled "Application": that path
  * was the product's own settings section on `app.magic-slash.io`, and since its deletion
- * it still redirects bookmarks to the dashboard there (`next.config.mjs`).
+ * it still redirects bookmarks to `/download` (`next.config.mjs`).
  */
 export const DESKTOP_PATH = '/desktop'
 

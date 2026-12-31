@@ -45,8 +45,6 @@ function cx(...parts: (string | undefined)[]) {
  * silhouette at rest says nothing about which control the keyboard is on. `ink`
  * and not `brand` — a blue ring around a blue button is not a ring, and one neutral
  * ring for every rung means the keyboard focus reads the same wherever it lands.
- * Same shape as the console's own button base in
- * `components/regie/primitives.tsx`, which only differs in the hue.
  *
  * A LABEL NEVER WRAPS. `whitespace-nowrap` because a button that breaks its label
  * over two lines grows taller than the controls beside it, and a row of buttons

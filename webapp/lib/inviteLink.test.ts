@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { APP_URL, extractInviteToken, inviteLink, INVITE_URL, postAcceptUrl } from './inviteLink'
+import { DOWNLOAD_URL, extractInviteToken, inviteLink, INVITE_URL, postAcceptUrl } from './inviteLink'
 // The desktop's copy of the same logic. Imported here on purpose — see the drift
 // suite at the bottom, which is the only thing that can catch the two diverging.
 import {
@@ -34,31 +34,31 @@ describe('inviteLink', () => {
 })
 
 describe('postAcceptUrl', () => {
-  it('leaves the invite host for the product', () => {
+  it('leaves the invite host for the download page', () => {
     // The bug this fixes: `router.replace('/dashboard')` stayed on the invite host,
     // where the path prefix turned it into `/invite/dashboard` — so the page told
     // someone who had just joined that their invitation did not exist.
-    expect(postAcceptUrl('https://invite.magic-slash.io')).toBe(`${APP_URL}/`)
+    expect(postAcceptUrl('https://invite.magic-slash.io')).toBe(DOWNLOAD_URL)
   })
 
   it('sends someone accepting from any other production host to the same place', () => {
     // Invitations sent before the short host existed are still live, and land on the
     // long form of whichever host they were built from.
-    expect(postAcceptUrl('https://app.magic-slash.io')).toBe(`${APP_URL}/`)
-    expect(postAcceptUrl('https://magic-slash.io')).toBe(`${APP_URL}/`)
+    expect(postAcceptUrl('https://app.magic-slash.io')).toBe(DOWNLOAD_URL)
+    expect(postAcceptUrl('https://magic-slash.io')).toBe(DOWNLOAD_URL)
   })
 
   it('stays on the current origin in dev and on previews', () => {
     // The production host does not resolve there, so leaving for it would end the flow
     // on a domain the developer is not running.
-    expect(postAcceptUrl('http://localhost:3000')).toBe('http://localhost:3000/dashboard')
+    expect(postAcceptUrl('http://localhost:3000')).toBe('http://localhost:3000/download')
     expect(postAcceptUrl('https://magic-slash-git-branch.vercel.app'))
-      .toBe('https://magic-slash-git-branch.vercel.app/dashboard')
+      .toBe('https://magic-slash-git-branch.vercel.app/download')
   })
 
   it('is not fooled by a lookalike domain', () => {
     expect(postAcceptUrl('https://magic-slash.io.evil.com'))
-      .toBe('https://magic-slash.io.evil.com/dashboard')
+      .toBe('https://magic-slash.io.evil.com/download')
   })
 })
 

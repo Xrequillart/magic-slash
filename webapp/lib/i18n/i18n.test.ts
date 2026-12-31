@@ -127,34 +127,6 @@ describe('message catalogues', () => {
     // to anyone who also reads English, and this is the only thing that notices.
     const SAME_IN_BOTH: Record<(typeof PAIRS)[number]['name'], string[]> = {
       app: [
-      'nav.admin',
-      // "Plans" is the product's own name for the page, in both languages, and
-      // "Epic" is the word the French Jira and the French spec both use.
-      'plans.title',
-      // Ticket counts, same reason as the agent counts below: "1 ticket" and
-      // "{count} tickets" are spelled identically in French.
-      'team.agents.one',
-      'team.agents.many',
-      'profile.role.dev',
-      'profile.role.design',
-      'profile.role.qa',
-      'profile.role.ops',
-      'profile.role.manager',
-      'profile.level.expert',
-      'profile.style.simple',
-      'theme.espresso',
-      // "Notifications" and "Format" are the same word in both languages, and
-      // "Pull requests" is left in English on purpose — it is what the GitHub UI
-      // says, in both.
-      'settings.launchMode.plan',
-      'settings.launchMode.default',
-      'settings.launchMode.auto',
-      'settings.launchMode.bypass',
-      'org.colActions',
-      // Two duration units. "{count}h" is the form the banner was specified with in
-      // both languages, and "min" is the same abbreviation in French.
-      'skillHours.hours',
-      'skillHours.minutes',
       ],
       // The site's list is product vocabulary French borrowed whole. It shrank a lot
       // when the landing page stopped selling the seven skills by name: the command
@@ -306,24 +278,24 @@ describe('message catalogues', () => {
 
 describe('translation', () => {
   it('returns the message for the language asked for', () => {
-    expect(t('common.cancel', 'en')).toBe('Cancel')
-    expect(t('common.cancel', 'fr')).toBe('Annuler')
+    expect(t('nav.signOut', 'en')).toBe('Sign out')
+    expect(t('nav.signOut', 'fr')).toBe('Se déconnecter')
   })
 
   it('substitutes named placeholders', () => {
-    expect(t('dashboard.greeting', 'en', { name: 'Xavier' })).toBe('Hey Xavier.')
-    expect(t('org.inviteModal.title', 'fr', { name: 'Poppins' })).toBe('Inviter dans Poppins')
+    expect(t('invite.submit', 'en', { org: 'Acme' })).toBe('Accept & join Acme')
+    expect(t('invite.submit', 'fr', { org: 'Acme' })).toContain('Acme')
   })
 
   it('leaves a placeholder alone when no value is given for it', () => {
-    expect(t('dashboard.greeting', 'en', {})).toContain('{name}')
-    expect(t('dashboard.greeting', 'en')).toContain('{name}')
+    expect(t('invite.submit', 'en', {})).toContain('{org}')
+    expect(t('invite.submit', 'en')).toContain('{org}')
   })
 
   it('falls back to English for a language it has never heard of', () => {
     // The stored language is validated on read, but t() must never throw: it renders
     // during the first paint, before anything has had a chance to sanitise it.
-    expect(t('common.cancel', 'de' as LanguageId)).toBe(en['common.cancel'])
+    expect(t('nav.signOut', 'de' as LanguageId)).toBe(en['nav.signOut'])
   })
 })
 

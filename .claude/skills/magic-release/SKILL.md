@@ -148,10 +148,8 @@ Ces 11 titres sont le cas ou un remplacement en masse est legitime — un `Edit`
 
 ### 4.2 : webapp/lib/desktopRelease.ts
 
-C'est la reference contre laquelle la webapp decide si une machine est a jour : le
-back-office (liste Users, fiche user, page Fleet) et la page `/application` la
-comparent a ce que chaque device rapporte. Sans cette mise a jour, la webapp
-continue d'annoncer l'ancienne version comme etant la derniere.
+C'est la version que le site annonce et que ses boutons de telechargement pointent.
+Sans cette mise a jour, le site continue de proposer l'ancienne.
 
 Cherche la ligne suivante (pattern generique, pas la version actuelle) :
 
@@ -165,9 +163,7 @@ Remplace par :
 export const LATEST_DESKTOP_VERSION = 'X.Y.Z'
 ```
 
-**Sans le `v`** : la valeur est comparee par `compareVersions`, qui parse chaque
-composant avec `parseInt` — un `v` en tete ferait un numero majeur de 0 et passerait
-tout le parc en « en retard ».
+**Sans le `v`** : le lien de telechargement l'ajoute lui-meme.
 
 Un test verifie cette egalite (`webapp/lib/desktopRelease.test.ts` compare le const a
 `desktop/package.json`), donc un oubli fait echouer la CI au push suivant plutot que

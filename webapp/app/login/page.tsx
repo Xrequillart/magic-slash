@@ -1,18 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { getSupabase } from '@/lib/supabase'
-import { HOME_PATH, useRequireGuest } from '@/lib/session'
+import { leaveSignedIn, useRequireGuest } from '@/lib/session'
 import { Logo } from '@/components/Logo'
 import { useT } from '@/lib/i18n/useLanguage'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Button, Card, FullPageLoader, Input } from '@/components/ui'
 
 export default function Login() {
-  const router = useRouter()
   const { t } = useT()
-  // Already signed in → straight to the dashboard, without painting the form.
+  // Already signed in → straight to the download page, without painting the form.
   const { pending } = useRequireGuest()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -30,7 +28,7 @@ export default function Login() {
       setSubmitting(false)
       return
     }
-    router.replace(HOME_PATH)
+    leaveSignedIn()
   }
 
   if (pending) return <FullPageLoader tone="login" />

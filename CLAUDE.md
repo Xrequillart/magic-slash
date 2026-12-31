@@ -24,8 +24,8 @@ magic-slash/
 │   │   └── setup/     #     Machine setup on launch: prerequisites, MCP servers
 │   ├── src/preload/   #   Secure bridge main <-> renderer
 │   └── src/renderer/  #   React UI (pages, components, hooks, Zustand store)
-├── webapp/            # Next.js site + web product, on Vercel (was docs/ on GitHub Pages)
-│   ├── app/           #   Routes: (showcase) at the apex, dashboard, admin, invite
+├── webapp/            # Next.js site and invitations, on Vercel (was docs/ on GitHub Pages)
+│   ├── app/           #   Routes: (showcase) at the apex, login, invite, api
 │   ├── middleware.ts  #   One host per front door — rules in lib/hostRouting.ts
 │   └── lib/           #   Supabase client, i18n catalogues, helpers
 ├── ios/               # Read-only iPhone companion app (SwiftUI)

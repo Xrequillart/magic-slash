@@ -37,9 +37,6 @@ import { showcaseEn } from './i18n/showcase/en'
  * The families and their contents, written out BY HAND — deliberately not derived from
  * the thing under test, which would make every assertion below a tautology. Adding a
  * feature means editing this too, and that is the point: the edit is the reminder.
- *
- * `settingsCatalog.test.ts`'s `EVERY_FIELD` is the precedent, and the reason it works
- * the same way: "the list is complete" is not something a type can state.
  */
 const EXPECTED: { family: string; anchor: string; layout: string; features: string[] }[] = [
   {

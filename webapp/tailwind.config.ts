@@ -3,15 +3,6 @@ import defaultColors from 'tailwindcss/colors'
 
 // Light theme matching the /docs landing page: soft-blue canvas, black text,
 // Cera Pro (display) + Avenir (body), indigo/brand-blue accents.
-//
-// The `regie` scale dresses /admin. It shares the app's blue family rather than
-// opposing it — the back-office is a different ROOM, not a different building — so
-// the demarcation is carried by structure instead of colour: a side nav where the
-// user pages have a top bar, full-bleed width where they have a centered column,
-// monospace for every value, and a brand badge that names the place.
-//
-// Namespaced so nothing leaks into the user pages by autocomplete, and so the two
-// can be retuned independently.
 /**
  * THE BLUE, AS A TEN-STOP LADDER — the site's one chromatic family, and the only place
  * any of its values is written.
@@ -957,7 +948,7 @@ const config: Config = {
         // saying which of them is a link row and which is a heading, and no way to
         // retune the footer without finding all ten.
         //
-        // Three text rungs, loudest first, named by ROLE the way `regie.dim` is rather
+        // Three text rungs, loudest first, named by ROLE rather
         // than by weight: `body` is a link row and the picker's own label, `dim` is the
         // tagline and the GitHub glyph beside it, `faint` is a column heading and the
         // copyright. Full-strength white stays Tailwind's own `text-white` — it is the
@@ -967,7 +958,6 @@ const config: Config = {
         // 10% white, so they are two different values, and `lib/designTokens.test.ts`
         // anchors on a line beginning `hairline:` — a second key by that name would
         // satisfy that guard from in HERE and let the real token be deleted in silence.
-        // `regie.rule` is the precedent for a namespaced filet.
         //
         // `tint` is the hover fill under a language option and `selected` the plate
         // under the chosen one. `selected` carries `rule`'s value today and is still
@@ -1010,14 +1000,6 @@ const config: Config = {
         //     under the leaning card in `SkillHoursOptIn`
         //   • focus rings — `focus:border-accent` on every field
         //   • typography — the `Eyebrow` slash-command signature, an org name
-        //   • the `/admin` chrome — `regie.rail`, `regie.tint`, `Pill tone="brand"`,
-        //     the `Modal` header icon
-        //
-        // Including the three tinted shadows, which STAY: `shadow-brand/[0.04]` on
-        // the console panel and input (`components/regie/primitives.tsx`) and
-        // `shadow-brand/[0.06]` on the app-version tile
-        // (`app/admin/users/[userId]/page.tsx`). They tint a back-office surface
-        // towards the blue it floats on. None of them is a button.
         //
         // AND THE INTERACTIVE CASES — the ones the list above misses, because it
         // sorts by category and every category in it sounds inert. Blue still fills
@@ -1137,33 +1119,6 @@ const config: Config = {
           70: BLUE[70],
           80: BLUE[80],
           90: BLUE[90],
-        },
-        regie: {
-          // A deeper tint of the app's own blue than the user canvas (#F4F7FE), so
-          // white panels floating on it read as cards rather than as page. Between
-          // `canvas` and `softblue` on purpose: `canvas` would be indistinguishable
-          // from a user page, `softblue` is a login-screen wash and fights a dense
-          // table for attention.
-          ground: '#E9F0FF',
-          panel: '#FFFFFF',
-          // Cool-toned to sit on blue. Two weights: `rule` outlines a panel,
-          // `rule-soft` separates rows — one weight for both makes a dense table
-          // read as a grid of boxes instead of a list.
-          rule: 'rgba(29, 42, 92, 0.12)',
-          'rule-soft': 'rgba(29, 42, 92, 0.07)',
-          // Blue-leaning secondary text, so labels feel part of the surface rather
-          // than dropped on it. Still passes contrast on both ground and panel.
-          dim: '#5a6684',
-          // Row hover and the tinted fills. Kept as a token rather than a
-          // `bg-brand/[0.04]` at each site so every hover in the console matches.
-          //
-          // `brand`'s own channels at 5% — 0 122 252, which is `BLUE[50]`. It has had to
-          // be found by hand twice: once when the palette changed hue, once when the
-          // primary moved a rung. That is the argument for `rgb(… / <alpha-value>)`
-          // everywhere it is possible; here it is not, because this is a flat value a
-          // call site takes as `bg-regie-tint` with no modifier to carry the alpha.
-          tint: 'rgba(0, 122, 252, 0.05)',
-          rail: BRAND,
         },
         // macOS'S NOTIFICATION BANNER, sampled from a real one, for the drawing beside
         // the Notifications row on `/features`.
@@ -1508,8 +1463,7 @@ const config: Config = {
       // Named `site` rather than `container` because it is not Tailwind's `container`
       // (that one is a component with its own breakpoint map and centring behaviour,
       // and shadowing the name would make `max-w-container` read as a reference to it)
-      // and not `page` because `/admin` is full-bleed on purpose — see the `regie`
-      // note above. This is the width of the SHOWCASE column specifically.
+      // and not `page`, which says nothing about which one. This is the width of the SHOWCASE column specifically.
       //
       // The signed-in product does not use it: its pages are on `max-w-*` sizes from
       // Tailwind's own scale, tuned per page, and nothing here changes them.

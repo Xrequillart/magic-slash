@@ -2,32 +2,24 @@ import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 
-// The shipped skill list is duplicated in eight places, and nothing used to hold them
-// together. Adding a skill meant editing all eight by hand, and that is how one of them
+// The shipped skill list is duplicated in seven places, and nothing used to hold them
+// together. Adding a skill meant editing all seven by hand, and that is how one of them
 // gets forgotten, and the failure is quiet on every side — a skill absent
 // from skills-updater is never downloaded, absent from setup/status never reported as
 // missing, absent from skills-handlers renders as a user skill rather than a built-in,
-// absent from either TRACKED_SKILLS array simply has no tile on a dashboard that looks
-// complete, and absent from either COMMANDS row cannot be typed in the launcher or read
+// absent from TRACKED_SKILLS simply has no tile on a back-office that looks complete, and absent from either COMMANDS row cannot be typed in the launcher or read
 // on the landing page.
 //
 // The duplication itself is deliberate and stays: the desktop and the webapp are
 // separate builds with no code path between them, and `install/uninstall.sh` runs
 // with no toolchain at all. What was missing is not a shared module but a check.
 //
-// This test reads the sources as TEXT and never imports them. It cannot: `webapp/lib/
-// skills.ts` imports `./supabase`, which does not resolve under the root-only
-// node_modules the CI installs (see the comment in vitest.config.ts). Regexing the
-// declaration is the price of covering the webapp copy at all.
+// This test reads the sources as TEXT: one is a shell script, others pull in React.
 
 const REPO_ROOT = join(__dirname, '..', '..', '..')
 
-// The two TRACKED_SKILLS rows, named once each: every test below wants one or both of
-// them, and these files have moved before (`docs/` → `webapp/`, and the desktop one out
-// of the deleted Team page). A rename fixed at one of three literals would leave the
-// others asserting over a path that no longer exists.
+// The tiles of the back-office's organization page.
 const DESKTOP_TILES = 'desktop/src/renderer/utils/trackedSkills.ts'
-const WEBAPP_TILES = 'webapp/lib/skills.ts'
 
 // The two command rows: what a user can type in the launcher, and what the landing page
 // lists. Neither could be imported here even from a collected path — one is a renderer TSX
@@ -44,7 +36,7 @@ const DESKTOP_SKILLS = 'desktop/src/workflow/skills.ts'
 const LAUNCHER_COMMANDS = 'desktop/src/renderer/pages/QuickLaunch/index.tsx'
 const LANDING_COMMANDS = 'webapp/lib/commands.ts'
 
-// The one sanctioned hole in the eight lists, and only in the landing row. The landing
+// The one sanctioned hole in the seven lists, and only in the landing row. The landing
 // page tells the development cycle as a story, one command per step, and its copy says
 // so in words ("eight commands"). `/magic:plan-change` is not a step of that cycle: it
 // reworks a plan that `/magic:plan` already filed, so it is a side door off the first
@@ -62,20 +54,6 @@ const OFF_CYCLE_SKILLS = ['magic-plan-change']
 // is invoked by the skill that reached a workflow action, never by the user, and its own
 // SKILL.md keeps it out of the `/` menu. Mirrors HIDDEN_SKILLS in desktop/src/workflow/skills.ts.
 const HIDDEN_SKILLS = ['magic-action']
-
-// The tile rows that spell their own column count out as a Tailwind literal. The number
-// is the length of an array the row already maps over, so nothing connects the two: add a
-// skill, forget the class, and the row silently wraps one tile onto a second line.
-//
-// The desktop used to be a third entry here. It no longer draws tiles at all — the Team
-// page that held them was replaced by Plans, and only its TRACKED_SKILLS list survives
-// (as `desktop/src/renderer/utils/trackedSkills.ts`, still checked by every list test
-// above). A data module has no grid to assert, so the entry is gone rather than pointed
-// at a file with no class in it, which would fail for the wrong reason.
-const TILE_GRIDS = [
-  'webapp/components/SkillStats.tsx',
-  'webapp/app/admin/organizations/[orgId]/page.tsx',
-]
 
 /**
  * The source of truth: the skill folders that actually ship.
@@ -190,11 +168,6 @@ const LISTS: { where: string; read: () => string[]; omits?: string[] }[] = [
     omits: HIDDEN_SKILLS,
   },
   {
-    where: `${WEBAPP_TILES} TRACKED_SKILLS`,
-    read: () => trackedSkills(WEBAPP_TILES),
-    omits: HIDDEN_SKILLS,
-  },
-  {
     where: 'install/uninstall.sh removal loop',
     read: () => uninstallLoop(read('install/uninstall.sh')),
   },
@@ -210,7 +183,7 @@ const LISTS: { where: string; read: () => string[]; omits?: string[] }[] = [
   },
 ]
 
-describe('the shipped skill list, in the eight places that duplicate it', () => {
+describe('the shipped skill list, in the seven places that duplicate it', () => {
   it('finds the shipped skills, so an empty scan cannot pass silently', () => {
     // Without this, a broken path would make every comparison below [] === [].
     expect(shippedSkills().length).toBeGreaterThan(5)
@@ -250,32 +223,11 @@ describe('the shipped skill list, in the eight places that duplicate it', () => 
     for (const { read } of LISTS) expect(read()).not.toContain('evals')
   })
 
-  it('keeps the two TRACKED_SKILLS rows in the same order, so the cycle reads alike across surfaces', () => {
-    // Both arrays are documented as "the order the development cycle runs them", and
-    // the point of that ordering is that a user finds the same tile in the same place
-    // whichever surface they opened. Sorted equality above cannot see a reordering.
-    expect(trackedSkills(DESKTOP_TILES)).toEqual(trackedSkills(WEBAPP_TILES))
-  })
-
-  // The desktop row keeps bare labels and builds `/magic:${label}`; the webapp keeps
-  // them pre-prefixed. Either way the label has to name its own skill, or a tile
-  // reports one skill's hours under another's name.
-  it.each([
-    { file: DESKTOP_TILES, prefix: '' },
-    { file: WEBAPP_TILES, prefix: '/magic:' },
-  ])('labels every $file tile after the skill it reports', ({ file, prefix }) => {
-    const pairs = trackedPairs(file)
-    expect(pairs.length).toBe(shippedSkills().filter((skill) => !HIDDEN_SKILLS.includes(skill)).length)
-    for (const { skill, label } of pairs) {
-      expect(label).toBe(`${prefix}${skill.replace(/^magic-/, '')}`)
+  it('labels every tile after the skill it reports', () => {
+    // Or a tile counts one skill's runs under another's name.
+    for (const { skill, label } of trackedPairs(DESKTOP_TILES)) {
+      expect(label).toBe(skill.replace(/^magic-/, ''))
     }
-  })
-
-  it.each(TILE_GRIDS)('gives %s one grid column per shipped skill', (file) => {
-    // Asserted as a literal rather than by parsing the class list: Tailwind only emits a
-    // class it can see spelled out, so `grid-cols-${n}` built at runtime would not exist
-    // in the CSS at all. The literal IS the contract, so the literal is what is checked.
-    expect(read(file)).toContain(`grid-cols-${shippedSkills().filter((skill) => !HIDDEN_SKILLS.includes(skill)).length}`)
   })
 
   it('names every shipped skill in the uninstall.sh listing it prints to the user', () => {

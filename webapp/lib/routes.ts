@@ -31,6 +31,3 @@
  * `router.replace('/')` on the app host would land on the showcase landing page.
  */
 export const LOGIN_PATH = '/login'
-
-/** Where a signed-in visitor belongs. */
-export const HOME_PATH = '/dashboard'

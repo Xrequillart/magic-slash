@@ -7,8 +7,8 @@ import './globals.css'
 const DESCRIPTION = 'Magic Slash — the desktop agent for your Jira + GitHub development cycle.'
 
 /**
- * The fallback card for every route that sets no metadata of its own: the product app
- * under `/dashboard`, `/login`, `/plans`, `/organization` and `/admin/*`, where a generic
+ * The fallback card for every route that sets no metadata of its own: `/login` and
+ * `/invite/*`, where a generic
  * site-level card is the right one. Every PUBLIC marketing page builds its own through
  * the same helper and inherits none of this — see `lib/pageMetadata.ts` for why that
  * distinction is load-bearing rather than tidy.

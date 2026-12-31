@@ -26,13 +26,6 @@ import type { MessageKey } from './i18n'
  * icons below are lucide NAMES and not components; the band resolves them through a map of
  * its own, beside the markup that renders them.
  *
- * NOT `lib/skills.ts`, and the two are easy to confuse. That file's `TRACKED_SKILLS` is
- * the TELEMETRY vocabulary — read by `/admin` and `components/SkillStats.tsx` to bucket
- * recorded skill hours — and it imports `./supabase`. This is showcase copy. The same
- * separation `lib/commands.ts` documents, and for the same reason: importing that one from
- * a public page would drag the auth SDK into the bundle of a page that authenticates
- * nobody.
- *
  * WHAT IS DELIBERATELY NOT IN HERE IS THE TRANSCRIPT. Every line the terminal beside this
  * copy prints is an English literal living in the drawing itself — a branch name, a commit
  * subject, a ticket transition — because those are strings the TOOL prints and translating

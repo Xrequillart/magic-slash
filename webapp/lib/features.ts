@@ -9,7 +9,7 @@ import type { MessageKey, Translate } from './i18n'
  * drifting behind the app one forgotten band at a time.
  *
  * ZERO RUNTIME IMPORTS BAR `./commands`, and that is a hard constraint rather than a
- * preference — the same one `lib/commands.ts` and `lib/settingsCatalog.ts` are written
+ * preference — the same one `lib/commands.ts` is written
  * under. `features.test.ts` runs in the ROOT vitest suite, on the root `node_modules`,
  * and CI never installs `webapp/`'s dependencies (see the note in `vitest.config.ts`).
  * So a `react`, `next/*`, `lucide-react` or `@supabase/supabase-js` import at ANY depth
@@ -24,13 +24,9 @@ import type { MessageKey, Translate } from './i18n'
  *     bilingual under `site.commands.<id>`. A ninth command appears on `/features` on
  *     its own.
  *   • `./i18n` as a TYPE ONLY, which esbuild erases — nothing at runtime links this
- *     module to the catalogues. `settingsCatalog.ts:1` is the precedent.
+ *     module to the catalogues.
  *
- * NOT `lib/skills.ts`, whose `TRACKED_SKILLS` looks like the same eight names and is the
- * TELEMETRY vocabulary instead — and which imports `./supabase`. See the note on that
- * distinction at the top of `lib/commands.ts`; it applies here word for word.
- *
- * WHICH IS WHY AN ICON IS A NAME. `icon` is an icon NAME, not a component: typing it as
+ * AN ICON IS A NAME. `icon` is an icon NAME, not a component: typing it as
  * one would import `lucide-react` here and break the rule above. The consumer resolves
  * the string through a `Record` keyed by `FeatureIcon`, so a name with no row in that
  * map is a TYPE error at the map — which is worth stating precisely, because it is NOT
@@ -669,7 +665,7 @@ const WORKFLOW_FEATURES: readonly Feature[] = MAGIC_COMMANDS.map((command) => ({
  * web app filed under "Your conventions" or "What it tells you back" would be an
  * inventory quietly describing a surface the site no longer presents.
  *
- * The four hand-written families draw their taxonomy from `lib/settingsCatalog.ts` — the
+ * The four hand-written families draw their taxonomy from `desktop/src/admin/settingsCatalog.ts` — the
  * sixteen groups the back-office reads `user_settings` through, which are themselves the
  * desktop app's own section titles. That is deliberate: a reader who scrolls this page
  * and then opens the app's Application tab should meet the same words for the same

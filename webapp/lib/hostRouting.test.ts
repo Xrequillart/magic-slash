@@ -87,13 +87,6 @@ describe('canonicalHost', () => {
       expect(canonicalHost('magic-slash.io', '/repository/42')).toBe(APP_HOST)
     })
 
-    it('sends the back-office to the app host too', () => {
-      // It had a host of its own for a while. `/admin` is a section of the product now,
-      // so it goes where the product goes and needs no rule of its own.
-      expect(canonicalHost('magic-slash.io', '/admin')).toBe(APP_HOST)
-      expect(canonicalHost('magic-slash.io', '/admin/users')).toBe(APP_HOST)
-    })
-
     it('keeps a public page whose URL was typed with a trailing slash', () => {
       // Next normalises `/story/` to `/story`, but in the routing layer — this runs
       // first, and an unmatched public page here is not re-rendered, it is sent away.
@@ -115,19 +108,13 @@ describe('canonicalHost', () => {
   })
 
   describe('the app host — where everything signed-in belongs', () => {
-    it('leaves it all alone, back-office included', () => {
+    it('leaves it all alone', () => {
       expect(canonicalHost(APP_HOST, '/dashboard')).toBeNull()
       expect(canonicalHost(APP_HOST, '/login')).toBeNull()
       expect(canonicalHost(APP_HOST, '/account')).toBeNull()
       expect(canonicalHost(APP_HOST, '/admin/users')).toBeNull()
-      // The root: public by this rule, then rewritten to /dashboard by the next one.
+      // The root: public by this rule, then rewritten to /login by the next one.
       expect(canonicalHost(APP_HOST, '/')).toBeNull()
-    })
-
-    it('does not bounce a signed-in page that used to live elsewhere', () => {
-      // `useRequirePlatformAdmin` sends a non-admin to /dashboard, and both ends of that
-      // hop are now the same host — so it stays a client-side navigation.
-      expect(canonicalHost(APP_HOST, '/admin')).toBeNull()
     })
   })
 
@@ -345,14 +332,13 @@ describe('resolveRewrite', () => {
   })
 
   describe('app. — the product', () => {
-    it('serves the dashboard at the root', () => {
-      expect(resolveRewrite('app.magic-slash.io', '/')).toBe('/dashboard')
+    it('serves the login form at the root', () => {
+      // Never nothing: Supabase sends a confirmed email change to this root.
+      expect(resolveRewrite('app.magic-slash.io', '/')).toBe('/login')
     })
 
     it('leaves deeper paths alone, since they already carry their real route', () => {
       expect(resolveRewrite('app.magic-slash.io', '/account')).toBeNull()
-      // The back-office, which is a section of the product rather than a host of its own.
-      expect(resolveRewrite('app.magic-slash.io', '/admin/users')).toBeNull()
       // The link the desktop app builds for invitations. It has to keep working.
       expect(resolveRewrite('app.magic-slash.io', '/invite/abc123')).toBeNull()
     })
@@ -396,7 +382,7 @@ describe('resolveRewrite', () => {
     it('matches on the subdomain, so Vercel previews of the app host still work', () => {
       // A preview deployment answers on app.<something-else>, and the prefix is what
       // identifies it — not the full domain.
-      expect(resolveRewrite('app.magic-slash-git-branch.vercel.app', '/')).toBe('/dashboard')
+      expect(resolveRewrite('app.magic-slash-git-branch.vercel.app', '/')).toBe('/login')
     })
   })
 })

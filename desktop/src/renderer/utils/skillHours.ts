@@ -5,12 +5,7 @@ import type { Translate } from '../i18n'
  * Formatting for the Team page's hours card — the rules that turn seconds into a figure
  * a person recognises as theirs.
  *
- * PORTED from `webapp/lib/skillHours.ts`, where the same card lives on the dashboard, and
- * the rounding rules below are deliberately identical: someone who reads "453h" in the
- * app and "452h" on the web would be right to distrust both. Two copies rather than a
- * shared module for the same reason SkillStats keeps its own skill list — the desktop and
- * the webapp are separate builds with no code path between them. What holds them together
- * is the `skill_hours` RPC they both read.
+ * Hours are rounded, never truncated: the figure is a magnitude, not a measurement.
  *
  * Pure: no IPC, no React. The read is `window.electronAPI.usage.getSkillHours()`.
  */

@@ -14,8 +14,11 @@
 /** Where an invitation is accepted. Serves `/<token>` directly — no `/invite/` segment. */
 export const INVITE_URL = 'https://invite.magic-slash.io'
 
-/** The product. Its root is rewritten to the dashboard — see `hostRouting.ts`. */
+/** The account's host: the login form, and Atlassian's callback. See `hostRouting.ts`. */
 export const APP_URL = 'https://app.magic-slash.io'
+
+/** Where the app is downloaded: the next thing somebody who just joined needs. */
+export const DOWNLOAD_URL = 'https://magic-slash.io/download'
 
 /**
  * Whether an origin is one of the production hosts.
@@ -36,21 +39,17 @@ function isProductionOrigin(origin: string): boolean {
  *
  * A full URL on another host, and assigned to `window.location` rather than handed to
  * `router.replace`, both for the same reason. This used to be
- * `router.replace('/dashboard')` — a same-host client navigation — and on
+ * `router.replace('/dashboard')`, a page of the time — a same-host client navigation — and on
  * `invite.magic-slash.io` the invite path prefix rewrote it to `/invite/dashboard`. The
  * page re-rendered itself with `dashboard` as the token, found no such invitation, and
  * told someone who had just joined that their invitation did not exist. `hostRouting.ts`
  * names this hazard exactly; the acceptance flow was already tripping it.
  *
- * The session survives the hop because it lives in a cookie on the shared domain rather
- * than in per-origin localStorage (see `authStorage.ts`). Without that, this redirect
- * would only trade a confusing error for a login form.
- *
  * Off production the short host does not resolve, nothing was ever prefixed, and the
- * dashboard on the current origin is both correct and the only thing that exists.
+ * download page on the current origin is both correct and the only thing that exists.
  */
 export function postAcceptUrl(currentOrigin: string): string {
-  return isProductionOrigin(currentOrigin) ? `${APP_URL}/` : `${currentOrigin}/dashboard`
+  return isProductionOrigin(currentOrigin) ? DOWNLOAD_URL : `${currentOrigin}/download`
 }
 
 /**

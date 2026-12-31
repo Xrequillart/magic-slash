@@ -12,14 +12,12 @@
  * | Host                    | Serves                                     |
  * | ----------------------- | ------------------------------------------ |
  * | `magic-slash.io`        | the public site — `app/(showcase)`        |
- * | `app.magic-slash.io`    | the product — `/dashboard`, and `/admin`   |
+ * | `app.magic-slash.io`    | the account — `/login`, at its root too    |
  * | `invite.magic-slash.io` | the invitation funnel — `/invite/<token>`  |
  * | `design.magic-slash.io` | the design system — `/design-system/*`     |
  *
- * The back-office had a host of its own for a while. It does not need one: it is a
- * section of the product reached by the handful of people who already work in the
- * product, and `app.magic-slash.io/admin/users` says so more plainly than a fourth
- * domain to provision, certify and remember.
+ * The signed-in pages and the back-office lived on the app host. They are in the desktop
+ * app now; what is left there is the login form and the long-form invitation links.
  *
  * Four rules, asked in this order, because they answer different questions:
  *
@@ -35,7 +33,7 @@
  *  - `resolveRewrite` — given that this path belongs here, which route renders it?
  */
 
-/** The product's own host. Its root is the dashboard; the back-office is under /admin. */
+/** The account's own host. Its root is the login form. */
 export const APP_HOST = 'app.magic-slash.io'
 
 /**
@@ -92,7 +90,7 @@ const PUBLIC_PATHS = new Set([
   //
   // `/desktop` is the showcase page for the macOS app, and it is NOT `/application`:
   // that path was the app's own settings section on `app.magic-slash.io` and still
-  // redirects bookmarks to the dashboard there, decided by this list's own default
+  // redirects bookmarks to `/download`, decided by this list's own default
   // (absent → the app host).
   //
   // TWO PATHS HAVE BEEN CUT FROM HERE, and neither is in `RETIRED_PATHS`: `/skills`,
@@ -312,7 +310,7 @@ export function canonicalHost(host: string, pathname: string): string | null {
 
 /** Host prefix → the route its ROOT serves. Deeper paths are left untouched. */
 const ROOT_REWRITES: Record<string, string> = {
-  'app.': '/dashboard',
+  'app.': '/login',
 }
 
 /**

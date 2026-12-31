@@ -18,8 +18,8 @@ import type { Session } from '@supabase/supabase-js'
 import { Button } from '@/components/ui'
 import type { MessageKey } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/useLanguage'
-import { HOME_PATH, LOGIN_PATH } from '@/lib/routes'
-import { useSession } from '@/lib/session'
+import { LOGIN_PATH } from '@/lib/routes'
+import { signOut, useSession } from '@/lib/session'
 import {
   ALL_NAV_GROUPS,
   FAQ_NAV_ROW,
@@ -250,31 +250,23 @@ const WAY_IN = `flex items-center justify-center ${NAV_ITEM} ${NAV_ITEM_GROUND}`
  * be the ones to drift — the signed-in branch has three attributes the signed-out branch
  * does not. `className` is additive only (`max-w-*`, `w-full`, `mt-*`), which is the same
  * rule `components/ui.tsx` states for a recipe handed a class from its call site.
- *
- * The label falls back to `site.nav.account` when Supabase hands us a session with no
- * email on it — an OAuth identity that never exposed one, or a phone sign-up. The
- * `aria-label` already said "Your account" in that case, so the control was named but
- * VISUALLY EMPTY: a plate with 28px of padding and nothing between it.
  */
 function WayIn({ session, className }: { session: Session | null; className?: string }) {
   const { t } = useT()
 
-  // Signed out this is the way in; signed in it is the way back to your account, and
-  // showing WHICH account matters to anyone keeping a work and a personal login. Plain
-  // anchors either way, NOT `next/link`: both paths leave for the app host, and there is
-  // no client-side navigation across origins — see `lib/routes.ts`.
+  // Signed out this is the way in; signed in it is the way out, named with the account it
+  // leaves. The account has no page here any more, and without this a session opened on a
+  // shared computer could not be closed. A plain anchor for the way in, NOT `next/link`: it
+  // leaves for the app host, and there is no client-side navigation across origins.
   return session ? (
-    <a
-      href={HOME_PATH}
+    <button
+      type="button"
+      onClick={() => { void signOut() }}
       className={`${WAY_IN} ${className ?? ''}`}
       title={session.user.email ?? undefined}
-      aria-label={t('site.nav.account')}
     >
-      {/* `min-w-0` so the flex child may shrink below its content — without it
-          `truncate`'s `overflow-hidden` has nothing to clip, and a long address pushes
-          the bar's cap open instead of ellipsising inside it. */}
-      <span className="min-w-0 truncate">{session.user.email ?? t('site.nav.account')}</span>
-    </a>
+      <span className="min-w-0 truncate">{t('nav.signOut')}</span>
+    </button>
   ) : (
     <a href={LOGIN_PATH} className={`${WAY_IN} ${className ?? ''}`}>
       {t('site.nav.signIn')}

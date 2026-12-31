@@ -6,13 +6,6 @@
  * presents these as a cycle, and a list in alphabetical or historical order would show
  * `commit` before `start`.
  *
- * NOT `lib/skills.ts`. That file's `TRACKED_SKILLS` looks like the same eight names and
- * is a different thing entirely — it is the TELEMETRY vocabulary, read by
- * `app/admin/organizations/[orgId]/page.tsx` and `components/SkillStats.tsx` to bucket
- * recorded skill hours, and it imports `./supabase`. Importing it from a showcase page
- * would drag the auth SDK into the bundle of a page that authenticates nobody, so the
- * public site gets its own list and the two stay separate on purpose.
- *
  * ZERO IMPORTS, and that is a hard constraint rather than a preference: `commands.test.ts`
  * runs in the ROOT vitest suite, on the root `node_modules`, and CI never installs
  * `webapp/`'s dependencies (see the note in `vitest.config.ts`). Which is why `icon` is a

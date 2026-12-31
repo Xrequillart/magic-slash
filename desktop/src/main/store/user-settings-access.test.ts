@@ -30,7 +30,7 @@ const RETIRED = new Set(['code_theme', 'quick_settings_enabled', 'quick_settings
 const HINT =
   'Classify the column in SETTINGS_ACCESS (desktop/src/main/store/user-settings-access.ts), ' +
   'map it in user-settings-mapper.ts, and add it to EVERY_FIELD ' +
-  'in webapp/lib/settingsCatalog.test.ts.'
+  'in desktop/src/admin/settingsCatalog.test.ts.'
 
 /** Split on the commas that are not inside parentheses. */
 function topLevelItems(body: string): string[] {

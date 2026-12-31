@@ -88,7 +88,6 @@ export const showcaseEn = {
   'site.nav.resources': 'Resources',
   /** The header's account control, signed out. Signed in it shows the email instead. */
   'site.nav.signIn': 'Sign in',
-  'site.nav.account': 'Your account',
   'site.nav.documentationCategory': 'Documentation',
   'site.nav.gettingStarted': 'Getting Started',
   'site.nav.skillsReference': 'Commands Reference',
@@ -875,7 +874,7 @@ export const showcaseEn = {
   'site.designSystem.webappEyebrow': 'For the web app',
   'site.designSystem.webappTitle': 'Built for a page, from phone to wide screen.',
   'site.designSystem.webappSubtitle':
-    'The web gallery will gather the primitives behind magic-slash.io and the dashboard: buttons, cards, colours, and the rules that hold them together.',
+    'The web gallery will gather the primitives behind magic-slash.io: buttons, cards, colours, and the rules that hold them together.',
   'site.designSystem.webappSoon': 'Coming soon',
   'site.designSystem.browserTitle': 'Made for the browser',
   'site.designSystem.browserDesc':

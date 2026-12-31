@@ -19,8 +19,7 @@ import type { TerminalMetadata } from '../../types'
  * reason: CI installs only the root's dependencies. A test that reached it through
  * `terminal-manager` would pull `node-pty`, and one that reached it through
  * `config/agents` would pull `electron` — neither of which exists in that install,
- * so the suite would fail to resolve before running a single assertion. Same
- * constraint the webapp's `lib/admin.ts` documents for `@supabase/supabase-js`.
+ * so the suite would fail to resolve before running a single assertion.
  */
 export function withDetectedBranch(
   metadata: TerminalMetadata,

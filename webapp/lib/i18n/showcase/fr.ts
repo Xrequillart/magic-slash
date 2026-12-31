@@ -28,7 +28,6 @@ export const showcaseFr: Record<keyof typeof showcaseEn, string> = {
   'site.nav.download': 'Télécharger',
   'site.nav.resources': 'Ressources',
   'site.nav.signIn': 'Connexion',
-  'site.nav.account': 'Votre compte',
   'site.nav.documentationCategory': 'Documentation',
   'site.nav.gettingStarted': 'Démarrage rapide',
   'site.nav.skillsReference': 'Référence des commandes',
@@ -409,7 +408,7 @@ export const showcaseFr: Record<keyof typeof showcaseEn, string> = {
   'site.designSystem.webappEyebrow': 'Pour l’app web',
   'site.designSystem.webappTitle': 'Pensé pour une page, du téléphone au grand écran.',
   'site.designSystem.webappSubtitle':
-    'La galerie web réunira les primitives de magic-slash.io et du dashboard : boutons, cartes, couleurs, et les règles qui les tiennent ensemble.',
+    'La galerie web réunira les primitives de magic-slash.io : boutons, cartes, couleurs, et les règles qui les tiennent ensemble.',
   'site.designSystem.webappSoon': 'Bientôt',
   'site.designSystem.browserTitle': 'Pensé pour le navigateur',
   'site.designSystem.browserDesc':

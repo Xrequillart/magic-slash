@@ -27,7 +27,7 @@ import { showcaseFr } from './showcase/fr'
  *
  * Every key outside the app catalogue is prefixed `site.`, so they can never collide;
  * `i18n.test.ts` enforces that rather than trusting it. They merge here, so `useT()`
- * is the SAME hook on a landing page and on the dashboard — which is why the language
+ * is the SAME hook on a landing page and on the login form — which is why the language
  * switcher works everywhere without knowing where it is.
  */
 export type MessageKey = keyof typeof en | keyof typeof showcaseEn

@@ -644,10 +644,9 @@ magic-slash/
 │   │   └── references/
 │   ├── magic-done/SKILL.md       # Finalize after merge
 │   └── evals/                    # Eval set and results
-├── webapp/                # Next.js app — public site + web product (Vercel)
+├── webapp/                # Next.js app — public site and invitations (Vercel)
 │   ├── app/(showcase)/   # magic-slash.io — landing, features, FAQ, changelog, story
-│   ├── app/dashboard/     # app.magic-slash.io
-│   ├── app/admin/         # app.magic-slash.io/admin — back-office
+│   ├── app/login/         # app.magic-slash.io
 │   ├── app/invite/        # invite.magic-slash.io — invitation funnel
 │   ├── middleware.ts      # Maps each host to its front door (lib/hostRouting.ts)
 │   ├── components/        # Shared UI and the public site's sections

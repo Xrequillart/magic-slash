@@ -24,7 +24,7 @@ import { useT } from '@/lib/i18n/useLanguage'
  *
  * So this sits in the root layout, watches for its own marker, and draws over whatever
  * was underneath. That also makes it independent of auth: the root of the app host
- * rewrites to `/dashboard`, which a signed-out visitor never reaches, and the one
+ * rewrites to the login form, which says nothing about an email change, and the one
  * person guaranteed to arrive here is somebody who just proved they own a mailbox and
  * may well not be signed in on the web at all.
  *

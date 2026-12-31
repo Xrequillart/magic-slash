@@ -52,22 +52,20 @@ const nextConfig = {
   // out-of-root file finding a second copy, and it breaks the build instead: Next
   // points `react` at its own vendored builds per environment, and the server one is
   // where `React.cache` lives. Overriding it takes `cache` away from every server
-  // component, and the build dies collecting `/admin/…` page data with
+  // component, and the build dies collecting page data with
   // `n.cache is not a function`.
 
   /**
-   * The signed-in pages the desktop app replaced. `/application`, `/plans`,
-   * `/organization`, `/account` and `/repository/<id>` were deleted once everything
-   * they did was done in the app, and they go to the dashboard rather than to a 404:
-   * they were in the account menu for releases, so they are bookmarked.
+   * The signed-in pages the desktop app replaced: the dashboard, the back-office and the
+   * account's own pages. They go to the download page rather than to a 404: they were
+   * linked for releases, so they are bookmarked.
    *
-   * Not permanent: the dashboard is where a signed-in visitor lands today, and a 308
-   * would sit in browser caches long after that changed.
+   * Not permanent: a 308 would sit in browser caches long after that changed.
    */
   async redirects() {
-    return ['/application', '/plans', '/organization', '/account', '/repository'].flatMap((source) => [
-      { source, destination: '/dashboard', permanent: false },
-      { source: `${source}/:path*`, destination: '/dashboard', permanent: false },
+    return ['/dashboard', '/admin', '/application', '/plans', '/organization', '/account', '/repository'].flatMap((source) => [
+      { source, destination: '/download', permanent: false },
+      { source: `${source}/:path*`, destination: '/download', permanent: false },
     ])
   },
 }

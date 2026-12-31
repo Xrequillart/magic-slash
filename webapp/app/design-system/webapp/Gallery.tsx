@@ -529,7 +529,7 @@ export function Gallery() {
 
         <Block
           title="TabStrip"
-          why="The pill rail, shared by the Application settings and the dashboard scopes. The background is MEASURED, not styled — offsets, a ResizeObserver, and a rule that suppresses the animation on first paint, so the pill answers a click without sliding in from the left edge on every page load. Shown as it is; nothing about it was restyled."
+          why="The pill rail, The background is MEASURED, not styled — offsets, a ResizeObserver, and a rule that suppresses the animation on first paint, so the pill answers a click without sliding in from the left edge on every page load. Shown as it is; nothing about it was restyled."
         >
           <div className="space-y-5">
             <Card className="p-6">
@@ -1217,13 +1217,6 @@ export function Gallery() {
               </Spec>
             ))}
           </div>
-          <p className="mt-5 max-w-2xl text-sm text-muted">
-            The armed confirm in the <code className="font-mono text-ink">/admin</code> console stays solid{' '}
-            <code className="font-mono text-ink">ink</code> rather than following the primary button back to blue: it
-            is a confirm STEP, not the page&apos;s primary action. It is not shown here either way — it belongs to{' '}
-            <code className="font-mono text-ink">components/regie/primitives.tsx</code>, which has its own scale and
-            never imported this one.
-          </p>
         </Block>
       </div>
     </div>

@@ -8,10 +8,6 @@ import { formatLastUsed, formatSkillSince, formatSkillTime, hasNeverRun } from '
  * The rounding rules the hours card is read through, checked against the REAL catalogue
  * rather than a stub translator — a unit that reads wrongly in French fails here rather
  * than on screen.
- *
- * These mirror `webapp/lib/skillHours.test.ts` deliberately: the two products show the
- * same figure to the same person, and someone who reads "453h" in the app and "452h" on
- * the web would be right to distrust both.
  */
 const t = (lang: LanguageId) => (key: Parameters<typeof translate>[0], vars?: Record<string, string | number>) =>
   translate(key, lang, vars)

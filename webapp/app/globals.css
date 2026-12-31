@@ -131,32 +131,6 @@ fieldset:disabled label:has(> input[type='checkbox']) {
   animation: modal-content-in 0.2s ease-out forwards;
 }
 
-/* Back-office record pages, arriving from the side of the list they were opened
-   from. The ONLY animation in /admin: a console is a tool used repeatedly, and
-   entrance effects that are charming once are friction on the fiftieth visit.
-   16px, not the 10-40px a page transition usually travels — enough to say "this
-   came from the list", not enough to make the operator wait for it. */
-@keyframes regie-record-in {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.animate-regie-record {
-  animation: regie-record-in 0.18s ease-out forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-regie-record {
-    animation: none;
-  }
-}
-
 /* THE PUBLIC SITE HOLDS STILL ON PHONES AND TABLETS. Every `animate-*` class under the
    showcase layout (`[data-site]`, set in `app/(showcase)/layout.tsx`) is cut below
    Tailwind's `lg`. The width is the one `STILL_QUERY` names in `lib/stillness.ts`, which
