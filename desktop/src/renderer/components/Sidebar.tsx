@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useMemo, useState } from 'react'
-import { Plus, NotebookPen, ListTodo, ShieldCheck } from '@ds/desktop/icons'
+import { Plus, NotebookPen, ListTodo } from '@ds/desktop/icons'
 import { Sidebar as SidebarColumn, type MenuSidebarEntry, type SidebarAgentRow, type SidebarList } from '@ds/desktop'
 import { useStore, type ModalId } from '../store'
 import { useTerminals } from '../hooks/useTerminals'
@@ -354,13 +354,11 @@ export function Sidebar() {
 
   /* THE ORDER IS THE ORDER THE WORK HAPPENS IN: you plan something, then you pick it up,
      and the repositories come last. */
-  const platformAdmin = useStore((s) => s.platformAdmin)
   const menu = useMemo<MenuSidebarEntry[]>(() => [
     { id: 'plans', icon: NotebookPen, label: t('sidebar.plans'), shortcut: plansShortcutKey, onClick: () => openModal('plans') },
     { id: 'tasks', icon: ListTodo, label: t('sidebar.tasks'), shortcut: tasksShortcutKey, onClick: () => openModal('tasks') },
     accountEntry,
-    ...(platformAdmin ? [{ id: 'backoffice', icon: ShieldCheck, label: t('backoffice.title'), onClick: () => openModal('backoffice') }] : []),
-  ], [t, plansShortcutKey, tasksShortcutKey, openModal, accountEntry, platformAdmin])
+  ], [t, plansShortcutKey, tasksShortcutKey, openModal, accountEntry])
 
   return (
     <>

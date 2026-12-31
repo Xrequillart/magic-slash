@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Menu, type MenuGroup, type MenuItem } from '@ds/desktop'
 import {
-  Building2, CircleUserRound, Cog, Download, Info, LogOut, Plug, SquareTerminal,
+  Building2, CircleUserRound, Cog, Download, Info, LogOut, Plug, ShieldCheck, SquareTerminal,
 } from '@ds/desktop/icons'
 import { useAccountIdentity } from './SidebarAccount'
 import { showToast } from './Toast'
@@ -34,6 +34,9 @@ import type { SettingsTab } from './SettingsModal'
  * between Claude Code and About because that is where it belongs by subject. The rail
  * inside the window reaches the other pages from there.
  *
+ * THEN THE BACK-OFFICE, under a rule of its own and only for a platform admin: it is a page
+ * of the app, not of the settings window.
+ *
  * THEN THE TWO THAT ARE NOT DESTINATIONS AT ALL, under their own rule. The version line,
  * with a button that checks for updates: it ACTS IN PLACE, spins and the menu stays down,
  * because an answer that arrived after the menu had dismissed itself would be an answer to
@@ -58,6 +61,7 @@ const DESTINATIONS: { tab: SettingsTab; icon: MenuItem['icon']; labelKey: Parame
 const SETTINGS_AFTER: SettingsTab = 'claude-code'
 
 const APP_SETTINGS = 'app-settings'
+const BACK_OFFICE = 'back-office'
 const CHECK_UPDATES = 'check-updates'
 const SIGN_OUT = 'sign-out'
 
@@ -68,6 +72,8 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
   const open = useStore((s) => s.accountMenuOpen)
   const setOpen = useStore((s) => s.setAccountMenuOpen)
   const setSettingsTab = useStore((s) => s.setSettingsTab)
+  const platformAdmin = useStore((s) => s.platformAdmin)
+  const openModal = useStore((s) => s.openModal)
   const usageEnabled = useStore((s) => s.config?.usageCardEnabled !== false)
   const usage = useAccountUsage({ enabled: usageEnabled, visible: open })
   const { version, checking, upToDate, check, clear } = useUpdateCheck()
@@ -92,6 +98,7 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
 
   const groups: MenuGroup[] = [
     { items: destinations },
+    ...(platformAdmin ? [{ items: [{ id: BACK_OFFICE, icon: ShieldCheck, label: t('backoffice.title') }] }] : []),
     {
       status: {
         title: version ? t('accountMenu.version', { version }) : 'Magic Slash',
@@ -118,6 +125,10 @@ export function AccountMenu({ anchor }: { anchor: HTMLElement | null }) {
     }
     if (item.id === APP_SETTINGS) {
       setSettingsTab('application')
+      return
+    }
+    if (item.id === BACK_OFFICE) {
+      openModal('backoffice')
       return
     }
     if (item.id === SIGN_OUT) {

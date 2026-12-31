@@ -67,11 +67,11 @@ const PAGE_TABS: { key: ModalId; labelKey: MessageKey; icon: LucideIcon }[] = [
   { key: 'settings', labelKey: 'settings.tab.repositories', icon: FolderGit2 },
 ]
 
-/** The same strip with the back-office at its end, for a platform admin's account. */
-const ADMIN_PAGE_TABS: typeof PAGE_TABS = [
-  ...PAGE_TABS,
-  { key: 'backoffice', labelKey: 'backoffice.title', icon: ShieldCheck },
-]
+/**
+ * The back-office, a page of its own and never a tab: a platform admin opens it from the
+ * account menu, and it is not a step of the work the three tabs carry.
+ */
+const BACK_OFFICE_PAGE: (typeof PAGE_TABS)[number] = { key: 'backoffice', labelKey: 'backoffice.title', icon: ShieldCheck }
 
 
 function LoadingScreen() {
@@ -114,7 +114,6 @@ export function App() {
   // it) but was only ever fetched by the pages that manage it, so it belongs here.
   useOrgList()
   usePlatformAdmin()
-  const pageTabs = platformAdmin ? ADMIN_PAGE_TABS : PAGE_TABS
   const confirmCloseButtonRef = useRef<HTMLButtonElement>(null)
   const [showProfileWizard, setShowProfileWizard] = useState(false)
   const [profileChecked, setProfileChecked] = useState(false)
@@ -317,7 +316,7 @@ export function App() {
    * table that lost a row tomorrow. A header with no name at all is a worse answer than
    * the wrong one.
    */
-  const activePage = pageTabs.find((tab) => tab.key === activeModal) ?? PAGE_TABS[0]
+  const activePage = activeModal === 'backoffice' ? BACK_OFFICE_PAGE : PAGE_TABS.find((tab) => tab.key === activeModal) ?? PAGE_TABS[0]
 
   // The hash reset that used to be spelled out here is in `closeModal` itself now:
   // this handler only covered the close button and Escape, and the shared route was
@@ -595,10 +594,10 @@ export function App() {
           titleIcon={activePage.icon}
           onClose={closeModal}
           headerRight={activeModal === 'plans' ? <LiveIndicator /> : undefined}
-          tabs={{
+          tabs={activeModal === 'backoffice' ? undefined : {
             ariaLabel: t('workspace.tabs.aria'),
             activeKey: activeModal,
-            items: pageTabs.map(({ key, labelKey, icon }) => ({ key, label: t(labelKey), icon })),
+            items: PAGE_TABS.map(({ key, labelKey, icon }) => ({ key, label: t(labelKey), icon })),
             // The cast holds because TabStrip only ever reports back a key it was
             // handed, and every key here is a `ModalId` by construction.
             onSelect: (key) => openModal(key as ModalId),
