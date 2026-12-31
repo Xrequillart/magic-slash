@@ -4,6 +4,11 @@ import path from 'node:path'
 const nextConfig = {
   reactStrictMode: true,
 
+  // The build type-checks everything but the tests: they import `vitest`, which lives in the
+  // repo's root install, and on Vercel only `webapp/` is installed. `npm run typecheck`
+  // still covers them.
+  typescript: { tsconfigPath: 'tsconfig.build.json' },
+
   /**
    * `design-system/` sits a directory ABOVE this app, and Next refuses to compile a
    * file outside the project root unless told to. Without it, importing `@ds/desktop`
