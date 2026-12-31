@@ -133,7 +133,7 @@ export interface TaskBoardProps {
    * rest forever anyway. Saying so costs nothing and keeps the drawing from pretending to a
    * behaviour it has no way to show.
    */
-  paneRef?: RefObject<HTMLElement>
+  paneRef?: RefObject<HTMLElement | null>
   /** Margins and width. Not the grid, the gaps or the columns. */
   className?: string
 }

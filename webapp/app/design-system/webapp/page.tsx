@@ -15,7 +15,7 @@ import { Gallery } from './Gallery'
  * DEVELOPMENT ONLY. It is a workbench, not a page of the product: it has no
  * session guard, no i18n, and it would tell a visitor more about the app's
  * internals than the app does. `notFound()` in production rather than a
- * `PUBLIC_PATHS` entry or a middleware rule, because the route should not exist
+ * `PUBLIC_PATHS` entry or a proxy rule, because the route should not exist
  * at all there — `lib/hostRouting.ts` decides which HOST serves a path, not
  * whether it should be served, and this is the second question.
  *

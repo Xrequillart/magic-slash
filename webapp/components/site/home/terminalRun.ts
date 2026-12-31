@@ -122,7 +122,7 @@ export const took = (secs: number) =>
  */
 export function useCueRun(
   cues: readonly number[],
-  target: React.RefObject<HTMLElement>,
+  target: React.RefObject<HTMLElement | null>,
 ): number | null {
   const [cursor, setCursor] = useState<number | null>(null)
 

@@ -1,11 +1,11 @@
 /**
- * Which route a host serves — the whole decision behind `middleware.ts`, kept here
+ * Which route a host serves — the whole decision behind `proxy.ts`, kept here
  * as a pure function so it can be tested.
  *
  * It lives in `lib/` and imports nothing because of how this repo runs its tests:
  * the suite runs on the ROOT node_modules and never installs the webapp's own, so a
  * test that reached `next/server` would fail to RESOLVE rather than fail honestly
- * (see vitest.config.ts). The middleware keeps the framework; this keeps the rules.
+ * (see vitest.config.ts). The proxy keeps the framework; this keeps the rules.
  *
  * One Next.js deployment, four sites:
  *
@@ -156,8 +156,8 @@ const PUBLIC_PATHS = new Set([
  *   • this file is where the public site's paths are already enumerated, and a rule
  *     about a public path that lives somewhere else is a rule the next person editing
  *     `PUBLIC_PATHS` will not see;
- *   • the relative order of a config redirect and the middleware is a framework detail
- *     we would be betting a link on. Asked here, in `middleware.ts`, before
+ *   • the relative order of a config redirect and the proxy is a framework detail
+ *     we would be betting a link on. Asked here, in `proxy.ts`, before
  *     `canonicalHost` gets a say, the order is ours and `hostRouting.test.ts` pins it.
  *
  * A 308 and not the 307 `canonicalHost` produces: that one is a hosting decision that
@@ -209,7 +209,7 @@ const PUBLIC_PREFIXES = ['/invite']
  *
  * Matched on a label boundary, so `magic-slash.io.evil.com` is not one of ours. The
  * same rule decides the session cookie's scope — see `cookieDomain` in `authStorage.ts`,
- * kept separate there rather than shared from here: the middleware's routing and the
+ * kept separate there rather than shared from here: the proxy's routing and the
  * auth store have no business importing each other for three lines of string matching.
  */
 function isProductionHost(host: string): boolean {
@@ -225,7 +225,7 @@ function isProductionHost(host: string): boolean {
  *
  * Shared with `retiredPath` so `/documentation/` retires the same as `/documentation`.
  * MEASURED, on a production build: Next answers `/documentation/` with its own 308 to
- * `/documentation` BEFORE the middleware sees it, so that URL reaches `/faq` in two hops
+ * `/documentation` BEFORE the proxy sees it, so that URL reaches `/faq` in two hops
  * rather than one. Correct either way, and this normalisation is what keeps it correct
  * if that ordering — or the `trailingSlash` option — ever changes.
  */

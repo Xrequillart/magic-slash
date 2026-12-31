@@ -648,7 +648,7 @@ magic-slash/
 │   ├── app/(showcase)/   # magic-slash.io — landing, features, FAQ, changelog, story
 │   ├── app/login/         # app.magic-slash.io
 │   ├── app/invite/        # invite.magic-slash.io — invitation funnel
-│   ├── middleware.ts      # Maps each host to its front door (lib/hostRouting.ts)
+│   ├── proxy.ts           # Maps each host to its front door (lib/hostRouting.ts)
 │   ├── components/        # Shared UI and the public site's sections
 │   └── lib/               # Supabase client, i18n catalogues, helpers
 ├── install/

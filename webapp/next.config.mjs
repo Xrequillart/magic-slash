@@ -14,6 +14,8 @@ const nextConfig = {
    */
   experimental: { externalDir: true },
 
+  // Why `dev` and `build` pass `--webpack`: Next 16 defaults to Turbopack, which ignores
+  // this block, and these aliases are what makes the build work on Vercel.
   webpack(config) {
     config.resolve.alias = {
       ...config.resolve.alias,

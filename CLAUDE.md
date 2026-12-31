@@ -26,7 +26,7 @@ magic-slash/
 │   └── src/renderer/  #   React UI (pages, components, hooks, Zustand store)
 ├── webapp/            # Next.js site and invitations, on Vercel (was docs/ on GitHub Pages)
 │   ├── app/           #   Routes: (showcase) at the apex, login, invite, api
-│   ├── middleware.ts  #   One host per front door — rules in lib/hostRouting.ts
+│   ├── proxy.ts       #   One host per front door — rules in lib/hostRouting.ts
 │   └── lib/           #   Supabase client, i18n catalogues, helpers
 ├── ios/               # Read-only iPhone companion app (SwiftUI)
 │   ├── MagicSlash/    #   SwiftUI app: auth, agents, Mac relay (Remote/), theme

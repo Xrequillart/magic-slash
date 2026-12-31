@@ -25,7 +25,7 @@ import { loopbackCallbackUrl, parseState } from '@/lib/atlassianState'
  *  - a `state` we recognise and an `error` → 307 to the loopback with the error
  *  - anything else                         → 400 and a static page, no redirect
  *
- * The middleware lets this through untouched on the app host — `canonicalHost` sees it is
+ * The proxy lets this through untouched on the app host — `canonicalHost` sees it is
  * already there and `resolveRewrite` only ever rewrites `/`. See `lib/hostRouting.ts`.
  */
 

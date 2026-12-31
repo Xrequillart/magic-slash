@@ -217,8 +217,8 @@ export function StepTerminal({ step }: { step: Exclude<WorkflowStepId, 'plan'> }
  * filled its window yet.
  */
 function useScrollToBottom(
-  viewport: React.RefObject<HTMLDivElement>,
-  column: React.RefObject<HTMLDivElement>,
+  viewport: React.RefObject<HTMLDivElement | null>,
+  column: React.RefObject<HTMLDivElement | null>,
   cursor: number | null,
 ) {
   const [scroll, setScroll] = useState(0)

@@ -71,7 +71,7 @@ describe('canonicalHost', () => {
       expect(canonicalHost('magic-slash.io', '/application')).toBe(APP_HOST)
       expect(canonicalHost('magic-slash.io', '/application/appearance')).toBe(APP_HOST)
       // `/documentation` has no route behind it any more — `retiredPath` below 308s it
-      // to `/faq`, and the middleware asks that FIRST. It stays in `PUBLIC_PATHS`
+      // to `/faq`, and the proxy asks that FIRST. It stays in `PUBLIC_PATHS`
       // regardless, because this rule runs on the raw path and would otherwise decide a
       // deleted public page belongs to the app: a reader following an old link would get
       // a login form instead of the page that replaced it.
@@ -228,7 +228,7 @@ describe('retiredPath', () => {
 
   it('retires the path however it was typed', () => {
     // On a production build Next answers `/documentation/` with its own 308 to
-    // `/documentation` before the middleware runs, so this normalisation is belt and
+    // `/documentation` before the proxy runs, so this normalisation is belt and
     // braces rather than the thing carrying that URL today — measured, two hops to
     // `/faq`. It stays because the ordering is the framework's to change and the
     // `trailingSlash` option is ours: without it, either change turns an old link into
@@ -325,7 +325,7 @@ describe('resolveRewrite', () => {
       for (const path of ['/privacy', '/terms']) {
         expect(resolveRewrite('magic-slash.io', path), path).toBeNull()
       }
-      // A retired path never reaches this rule — the middleware redirects it before
+      // A retired path never reaches this rule — the proxy redirects it before
       // asking — but it must not grow a rewrite of its own if it ever does.
       expect(resolveRewrite('magic-slash.io', '/documentation')).toBeNull()
     })

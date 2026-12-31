@@ -6,7 +6,7 @@ in the desktop app.
 
 ## Stack
 
-- Next.js 14 (App Router) + React 18
+- Next.js 16 (App Router) + React 19
 - Tailwind CSS 3 — magic-slash dark theme (mirrors `desktop/tailwind.config.cjs`)
 - `@supabase/supabase-js` — same Supabase project as the desktop app
 

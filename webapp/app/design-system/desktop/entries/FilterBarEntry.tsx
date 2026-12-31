@@ -14,7 +14,7 @@ const PROPS: PropRow[] = [
   { name: 'size', type: "'md' | 'lg'", fallback: "'md'", description: 'The controls’ rung. md stands them at 28px; lg at 36px and text-sm, chips included, the search box a pill like the selects, for a page whose list is the whole page (Plans), and the bar grows to 60px with them. A control that names its own size keeps it.' },
   { name: 'height', type: 'number', fallback: 'FILTER_BAR_HEIGHT (52), 60 at lg', description: 'Its own box, not a minimum: whatever pins below has to know exactly how tall this is, and a height that falls out of its padding is a height nobody else can read.' },
   { name: 'top', type: 'number', fallback: '0', description: 'Where it pins, in pixels from the top of the pane. Not zero when something is already pinned there — a mode banner, a title bar.' },
-  { name: 'paneRef', type: 'RefObject<HTMLElement>', description: 'The scrolling pane, for the sentinel that answers whether it has pinned. OMITTED MEANS IT NEVER LIFTS ITS SHADOW, which is the honest state for a bar drawn inside something that does not scroll.' },
+  { name: 'paneRef', type: 'RefObject<HTMLElement | null>', description: 'The scrolling pane, for the sentinel that answers whether it has pinned. OMITTED MEANS IT NEVER LIFTS ITS SHADOW, which is the honest state for a bar drawn inside something that does not scroll.' },
   { name: 'className', type: 'string', description: 'The full bleed, and only that: `-mx-6 px-6` for a page inset by 24px. What scrolls past has to go under an opaque band edge to edge, and the number is the page’s own padding.' },
 ]
 

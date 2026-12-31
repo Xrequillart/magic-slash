@@ -10,7 +10,7 @@ import { canonicalHost, movedPage, resolveRewrite, retiredPath } from '@/lib/hos
  * installs the webapp's own, so nothing importing `next/server` can be tested (see
  * vitest.config.ts). Keeping the decision pure is what makes it testable.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const host = request.headers.get('host') ?? ''
   const { pathname, search } = request.nextUrl
 

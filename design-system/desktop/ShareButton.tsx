@@ -273,7 +273,7 @@ function PeopleSection({
   children,
 }: {
   list: ShareList
-  children: (person: SharePerson) => JSX.Element
+  children: (person: SharePerson) => React.JSX.Element
 }) {
   return (
     <div className="flex flex-col gap-1 border-t border-line pt-3">

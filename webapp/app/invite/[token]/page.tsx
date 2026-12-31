@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, use } from 'react'
 import { getSupabase } from '@/lib/supabase'
 import { postAcceptUrl } from '@/lib/inviteLink'
 import { DESKTOP_DOWNLOAD_URL } from '@/lib/desktopRelease'
@@ -36,8 +36,8 @@ const UNAVAILABLE_KEYS: Record<string, MessageKey> = {
   expired: 'invite.unavailable.expired',
 }
 
-export default function InvitePage({ params }: { params: { token: string } }) {
-  const token = params.token
+export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = use(params)
   const { t } = useT()
   const [phase, setPhase] = useState<Phase>('loading')
   const [preview, setPreview] = useState<InvitationPreview | null>(null)
@@ -109,7 +109,7 @@ export default function InvitePage({ params }: { params: { token: string } }) {
 
       // Signed in and a member: hand over to the product, on its own host. A full
       // page load rather than a route transition, because this leaves the invite host
-      // entirely — `postAcceptUrl` explains why a client-side `/dashboard` could not
+      // entirely — `postAcceptUrl` explains why a client-side navigation could not
       // work from here. Keep `submitting` true so the button stays disabled while the
       // browser navigates away.
       window.location.replace(postAcceptUrl(window.location.origin))

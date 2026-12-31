@@ -66,7 +66,7 @@ export interface TaskTableProps {
    */
   loading?: boolean
   top?: number
-  paneRef?: RefObject<HTMLElement>
+  paneRef?: RefObject<HTMLElement | null>
   className?: string
 }
 

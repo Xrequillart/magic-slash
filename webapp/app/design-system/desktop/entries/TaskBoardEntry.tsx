@@ -27,7 +27,7 @@ const PROPS: PropRow[] = [
   { name: 'columns', type: 'TaskBoardColumn[]', required: true, description: 'One entry per column: an id, a title, a glyph, a tone, a count, the sentence for an empty one, and its cards. The number of columns sets the grid’s tracks, so four is the Tasks page’s answer and not this component’s.' },
   { name: 'columns[].cards', type: 'TaskBoardCard[]', required: true, description: 'TicketCardProps plus an id for React’s key. Spread verbatim, so everything TicketCard can draw — the priority mark, the agent tint, the copy button, the launch — is reachable without this component naming any of it.' },
   { name: 'top', type: 'number', fallback: '0', description: 'What is already pinned above the whole pane — a mode banner, a title bar. THE ONLY OFFSET A CALLER OWES: the bar pins here and the column headings at this plus the bar’s own height, which is arithmetic this component does rather than asks for.' },
-  { name: 'paneRef', type: 'RefObject<HTMLElement>', description: 'The scrolling pane the bands pin inside. OMITTED MEANS NOTHING PINS, which is the honest state for a board drawn inside a plate that never scrolls — the public site’s picture of this screen passes none.' },
+  { name: 'paneRef', type: 'RefObject<HTMLElement | null>', description: 'The scrolling pane the bands pin inside. OMITTED MEANS NOTHING PINS, which is the honest state for a board drawn inside a plate that never scrolls — the public site’s picture of this screen passes none.' },
   { name: 'className', type: 'string', description: 'Margins and width. Not the grid, the gaps or the columns.' },
 ]
 

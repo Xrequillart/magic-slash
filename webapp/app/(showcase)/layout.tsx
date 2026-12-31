@@ -29,7 +29,7 @@ import { DocumentTitle } from '@/components/site/DocumentTitle'
  * here, because the pages do not agree on what colour the page is.
  *
  * `/` resolves to this group's `page.tsx`. On `app.magic-slash.io` the root is rewritten
- * to `/login` by `middleware.ts`, so the product keeps its front door.
+ * to `/login` by `proxy.ts`, so the product keeps its front door.
  */
 
 // Through the helper like every page: this is the card a future showcase route that

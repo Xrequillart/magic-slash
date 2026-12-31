@@ -118,7 +118,7 @@ export interface FilterBarProps {
    * The scrolling pane, for the sentinel. OMITTED MEANS IT NEVER LIFTS ITS SHADOW, which
    * is the honest state for a bar drawn inside something that does not scroll.
    */
-  paneRef?: RefObject<HTMLElement>
+  paneRef?: RefObject<HTMLElement | null>
   /**
    * THE FULL BLEED GOES HERE — `-mx-6 px-6` for a page inset by 24px. Margins and bleed
    * only: not the ground, the height or the shadow.

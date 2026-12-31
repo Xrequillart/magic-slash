@@ -279,7 +279,7 @@ export const POPOVER_RULE = '-mx-2 my-2 h-px bg-hairline'
 export function useDismiss(
   open: boolean,
   setOpen: (open: boolean) => void,
-  root: React.RefObject<HTMLElement>,
+  root: React.RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
     if (!open) return

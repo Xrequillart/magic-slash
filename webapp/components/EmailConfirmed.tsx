@@ -19,7 +19,7 @@ import { useT } from '@/lib/i18n/useLanguage'
  * Two things follow from that one line. It lands on the ROOT of `site_url` — there is
  * no path to give a page, and `site_url` cannot carry one because every other auth
  * flow redirects there too. And everything that says WHY we are here is in the
- * FRAGMENT, which browsers never send to a server: no middleware, no route handler and
+ * FRAGMENT, which browsers never send to a server: no proxy, no route handler and
  * no server component can read it. Only a mounted client can.
  *
  * So this sits in the root layout, watches for its own marker, and draws over whatever

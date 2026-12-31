@@ -1275,7 +1275,7 @@ function groupTurns(entries: ChatViewEntry[]): { prompt: ChatUserEntry | null; e
  * of its own measured height, on what follows it): it shows and hides as the bubble goes out and comes back,
  * and the thread under it must not move when it does.
  */
-function ChatTurn({ prompt, scrollRef, stamp, arrive, children }: { prompt: ChatUserEntry; scrollRef: RefObject<HTMLDivElement>; stamp?: Stamp; arrive: boolean; children: ReactNode }) {
+function ChatTurn({ prompt, scrollRef, stamp, arrive, children }: { prompt: ChatUserEntry; scrollRef: RefObject<HTMLDivElement | null>; stamp?: Stamp; arrive: boolean; children: ReactNode }) {
   const bubbleRef = useRef<HTMLDivElement>(null)
   const pinRef = useRef<HTMLDivElement>(null)
   const [pinned, setPinned] = useState(false)
@@ -1362,7 +1362,7 @@ interface TurnBlockProps {
   highlight?: ChatHighlighter
   highlightLines?: ChatLineHighlighter
   stickyPrompt: boolean
-  scrollRef: RefObject<HTMLDivElement>
+  scrollRef: RefObject<HTMLDivElement | null>
   timestamps: 'never' | 'hover' | 'always'
   formatTime?: (at: number) => string
   toolGroupLabel: string

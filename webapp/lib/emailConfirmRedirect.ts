@@ -9,7 +9,7 @@
  * THE FRAGMENT IS THE ONLY EVIDENCE THERE IS. Supabase's verify endpoint answers a
  * confirmation link with a 303 to `{site_url}#access_token=…&type=email_change` —
  * verified against the running server — and a fragment never reaches a server, so no
- * middleware or route handler can decide this. Only a mounted client can.
+ * proxy or route handler can decide this. Only a mounted client can.
  */
 export function isEmailChangeRedirect(hash: string): boolean {
   /**
