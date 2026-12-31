@@ -95,6 +95,9 @@ export type EntryId =
   | 'repositorycard'
   | 'item'
   | 'repositorylist'
+  | 'datatable'
+  | 'stattiles'
+  | 'barlist'
   | 'repopageheader'
   | 'planitem'
   | 'plantable'
@@ -249,6 +252,9 @@ export const ENTRY_LABELS: Record<EntryId, string> = {
   repositorycard: 'RepositoryCard',
   item: 'Item',
   repositorylist: 'RepositoryList',
+  datatable: 'DataTable',
+  stattiles: 'StatTiles',
+  barlist: 'BarList',
   repopageheader: 'RepoPageHeader',
   planitem: 'PlanItem',
   plantable: 'PlanTable',
@@ -448,6 +454,9 @@ export const ENTRY_USES: Record<EntryId, EntryId[]> = {
   // caller's, the same way `Card`'s children are.
   item: [],
   repositorylist: ['icon'],
+  datatable: ['button', 'icon', 'status'],
+  stattiles: ['card', 'text'],
+  barlist: ['card', 'progress', 'text'],
   repopageheader: ['label', 'text'],
   planitem: ['item', 'label', 'status', 'text'],
   plantable: ['label', 'status', 'text'],
@@ -628,6 +637,9 @@ export const ENTRY_NOTES: Record<EntryId, string> = {
   repositoryselector: 'Which repositories an agent works in',
   item: 'One row of a list, and the stack it belongs to',
   repositorylist: 'Every repository, one column per fact',
+  datatable: 'Plain facts, columns the caller names',
+  stattiles: 'Numbers read side by side',
+  barlist: 'How a whole is shared out',
   repopageheader: 'The top of one repository’s settings',
   planitem: 'One plan, as one dense line',
   plantable: 'Every plan, one column per fact',

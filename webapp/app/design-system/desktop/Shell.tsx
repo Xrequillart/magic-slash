@@ -95,6 +95,9 @@ import { PlanTableEntry } from './entries/PlanTableEntry'
 import { RepositoryStatusCardEntry } from './entries/RepositoryStatusCardEntry'
 import { PageOutlineEntry } from './entries/PageOutlineEntry'
 import { RepositoryListEntry } from './entries/RepositoryListEntry'
+import { DataTableEntry } from './entries/DataTableEntry'
+import { StatTilesEntry } from './entries/StatTilesEntry'
+import { BarListEntry } from './entries/BarListEntry'
 import { RepoPageHeaderEntry } from './entries/RepoPageHeaderEntry'
 import { ScriptCardEntry } from './entries/ScriptCardEntry'
 import { SidebarAgentCoderInfoEntry } from './entries/SidebarAgentCoderInfoEntry'
@@ -180,7 +183,7 @@ const ENTRIES: Record<
     /** The shell's theme and its setter, for the one page that picks it: Themes. */
     themeId?: DesktopThemeId
     onTheme?: (id: DesktopThemeId) => void
-  }) => JSX.Element
+  }) => React.JSX.Element
 > = {
   colors: ColorsEntry,
   themes: ThemesEntry,
@@ -289,6 +292,9 @@ const ENTRIES: Record<
   repositorycard: RepositoryCardEntry,
   item: ItemEntry,
   repositorylist: RepositoryListEntry,
+  datatable: DataTableEntry,
+  stattiles: StatTilesEntry,
+  barlist: BarListEntry,
   repopageheader: RepoPageHeaderEntry,
   planitem: PlanItemEntry,
   plantable: PlanTableEntry,

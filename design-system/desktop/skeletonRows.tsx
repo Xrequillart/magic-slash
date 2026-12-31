@@ -11,7 +11,13 @@
 /** How much of its column each placeholder title takes, line after line. */
 const TITLE_WIDTHS = [72, 54, 86, 61, 78, 48]
 
-export function SkeletonRows({ grid, cells, count = 6 }: { grid: string; cells: (string | null)[]; count?: number }) {
+export function SkeletonRows({ grid, template, cells, count = 6 }: {
+  grid: string
+  /** The columns themselves, for a table whose caller chooses them (`DataTable`). */
+  template?: string
+  cells: (string | null)[]
+  count?: number
+}) {
   return (
     <>
       {Array.from({ length: count }, (_, row) => (
@@ -19,7 +25,7 @@ export function SkeletonRows({ grid, cells, count = 6 }: { grid: string; cells: 
           key={row}
           aria-hidden
           className={`${grid} py-3.5 border-t border-line-subtle first:border-t-0 animate-pulse motion-reduce:animate-none`}
-          style={{ animationDelay: `${row * 80}ms` }}
+          style={{ animationDelay: `${row * 80}ms`, ...(template ? { gridTemplateColumns: template } : {}) }}
         >
           {cells.map((width, cell) => (
             <span key={cell} className="flex min-w-0">

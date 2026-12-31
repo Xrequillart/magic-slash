@@ -1,3 +1,4 @@
+import type { AdminOrgRecord, AdminOverview, AdminUserRecord } from '../admin/types'
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { AvatarSourceResult, AvatarWriteResult } from '../avatar'
 import type { UsernameCheckResult, UsernameSaveResult } from '../username'
@@ -1215,6 +1216,21 @@ const orgApi = {
   archive: (orgId: string): Promise<void> => ipcRenderer.invoke('org:archive', { orgId }),
 }
 
+// The back-office, for a platform admin's account. Every call is checked again by the
+// database: exposing it here gives nobody a right they do not have.
+const adminApi = {
+  isPlatformAdmin: (): Promise<boolean> => ipcRenderer.invoke('admin:isPlatformAdmin'),
+  overview: (): Promise<AdminOverview> => ipcRenderer.invoke('admin:overview'),
+  user: (userId: string): Promise<AdminUserRecord> => ipcRenderer.invoke('admin:user', { userId }),
+  org: (orgId: string): Promise<AdminOrgRecord> => ipcRenderer.invoke('admin:org', { orgId }),
+  setRole: (orgId: string, userId: string, role: MembershipRole): Promise<void> =>
+    ipcRenderer.invoke('admin:setRole', { orgId, userId, role }),
+  setOrgArchived: (orgId: string, archived: boolean): Promise<void> =>
+    ipcRenderer.invoke('admin:setOrgArchived', { orgId, archived }),
+  revokeInvitation: (invitationId: string): Promise<void> =>
+    ipcRenderer.invoke('admin:revokeInvitation', { invitationId }),
+}
+
 // Expose APIs to renderer
 /**
  * Appearance. `initial` is read synchronously from the main process rather than
@@ -1341,6 +1357,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   auth: authApi,
   jira: jiraApi,
   org: orgApi,
+  admin: adminApi,
   plans: plansApi,
   tasks: tasksApi,
   connectivity: connectivityApi,
@@ -1374,6 +1391,7 @@ declare global {
       auth: typeof authApi
       jira: typeof jiraApi
       org: typeof orgApi
+      admin: typeof adminApi
       plans: typeof plansApi
       tasks: typeof tasksApi
       connectivity: typeof connectivityApi

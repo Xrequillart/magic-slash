@@ -28,6 +28,8 @@ export interface RepoPageHeaderFact {
 
 export interface RepoPageHeaderProps {
   name: string
+  /** The mark on the tile. A folder, unless the page is about something else (an account). */
+  icon?: IconComponent
   /** The repository's colour, a CSS value (hex: the tile appends its own alpha). */
   color: string
   /** Its folder on this machine. */
@@ -38,7 +40,7 @@ export interface RepoPageHeaderProps {
   className?: string
 }
 
-export function RepoPageHeader({ name, color, path, missingPath, facts = [], className = '' }: RepoPageHeaderProps) {
+export function RepoPageHeader({ name, icon: Mark = FolderGit2, color, path, missingPath, facts = [], className = '' }: RepoPageHeaderProps) {
   return (
     // Wraps: in a narrow window the facts go under the name rather than over it.
     <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 ${className}`.trim()}>
@@ -47,7 +49,7 @@ export function RepoPageHeader({ name, color, path, missingPath, facts = [], cla
           className="flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0"
           style={{ backgroundColor: `${color}1f`, color }}
         >
-          <FolderGit2 className="w-5 h-5" />
+          <Mark className="w-5 h-5" />
         </span>
         <div className="flex min-w-0 flex-col">
           {/* The one raw heading, and it stays one: `Text` renders a `<span>`, and a

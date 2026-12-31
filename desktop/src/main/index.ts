@@ -53,6 +53,7 @@ import { setupUsageHandlers } from './ipc/usage-handlers'
 import { setupAuthHandlers } from './ipc/auth-handlers'
 import { setupJiraHandlers } from './ipc/jira-handlers'
 import { setupOrgHandlers } from './ipc/org-handlers'
+import { setupAdminHandlers } from './ipc/admin-handlers'
 import { setupPlansHandlers } from './ipc/plans-handlers'
 import { setupTasksHandlers } from './ipc/tasks-handlers'
 import { setupRemoteHandlers } from './ipc/remote-handlers'
@@ -354,6 +355,7 @@ function setupHandlers() {
   // in the browser, so the credential arrives long after `jira:connect` returned.
   setupJiraHandlers(() => mainWindow)
   setupOrgHandlers()
+  setupAdminHandlers()
   // The Plans page's read of `/magic:plan` sessions. The list is pull-only: it reads on
   // open, and again when the reader retries a read that failed. ONE open plan is live
   // (#306, 20260929110000): the page asks for it through `plans:live:open`, and the

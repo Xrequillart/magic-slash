@@ -16,7 +16,7 @@ interface CloseAgentModalData {
 }
 
 /** Agents is the only page; everything else opens as a centered overlay. */
-export type ModalId = 'settings' | 'plans' | 'tasks'
+export type ModalId = 'settings' | 'plans' | 'tasks' | 'backoffice'
 
 /**
  * The single-file preview's payload, which is now the SPEC panel's surface alone.
@@ -206,6 +206,8 @@ interface AppState {
   // persisted) — refreshed from the main process on mount and after mutations.
   activeOrg: Org | null
   orgs: Org[]
+  /** The signed-in account runs the platform: its back-office is shown. See `usePlatformAdmin`. */
+  platformAdmin: boolean
 
   // Terminals
   terminals: TerminalInfo[]
@@ -418,6 +420,7 @@ interface AppState {
 
   setActiveOrg: (org: Org | null) => void
   setOrgs: (orgs: Org[]) => void
+  setPlatformAdmin: (platformAdmin: boolean) => void
 
   addTerminal: (terminal: TerminalInfo) => void
   updateTerminalState: (id: string, state: TerminalState) => void
@@ -601,6 +604,7 @@ export const useStore = create<AppState>()(
 
         activeOrg: null,
         orgs: [],
+        platformAdmin: false,
 
         terminals: [],
         activeTerminalId: null,
@@ -651,6 +655,11 @@ export const useStore = create<AppState>()(
 
         setActiveOrg: (activeOrg) => set({ activeOrg }),
         setOrgs: (orgs) => set({ orgs }),
+        // Losing the right closes the page it opened: there is no tab left to stand on.
+        setPlatformAdmin: (platformAdmin) => {
+          set({ platformAdmin })
+          if (!platformAdmin && get().activeModal === 'backoffice') get().closeModal()
+        },
 
         addTerminal: (terminal) =>
           set((state) => {

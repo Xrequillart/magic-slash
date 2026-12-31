@@ -1,6 +1,6 @@
 import { quickLaunchRepo } from '../quickLaunchRepo'
 import { useEffect, useCallback, useRef, useMemo, useState } from 'react'
-import { FolderGit2, ListTodo, NotebookPen, RotateCcw, FolderOpen } from '@ds/desktop/icons'
+import { FolderGit2, ListTodo, NotebookPen, RotateCcw, FolderOpen, ShieldCheck } from '@ds/desktop/icons'
 import { ConfirmDialog, Loader } from '@ds/desktop'
 import { REASON_META, buildRepoSetup, needsRepoSetup } from './utils/repoSetup'
 import type { InvalidRepo } from '../preload'
@@ -23,6 +23,7 @@ import { ConfigPage } from './pages/Config'
 import { TerminalsPage } from './pages/Terminals'
 import { PlansPage } from './pages/Plans'
 import { TasksPage } from './pages/Tasks'
+import { BackOfficePage } from './pages/BackOffice'
 import { PageModal } from './components/PageModal'
 import { LiveIndicator } from './components/LiveIndicator'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -31,6 +32,7 @@ import { SetupWizard } from './components/SetupWizard'
 import { RepoSetupWizard } from './components/RepoSetupWizard'
 import { useWindowSplitMode } from './hooks/useWindowSplitMode'
 import { useOrgList } from './hooks/useOrg'
+import { usePlatformAdmin } from './hooks/usePlatformAdmin'
 import FilePreviewPanel from './components/FilePreviewPanel'
 import PRCommentsPanel from './components/pr-comments/PRCommentsPanel'
 import { useT, type MessageKey } from './i18n'
@@ -65,6 +67,12 @@ const PAGE_TABS: { key: ModalId; labelKey: MessageKey; icon: LucideIcon }[] = [
   { key: 'settings', labelKey: 'settings.tab.repositories', icon: FolderGit2 },
 ]
 
+/** The same strip with the back-office at its end, for a platform admin's account. */
+const ADMIN_PAGE_TABS: typeof PAGE_TABS = [
+  ...PAGE_TABS,
+  { key: 'backoffice', labelKey: 'backoffice.title', icon: ShieldCheck },
+]
+
 
 function LoadingScreen() {
   const t = useT()
@@ -97,7 +105,7 @@ function ErrorScreen({ error }: { error: string }) {
 
 export function App() {
   const t = useT()
-  const { closeAgentModal, closeCloseAgentModal, terminals, setActiveTerminal, rightPaneTerminalIds, toggleLeftSidebar, toggleSplitActive, isWideScreen, config, setConfig, repoSetupDismissed, setRepoSetupDismissed, activeModal, closeModal, openModal } = useStore()
+  const { closeAgentModal, closeCloseAgentModal, terminals, setActiveTerminal, rightPaneTerminalIds, toggleLeftSidebar, toggleSplitActive, isWideScreen, config, setConfig, repoSetupDismissed, setRepoSetupDismissed, activeModal, closeModal, openModal, platformAdmin } = useStore()
   const { configLoading, configError, loadConfig } = useConfig()
   const { killTerminal, launchClaudeTerminal } = useTerminals()
   const { flatVisualOrder } = useOrderedTerminals()
@@ -105,6 +113,8 @@ export function App() {
   // The organization list is read all over the app (the repository list groups by
   // it) but was only ever fetched by the pages that manage it, so it belongs here.
   useOrgList()
+  usePlatformAdmin()
+  const pageTabs = platformAdmin ? ADMIN_PAGE_TABS : PAGE_TABS
   const confirmCloseButtonRef = useRef<HTMLButtonElement>(null)
   const [showProfileWizard, setShowProfileWizard] = useState(false)
   const [profileChecked, setProfileChecked] = useState(false)
@@ -307,7 +317,7 @@ export function App() {
    * table that lost a row tomorrow. A header with no name at all is a worse answer than
    * the wrong one.
    */
-  const activePage = PAGE_TABS.find((tab) => tab.key === activeModal) ?? PAGE_TABS[0]
+  const activePage = pageTabs.find((tab) => tab.key === activeModal) ?? PAGE_TABS[0]
 
   // The hash reset that used to be spelled out here is in `closeModal` itself now:
   // this handler only covered the close button and Escape, and the shared route was
@@ -588,7 +598,7 @@ export function App() {
           tabs={{
             ariaLabel: t('workspace.tabs.aria'),
             activeKey: activeModal,
-            items: PAGE_TABS.map(({ key, labelKey, icon }) => ({ key, label: t(labelKey), icon })),
+            items: pageTabs.map(({ key, labelKey, icon }) => ({ key, label: t(labelKey), icon })),
             // The cast holds because TabStrip only ever reports back a key it was
             // handed, and every key here is a `ModalId` by construction.
             onSelect: (key) => openModal(key as ModalId),
@@ -597,6 +607,7 @@ export function App() {
           {activeModal === 'plans' && <PlansPage />}
           {activeModal === 'tasks' && <TasksPage />}
           {activeModal === 'settings' && <ConfigPage />}
+          {activeModal === 'backoffice' && platformAdmin && <BackOfficePage />}
         </PageModal>
       )}
 
