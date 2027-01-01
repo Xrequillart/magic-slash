@@ -1,5 +1,10 @@
-import { describe, it, expect } from 'vitest'
-import { parseVersion, hasBlockingIssue } from './prerequisites'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+
+// Only checkPrerequisites shells out; the two pure functions below never reach it.
+vi.mock('./shell-exec', () => ({ runInLoginShell: vi.fn(), which: vi.fn(async () => null) }))
+
+import { checkPrerequisites, parseVersion, hasBlockingIssue } from './prerequisites'
+import { runInLoginShell, type ShellResult } from './shell-exec'
 import type { PrerequisiteStatus } from '../../types'
 
 /**
@@ -61,5 +66,28 @@ describe('hasBlockingIssue', () => {
     // gh absent only costs /magic:resolve its threaded replies. Treating that as
     // blocking would gate the whole app on a fallback nobody notices.
     expect(hasBlockingIssue([status({ id: 'gh', required: false, installed: false })])).toBe(false)
+  })
+})
+
+describe('checkPrerequisites, when a probe runs out of time', () => {
+  afterEach(() => { vi.mocked(runInLoginShell).mockReset() })
+
+  const answer = (jq: ShellResult) => vi.mocked(runInLoginShell).mockImplementation(async (command) =>
+    command.startsWith('jq') ? jq : { ok: true, stdout: 'v22.1.0', stderr: '' })
+  const jqStatus = async () => (await checkPrerequisites()).find((s) => s.id === 'jq')!
+
+  it('says the check failed, and still shows the tool as missing', async () => {
+    answer({ ok: false, stdout: '', stderr: '', timedOut: true })
+    const jq = await jqStatus()
+    expect(jq).toMatchObject({ installed: false, outdated: false, version: null, checkFailed: true })
+    // The setup screens are unchanged: a required tool that did not answer still blocks.
+    expect(hasBlockingIssue([jq])).toBe(true)
+  })
+
+  it('leaves the flag out of an honest answer, present or absent', async () => {
+    answer({ ok: false, stdout: '', stderr: 'command not found: jq' })
+    expect(await jqStatus()).not.toHaveProperty('checkFailed')
+    answer({ ok: true, stdout: 'jq-1.7.1', stderr: '' })
+    expect(await jqStatus()).not.toHaveProperty('checkFailed')
   })
 })

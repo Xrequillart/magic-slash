@@ -129,7 +129,8 @@ function isInstallable(probe: Probe, brewPresent: boolean): boolean {
  * mere existence because a non-executable file there would fail in a far more
  * confusing way than being reported absent.
  */
-async function probeFallbackPaths(probe: Probe): Promise<{ ok: boolean; output: string }> {
+async function probeFallbackPaths(probe: Probe): Promise<{ ok: boolean; output: string; timedOut: boolean }> {
+  let ranOutOfTime = false
   for (const candidate of probe.fallbackPaths?.() ?? []) {
     try {
       fs.accessSync(candidate, fs.constants.X_OK)
@@ -137,14 +138,15 @@ async function probeFallbackPaths(probe: Probe): Promise<{ ok: boolean; output: 
       continue
     }
     const args = probe.versionCommand.split(' ').slice(1).join(' ')
-    const { ok, stdout, stderr } = await runInLoginShell(`"${candidate}" ${args}`)
-    if (ok) return { ok, output: stdout || stderr }
+    const { ok, stdout, stderr, timedOut } = await runInLoginShell(`"${candidate}" ${args}`)
+    if (ok) return { ok, output: stdout || stderr, timedOut: false }
+    if (timedOut) ranOutOfTime = true
   }
-  return { ok: false, output: '' }
+  return { ok: false, output: '', timedOut: ranOutOfTime }
 }
 
 async function probeOne(probe: Probe, brewPresent: boolean): Promise<PrerequisiteStatus> {
-  let { ok, stdout, stderr } = await runInLoginShell(probe.versionCommand)
+  let { ok, stdout, stderr, timedOut } = await runInLoginShell(probe.versionCommand)
 
   // No shell could find it. Before calling it missing — the single most confusing
   // thing this check can get wrong — look where it is actually installed.
@@ -155,6 +157,7 @@ async function probeOne(probe: Probe, brewPresent: boolean): Promise<Prerequisit
       stdout = fallback.output
       stderr = ''
     }
+    timedOut = timedOut || fallback.timedOut
   }
 
   // Some tools print their version to stderr; take whichever stream spoke.
@@ -172,6 +175,10 @@ async function probeOne(probe: Probe, brewPresent: boolean): Promise<Prerequisit
     installCommand: installCommand(probe, brewPresent),
     installable: isInstallable(probe, brewPresent),
     docsUrl: probe.docsUrl ?? null,
+    // A shell that ran out of time said nothing about the tool (see ShellResult.timedOut).
+    // Beside `installed` rather than instead of it: the setup screens and hasBlockingIssue
+    // keep reading the answer they always had.
+    ...(!installed && timedOut ? { checkFailed: true } : {}),
   }
 }
 

@@ -13,7 +13,7 @@ import { recordAppInstallation } from '../app-installation'
 import { validateAllRepoPaths } from '../config/repo-validation'
 import { readConfig } from '../config/config'
 import { completeMachineSetup } from '../setup/bootstrap'
-import { setupHealth } from './setup-handlers'
+import { healthReporter, setupHealth } from './setup-handlers'
 import { restoreAgents } from './terminal-handlers'
 import {
   startOrgAgentsRealtime,
@@ -118,6 +118,9 @@ export function setupConnectivityHandlers(getMainWindow: () => BrowserWindow | n
 
     if (status === 'ok') {
       try {
+        // Whose config the lines below are about to load, for the health report: read before,
+        // so that a session changing meanwhile cannot put it under the next account's name.
+        const hydratedFor = loadSession()?.user?.id ?? null
         // BEFORE hydrating, and awaited: a close whose stamp never landed is
         // replayed here, so the roster this hydration reads already excludes it
         // through the store's own `archived_at is null` filter. Flushing after
@@ -144,7 +147,15 @@ export function setupConnectivityHandlers(getMainWindow: () => BrowserWindow | n
           // The background setup check (#379) follows it: `claude mcp list` then sees the
           // servers this just registered, and they are read against the real
           // integration choice. completeMachineSetup never rejects.
-          void completeMachineSetup(readConfig().integrations).then(() => setupHealth.afterMachineSetup())
+          //
+          // And the health report (#415) opens just before that check, so that its answer is
+          // the first one sent. The opening is taken out now and handed back then: a sign-out
+          // in between voids it, and this late `then` opens nothing for the next account.
+          const opening = healthReporter.beginSetup(hydratedFor)
+          void completeMachineSetup(readConfig().integrations).then(() => {
+            healthReporter.markReady(opening)
+            setupHealth.afterMachineSetup()
+          })
           // Plan specs whose upload never landed — the app was offline or shut down
           // when the skill pinged, and a ping is fire-and-forget by design. HERE
           // rather than in restoreAgents(), which returns early as soon as a
@@ -202,6 +213,8 @@ export function setupConnectivityHandlers(getMainWindow: () => BrowserWindow | n
     } else if (status === 'unauthorized') {
       restoredOnce = false
       resetHydration()
+      // No report until the next account's own machine setup.
+      healthReporter.reset()
       // Session gone → tear down the realtime channels so the next user starts clean.
       void stopOrgAgentsRealtime()
       void stopUserSyncRealtime()

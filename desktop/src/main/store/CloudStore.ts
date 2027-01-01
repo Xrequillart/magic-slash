@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { AccountSettings, Agent, AgentDisplayMode, AppInstallationInfo, Config, HistoryAction, HistoryEntry, OrgActivity, OrgAgent, OrgSharedConfig, PlanSession, PlanSessionRef, PlanSpecInput, PlanTicketsInput, RepositoryConfig, RepositoryIdentity, SkillCounts, SkillHours, SkillInvocationInput, SkillRunEndInput, StoredRepository, TerminalMetadata, UsageEventInput, UsageStats, UserProfile } from '../../types'
+import type { AccountSettings, Agent, AgentDisplayMode, AppInstallationInfo, Config, HealthReportSubmission, HistoryAction, HistoryEntry, OrgActivity, OrgAgent, OrgSharedConfig, PlanSession, PlanSessionRef, PlanSpecInput, PlanTicketsInput, RepositoryConfig, RepositoryIdentity, SkillCounts, SkillHours, SkillInvocationInput, SkillRunEndInput, StoredRepository, TerminalMetadata, UsageEventInput, UsageStats, UserProfile } from '../../types'
 import {
   AVATAR_BUCKET,
   AVATAR_CACHE_CONTROL,
@@ -2715,6 +2715,32 @@ export class CloudStore implements Store {
       { onConflict: 'user_id,device_id' },
     )
     if (error) throw new Error(`recordAppInstallation failed: ${error.message}`)
+  }
+
+  /**
+   * Overwrite this machine's row in `machine_health_reports` (#415).
+   *
+   * The report says whose it is, and that is checked rather than assumed: it takes seconds
+   * to put together, and the session may have changed hands in between. Written under the
+   * caller's id as `recordAppInstallation` does, one account's repositories would land in
+   * the next one's row. The row also carries the report's own `userId`, so a session that
+   * changed after this check is refused by RLS instead.
+   */
+  async saveHealthReport(submission: HealthReportSubmission): Promise<boolean> {
+    const ctx = await this.userContext()
+    if (!ctx || ctx.uid !== submission.userId) return false
+
+    const { error } = await ctx.client.from('machine_health_reports').upsert(
+      {
+        user_id: submission.userId,
+        device_id: submission.deviceId,
+        report: submission.report,
+        checked_at: new Date(submission.checkedAt).toISOString(),
+      },
+      { onConflict: 'user_id,device_id' },
+    )
+    if (error) throw new Error(`saveHealthReport failed: ${error.message}`)
+    return true
   }
 
   // -------------------------------------------------------------------------

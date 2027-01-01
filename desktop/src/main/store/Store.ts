@@ -1,5 +1,5 @@
 import type { WorkflowOverlay } from '../../workflow/overlay'
-import type { AccountSettings, AppInstallationInfo, Config, Agent, HistoryEntry, OrgActivity, OrgSharedConfig, OrgAgent, PlanSession, PlanSessionRef, PlanSpecInput, PlanTicketsInput, SkillCounts, SkillHours, SkillInvocationInput, SkillRunEndInput, UsageEventInput, UsageStats, StoredRepository, RepositoryIdentity, UserProfile } from '../../types'
+import type { AccountSettings, AppInstallationInfo, Config, Agent, HealthReportSubmission, HistoryEntry, OrgActivity, OrgSharedConfig, OrgAgent, PlanSession, PlanSessionRef, PlanSpecInput, PlanTicketsInput, SkillCounts, SkillHours, SkillInvocationInput, SkillRunEndInput, UsageEventInput, UsageStats, StoredRepository, RepositoryIdentity, UserProfile } from '../../types'
 
 /**
  * Result of a backend reachability probe.
@@ -338,6 +338,14 @@ export interface Store {
    */
   recordAppInstallation(info: AppInstallationInfo): Promise<void>
 
+  /**
+   * Overwrite this machine's row in `machine_health_reports` (upsert on
+   * (user_id, device_id)). True only when the row was written: false when there is no
+   * session, or when the signed-in account is no longer `submission.userId`, the one the
+   * report was built for. Throws when the backend refuses, like `recordAppInstallation`.
+   */
+  saveHealthReport(submission: HealthReportSubmission): Promise<boolean>
+
   /** Lightweight authed reachability probe used by the connectivity gate. */
   ping(): Promise<ConnectivityStatus>
 
@@ -432,6 +440,8 @@ export const NOOP_STORE: Store = {
   async getAvatarDataUrl() { return null },
   async loadAvatarDataUrls() { return {} },
   async recordAppInstallation() { /* no-op */ },
+  // False: nothing was kept, and a caller told otherwise would not send it again.
+  async saveHealthReport() { return false },
   async ping() { return 'unauthorized' },
   setActiveOrgId() { /* no-op */ },
 }

@@ -2749,6 +2749,54 @@ describe('recordAppInstallation', () => {
   })
 })
 
+// ── health report (one row per user and device, overwritten) ────────────────
+
+describe('saveHealthReport', () => {
+  const REPORT = {
+    macosVersion: '26.0.1',
+    appVersion: '0.156.0',
+    tools: [],
+    gh: { signedIn: true },
+    mcp: { registryReadable: true, checkOk: true, servers: [] },
+    skillsUpdate: { finished: true, error: null },
+    skills: [],
+    repositories: [],
+  }
+  const submission = (userId = UID) => ({ userId, deviceId: 'abc123', checkedAt: Date.UTC(2027, 0, 1), report: REPORT })
+
+  it('upserts the device row on (user_id, device_id), and says it did', async () => {
+    const { client, upserts, calls } = makeClient({ memberships: { data: [], error: null }, machine_health_reports: { error: null } })
+    h.state.client = client
+
+    expect(await new CloudStore().saveHealthReport(submission())).toBe(true)
+
+    // Exactly these columns: the timestamps belong to the table.
+    expect(upserts.machine_health_reports).toEqual([
+      { user_id: UID, device_id: 'abc123', checked_at: '2027-01-01T00:00:00.000Z', report: REPORT },
+    ])
+    const upsert = calls.find((c) => c.table === 'machine_health_reports' && c.method === 'upsert')
+    expect(upsert?.args[1]).toEqual({ onConflict: 'user_id,device_id' })
+  })
+
+  it('writes nothing for an account that is no longer the signed-in one', async () => {
+    const { client, upserts } = makeClient({ machine_health_reports: { error: null } })
+    h.state.client = client
+    expect(await new CloudStore().saveHealthReport(submission('somebody-else'))).toBe(false)
+    expect(upserts.machine_health_reports).toBeUndefined()
+  })
+
+  it('answers false when signed out', async () => {
+    h.state.client = null
+    expect(await new CloudStore().saveHealthReport(submission())).toBe(false)
+  })
+
+  it('throws what the database refused, for the caller to log', async () => {
+    const { client } = makeClient({ machine_health_reports: { error: { message: 'relation does not exist' } } })
+    h.state.client = client
+    await expect(new CloudStore().saveHealthReport(submission())).rejects.toThrow('saveHealthReport failed: relation does not exist')
+  })
+})
+
 describe('profile', () => {
   it('loads and maps the current user profile from the profiles table', async () => {
     const { client, calls } = makeClient({
