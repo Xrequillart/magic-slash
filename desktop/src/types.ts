@@ -2788,7 +2788,7 @@ export interface MachineHealthReport {
   /** `gh auth status` passes. Whose account it is stays on the machine. */
   gh: { signedIn: boolean | null }
   mcp: {
-    /** False when the registry could not be read: `servers` is then empty for that reason. */
+    /** False when the registry could not be read: no `registration` is then known. */
     registryReadable: boolean
     /** Whether `claude mcp list` answered. Null when no answer of it is at hand. */
     checkOk: boolean | null
@@ -4361,6 +4361,11 @@ export interface McpServerStatus {
   url: string | null
   /** Set for a stdio server: the command it spawns. */
   command?: string | null
+  /**
+   * ~/.claude.json is there and could not be read: `missing` is then the answer the setup
+   * screens always had, and not a fact about the server.
+   */
+  registryUnreadable?: boolean
 }
 
 /**

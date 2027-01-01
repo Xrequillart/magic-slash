@@ -139,14 +139,15 @@ function mcp(snapshot: SetupHealthSnapshot['mcp']): MachineHealthReport['mcp'] {
     if (!id) continue
     servers.push({
       id,
-      registration: known(REGISTRATIONS, server.status.state),
+      // Nobody could look: unknown, where `state` says `missing`.
+      registration: server.status.registryUnreadable ? null : known(REGISTRATIONS, server.status.state),
       // Its state alone. `name`, `target` and `detail` are the CLI's words, and may be a
       // connector of the person's own, a URL or an error.
       health: known(HEALTH_STATES, server.health?.state),
     })
   }
   return {
-    registryReadable: true,
+    registryReadable: !snapshot.servers.some((server) => server.status.registryUnreadable),
     checkOk: flag(snapshot.report?.ok),
     servers: servers.sort(byKey((row) => row.id)),
   }

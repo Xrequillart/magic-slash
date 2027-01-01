@@ -23,6 +23,7 @@ vi.mock('./shell-exec', () => ({
 }))
 
 import { mcpServerStatus, allMcpServerStatuses, ensureMcpServers, GH_TOKEN_HEADERS_HELPER, MCP_DEFINITIONS, checkMcpHealth, healthFor, lastMcpHealth, mcpServerStates, parseMcpList, provisionMcpServer } from './mcp'
+import { buildHealthReport } from './health-report'
 import { runInLoginShell, which } from './shell-exec'
 
 const CLAUDE_JSON = path.join(TMP_HOME, '.claude.json')
@@ -280,5 +281,29 @@ describe('slack, the optional server', () => {
   it('reports a check that could not run', async () => {
     vi.mocked(which).mockResolvedValueOnce(null)
     expect(await checkMcpHealth()).toMatchObject({ ok: false, servers: [] })
+  })
+})
+
+describe('an unreadable ~/.claude.json, up to the health report', () => {
+  const reported = () => buildHealthReport({
+    macosVersion: '26.0.1',
+    appVersion: '0.156.0',
+    prerequisites: [],
+    health: { mcp: { servers: mcpServerStates({ github: true, atlassian: true }, null), report: null }, gh: null },
+    skillFiles: [],
+    skillsUpdate: null,
+    repositories: [],
+  }).mcp
+
+  it('reports the failed read, and no server as missing', () => {
+    writeClaudeJson('{ not json')
+    expect(mcpServerStatus('github')).toMatchObject({ state: 'missing', registryUnreadable: true })
+    expect(reported().registryReadable).toBe(false)
+    expect(reported().servers.map((server) => server.registration)).toEqual([null, null, null])
+  })
+
+  it('reads an absent file as a registry with nothing in it', () => {
+    expect(reported().registryReadable).toBe(true)
+    expect(reported().servers.map((server) => server.registration)).toEqual(['missing', 'missing', 'missing'])
   })
 })

@@ -94,15 +94,16 @@ interface ClaudeJson {
   mcpServers?: Record<string, { type?: string; url?: string; command?: string; args?: string[]; headers?: Record<string, string>; headersHelper?: string }>
 }
 
-function readClaudeJson(): ClaudeJson {
+function readClaudeJson(): ClaudeJson & { unreadable?: true } {
   try {
     if (!fs.existsSync(CLAUDE_JSON)) return {}
     return JSON.parse(fs.readFileSync(CLAUDE_JSON, 'utf-8')) as ClaudeJson
   } catch {
     // A malformed ~/.claude.json is Claude Code's problem to report, not ours to
     // repair. Treating it as "nothing configured" would be worse than useless: the
-    // app would then try to add servers into a file it cannot parse.
-    return {}
+    // app would then try to add servers into a file it cannot parse. Said out loud, for
+    // the health report (#415), which must not call a server missing when nobody could look.
+    return { unreadable: true }
   }
 }
 
@@ -115,8 +116,10 @@ function readClaudeJson(): ClaudeJson {
  */
 export function mcpServerStatus(id: McpServerId): McpServerStatus {
   const definition = definitionOf(id)!
-  const entry = readClaudeJson().mcpServers?.[id]
+  const registry = readClaudeJson()
+  const entry = registry.mcpServers?.[id]
 
+  if (registry.unreadable) return { id, state: 'missing', url: null, registryUnreadable: true }
   if (!entry) return { id, state: 'missing', url: null }
 
   // Configured over HTTP at the URL we expect, signing in the way we expect: nothing to do.
