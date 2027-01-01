@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { GhCliStatus, McpHealthReport } from '../../types'
-import { createHealthCheck, HEALTH_FALLBACK_MS, HEALTH_TICK_MS, HEALTH_TTL_MS } from './health-check'
+import { createHealthCheck, HEALTH_FALLBACK_MS, HEALTH_TICK_MS, HEALTH_TTL_MS, type HealthAnswer } from './health-check'
 
 const REPORT: McpHealthReport = { checkedAt: 1, ok: true, servers: [{ name: 'atlassian', source: 'claude-code', target: 'https://mcp.atlassian.com/v2/mcp', state: 'needs-auth' }] }
 const GH: GhCliStatus = { checkedAt: 1, installed: true, version: '2.62.0', loggedIn: true, account: 'octocat' }
@@ -12,7 +12,7 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-function setup(over: { runMcp?: () => Promise<McpHealthReport>; runGh?: () => Promise<GhCliStatus>; now?: () => number } = {}) {
+function setup(over: { runMcp?: () => Promise<McpHealthReport>; runGh?: () => Promise<GhCliStatus>; now?: () => number; onAnswer?: (answer: HealthAnswer) => void } = {}) {
   const runMcp = vi.fn(over.runMcp ?? (async () => REPORT))
   const runGh = vi.fn(over.runGh ?? (async () => GH))
   const health = createHealthCheck({
@@ -20,6 +20,7 @@ function setup(over: { runMcp?: () => Promise<McpHealthReport>; runGh?: () => Pr
     runGh,
     servers: () => [],
     now: over.now,
+    onAnswer: over.onAnswer,
   })
   return { health, runMcp, runGh }
 }
@@ -57,6 +58,37 @@ describe('createHealthCheck', () => {
     expect((await health.checkNow()).mcp?.report).toEqual(REPORT)
   })
 
+  it('hands over each finished run, dated, and survives a listener that throws', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const onAnswer = vi.fn((_answer: HealthAnswer) => { throw new Error('boom') })
+    const { health } = setup({ now: () => 42, onAnswer })
+    expect(await health.checkNow()).toEqual({ mcp: { servers: [], report: REPORT }, gh: GH })
+    await health.checkNow()
+    expect(onAnswer).toHaveBeenCalledTimes(2)
+    expect(onAnswer).toHaveBeenLastCalledWith({ snapshot: health.current(), checkedAt: 42, afterSetup: false })
+    expect(error).toHaveBeenCalledTimes(2)
+    error.mockRestore()
+  })
+
+  it('does over a run the machine setup caught in flight, after it and not beside it', async () => {
+    const held = [deferred<McpHealthReport>(), deferred<McpHealthReport>()]
+    const answers: boolean[] = []
+    let runs = 0
+    const { health, runMcp } = setup({ runMcp: () => held[runs++].promise, onAnswer: (a) => answers.push(a.afterSetup) })
+    const first = health.checkNow()
+    health.afterMachineSetup()
+    // Twice: one fresh run is enough for both.
+    health.afterMachineSetup()
+    expect(runMcp).toHaveBeenCalledTimes(1)
+    held[0].resolve(REPORT)
+    await first
+    expect(answers).toEqual([false])
+    await vi.waitFor(() => expect(runMcp).toHaveBeenCalledTimes(2))
+    held[1].resolve(REPORT)
+    await vi.waitFor(() => expect(answers).toEqual([false, true]))
+    expect(runMcp).toHaveBeenCalledTimes(2)
+  })
+
   describe('the schedule', () => {
     beforeEach(() => { vi.useFakeTimers() })
     afterEach(() => { vi.useRealTimers() })
@@ -67,10 +99,24 @@ describe('createHealthCheck', () => {
       health.afterMachineSetup()
       await vi.advanceTimersByTimeAsync(10_000)
       expect(runMcp).toHaveBeenCalledTimes(1)
-      // A second machine setup (a sign-in after a sign-out) does not rerun.
+      // A second machine setup (a sign-in after a sign-out) asks again: the last answer
+      // was read against the other account's integrations.
       health.afterMachineSetup()
       await vi.advanceTimersByTimeAsync(0)
-      expect(runMcp).toHaveBeenCalledTimes(1)
+      expect(runMcp).toHaveBeenCalledTimes(2)
+      health.stop()
+    })
+
+    it('runs again when the machine setup comes after the fallback, whatever the age of that run', async () => {
+      const onAnswer = vi.fn()
+      const { health, runMcp } = setup({ now: () => Date.now(), onAnswer })
+      health.start()
+      await vi.advanceTimersByTimeAsync(HEALTH_FALLBACK_MS)
+      expect(onAnswer).toHaveBeenLastCalledWith(expect.objectContaining({ afterSetup: false }))
+      health.afterMachineSetup()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(runMcp).toHaveBeenCalledTimes(2)
+      expect(onAnswer).toHaveBeenLastCalledWith(expect.objectContaining({ afterSetup: true }))
       health.stop()
     })
 

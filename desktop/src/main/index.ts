@@ -18,7 +18,7 @@ import { setupAutoUpdater, setUpdaterMainWindow, checkForUpdatesOnStartup, check
 import { updateSkills } from './skills-updater'
 import { listingEntries, setupSkillsHandlers } from './ipc/skills-handlers'
 import { setupScriptHandlers } from './ipc/script-handlers'
-import { setupHealth, setupSetupHandlers } from './ipc/setup-handlers'
+import { healthReporter, setupHealth, setupSetupHandlers } from './ipc/setup-handlers'
 import { setupConnectivityHandlers } from './ipc/connectivity-handlers'
 import { setupAppearanceHandlers } from './ipc/appearance-handlers'
 import { setStore } from './store/Store'
@@ -808,6 +808,10 @@ app.whenReady().then(async () => {
   // Update skills in background (after app update check)
   updateSkills().catch(err => {
     console.error('Failed to update skills:', err)
+  }).finally(() => {
+    // The report of this Mac (#415) holds the skills and the errors of this run. Nothing is
+    // sent before the first setup check has answered, and that one sends them too.
+    void healthReporter.refresh()
   })
 
   // Initialize hooks and restore sessions in background (non-blocking)

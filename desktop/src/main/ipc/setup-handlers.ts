@@ -1,11 +1,17 @@
-import { ipcMain, BrowserWindow } from 'electron'
+import { app, ipcMain, BrowserWindow } from 'electron'
 import type { GhCliStatus, McpHealthReport, McpServerId, McpServerState, PrerequisiteId, SetupHealthSnapshot, SetupStatus } from '../../types'
 import { getSetupStatus } from '../setup/status'
 import { checkMcpHealth, failedMcpReport, mcpServerStates, provisionMcpServer, removeMcpServer } from '../setup/mcp'
 import { createHealthCheck } from '../setup/health-check'
+import { createHealthReporter } from '../setup/health-reporter'
+import { readRepositoryFolders, readSkillFiles } from '../setup/health-facts'
+import { checkPrerequisites } from '../setup/prerequisites'
 import { installPrerequisite } from '../setup/installers'
 import { checkGhCli, ghCheckFailed } from '../setup/cli'
-import { updateSkills } from '../skills-updater'
+import { lastSkillsUpdate, updateSkills } from '../skills-updater'
+import { computeDeviceId } from '../app-installation'
+import { loadSession } from '../cloud/session-store'
+import { getStore } from '../store/Store'
 import { readConfig, setIntegration } from '../config/config'
 import { configureClaudeHooks } from '../hooks/claude-hooks-config'
 
@@ -21,6 +27,26 @@ const MCP_IDS: McpServerId[] = ['atlassian', 'github', 'slack']
 const PREREQUISITE_IDS: PrerequisiteId[] = ['claude', 'node', 'git', 'jq', 'gh']
 
 /**
+ * THE HEALTH REPORT OF THIS MAC (#415), sent to the cloud when a check answers something
+ * new. connectivity-handlers.ts opens and closes it with the session. See
+ * setup/health-reporter.ts for when, and setup/health-report.ts for what.
+ */
+export const healthReporter = createHealthReporter({
+  userId: () => loadSession()?.user?.id ?? null,
+  deviceId: computeDeviceId,
+  checkPrerequisites,
+  // Read at each report: an update of the skills or a change of repository moves them.
+  facts: () => ({
+    macosVersion: process.getSystemVersion(),
+    appVersion: app.getVersion(),
+    skillFiles: readSkillFiles(),
+    skillsUpdate: lastSkillsUpdate(),
+    repositories: readRepositoryFolders(readConfig().repositories),
+  }),
+  save: (submission) => getStore().saveHealthReport(submission),
+})
+
+/**
  * THE ONE BACKGROUND CHECK (#379): `claude mcp list` and `gh`, at launch, every 30 minutes
  * and on the Config cards' Check, one run at a time: a Check joins a run in flight rather
  * than start a second one. See setup/health-check.ts.
@@ -30,6 +56,7 @@ export const setupHealth = createHealthCheck({
   runGh: checkGhCli,
   // Re-read at each snapshot: the registry and the integration choice change under it.
   servers: (report) => mcpServerStates(readConfig().integrations, report),
+  onAnswer: healthReporter.onAnswer,
 })
 
 /** What `getMcpServers` and `checkMcpHealth` answer, out of a snapshot. No list when the registry could not be read. */
@@ -89,7 +116,12 @@ export function setupSetupHandlers(getMainWindow: () => BrowserWindow | null) {
   })
 
   /** Re-download the skills. Same path as the launch-time update, on demand. */
-  ipcMain.handle('setup:reinstallSkills', async () => updateSkills())
+  ipcMain.handle('setup:reinstallSkills', async () => {
+    const result = await updateSkills()
+    // Not awaited: the button answers for the skills, not for the report. Never rejects.
+    void healthReporter.refresh()
+    return result
+  })
 
   /**
    * Record the integration choice.

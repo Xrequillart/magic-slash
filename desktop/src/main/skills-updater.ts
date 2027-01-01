@@ -3,6 +3,7 @@ import * as path from 'path'
 import * as os from 'os'
 import { githubHeaders } from './github'
 import { SKILLS } from '../workflow/skills'
+import type { SkillsUpdateErrorCode } from '../types'
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/xrequillart/magic-slash/main/skills'
 const GITHUB_TREE_URL = 'https://api.github.com/repos/xrequillart/magic-slash/git/trees/main?recursive=1'
@@ -19,12 +20,50 @@ interface TreeResponse {
   tree: TreeEntry[]
 }
 
+/**
+ * What the last FINISHED run left behind, for the health report (setup/health-report.ts).
+ *
+ * Closed codes only: an error's own message may quote a path of this machine, so the message
+ * stays in the log and in the returned `errors`, and is never kept here.
+ */
+export interface SkillsUpdateState {
+  /** The file list could not be read, so no skill was even looked at. */
+  treeError: SkillsUpdateErrorCode | null
+  /** The skills that did not update fully. A skill absent from it went well (or was not reached: see treeError). */
+  skillErrors: Record<string, SkillsUpdateErrorCode>
+}
+
+let lastUpdate: SkillsUpdateState | null = null
+
+/** The last finished `updateSkills()` run, or null while none has finished since launch. */
+export function lastSkillsUpdate(): SkillsUpdateState | null {
+  return lastUpdate
+}
+
+/** GitHub answered, and not with the content. A class so that it is told from a network failure. */
+class HttpStatusError extends Error {}
+
+/**
+ * Read from the error's type, never from its text. `fetch` rejects with a TypeError that
+ * carries a `cause` (no network, DNS, a dropped connection), and an aborted one with an
+ * AbortError or a TimeoutError. A failing `fs` call is the one that names its `syscall`.
+ */
+export function updateErrorCode(error: unknown): SkillsUpdateErrorCode {
+  if (error instanceof HttpStatusError) return 'http'
+  if (!(error instanceof Error)) return 'unknown'
+  if (error.name === 'AbortError' || error.name === 'TimeoutError') return 'network'
+  // The cause is what sets it apart from the TypeError of a bug of ours.
+  if (error.name === 'TypeError' && error.cause !== undefined) return 'network'
+  if (typeof (error as NodeJS.ErrnoException).syscall === 'string') return 'disk'
+  return 'unknown'
+}
+
 async function fetchSkillsTree(): Promise<Map<string, TreeEntry[]>> {
   const response = await fetch(GITHUB_TREE_URL, {
     headers: githubHeaders({ Accept: 'application/vnd.github.v3+json' })
   })
   if (!response.ok) {
-    throw new Error(`GitHub Trees API returned ${response.status}`)
+    throw new HttpStatusError(`GitHub Trees API returned ${response.status}`)
   }
   const data: TreeResponse = await response.json()
 
@@ -77,6 +116,7 @@ export async function updateSkills(): Promise<{ updated: string[]; errors: strin
   const skillsDir = path.join(os.homedir(), '.claude', 'skills')
   const updated: string[] = []
   const errors: string[] = []
+  const skillErrors: Record<string, SkillsUpdateErrorCode> = {}
 
   console.log('[Skills Updater] Checking for skill updates...')
 
@@ -86,6 +126,7 @@ export async function updateSkills(): Promise<{ updated: string[]; errors: strin
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     console.error('[Skills Updater] Failed to fetch repo tree:', message)
+    lastUpdate = { treeError: updateErrorCode(err), skillErrors: {} }
     return { updated, errors: [`tree: ${message}`] }
   }
 
@@ -103,11 +144,17 @@ export async function updateSkills(): Promise<{ updated: string[]; errors: strin
         const localPath = path.join(skillDir, relativePath)
         const isBinary = BINARY_EXTENSIONS.test(relativePath)
 
+        const url = `${GITHUB_RAW_BASE}/${skill}/${relativePath}`
+        const response = await fetch(url)
+        if (!response.ok) {
+          // Skipped, as before: the local file stays and nothing is returned as an error.
+          // Only the remembered state says so, since the skill may now be half updated.
+          skillErrors[skill] = 'http'
+          continue
+        }
+
         if (isBinary) {
-          // Binary files: download and compare buffer
-          const url = `${GITHUB_RAW_BASE}/${skill}/${relativePath}`
-          const response = await fetch(url)
-          if (!response.ok) continue
+          // Binary files: compare buffer
           const remoteBuffer = Buffer.from(await response.arrayBuffer())
 
           let needsUpdate = true
@@ -124,9 +171,6 @@ export async function updateSkills(): Promise<{ updated: string[]; errors: strin
           }
         } else {
           // Text files: compare content
-          const url = `${GITHUB_RAW_BASE}/${skill}/${relativePath}`
-          const response = await fetch(url)
-          if (!response.ok) continue
           const remoteContent = await response.text()
 
           let localContent = ''
@@ -165,6 +209,7 @@ export async function updateSkills(): Promise<{ updated: string[]; errors: strin
       const message = err instanceof Error ? err.message : String(err)
       console.error(`[Skills Updater] Error updating ${skill}:`, message)
       errors.push(`${skill}: ${message}`)
+      skillErrors[skill] = updateErrorCode(err)
     }
   }
 
@@ -178,5 +223,6 @@ export async function updateSkills(): Promise<{ updated: string[]; errors: strin
     console.warn(`[Skills Updater] ${errors.length} error(s) occurred`)
   }
 
+  lastUpdate = { treeError: null, skillErrors }
   return { updated, errors }
 }

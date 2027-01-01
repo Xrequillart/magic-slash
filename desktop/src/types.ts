@@ -2760,6 +2760,83 @@ export interface AppInstallationInfo {
   arch?: string
 }
 
+/** Why the skills update failed, as a closed code: an error's message may quote a path. */
+export type SkillsUpdateErrorCode = 'network' | 'http' | 'disk' | 'unknown'
+
+/**
+ * The health report of one Mac (`machine_health_reports.report`, #415), built by
+ * `buildHealthReport` in main/setup/health-report.ts, the only place that may fill it.
+ *
+ * NULL MEANS UNKNOWN, everywhere, and never "no": a check that ran out of time says nothing
+ * about what it was checking, and a diagnosis that read it as "absent" would send someone to
+ * install a tool they have.
+ *
+ * Nothing in here may be a sentence, a path, a URL or a name the person chose. Ids, closed
+ * codes, booleans and versions only.
+ */
+export interface MachineHealthReport {
+  /** `26.0.1`. */
+  macosVersion: string | null
+  appVersion: string | null
+  tools: {
+    id: PrerequisiteId
+    installed: boolean | null
+    version: string | null
+    /** Below the minimum version the app asks for. */
+    outdated: boolean | null
+  }[]
+  /** `gh auth status` passes. Whose account it is stays on the machine. */
+  gh: { signedIn: boolean | null }
+  mcp: {
+    /** False when the registry could not be read: no `registration` is then known. */
+    registryReadable: boolean
+    /** Whether `claude mcp list` answered. Null when no answer of it is at hand. */
+    checkOk: boolean | null
+    /** The servers the app knows, never one of the person's own. */
+    servers: {
+      id: McpServerId
+      registration: McpServerStatus['state'] | null
+      health: McpServerHealth['state'] | null
+    }[]
+  }
+  skillsUpdate: {
+    /** Whether an `updateSkills()` run has finished since launch. False says nothing of `error`. */
+    finished: boolean
+    /** The list of files could not be read: no skill was updated. */
+    error: SkillsUpdateErrorCode | null
+  }
+  /** The skills WE ship, all of them, in every report. */
+  skills: {
+    name: string
+    installed: boolean | null
+    /** The version in the title of its SKILL.md. */
+    version: string | null
+    /** Why this one did not update fully, in the last run. */
+    error: SkillsUpdateErrorCode | null
+  }[]
+  /**
+   * The configured repositories, by `repositories.id`. The path is bound per USER and not per
+   * Mac (`repository_paths`), so on a second Mac `hasPath: true, folderExists: false` is the
+   * normal state of a repository that was only ever cloned on the first one.
+   */
+  repositories: {
+    id: string
+    hasPath: boolean
+    /** Null when there is no path to look at, or when the system would not say. */
+    folderExists: boolean | null
+  }[]
+}
+
+/** One report, addressed: whose, which machine, and when the check behind it ran. */
+export interface HealthReportSubmission {
+  /** The account the report was BUILT for. Refused if it is no longer the signed-in one. */
+  userId: string
+  deviceId: string
+  /** Epoch ms. */
+  checkedAt: number
+  report: MachineHealthReport
+}
+
 // ---------------------------------------------------------------------------
 // Cloud: auth & organization (optional — the app works fully without any of it)
 // ---------------------------------------------------------------------------
@@ -4255,6 +4332,12 @@ export interface PrerequisiteStatus {
   installable: boolean
   /** Where to send someone Homebrew cannot help (Claude Code's own installer). */
   docsUrl: string | null
+  /**
+   * The probe ran out of time: `installed: false` is then a guess, not an answer. Set only
+   * when it is the case. The setup screens keep showing the tool as missing; the health
+   * report reads this to say "unknown" instead.
+   */
+  checkFailed?: boolean
 }
 
 /**
@@ -4278,6 +4361,11 @@ export interface McpServerStatus {
   url: string | null
   /** Set for a stdio server: the command it spawns. */
   command?: string | null
+  /**
+   * ~/.claude.json is there and could not be read: `missing` is then the answer the setup
+   * screens always had, and not a fact about the server.
+   */
+  registryUnreadable?: boolean
 }
 
 /**
