@@ -95,6 +95,7 @@ User-scoped tables (own-rows-only RLS, independent of any org):
 | `profiles`          | Who the human is (name, role, level, style) for the skills.        |
 | `user_settings`     | App preferences: Settings → Features, launch mode, Atlassian flag. |
 | `app_installations` | One row per (user, device): the app version that device runs.      |
+| `machine_health_reports` | One row per (user, device): the last health report of that Mac. |
 | `avatars` (bucket)  | Storage, not a table: the caller's own avatar at `<uid>/avatar.webp`. |
 
 `avatars` is the only Storage bucket in the project (created by
@@ -192,13 +193,23 @@ key, and no widening of this table's policies. (The `--` comments inside
 `platform_admins` and are left as written, since a migration records the state of
 the world when it ran.)
 
+`machine_health_reports` is the current state of each Mac, not a history: the desktop app
+overwrites one row per (user, device), with the same `device_id` as `app_installations`.
+It is sent after the setup check, once per launch and then only when the report differs
+from the last one sent, so an old `checked_at` means "unchanged since" and not "not
+checked since". `report` is jsonb because its shape follows the app's checks; the whitelist
+is `buildHealthReport` (`desktop/src/main/setup/health-report.ts`), whose test proves that
+no path, token or raw output gets through. Two things to know when reading one: `null`
+means the check could not tell, never "no", and a repository's path is bound per user
+rather than per Mac, so on a second Mac "path bound, folder absent" is normal.
+
 ## Security model
 
 - **RLS is enabled on every table.** Org-scoped tables enforce strict per-org
   isolation keyed on `org_id`: a user only ever sees rows for orgs they are a
   member of. User-scoped tables (`repository_paths`, `profiles`, `user_settings`,
-  `app_installations`) are own-rows-only on every verb — not even org admins get
-  a read path. The single exception is a **platform admin** (a row in
+  `app_installations`, `machine_health_reports`) are own-rows-only on every verb —
+  not even org admins get a read path. The single exception is a **platform admin** (a row in
   `platform_admins`), and it is not an exception in the policies: no policy was
   widened and none contains `or is_platform_admin()`. Access is instead six
   read-only `SECURITY DEFINER` functions — `admin_list_users()`,
