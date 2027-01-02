@@ -1,8 +1,8 @@
-import type { InvitationStatus } from '../types'
+import type { InvitationStatus, MachineHealthReport } from '../types'
 import { SETTING_GROUPS, type AdminUserSettings } from './settingsCatalog'
 import type {
-  AdminAgent, AdminInstallation, AdminOrg, AdminOrgInvitation, AdminOrgMember, AdminRepository, AdminUser,
-  AdminUserOrg, AdminUserProfile,
+  AdminAgent, AdminInstallation, AdminMachineHealth, AdminOrg, AdminOrgInvitation, AdminOrgMember, AdminRepository,
+  AdminSkillRun, AdminUser, AdminUserOrg, AdminUserProfile,
 } from './types'
 
 /**
@@ -35,6 +35,52 @@ export const toAgent = (row: DbRow): AdminAgent =>
 
 export const toRepository = (row: DbRow): AdminRepository =>
   ({ ...camelKeys(row), keywords: row.keywords ?? [], hasPath: row.has_path === true }) as unknown as AdminRepository
+
+export const toSkillRun = (row: DbRow): AdminSkillRun => camelKeys(row) as unknown as AdminSkillRun
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The objects of a list. Anything else in it, or no list at all, is nothing. */
+const records = <T>(value: unknown): T[] => (Array.isArray(value) ? value.filter(isRecord) : []) as T[]
+
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null)
+
+/** A version is compared piece by piece, so one that is no text is no version. */
+const versioned = <T extends { version: string | null }>(value: unknown): T[] =>
+  records<T>(value).map((item) => ({ ...item, version: textOrNull(item.version) }))
+
+/**
+ * A report as this app knows it, out of one another version may have written. What is not
+ * there becomes unknown, which is what null means everywhere in a report, and never a throw:
+ * the Mac with the odd report is the one somebody is trying to help.
+ */
+function toReport(value: unknown): MachineHealthReport {
+  const report = isRecord(value) ? value : {}
+  const gh = isRecord(report.gh) ? report.gh : {}
+  const mcp = isRecord(report.mcp) ? report.mcp : {}
+  const update = isRecord(report.skillsUpdate) ? report.skillsUpdate : {}
+  return {
+    macosVersion: textOrNull(report.macosVersion),
+    appVersion: textOrNull(report.appVersion),
+    tools: versioned(report.tools),
+    gh: { signedIn: (gh.signedIn ?? null) as boolean | null },
+    mcp: {
+      registryReadable: mcp.registryReadable === true,
+      checkOk: (mcp.checkOk ?? null) as boolean | null,
+      servers: records(mcp.servers),
+    },
+    skillsUpdate: {
+      finished: update.finished === true,
+      error: (update.error ?? null) as MachineHealthReport['skillsUpdate']['error'],
+    },
+    skills: versioned(report.skills),
+    repositories: records(report.repositories),
+  }
+}
+
+export const toMachineHealth = (row: DbRow): AdminMachineHealth =>
+  ({ ...camelKeys(row), report: toReport(row.report) }) as unknown as AdminMachineHealth
 
 /**
  * One account and its settings, which the function returns as one flat row. A setting the

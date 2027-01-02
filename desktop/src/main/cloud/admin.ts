@@ -1,7 +1,8 @@
 import type { MembershipRole } from '../../types'
 import type { AdminOrgRecord, AdminOverview, AdminUserRecord } from '../../admin/types'
 import {
-  toAgent, toInstallation, toInvitation, toOrg, toOrgMember, toRepository, toUser, toUserOrg, toUserProfile, type DbRow,
+  toAgent, toInstallation, toInvitation, toMachineHealth, toOrg, toOrgMember, toRepository, toSkillRun, toUser,
+  toUserOrg, toUserProfile, type DbRow,
 } from '../../admin/rows'
 import { getAuthedClient } from './auth'
 
@@ -45,12 +46,14 @@ export async function readOverview(): Promise<AdminOverview> {
 
 export async function readUser(userId: string): Promise<AdminUserRecord> {
   const args = { p_user_id: userId }
-  const [profile, installations, orgs, agents, repositories] = await Promise.all([
+  const [profile, installations, orgs, agents, repositories, machineHealth, skillRuns] = await Promise.all([
     rows('admin_get_user', args),
     rows('admin_list_installations', args),
     rows('admin_list_user_orgs', args),
     rows('admin_list_user_agents', args),
     rows('admin_list_user_repositories', args),
+    rows('admin_list_machine_health', args),
+    rows('admin_list_user_skill_runs', args),
   ])
   return {
     profile: profile[0] ? toUserProfile(profile[0]) : null,
@@ -58,6 +61,8 @@ export async function readUser(userId: string): Promise<AdminUserRecord> {
     orgs: orgs.map(toUserOrg),
     agents: agents.map(toAgent),
     repositories: repositories.map(toRepository),
+    machineHealth: machineHealth.map(toMachineHealth),
+    skillRuns: skillRuns.map(toSkillRun),
   }
 }
 

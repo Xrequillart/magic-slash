@@ -1,4 +1,4 @@
-import type { InvitationStatus, MembershipRole } from '../types'
+import type { InvitationStatus, MachineHealthReport, MembershipRole } from '../types'
 import type { AdminUserSettings } from './settingsCatalog'
 
 /**
@@ -35,6 +35,24 @@ export interface AdminInstallation {
   arch: string | null
   lastSeenAt: string
   appVersionUpdatedAt: string | null
+}
+
+/** What one Mac says of itself. It may have no installation row, and the other way round. */
+export interface AdminMachineHealth {
+  userId: string
+  deviceId: string
+  report: MachineHealthReport
+  checkedAt: string
+}
+
+/** The last run of one skill. Bound to the person: a run does not say which Mac it was on. */
+export interface AdminSkillRun {
+  skill: string
+  occurredAt: string
+  /** Null for a run still open, or never closed. */
+  endedAt: string | null
+  /** Null when nothing said how it ended, which is not a success. */
+  outcome: 'success' | 'failed' | 'cancelled' | null
 }
 
 export interface AdminUserProfile {
@@ -130,6 +148,9 @@ export interface AdminUserRecord {
   orgs: AdminUserOrg[]
   agents: AdminAgent[]
   repositories: AdminRepository[]
+  machineHealth: AdminMachineHealth[]
+  /** A skill never run is absent. */
+  skillRuns: AdminSkillRun[]
 }
 
 export interface AdminOrgRecord {

@@ -211,19 +211,20 @@ rather than per Mac, so on a second Mac "path bound, folder absent" is normal.
   `app_installations`, `machine_health_reports`) are own-rows-only on every verb —
   not even org admins get a read path. The single exception is a **platform admin** (a row in
   `platform_admins`), and it is not an exception in the policies: no policy was
-  widened and none contains `or is_platform_admin()`. Access is instead six
-  read-only `SECURITY DEFINER` functions — `admin_list_users()`,
-  `admin_list_installations(uuid)`, `admin_get_user(uuid)`,
+  widened and none contains `or is_platform_admin()`. Access is instead a set of
+  `SECURITY DEFINER` functions named `admin_*`, each of which raises unless
+  `is_platform_admin()`. The ones that read across user-scoped tables are
+  `admin_list_users()`, `admin_list_installations(uuid)`, `admin_get_user(uuid)`,
   `admin_list_user_orgs(uuid)`, `admin_list_user_agents(uuid)`,
-  `admin_list_user_repositories(uuid)` — each of which raises unless
-  `is_platform_admin()`, and each of whose `returns table` **is** the column
+  `admin_list_user_repositories(uuid)`, `admin_list_machine_health(uuid)` and
+  `admin_list_user_skill_runs(uuid)`; the `returns table` of each **is** the column
   allowlist. `profiles.free_text`, `technical_level`, `communication_style` and
   `languages` are returned by none of them. The reason for functions rather than a
   wider policy: a policy grants every column of a table forever, including ones
   added later, whereas an allowlist has to be edited — and shows up in the diff —
-  to grow. There are no admin writes, no impersonation and no audit log; the whole
-  surface is `select`-shaped, which is what makes the missing audit log
-  acceptable.
+  to grow. The only admin writes are on organizations (`admin_set_membership_role`,
+  `admin_set_org_archived`, `admin_revoke_invitation`): nothing writes to a person's
+  own rows, and there is no impersonation and no audit log.
 - Membership checks go through `is_org_member(uuid)` / `is_org_admin(uuid)`,
   `SECURITY DEFINER` functions with a locked `search_path`. This avoids RLS
   recursion on `memberships` and is the single source of truth for access.

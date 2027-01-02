@@ -2,6 +2,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import type { PrerequisiteId, PrerequisiteStatus } from '../../types'
+import { TOOL_NEEDS } from '../../toolNeeds'
 import { runInLoginShell, which } from './shell-exec'
 
 /**
@@ -15,9 +16,6 @@ import { runInLoginShell, which } from './shell-exec'
  * Nothing here installs anything. Detection and repair are deliberately split:
  * see brew.ts, which the user triggers explicitly.
  */
-
-/** Claude Code's own minimum, and the version the skills are written against. */
-const MIN_NODE_MAJOR = 20
 
 /** Claude Code's official installer — the same one its docs tell people to run. */
 export const CLAUDE_INSTALL_COMMAND = 'curl -fsSL https://claude.ai/install.sh | bash'
@@ -47,40 +45,32 @@ interface Probe {
   id: PrerequisiteId
   /** Command printing a version string; parsed loosely (see parseMajor). */
   versionCommand: string
-  /** A missing OPTIONAL tool degrades a feature; a missing required one blocks. */
-  required: boolean
   /** Homebrew formula name, when brew can install it. */
   formula: string | null
   /** A self-contained install command, for what brew has no formula for. */
   installScript?: string
   /** Absolute paths to try when no shell can resolve the command. */
   fallbackPaths?: () => string[]
-  /** Minimum major version, when one is enforced. */
-  minMajor?: number
   /** Where to send someone brew cannot help. */
   docsUrl?: string
 }
 
+/** How to look for each tool. Whether it is needed, and since when, is `TOOL_NEEDS`. */
 const PROBES: Probe[] = [
   // Claude Code itself. Not a brew formula, but it ships an official installer we can
   // run, so this is a button rather than a link to go read something.
   {
     id: 'claude',
     versionCommand: 'claude --version',
-    required: true,
     formula: null,
     installScript: CLAUDE_INSTALL_COMMAND,
     fallbackPaths: claudeFallbackPaths,
     docsUrl: 'https://claude.ai/download',
   },
-  { id: 'node', versionCommand: 'node -v', required: true, formula: 'node', minMajor: MIN_NODE_MAJOR },
-  { id: 'git', versionCommand: 'git --version', required: true, formula: 'git' },
-  // Required, and the least obvious of the lot: the telemetry hooks parse Claude
-  // Code's payload with jq and end in `|| true`, so without it they emit nothing and
-  // exit 0 — a completely silent failure (see usage/telemetry-health.ts).
-  { id: 'jq', versionCommand: 'jq --version', required: true, formula: 'jq' },
-  // Optional: /magic:resolve falls back to a non-threaded reply without it.
-  { id: 'gh', versionCommand: 'gh --version', required: false, formula: 'gh' },
+  { id: 'node', versionCommand: 'node -v', formula: 'node' },
+  { id: 'git', versionCommand: 'git --version', formula: 'git' },
+  { id: 'jq', versionCommand: 'jq --version', formula: 'jq' },
+  { id: 'gh', versionCommand: 'gh --version', formula: 'gh' },
 ]
 
 /**
@@ -163,15 +153,16 @@ async function probeOne(probe: Probe, brewPresent: boolean): Promise<Prerequisit
   // Some tools print their version to stderr; take whichever stream spoke.
   const { major, version } = parseVersion(stdout || stderr)
   const installed = ok
-  const outdated = installed && probe.minMajor !== undefined && major !== null && major < probe.minMajor
+  const { required, minMajor } = TOOL_NEEDS[probe.id]
+  const outdated = installed && minMajor !== undefined && major !== null && major < minMajor
 
   return {
     id: probe.id,
     installed,
     outdated,
     version: installed ? version : null,
-    minVersion: probe.minMajor !== undefined ? String(probe.minMajor) : null,
-    required: probe.required,
+    minVersion: minMajor !== undefined ? String(minMajor) : null,
+    required,
     installCommand: installCommand(probe, brewPresent),
     installable: isInstallable(probe, brewPresent),
     docsUrl: probe.docsUrl ?? null,

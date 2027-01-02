@@ -99,7 +99,7 @@ export const SETTING_DEFAULTS: Record<AdminSettingField, string | number | boole
   splitEnabled: false,
   spotlightShortcut: 'Control+Space',
   autoStartAtLogin: false,
-  atlassianIntegrationEnabled: false,
+  atlassianIntegrationEnabled: true,
   agentSort: 'recent',
   infoSidebarOnCreate: true,
   chatStickyPrompt: false,
