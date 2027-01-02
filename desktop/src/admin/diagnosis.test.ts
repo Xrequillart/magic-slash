@@ -84,6 +84,19 @@ describe('listFindings', () => {
     ] })).toEqual([])
   })
 
+  describe('a skill the report leaves out', () => {
+    const skills = report().skills.filter((skill) => skill.name !== 'magic-pr')
+
+    it('is not checked when the app is up to date', () => {
+      expect(only(ofReport({ skills }))).toMatchObject({ kind: 'notChecked', sentence: 'Not checked on Studio: skills.' })
+    })
+
+    it('is nothing more than an app that is behind, which may predate it', () => {
+      expect(only(diagnose({ machineHealth: [health(report({ skills }))] }, '0.157.0')))
+        .toMatchObject({ kind: 'appBehind' })
+    })
+  })
+
   describe('blocking', () => {
     it('a required tool is missing, and an optional one is not one', () => {
       const tools = report().tools.map((tool) => (tool.id === 'jq' ? { ...tool, installed: false, version: null } : tool))

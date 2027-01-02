@@ -3,6 +3,7 @@ import { TOOL_NEEDS } from '../toolNeeds'
 import {
   OPTIONAL_MCP_SERVER_IDS, type LanguageId, type McpServerId, type PrerequisiteId, type SkillsUpdateErrorCode,
 } from '../types'
+import { SKILLS } from '../workflow/skills'
 import { QUIET_DAYS } from './rollups'
 import type { AdminInstallation, AdminMachineHealth, AdminUserRecord } from './types'
 import { compareVersions, versionStanding } from './versions'
@@ -203,7 +204,11 @@ function macFindings(
   if (!report) {
     add('noReport', { version: appVersion ?? '?' })
   } else {
-    if (report.skills.length === 0 || report.skills.some((skill) => typeof skill.installed !== 'boolean')) {
+    // A skill left out is an answer missing, except from an app behind the release: it may
+    // date from before that skill, and `appBehind` already says so.
+    const mayPredate = released !== null && versionStanding(report.appVersion, released) === 'behind'
+    const incomplete = !mayPredate && SKILLS.some((name) => !report.skills.some((skill) => skill.name === name))
+    if (incomplete || report.skills.length === 0 || report.skills.some((skill) => typeof skill.installed !== 'boolean')) {
       unchecked.push(say('backoffice.finding.notChecked.skills'))
     }
     // Against the app of the SAME report: the installation row moves on its own, and can be a
