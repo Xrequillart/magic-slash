@@ -60,6 +60,21 @@ describe('reads', () => {
     expect(await invoke('admin:user', { userId: USER })).toMatchObject({ profile: null, orgs: [] })
   })
 
+  it('reads the health of the Macs and the last runs of one person', async () => {
+    rpc.mockImplementation(async (fn: string) => ({
+      data: {
+        admin_list_machine_health: [{ user_id: USER, device_id: 'd1', checked_at: '2026-12-30T00:00:00Z', report: { appVersion: '0.156.0' } }],
+        admin_list_user_skill_runs: [{ skill: 'magic-pr', occurred_at: '2026-12-30T00:00:00Z', ended_at: null, outcome: 'failed' }],
+      }[fn] ?? [],
+      error: null,
+    }))
+    expect(await invoke('admin:user', { userId: USER })).toMatchObject({
+      machineHealth: [{ deviceId: 'd1', report: { appVersion: '0.156.0' } }],
+      skillRuns: [{ skill: 'magic-pr', outcome: 'failed' }],
+    })
+    expect(rpc).toHaveBeenCalledWith('admin_list_machine_health', { p_user_id: USER })
+  })
+
   it('counts the runs by skill', async () => {
     rpc.mockImplementation(async (fn: string) => ({
       data: fn === 'admin_org_skill_counts' ? [{ skill: 'magic-pr', total: 4 }] : [],
